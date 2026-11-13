@@ -16,7 +16,7 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
+// import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart';
 import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
 import 'package:msx/msx_welfare_center/msx_model/msx_welfare_center_coupon_model.dart';
@@ -1227,14 +1227,14 @@ class MSX_BottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        MSX_BottomButton(
-          label: context.l10n().futures_coupons_view_more_data,
-          // 复用 APP 内卡券中心，与个人中心入口保持一致。
-          onTap: () => MSXCouponCenterRouters.open(context),
-        ),
+        // 暂时隐藏交易合约「我的卡券」中的卡券中心入口，保留代码便于恢复。
+        // MSX_BottomButton(
+        //   label: context.l10n().futures_coupons_view_more_data,
+        //   onTap: () => MSXCouponCenterRouters.open(context),
+        // ),
       ],
     );
   }

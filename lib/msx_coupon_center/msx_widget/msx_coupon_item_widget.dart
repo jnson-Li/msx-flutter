@@ -43,8 +43,9 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
   String? _resolvedTitle;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 标题依赖本地化，需在依赖可读取后解析，并响应语言切换。
     _resolveTitle();
   }
 
@@ -68,6 +69,7 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final colors = context.cvColors();
 
     // 可用态（待领取 / 去使用）票根为绿色，其余状态统一按过期样式展示（灰票根 + 印章）
     final bool isGreenStub = item.status == MSXCouponStatus.toActivate ||
@@ -82,18 +84,18 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
 
     switch (item.status) {
       case MSXCouponStatus.toActivate:
-        // 领取态：深色胶囊按钮
+        // 领取态：主按钮随主题切换深浅色
         actionLabel = context.l10n().coupon_center_activate_btn;
         actionEnabled = true;
-        actionBgColor = const Color(0xFF18191C);
-        actionTextColor = const Color(0xFFF2F4F6);
+        actionBgColor = colors.btnPrimary;
+        actionTextColor = colors.btnTextPrimary;
         break;
       case MSXCouponStatus.usable:
-        // 去使用态：浅灰胶囊按钮
+        // 去使用态：次按钮与领取态形成层级区分
         actionLabel = context.l10n().coupon_center_to_use;
         actionEnabled = true;
-        actionBgColor = const Color(0xFFF2F4F6);
-        actionTextColor = const Color(0xFF0D0E0F);
+        actionBgColor = colors.btnSoft;
+        actionTextColor = colors.textFirst;
         break;
       default:
         // 过期 / 发放失败 / 待生效等不可操作状态：禁用胶囊按钮
@@ -101,13 +103,13 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
             ? context.l10n().coupon_center_distribute_failed_btn
             : context.l10n().coupon_center_expired_btn;
         actionEnabled = false;
-        actionBgColor = const Color(0xFFF0F2F5);
-        actionTextColor = const Color(0xFF87909F);
+        actionBgColor = colors.btnSoft;
+        actionTextColor = colors.textDisable;
     }
 
     // 面值 / 单位颜色：过期样式下弱化为灰色
     final Color amountColor =
-        isExpiredStyle ? const Color(0xFF87909F) : const Color(0xFF000000);
+        isExpiredStyle ? colors.textSecond : colors.colorBlack;
     // 是否展示货币单位
     final bool hasUnit = item.rewardUnit != null && item.rewardUnit!.isNotEmpty;
 
@@ -148,7 +150,8 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
                                 typeLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.cvColors().textFirst.s14W500,
+                                // 标题与主体底色共同随主题切换。
+                                style: colors.textFirst.s14W500,
                               ),
                             ),
                             GestureDetector(
@@ -164,7 +167,7 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
                                   width: 16,
                                   height: 16,
                                   colorFilter: ColorFilter.mode(
-                                      context.cvColors().textThird,
+                                      colors.textSecond,
                                       BlendMode.srcIn),
                                 ),
                               ),
@@ -270,7 +273,8 @@ class _MSXCouponItemWidgetState extends State<MSXCouponItemWidget> {
 // 卡券 SVG 底图
 // ──────────────────────────────────────────────
 
-/// 用设计提供的左右 SVG 拼出票券底图，失效态仅替换右侧票根颜色。
+/// 左右底图与内容共用 212:2:144 比例，分隔缝始终透出页面背景。
+/// 有效票根保持品牌绿；失效票根与主体底色随主题切换，并保留装饰层次。
 class _CouponCardBackground extends StatelessWidget {
   final bool isExpiredStyle;
 
@@ -278,35 +282,64 @@ class _CouponCardBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final colors = context.cvColors();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 212,
+        Expanded(
+          flex: 212,
           child: SvgPicture.asset(
             'assets/images/coupon_center/coupon_left.svg',
             fit: BoxFit.fill,
+            colorFilter: ColorFilter.mode(
+                colors.containerDisable, BlendMode.srcIn),
           ),
         ),
-        Positioned(
-          right: 0,
-          top: 0,
-          bottom: 0,
-          child: ColorFiltered(
-            colorFilter: isExpiredStyle
-                ? const ColorFilter.mode(Color(0xFFF0F2F5), BlendMode.srcIn)
-                : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-            child: SvgPicture.asset(
-              'assets/images/coupon_center/coupon_right.svg',
-              width: 144,
-              fit: BoxFit.fill,
-            ),
+        const Spacer(flex: 2),
+        Expanded(
+          flex: 144,
+          child: SvgPicture.asset(
+            'assets/images/coupon_center/coupon_right.svg',
+            fit: BoxFit.fill,
+            colorMapper: isExpiredStyle
+                ? _CouponStubColorMapper(
+                    background: colors.containerDisable,
+                    circle: colors.container,
+                    diamond: colors.containerDisable,
+                  )
+                : null,
           ),
         ),
       ],
     );
+  }
+}
+
+/// 分别映射失效票根的底色、圆形和菱形，避免整体染色抹掉装饰。
+class _CouponStubColorMapper extends ColorMapper {
+  const _CouponStubColorMapper({
+    required this.background,
+    required this.circle,
+    required this.diamond,
+  });
+
+  final Color background;
+  final Color circle;
+  final Color diamond;
+
+  @override
+  Color substitute(String? id, String elementName, String attributeName,
+      Color color) {
+    switch (id) {
+      case 'coupon-background':
+        return background;
+      case 'coupon-circle':
+        return circle;
+      case 'coupon-diamond':
+        return diamond;
+      default:
+        return color;
+    }
   }
 }
 
@@ -316,7 +349,7 @@ class _CouponCardBackground extends StatelessWidget {
 
 /// 卡券卡片骨架屏，加载数据时展示。
 ///
-/// 与正式卡片同构：同一锯齿底形（灰票根），内容位用 shimmer 占位块。
+/// 与正式卡片同构：锯齿底形使用主题卡片色，内容位用 shimmer 占位块。
 class MSXCouponItemSkeleton extends StatelessWidget {
   const MSXCouponItemSkeleton({super.key});
 
@@ -328,8 +361,13 @@ class MSXCouponItemSkeleton extends StatelessWidget {
         aspectRatio: 358 / 128,
         child: Stack(
           children: [
-            const Positioned.fill(
-              child: _CouponCardBackground(isExpiredStyle: true),
+            Positioned.fill(
+              // SVG 原始填充为浅色，仅骨架底图统一映射为当前主题的卡片色。
+              child: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                    context.cvColors().containerDisable, BlendMode.srcIn),
+                child: const _CouponCardBackground(isExpiredStyle: true),
+              ),
             ),
             Row(
               children: [

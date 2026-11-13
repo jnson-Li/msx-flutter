@@ -11,8 +11,8 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  testWidgets('合约我的卡券入口打开 APP 卡券中心并可返回', (tester) async {
-    // 渲染真实入口、替换目标页以隔离卡券接口；路由必须与 APP 内部卡券中心一致。
+  testWidgets('合约我的卡券隐藏卡券中心入口，其他入口仍可使用原路由', (tester) async {
+    // 挂载真实底部操作区确认入口隐藏，独立调用原路由验证其他入口不受影响。
     final router = GoRouter(initialLocation: '/futures', routes: [
       GoRoute(
           path: '/futures',
@@ -34,15 +34,18 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('卡券中心'), findsOneWidget);
+    expect(find.text('卡券中心'), findsNothing);
+    expect(find.byType(MSX_BottomButton), findsNothing);
     expect(router.canPop(), isFalse);
-    await tester.tap(find.text('卡券中心'));
+    MSXCouponCenterRouters.open(
+        tester.element(find.byType(MSX_BottomActions)));
     await tester.pumpAndSettle();
     expect(find.text('app-coupon-center'), findsOneWidget);
     expect(router.canPop(), isTrue);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.text('卡券中心'), findsOneWidget);
+    expect(find.byType(MSX_BottomActions), findsOneWidget);
+    expect(find.text('卡券中心'), findsNothing);
     expect(find.text('app-coupon-center'), findsNothing);
   });
 }

@@ -60,7 +60,8 @@ void main() {
     expect(msxQuotaEarningsAmountText('1500', chinese: false), '1.5K');
     expect(msxQuotaEarningsAmountText('1000000', chinese: false), '1M');
     expect(msxQuotaEarningsAmountText('1000000000', chinese: false), '1B');
-    expect(msxQuotaEarningsAmountText('1000000000000', chinese: false), '1.00T');
+    expect(
+        msxQuotaEarningsAmountText('1000000000000', chinese: false), '1.00T');
     expect(msxQuotaEarningsAmountText('-1500', chinese: false), '-1.5K');
     expect(msxQuotaEarningsAmountText('-10000', chinese: true), '-1万');
   });
