@@ -3,6 +3,19 @@ import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_env.
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
 
 void main() {
+  // 校验 develop（原 demo 环境）远程线路配置入口与默认 API、H5、各 WebSocket 源站保持一致。
+  test('develop bootstrap keeps the API, H5 and WebSocket origins aligned', () {
+    const env = MSXLineSwitchEnv.develop;
+    final line = env.defalutLineList.single;
+    expect(env.networkLineListUrls,
+        ['https://dev.msxzcun.click/public/app/config.json']);
+    expect(line.mainHost, 'https://dev.msxzcun.click');
+    expect(line.h5BaseUrl, line.mainHost);
+    expect(line.onChainWs, 'wss://dev.msxzcun.click');
+    expect(line.spotWs, 'wss://sws-dev.msxzcun.click');
+    expect(line.futureWs, 'wss://fws-dev.msxzcun.click');
+  });
+
   test('QA bootstrap keeps the API, H5 and WebSocket origins aligned', () {
     const env = MSXLineSwitchEnv.test;
     final line = env.defalutLineList.single;

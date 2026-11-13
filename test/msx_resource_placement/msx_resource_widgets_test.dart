@@ -515,7 +515,7 @@ void main() {
       final openedWebUrls = <String>[];
 
       final repository = MSXResourcePlacementRepository(
-        baseHostProvider: () => 'demo.msxzcun.click',
+        baseHostProvider: () => 'dev.msxzcun.click',
         getExecutor: ({
           required String path,
           Map<String, dynamic>? queryParameters,
@@ -595,7 +595,7 @@ void main() {
 
       // 线路切换且后台配置了 platform=3（Web+App）浮窗后自动刷新并渲染右下悬浮球
       lineReady = true;
-      lineController.add('https://demo.msxzcun.click');
+      lineController.add('https://dev.msxzcun.click');
       await tester.pumpAndSettle();
 
       expect(expandedBall, findsOneWidget);

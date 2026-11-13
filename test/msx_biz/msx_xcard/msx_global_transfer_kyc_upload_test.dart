@@ -96,7 +96,7 @@ void main() {
         () async {
       final adapter = _CapturingHttpClientAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
-      final request = MSXRequest.forTesting(dio, host: 'demo.msxzcun.click');
+      final request = MSXRequest.forTesting(dio, host: 'dev.msxzcun.click');
       final repo = MSXGlobalTransferRepository(request: request);
 
       final url = await repo.uploadXCardFile(
@@ -112,7 +112,7 @@ void main() {
       expect(adapter.lastOptions?.method, 'POST');
       expect(
         adapter.lastOptions?.uri.toString(),
-        'https://demo.msxzcun.click/ex/user/file/upload',
+        'https://dev.msxzcun.click/ex/user/file/upload',
       );
 
       final sentData = adapter.lastOptions?.data;
@@ -241,7 +241,7 @@ void main() {
     test('正确解析后端失败响应（msg / msgInfo.template / 空 data 数组）并映射多语言提示', () async {
       final adapter = _CapturingHttpClientAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
-      final request = MSXRequest.forTesting(dio, host: 'demo.msxzcun.click');
+      final request = MSXRequest.forTesting(dio, host: 'dev.msxzcun.click');
       final repo = MSXGlobalTransferRepository(request: request);
 
       // 场景 1：后端通过 msgInfo.template 返回限流错误（msg 为空，data 为空数组）

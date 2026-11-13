@@ -12,25 +12,25 @@ void main() {
     MSXLineSwitchManager().currentLine = MSXNetworkLine(
       name: 'line-test',
       mainHost: 'https://api.example.com',
-      h5BaseUrl: 'https://demo.msxzcun.click',
+      h5BaseUrl: 'https://dev.msxzcun.click',
     );
     MSXAppInfoManager().initAppInfo(MSXAppInfo(lang: 'zh_CN'));
 
     expect(
       MSXHelpCenter.helpCenterUrl,
-      'https://demo.msxzcun.click/zh-CN/help-center?hidNav=true',
+      'https://dev.msxzcun.click/zh-CN/help-center?hidNav=true',
     );
 
     MSXAppInfoManager().initAppInfo(MSXAppInfo(lang: 'en'));
     expect(
       MSXHelpCenter.helpCenterUrl,
-      'https://demo.msxzcun.click/en/help-center?hidNav=true',
+      'https://dev.msxzcun.click/en/help-center?hidNav=true',
     );
 
     MSXAppInfoManager().initAppInfo(MSXAppInfo(lang: 'zh_TW'));
     expect(
       MSXHelpCenter.helpCenterUrl,
-      'https://demo.msxzcun.click/zh-TW/help-center?hidNav=true',
+      'https://dev.msxzcun.click/zh-TW/help-center?hidNav=true',
     );
     // 帮助中心沿用 App 的繁体地区，旧 H5 路由仍保持香港地区映射。
     expect(MSXAppInfoManager().getHelpCenterLang(), 'zh-TW');

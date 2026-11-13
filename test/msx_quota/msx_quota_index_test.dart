@@ -274,12 +274,12 @@ void main() {
 
   test('builds the public kline url from the app host', () {
     expect(
-      msxQuotaIndexWsUrlForHost('demo.msxzcun.click'),
-      'wss://demo.msxzcun.click/ex/spot/market/public/ws/kline',
+      msxQuotaIndexWsUrlForHost('dev.msxzcun.click'),
+      'wss://dev.msxzcun.click/ex/spot/market/public/ws/kline',
     );
     expect(
-      msxQuotaIndexWsUrlForHost('wss://demo.msxzcun.click/market'),
-      'wss://demo.msxzcun.click/ex/spot/market/public/ws/kline',
+      msxQuotaIndexWsUrlForHost('wss://dev.msxzcun.click/market'),
+      'wss://dev.msxzcun.click/ex/spot/market/public/ws/kline',
     );
     expect(msxQuotaIndexWsUrlForHost(''), '');
   });
@@ -290,11 +290,11 @@ void main() {
       final ticks = <MSXQuotaIndexTick>[];
       final errors = <String>[];
       final session = MSXQuotaIndexWsSession(
-        url: () => 'wss://demo.msxzcun.click/ex/spot/market/public/ws/kline',
+        url: () => 'wss://dev.msxzcun.click/ex/spot/market/public/ws/kline',
         connect: (url) async {
           expect(
             url,
-            'wss://demo.msxzcun.click/ex/spot/market/public/ws/kline',
+            'wss://dev.msxzcun.click/ex/spot/market/public/ws/kline',
           );
           final transport = _FakeTransport();
           transports.add(transport);

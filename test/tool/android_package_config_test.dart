@@ -135,12 +135,12 @@ void main() {
         .allMatches(entitlements)
         .map((match) => match.group(1));
     expect(associatedDomains, unorderedEquals([
-      'demo.msxzcun.click',
+      'dev.msxzcun.click',
       'pre.msxzcun.click',
       'qa.msxzcun.click',
     ]));
     for (final domain in [
-      'demo.msxzcun.click',
+      'dev.msxzcun.click',
       'pre.msxzcun.click',
       'qa.msxzcun.click',
     ]) {

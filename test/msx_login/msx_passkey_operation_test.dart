@@ -10,7 +10,7 @@ void main() {
         if (registration)
           'rp': {'id': 'qa.msxzcun.click'}
         else
-          'rpId': 'demo.msxzcun.click',
+          'rpId': 'dev.msxzcun.click',
       });
   String credential(bool registration) => jsonEncode({
         'id': 'fixture',

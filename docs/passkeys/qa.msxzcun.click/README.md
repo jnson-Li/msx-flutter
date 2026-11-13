@@ -4,7 +4,7 @@
 
 ## 配置来源
 
-- Android 正式包与 GP flavors：`android/config.gradle` 的 `com.msx.exapp`。`demo.msxzcun.click`、`pre.msxzcun.click` 和 `qa.msxzcun.click` 三份 `assetlinks.json` 已同步此包名。
+- Android 正式包与 GP flavors：`android/config.gradle` 的 `com.msx.exapp`。`dev.msxzcun.click`、`pre.msxzcun.click` 和 `qa.msxzcun.click` 三份 `assetlinks.json` 已同步此包名。
 - Android MSXTest：`com.aiden`。本文件授权这两个包访问该测试域名。
 - 签名：关联文件暂时保留历史 `android/keystore/msx.jks` 证书的指纹。本次仅对齐正式包名，测试包、关联权限及证书集合保持不变。当前本机正式 APK 已通过 `android/key.properties` 接入 Expo JKS，测试 flavor 使用 debug 签名；关联文件中的历史指纹不能当作这些当前证书已验证匹配。
 - iOS Bundle ID：`com.dac.msx`；按用户指定 App ID 前缀生成 `E73VKWY7KP.com.dac.msx`。

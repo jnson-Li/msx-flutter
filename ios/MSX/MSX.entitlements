@@ -5,7 +5,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:qa.msxzcun.click</string>
-		<string>webcredentials:demo.msxzcun.click</string>
+		<string>webcredentials:dev.msxzcun.click</string>
 		<string>webcredentials:pre.msxzcun.click</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>

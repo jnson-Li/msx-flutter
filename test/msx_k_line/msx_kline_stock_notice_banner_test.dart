@@ -260,7 +260,7 @@ void main() {
       });
 
       final repo = MSXKlineStockNoticeRepository(
-        request: MSXRequest.forTesting(dio, host: 'demo.msxzcun.click'),
+        request: MSXRequest.forTesting(dio, host: 'dev.msxzcun.click'),
       );
       final notice = await repo.fetchActiveNotice(
         languageCode: 'zh-Hans',
@@ -269,7 +269,7 @@ void main() {
 
       expect(
         requestedUri.toString(),
-        'https://demo.msxzcun.click/ex/app/public/resource-placement/stock-notice/list',
+        'https://dev.msxzcun.click/ex/app/public/resource-placement/stock-notice/list',
       );
       expect(notice?.displayTitle, '休市提醒标题');
       expect(notice?.displayContent, '通过 MSXRequest 解包后的休市提醒文案');

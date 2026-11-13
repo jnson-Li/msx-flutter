@@ -17,7 +17,7 @@ BUCKET="${S3_BUCKET:-jucoin-apk-s3}"
 NETENV="${NETENV:-test}"
 # IPA 与 plist 直接放在该目录下，便于固定二维码地址。
 REMOTE_DIR="${OSS_PREFIX:-public/app}"
-PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://demo.msxzcun.click}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://dev.msxzcun.click}"
 APP_TITLE="${APP_TITLE:-MSX_NEW}"
 IPA_NAME="${IPA_NAME:-MSX_NEW.ipa}"
 OSS_BUCKET_URL="${OSS_BUCKET_URL:-}"

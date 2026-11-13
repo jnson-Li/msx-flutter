@@ -16,7 +16,7 @@ enum MSXLineSwitchEnv {
         ];
       case MSXLineSwitchEnv.develop:
         return [
-          "https://demo.msxzcun.click/public/app/config.json"
+          'https://dev.msxzcun.click/public/app/config.json'
         ];
       case MSXLineSwitchEnv.test:
         return [
@@ -41,11 +41,11 @@ enum MSXLineSwitchEnv {
     );
     final develop = MSXNetworkLine(
       name: 'testline1',
-      mainHost: 'https://demo.msxzcun.click',
-      spotWs: 'wss://sws-demo.msxzcun.click',
-      onChainWs: 'wss://demo.msxzcun.click',
-      futureWs: 'wss://fws-demo.msxzcun.click',
-      h5BaseUrl: 'https://demo.msxzcun.click',
+      mainHost: 'https://dev.msxzcun.click',
+      spotWs: 'wss://sws-dev.msxzcun.click',
+      onChainWs: 'wss://dev.msxzcun.click',
+      futureWs: 'wss://fws-dev.msxzcun.click',
+      h5BaseUrl: 'https://dev.msxzcun.click',
     );
     final pre = MSXNetworkLine(
       name: 'Line1',
