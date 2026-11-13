@@ -2849,7 +2849,8 @@ class MSX_JCHomeFuturesPageListState
         ref.read(futuresStateProvider(type: widget.coinType));
     // 是否开通合约
     if (widget.coinType.isOpenFuture != true) {
-      await validIsOpenFutures(context, state.symbolM, coinType: widget.coinType);
+      await validIsOpenFutures(context, state.symbolM,
+          coinType: widget.coinType, showStatusFailure: true);
       return false;
     } else if (_symbolM?.isInnovation == true) {
       // 创新区的校验是否同意风险协议

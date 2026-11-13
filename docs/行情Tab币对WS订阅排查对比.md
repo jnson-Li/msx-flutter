@@ -5,7 +5,7 @@
 确认线上 Web 页面
 
 ```text
-https://demo.msxzcun.click/en/trade/btc_usdt
+https://dev.msxzcun.click/en/trade/btc_usdt
 ```
 
 侧边栏币对列表的实时行情订阅，与 Flutter 行情 Tab 的 WS 订阅在以下方面是否一致：
@@ -17,7 +17,7 @@ https://demo.msxzcun.click/en/trade/btc_usdt
 - 行情消息结构和推送频率；
 - 消息写入缓存后的列表匹配和 UI 刷新。
 
-当前开发环境无法解析 `demo.msxzcun.click`，因此无法直接读取线上 Web 的真实 WS Frame。线上部分必须通过浏览器 DevTools Network → WS 抓包确认，不能只根据页面截图推断订阅频道。
+此前排查时，开发环境无法解析旧域名 `demo.msxzcun.click`，因此未读取到 Web 的真实 WS Frame；本文入口已更新为 `dev.msxzcun.click`，尚未重新抓包验证。线上部分必须通过浏览器 DevTools Network → WS 抓包确认，不能只根据页面截图推断订阅频道。
 
 ## 2. Flutter 本地链路
 
@@ -136,7 +136,7 @@ ticker.symbol!.replaceAll('-', '_').toLowerCase()
 在 Chrome 中打开交易页面：
 
 ```text
-https://demo.msxzcun.click/en/trade/btc_usdt
+https://dev.msxzcun.click/en/trade/btc_usdt
 ```
 
 然后：

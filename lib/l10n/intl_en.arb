@@ -11841,5 +11841,6 @@
     "xcard_application_partner_rewards": "Uncapped incentives",
     "xcard_application_partner_rewards_desc": "Partner once and keep benefiting as the user base grows",
     "futures_margin_type_unsupported": "This trading pair does not support this margin mode.",
-    "futures_margin_type_config_unavailable": "Margin mode configuration is unavailable. Please refresh and try again."
+    "futures_margin_type_config_unavailable": "Margin mode configuration is unavailable. Please refresh and try again.",
+    "futures_account_status_unavailable": "Network connection issue. Please try again later."
 }

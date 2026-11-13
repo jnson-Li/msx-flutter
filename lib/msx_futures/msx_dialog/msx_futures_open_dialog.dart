@@ -241,9 +241,19 @@ Future<String?> showOpenProtocolDialog({
 //* 合约页面校验是否开通合约
 Future validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel? symbolM,
     {required MSXKlineMarketType coinType,
+    bool showStatusFailure = false,
     MSXFuturesAccountRepository? accountRepository}) async {
   // 配置尚未就绪时不提前查账户；交易页在有效配置落地后会补触发本入口。
   if (symbolM == null) return;
+  // 自动查询保持安静；主动下单遇到未知状态或查询失败时明确反馈。
+  // 回调只服务发起时的页面和账号，避免退出、切账号或离页后弹出旧请求提示。
+  final identity = MSXFuturesAccountRepository.currentAccount();
+  void notifyStatusFailure() {
+    if (showStatusFailure && identity != null && context.mounted &&
+        identity == MSXFuturesAccountRepository.currentAccount() && _isFuturePage(coinType)) {
+      XCMToast.error(context.l10n().futures_account_status_unavailable);
+    }
+  }
   try {
     await _accountValidationGate.run(
       market: coinType,
@@ -251,11 +261,13 @@ Future validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel? symbolM,
       isActive: () => context.mounted && _isFuturePage(coinType),
       validate: () async {
         await _validIsOpenFutures(context, symbolM,
-            coinType: coinType, accountRepository: accountRepository);
+            coinType: coinType, accountRepository: accountRepository,
+            onStatusUnavailable: notifyStatusFailure);
       },
     );
   } catch (e) {
     logger.w('Futures account validation failed: market=${coinType.name}, error=${e.runtimeType}');
+    notifyStatusFailure();
   }
 }
 
@@ -274,10 +286,12 @@ bool _isFuturePage(MSXKlineMarketType coinType) {
 // 校验是否开通合约
 Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
     {required MSXKlineMarketType coinType,
+    VoidCallback? onStatusUnavailable,
     MSXFuturesAccountRepository? accountRepository}) async {
   // 判断网络
   final connectivityResult = await Connectivity().checkConnectivity();
   if (connectivityResult.contains(ConnectivityResult.none) || !context.mounted) {
+    onStatusUnavailable?.call();
     return;
   }
   // 未登录
@@ -292,7 +306,10 @@ Future _validIsOpenFutures(BuildContext context, MSXFuturesSymbolModel symbolM,
   if (!context.mounted || !account.isCurrentSession || _isFuturePage(coinType) == false) {
     return;
   }
-  if (isOpen == null) return;
+  if (isOpen == null) {
+    onStatusUnavailable?.call();
+    return;
+  }
   // 等待查询期间完成开户时，丢弃旧的未开户结果，避免重复弹窗。
   if (!isOpen && previousOpen != true && coinType.isOpenFuture == true) return;
   // 更新取值

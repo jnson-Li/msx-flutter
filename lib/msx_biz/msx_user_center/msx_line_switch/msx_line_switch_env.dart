@@ -16,7 +16,7 @@ enum MSXLineSwitchEnv {
         ];
       case MSXLineSwitchEnv.develop:
         return [
-          'https://dev.msxzcun.click/public/app/config.json'
+          "https://dev.msxzcun.click/public/app/config.json"
         ];
       case MSXLineSwitchEnv.test:
         return [
