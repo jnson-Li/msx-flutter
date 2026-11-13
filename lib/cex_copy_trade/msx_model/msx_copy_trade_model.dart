@@ -1,9 +1,12 @@
 import 'dart:io';
 
+import 'package:decimal/decimal.dart';
+
 import 'package:dartx/dartx.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_position_history_model.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_common/msx_int_extension.dart';
 import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -1149,7 +1152,20 @@ class MSXCopyTradeOrderModel {
   // 接管资金
   num? takeOverMargin;
 
-  MSXCopyTradeOrderModel.fromFuturesMap(Map<String, dynamic> data) {
+  // 保留历史弹窗用到的接口原始十进制值，旧展示调用方仍可读原有字段。
+  final Map<String, Decimal?> _historyAmounts;
+
+  static Decimal? _historyDecimal(Object? value) =>
+      msxMoneyDecimal(value is double && value.isFinite ? value.toString() : value);
+
+  MSXCopyTradeOrderModel.fromFuturesMap(Map<String, dynamic> data)
+      : _historyAmounts = {
+          for (final key in [
+            'realizedPnl', 'openPrice', 'closePrice', 'closeSize',
+            'forceCloseSize', 'takeOverMargin', 'price', 'liqPrice',
+          ])
+            key: _historyDecimal(data[key]),
+        } {
     availableCloseSize = tryParseToNum(data['availableCloseSize']);
     leaderAvatar = data['leaderAvatar'];
     if (leaderAvatar == null || leaderAvatar == '') {
@@ -1194,14 +1210,16 @@ class MSXCopyTradeOrderModel {
 
   // 已实现盈亏弹窗使用
   MSXJCPositionHistoryModel toHistoryModelForRealizedDialog() {
-    final pnl = realizedPnl?.toDecimalString(
+    final pnl = _historyAmounts['realizedPnl']?.toString().toDecimalString(
         minDigits: 2, scale: 2, mode: MSXRoundingMode.truncate, isNeedGroupSeparator: true);
-    final normalClosePositionSize = (closeSize ?? 0) - (forceCloseSize ?? 0);
+    final normalClosePositionSize =
+        (_historyAmounts['closeSize'] ?? Decimal.zero) -
+        (_historyAmounts['forceCloseSize'] ?? Decimal.zero);
 
     final model = MSXJCPositionHistoryModel(
-      closeOpenPrice: openPrice?.toString(), // 开仓均价
-      closePositionSize: closeSize?.toString(),
-      closePrice: closePrice?.toString(), // 平仓均价
+      closeOpenPrice: _historyAmounts['openPrice']?.toString(), // 开仓均价
+      closePositionSize: _historyAmounts['closeSize']?.toString(),
+      closePrice: _historyAmounts['closePrice']?.toString(), // 平仓均价
       closeProfit: pnl, // 顶部
       closeTime: closeTime,
       contractType: '',
@@ -1216,10 +1234,10 @@ class MSXCopyTradeOrderModel {
       startLeverage: openLeverage,
       symbol: symbol,
       force: forceClose, // 是否强平
-      liqFund: takeOverMargin?.toString(), // 接管资金
-      bankPrice: price?.toString(), // 破产价格
-      liqPositionSize: forceCloseSize?.toString(), // 强平仓位
-      liqPrice: liqPrice?.toString(), // 强平价格
+      liqFund: _historyAmounts['takeOverMargin']?.toString(), // 接管资金
+      bankPrice: _historyAmounts['price']?.toString(), // 破产价格
+      liqPositionSize: _historyAmounts['forceCloseSize']?.toString(), // 强平仓位
+      liqPrice: _historyAmounts['liqPrice']?.toString(), // 强平价格
       liqTime: closeTime, // 强平时间
     );
 
