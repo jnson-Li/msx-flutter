@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_share_bottom_sheet.dart';
+import 'package:msx/msx_widgets/msx_share_text.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 
 void main() {
@@ -20,16 +21,72 @@ void main() {
   }
 
   group('buildNewsPointArticleWebUrl', () {
-    test('无邀请码时生成基础文章详情链接', () {
-      final url = buildNewsPointArticleWebUrl(123, inviteCode: null);
-      expect(url, contains('news-details/123'));
+    test('分类、id 与 alias 齐全时拼成 research/{分类}/{id-alias}', () {
+      final url = buildNewsPointArticleWebUrl(
+        123,
+        alias: 'apple-earnings',
+        categorySlug: 'k_earn',
+        inviteCode: null,
+      );
+      expect(url, endsWith('/research/k_earn/123-apple-earnings'));
+      expect(url, isNot(contains('news-details')));
       expect(url, isNot(contains('ref=')));
     });
 
     test('有邀请码时附带 ref 参数', () {
-      final url = buildNewsPointArticleWebUrl(123, inviteCode: 'D2M877');
-      expect(url, contains('news-details/123'));
-      expect(url, contains('ref=D2M877'));
+      final url = buildNewsPointArticleWebUrl(
+        123,
+        alias: 'a',
+        categorySlug: 'k_earn',
+        inviteCode: 'D2M877',
+      );
+      expect(url, contains('/research/k_earn/123-a?ref=D2M877'));
+    });
+
+    test('alias 缺失时只用 id，id 缺失时只用 alias，都缺失时只到分类', () {
+      expect(
+        buildNewsPointArticleWebUrl(123, alias: '', categorySlug: 'k_earn'),
+        endsWith('/research/k_earn/123'),
+      );
+      expect(
+        buildNewsPointArticleWebUrl(0, alias: 'only-alias', categorySlug: 'k'),
+        endsWith('/research/k/only-alias'),
+      );
+      expect(
+        buildNewsPointArticleWebUrl(0, alias: null, categorySlug: 'k'),
+        endsWith('/research/k'),
+      );
+    });
+
+    test('没有分类时回退到 /research，并保留邀请码', () {
+      final url = buildNewsPointArticleWebUrl(
+        123,
+        alias: 'a',
+        categorySlug: '  ',
+        inviteCode: 'D2M877',
+      );
+      expect(url, endsWith('/research?ref=D2M877'));
+      // 语言前缀由站点配置决定，路径仍紧跟域名与语言之后
+      expect(url, matches(RegExp(r'^https?://[^/]+/[^/]+/research\?ref=')));
+    });
+
+    test('alias 中的特殊字符会被转义，避免破坏链接结构', () {
+      final url = buildNewsPointArticleWebUrl(
+        1,
+        alias: 'a/b c',
+        categorySlug: 'k',
+      );
+      expect(url, endsWith('/research/k/1-a%2Fb%20c'));
+    });
+
+    test('分享文案保留宣传语并换行拼接 research 链接', () {
+      final url = buildNewsPointArticleWebUrl(
+        123,
+        alias: 'a',
+        categorySlug: 'k_earn',
+      );
+      final text = buildNewsPointShareText(url: url, isZh: true);
+      expect(text, '前往MSX， 发现更多精彩内容\n$url');
     });
   });
 

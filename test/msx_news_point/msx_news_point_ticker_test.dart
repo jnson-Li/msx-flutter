@@ -62,11 +62,20 @@ void main() {
       final symbol =
           MSXNewsPointTickerSymbol.fromJson({'symbol': 'AAPL.M-USDT'})!;
       expect(symbol.symbolKey, 'aapl.m_usdt');
-      // 跑马灯标的按美股现货请求 coin-data
-      expect(symbol.coinRef.symbol, 'AAPL.M-USDT');
-      expect(symbol.coinRef.coinType, 1);
       expect(symbol.logoUrl, isNull);
       expect(MSXNewsPointTickerSymbol.fromJson({'symbol': ' '}), isNull);
+    });
+
+    test('ticker display symbol always ends with .M without duplicating', () {
+      String shown(String raw) =>
+          MSXNewsPointTickerSymbol.fromJson({'symbol': raw})!.displaySymbol;
+      // hot_us 返回不带后缀的现货代码，统一补 .M
+      expect(shown('MSFT'), 'MSFT.M');
+      expect(shown('msft'), 'MSFT.M');
+      // 已带 .M 的写法不重复追加
+      expect(shown('AAPL.M-USDT'), 'AAPL.M');
+      expect(shown('googl.m_usdt'), 'GOOGL.M');
+      expect(shown('NVDA.M'), 'NVDA.M');
     });
 
     test('repository parses hot_us items and de-duplicates by symbol',
@@ -107,7 +116,8 @@ void main() {
       expect(
           MSXNewsPointRepository.tickerSymbolsPath, '/api/v1/stockhome/hot_us');
       expect(requestedPath, MSXNewsPointRepository.tickerSymbolsPath);
-      expect(symbols.map((e) => e.displaySymbol), ['AAPL', 'NVDA', 'MSFT']);
+      expect(
+          symbols.map((e) => e.displaySymbol), ['AAPL.M', 'NVDA.M', 'MSFT.M']);
 
       final aapl = symbols.first;
       expect(aapl.nameFor(chinese: true), '苹果');
@@ -118,9 +128,6 @@ void main() {
       expect(aapl.snapshot?.close, '350.53');
       expect(aapl.snapshot?.changeRate, '0.018479239910509215');
       expect(aapl.snapshot?.changeRateText, '+1.84%');
-      // 跑马灯按美股现货请求 coin-data
-      expect(aapl.coinRef.symbol, 'AAPL');
-      expect(aapl.coinRef.coinType, 1);
 
       // 缺少主题图标时回退默认图标；价格与涨幅全 0 视为无快照
       expect(symbols[1].logoFor(dark: true), 'https://x/nvda.png');
@@ -298,108 +305,76 @@ void main() {
   group('MSXNewsPointTickerBar', () {
     setUp(() async => Lokalise.initMock());
 
-    const symbols = [
-      MSXNewsPointTickerSymbol(symbol: 'GOOGL.M-USDT'),
-      MSXNewsPointTickerSymbol(symbol: 'AAPL.M-USDT'),
+    // 价格与涨跌全部来自 hot_us 快照：涨幅为百分数值，1.5 表示 +1.5%
+    final symbols = [
+      MSXNewsPointTickerSymbol.fromJson(
+          {'symbol': 'GOOGL', 'price': 175.5, 'todaysChangePerc': -0.01})!,
+      MSXNewsPointTickerSymbol.fromJson(
+          {'symbol': 'AAPL', 'price': 458.96, 'todaysChangePerc': 0.07})!,
     ];
 
-    testWidgets('shows prices with trend colors and taps symbol',
+    testWidgets('shows hot_us prices with trend colors and taps symbol',
         (tester) async {
-      final source = FakeQuoteSource()
-        ..snapshot = [
-          _quote('googl.m_usdt', '1175638.09', '-0.01'),
-          _quote('aapl.m_usdt', '458.96', '0.07'),
-        ];
-      final controller = MSXNewsPointQuoteController(source: source);
       MSXNewsPointTickerSymbol? tapped;
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MSXNewsPointTickerBar(
             symbols: symbols,
-            quoteController: controller,
             onTap: (symbol) => tapped = symbol,
           )));
       await tester.pump();
 
       final colors = MSXAppThemeData.light().colors;
       // 设计稿：价格前用 +/- 表示涨跌并按涨跌色着色，不再显示趋势图标
-      final down = tester.widget<Text>(find.text('-1175638.09').first);
+      final down = tester.widget<Text>(find.text('-175.5').first);
       final up = tester.widget<Text>(find.text('+458.96').first);
       expect(down.style?.color, colors.negative);
       expect(up.style?.color, colors.positive);
       expect(find.byType(SvgPicture), findsNothing);
 
       await tester.tap(find.text('AAPL.M').first);
-      expect(tapped?.symbolKey, 'aapl.m_usdt');
-      controller.onClose();
+      expect(tapped?.symbolKey, 'aapl');
     });
 
-    testWidgets('falls back to hot_us snapshot until polling returns',
-        (tester) async {
-      final source = FakeQuoteSource();
-      final controller = MSXNewsPointQuoteController(source: source);
-      final symbol = MSXNewsPointTickerSymbol.fromJson({
-        'symbol': 'MSFT',
-        'price': 543.99,
-        'todaysChangePerc': 1.5,
-      })!;
+    testWidgets('missing snapshot shows placeholder', (tester) async {
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MSXNewsPointTickerBar(
-            symbols: [symbol],
-            quoteController: controller,
+            symbols: const [MSXNewsPointTickerSymbol(symbol: 'MSFT')],
             onTap: (_) {},
           )));
       await tester.pump();
-      // coin-data 未返回该标的（如返回全 0 被丢弃），展示接口快照
+      expect(find.text('--'), findsWidgets);
+    });
+
+    testWidgets('re-polled snapshot replaces displayed price', (tester) async {
+      Widget bar(double price) => wrapNewsPointTestApp(MSXNewsPointTickerBar(
+            symbols: [
+              MSXNewsPointTickerSymbol.fromJson({
+                'symbol': 'MSFT',
+                'price': price,
+                'todaysChangePerc': 1.5,
+              })!,
+            ],
+            onTap: (_) {},
+          ));
+
+      await pumpNewsPointApp(tester, bar(543.99));
+      await tester.pump();
       expect(find.text('+543.99'), findsWidgets);
 
-      source.snapshot = [_quote('msft', '544.1', '0.016')];
-      await controller.resume();
+      // 下一次 10 秒轮询返回新价格后，页面传入新的标的快照
+      await tester.pumpWidget(bar(544.1));
       await tester.pump();
       expect(find.text('+544.1'), findsWidgets);
       expect(find.text('+543.99'), findsNothing);
-      controller.onClose();
-    });
-
-    testWidgets('covered page pauses quotes and resumes when visible',
-        (tester) async {
-      final source = FakeQuoteSource();
-      final controller = MSXNewsPointQuoteController(source: source);
-      final enabled = ValueNotifier(true);
-      await pumpNewsPointApp(
-          tester,
-          wrapNewsPointTestApp(ValueListenableBuilder<bool>(
-            valueListenable: enabled,
-            builder: (_, value, child) =>
-                TickerMode(enabled: value, child: child!),
-            child: MSXNewsPointTickerBar(
-              symbols: symbols,
-              quoteController: controller,
-              onTap: (_) {},
-            ),
-          )));
-      expect(source.fetchCount, 1);
-
-      // 被覆盖后暂停：恢复激活前不再请求
-      enabled.value = false;
-      await tester.pump();
-      expect(source.fetchCount, 1);
-
-      // 恢复可见时立即补拉
-      enabled.value = true;
-      await tester.pump();
-      expect(source.fetchCount, 2);
-      controller.onClose();
     });
 
     testWidgets('empty symbols render nothing', (tester) async {
-      final controller = MSXNewsPointQuoteController(source: FakeQuoteSource());
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MSXNewsPointTickerBar(
             symbols: const [],
-            quoteController: controller,
             onTap: (_) {},
           )));
       expect(find.byType(SingleChildScrollView), findsNothing);
@@ -410,12 +385,10 @@ void main() {
         for (var i = 0; i < 12; i++)
           MSXNewsPointTickerSymbol(symbol: 'S$i.M-USDT'),
       ];
-      final controller = MSXNewsPointQuoteController(source: FakeQuoteSource());
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MSXNewsPointTickerBar(
             symbols: many,
-            quoteController: controller,
             onTap: (_) {},
           )));
       await tester.pump();
@@ -427,7 +400,6 @@ void main() {
       final before = scrollable.controller!.offset;
       await tester.pump(const Duration(seconds: 1));
       expect(scrollable.controller!.offset, greaterThan(before));
-      controller.onClose();
     });
 
     testWidgets('disabled animations keep a single manual list',
@@ -436,20 +408,17 @@ void main() {
         for (var i = 0; i < 12; i++)
           MSXNewsPointTickerSymbol(symbol: 'S$i.M-USDT'),
       ];
-      final controller = MSXNewsPointQuoteController(source: FakeQuoteSource());
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MediaQuery(
             data: const MediaQueryData(disableAnimations: true),
             child: MSXNewsPointTickerBar(
               symbols: many,
-              quoteController: controller,
               onTap: (_) {},
             ),
           )));
       await tester.pump();
       expect(find.text('S0.M'), findsOneWidget);
-      controller.onClose();
     });
   });
 }

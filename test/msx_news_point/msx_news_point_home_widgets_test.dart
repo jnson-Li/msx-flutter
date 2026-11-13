@@ -249,7 +249,6 @@ void main() {
       await pumpNewsPointApp(
           tester,
           wrapNewsPointTestApp(MSXNewsPointPage(
-            quoteSource: FakeQuoteSource(),
             repository: mockRepo,
           )));
       // mock 接口带 350ms 延迟；跑马灯持续滚动，不能用 pumpAndSettle
@@ -260,7 +259,7 @@ void main() {
       // 下拉刷新与 App 首页一致，使用 SmartRefresher
       expect(find.byType(SmartRefresher), findsOneWidget);
       // 跑马灯按 mock 标的（hot_us 结构）渲染，轮询未返回时展示接口自带快照
-      expect(find.text('GOOGL'), findsWidgets);
+      expect(find.text('GOOGL.M'), findsWidgets);
       expect(find.text('+185.25'), findsWidgets);
       expect(find.text('Pre-IPO Updates'), findsOneWidget);
       // Banner 纯图片轮播展示

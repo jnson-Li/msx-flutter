@@ -11,7 +11,6 @@ import 'package:msx/msx_apis/msx_news_point/msx_news_point_repository.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_news_point/controllers/msx_news_point_list_controller.dart';
-import 'package:msx/msx_news_point/controllers/msx_news_point_quote_controller.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_news_point/utils/msx_news_point_helper.dart';
 import 'package:msx/msx_news_point/utils/msx_news_point_link_handler.dart';
@@ -35,7 +34,6 @@ class MSXNewsPointPage extends StatefulWidget {
   final String initialClassKey;
 
   /// 行情数据源，缺省使用麦点专属 HTTP 行情；单测注入假数据源，避免依赖真实 HTTP
-  final MSXNewsPointQuoteSource? quoteSource;
 
   /// 仓储注入，缺省创建默认实例；单测注入 Mock 仓储
   final MSXNewsPointRepository? repository;
@@ -46,7 +44,6 @@ class MSXNewsPointPage extends StatefulWidget {
   const MSXNewsPointPage({
     Key? key,
     this.initialClassKey = MSXNewsPointClassify.aggregateKey,
-    this.quoteSource,
     this.repository,
     this.tickerPollInterval =
         MSXNewsPointListController.defaultTickerPollInterval,
@@ -59,7 +56,6 @@ class MSXNewsPointPage extends StatefulWidget {
 class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
   late final String controllerTag;
   late final MSXNewsPointListController controller;
-  late final MSXNewsPointQuoteController quoteController;
   final GlobalKey _categoryBarKey = GlobalKey();
   final ScrollController _scrollController = ScrollController();
   ValueListenable<bool>? _tickerModeNotifier;
@@ -75,10 +71,6 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
         initialClassKey: widget.initialClassKey,
         tickerPollInterval: widget.tickerPollInterval,
       ),
-      tag: controllerTag,
-    );
-    quoteController = Get.put(
-      MSXNewsPointQuoteController(source: widget.quoteSource),
       tag: controllerTag,
     );
   }
@@ -98,8 +90,6 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
   void dispose() {
     _tickerModeNotifier?.removeListener(_onTickerModeChanged);
     _scrollController.dispose();
-    // 行情控制器 onClose 中取消推送订阅
-    Get.delete<MSXNewsPointQuoteController>(tag: controllerTag);
     Get.delete<MSXNewsPointListController>(tag: controllerTag);
     super.dispose();
   }
@@ -141,11 +131,11 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
   /// 跑马灯标的点击：进入美股现货 K 线页
   ///
   /// symbol 与文章关联标的一致，统一转为 `xxx_usdt`（如 `AAPL` → `aapl_usdt`），
-  /// 规则见 MSXNewsPointHelper.klineSymbol；初始价优先取轮询行情，未返回时取 hot_us 快照。
+  /// 规则见 MSXNewsPointHelper.klineSymbol；初始价取 hot_us 快照。
   void _onTickerTap(MSXNewsPointTickerSymbol symbol) {
     final klineSymbol = MSXNewsPointHelper.klineSymbol(symbol.symbol);
     if (klineSymbol.isEmpty) return;
-    final quote = quoteController.quotes[symbol.symbolKey] ?? symbol.snapshot;
+    final quote = symbol.snapshot;
     context.push(MSXRouterManifest.kLineMainPage(
       type: MSXKlineMarketType.stock,
       symbol: klineSymbol,
@@ -202,7 +192,6 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
                   padding: const EdgeInsets.only(top: 4, bottom: 8),
                   child: MSXNewsPointTickerBar(
                     symbols: symbols,
-                    quoteController: quoteController,
                     onTap: _onTickerTap,
                   ),
                 );

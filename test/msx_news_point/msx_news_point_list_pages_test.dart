@@ -162,7 +162,7 @@ void main() {
           GoRoute(
             path: '/',
             builder: (_, __) =>
-                MSXNewsPointPage(quoteSource: FakeQuoteSource()),
+                const MSXNewsPointPage(),
           ),
           ...MSXNewsPointRouters.routersList,
         ],
@@ -240,7 +240,7 @@ void main() {
           GoRoute(
             path: '/',
             builder: (_, __) =>
-                MSXNewsPointPage(quoteSource: FakeQuoteSource()),
+                const MSXNewsPointPage(),
           ),
           ...MSXNewsPointRouters.routersList,
         ],

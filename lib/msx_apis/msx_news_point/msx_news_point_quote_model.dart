@@ -205,8 +205,8 @@ String msxNewsPointDisplaySymbol(String symbol) {
 /// 返回条目示例：
 /// `{symbol: AAPL, zh_name: 苹果, en_name: Apple Inc., icon, icons: {light, dark},
 ///   price: 350.53, todaysChangePerc: 1.84, open_status: 1}`。
-/// - 行情以 coin-data 轮询为准（按美股现货类型码请求），轮询未返回或返回全 0 时展示接口自带的 [snapshot]；
-/// - 替换接口时只需调整本类解析与 [coinRef] 的类型码，轮询与展示逻辑不变。
+/// - 代码、名称、图标、价格与涨跌全部取自该接口，由首页控制器每 10 秒轮询，价格与涨跌见 [snapshot]；
+/// - 不再请求 coin-data，替换接口时只需调整本类解析，轮询与展示逻辑不变。
 class MSXNewsPointTickerSymbol {
   /// 标的代码（接口原始写法，如 `AAPL`），用于匹配行情与跳转 K 线
   final String symbol;
@@ -226,7 +226,7 @@ class MSXNewsPointTickerSymbol {
   /// 英文名（接口 `en_name`）
   final String? enName;
 
-  /// 接口自带的行情快照（`price` / `todaysChangePerc`），coin-data 未返回时兜底展示
+  /// 接口返回的行情快照（`price` / `todaysChangePerc`），跑马灯价格与涨跌的唯一来源
   final MSXNewsPointQuote? snapshot;
 
   const MSXNewsPointTickerSymbol({
@@ -241,11 +241,12 @@ class MSXNewsPointTickerSymbol {
 
   String get symbolKey => msxRwaSpotSymbolKey(symbol);
 
-  String get displaySymbol => msxNewsPointDisplaySymbol(symbol);
-
-  /// coin-data 轮询使用的标的：当前跑马灯接口只返回美股现货
-  MSXNewsPointCoinRef get coinRef =>
-      MSXNewsPointCoinRef(symbol, kMSXNewsPointUsStockSpotCoinType);
+  /// 跑马灯展示代码：hot_us 返回的是现货代码（如 `MSFT`），统一补 `.M` 后缀（`MSFT.M`）；
+  /// 已带 `.M` 的写法（如 `AAPL.M-USDT`）不会重复追加
+  String get displaySymbol {
+    final base = msxNewsPointDisplaySymbol(symbol);
+    return base.endsWith('.M') ? base : '$base.M';
+  }
 
   /// 展示内容是否一致：用于轮询结果去重，避免标的与快照无变化时重复刷新跑马灯
   bool sameContentAs(MSXNewsPointTickerSymbol other) =>

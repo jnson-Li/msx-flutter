@@ -178,4 +178,26 @@ void main() {
       expect(detail.detailStyle, MSXNewsPointDetailStyle.standard);
     });
   });
+
+  group('MSXNewsPointDetailModel share fields', () {
+    test('parses alias and class_name_en used by the research share link', () {
+      final detail = MSXNewsPointDetailModel.fromJson({
+        'id': 12,
+        'alias': ' apple-earnings ',
+        'class_name': '财报',
+        'class_name_en': ' Earnings ',
+        'title': 'T',
+      })!;
+      expect(detail.alias, 'apple-earnings');
+      // 取英文分类名，不使用随语言变化的 class_name
+      expect(detail.classKey, 'Earnings');
+    });
+
+    test('missing alias and category default to empty strings', () {
+      final detail =
+          MSXNewsPointDetailModel.fromJson({'id': 12, 'title': 'T'})!;
+      expect(detail.alias, '');
+      expect(detail.classKey, '');
+    });
+  });
 }

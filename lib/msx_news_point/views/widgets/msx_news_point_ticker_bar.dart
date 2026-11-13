@@ -1,11 +1,6 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_quote_model.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_news_point/controllers/msx_news_point_quote_controller.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
 /// 涨跌方向对应颜色：涨跌色跟随用户「绿涨红跌 / 红涨绿跌」设置，平盘为中性色
@@ -24,14 +19,14 @@ Color msxNewsPointTrendColor(BuildContext context, MSXNewsPointTrend trend) {
 /// 麦点行情跑马灯
 ///
 /// - 内容超出屏宽时连续无缝横向滚动（两份内容首尾拼接），手指按下暂停、抬起恢复；
-/// - 页面被覆盖时 TickerMode 关闭，动画自动停止，同时暂停行情订阅，返回后恢复；
+/// - 页面被覆盖时 TickerMode 关闭，动画自动停止；
 /// - 系统关闭动画时退化为可手动横滑的静态列表；
-/// - 每项报价单独监听，行情推送只刷新对应标的，不重建整条跑马灯。
+/// - 标的代码、图标、价格与涨跌全部来自 `hot_us` 接口（由首页控制器每 10 秒轮询），
+///   本组件只负责展示，不再单独请求行情。
 class MSXNewsPointTickerBar extends StatefulWidget {
   static const double height = 48;
 
   final List<MSXNewsPointTickerSymbol> symbols;
-  final MSXNewsPointQuoteController quoteController;
   final ValueChanged<MSXNewsPointTickerSymbol> onTap;
 
   /// 滚动速度（逻辑像素 / 秒）
@@ -40,7 +35,6 @@ class MSXNewsPointTickerBar extends StatefulWidget {
   const MSXNewsPointTickerBar({
     super.key,
     required this.symbols,
-    required this.quoteController,
     required this.onTap,
     this.pixelsPerSecond = 30,
   });
@@ -54,8 +48,6 @@ class _MSXNewsPointTickerBarState extends State<MSXNewsPointTickerBar>
   late final AnimationController _animation;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _contentKey = GlobalKey();
-  StreamSubscription<Map<String, MSXNewsPointQuote>>? _quoteSubscription;
-  ValueListenable<bool>? _tickerModeNotifier;
 
   /// 单份内容宽度；为 0 表示无需滚动
   double _contentWidth = 0;
@@ -69,54 +61,33 @@ class _MSXNewsPointTickerBarState extends State<MSXNewsPointTickerBar>
         if (_contentWidth <= 0 || !_scrollController.hasClients) return;
         _scrollController.jumpTo(_animation.value * _contentWidth);
       });
-    widget.quoteController.watchCoins(_coinRefs(widget.symbols));
-    // 报价到达后价格文字变宽，需要重新测量滚动距离
-    _quoteSubscription =
-        widget.quoteController.quotes.listen((_) => _scheduleMeasure());
     _scheduleMeasure();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // 页面可见性：被其他页面覆盖时 TickerMode 为 false，暂停行情订阅
-    final notifier = TickerMode.getNotifier(context);
-    if (notifier != _tickerModeNotifier) {
-      _tickerModeNotifier?.removeListener(_onTickerModeChanged);
-      _tickerModeNotifier = notifier..addListener(_onTickerModeChanged);
-    }
   }
 
   @override
   void didUpdateWidget(covariant MSXNewsPointTickerBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldKeys = oldWidget.symbols.map((e) => e.symbolKey).toList();
-    final newKeys = widget.symbols.map((e) => e.symbolKey).toList();
-    if (!listEquals(oldKeys, newKeys)) {
-      widget.quoteController.watchCoins(_coinRefs(widget.symbols));
+    // 轮询返回新的价格 / 涨跌后文字宽度可能变化，内容有差异时重新测量滚动距离
+    if (!_sameSymbols(oldWidget.symbols, widget.symbols)) {
       _scheduleMeasure();
     }
   }
 
+  static bool _sameSymbols(
+      List<MSXNewsPointTickerSymbol> a, List<MSXNewsPointTickerSymbol> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!a[i].sameContentAs(b[i])) return false;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
-    _tickerModeNotifier?.removeListener(_onTickerModeChanged);
-    _quoteSubscription?.cancel();
     _animation.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  static List<MSXNewsPointCoinRef> _coinRefs(
-          List<MSXNewsPointTickerSymbol> symbols) =>
-      symbols.map((e) => e.coinRef).toList();
-
-  void _onTickerModeChanged() {
-    if (_tickerModeNotifier?.value == true) {
-      widget.quoteController.resume();
-    } else {
-      widget.quoteController.pause();
-    }
   }
 
   bool get _animationsDisabled => MediaQuery.disableAnimationsOf(context);
@@ -182,7 +153,6 @@ class _MSXNewsPointTickerBarState extends State<MSXNewsPointTickerBar>
             for (final symbol in widget.symbols)
               _TickerItem(
                 symbol: symbol,
-                quoteController: widget.quoteController,
                 onTap: () => widget.onTap(symbol),
               ),
           ],
@@ -218,12 +188,10 @@ class _MSXNewsPointTickerBarState extends State<MSXNewsPointTickerBar>
 /// 设计稿尺寸：左右各 12（相邻标的间距 24）、图标 24、图标与代码 8、代码与价格 16、价格与趋势图标 8
 class _TickerItem extends StatelessWidget {
   final MSXNewsPointTickerSymbol symbol;
-  final MSXNewsPointQuoteController quoteController;
   final VoidCallback onTap;
 
   const _TickerItem({
     required this.symbol,
-    required this.quoteController,
     required this.onTap,
   });
 
@@ -255,22 +223,18 @@ class _TickerItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            // 报价单独监听：轮询结果只刷新本项；coin-data 未返回时展示 hot_us 自带快照。
+            // 价格与涨跌取 hot_us 返回的快照；无有效价格时展示 `--`。
             // 设计稿：价格前用 +/- 表示涨跌并按涨跌色着色，不再显示趋势图标
-            Obx(() {
-              final quote =
-                  quoteController.quotes[symbol.symbolKey] ?? symbol.snapshot;
-              final trend = quote?.trend ?? MSXNewsPointTrend.flat;
-              return Text(
-                quote?.signedPriceText ?? '--',
-                style: TextStyle(
-                  color: msxNewsPointTrendColor(context, trend),
-                  fontSize: 14,
-                  height: 1.3,
-                  fontWeight: FontWeight.w500,
-                ),
-              );
-            }),
+            Text(
+              symbol.snapshot?.signedPriceText ?? '--',
+              style: TextStyle(
+                color: msxNewsPointTrendColor(
+                    context, symbol.snapshot?.trend ?? MSXNewsPointTrend.flat),
+                fontSize: 14,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),

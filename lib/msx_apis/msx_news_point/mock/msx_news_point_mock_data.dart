@@ -464,6 +464,7 @@ class MSXNewsPointMockData {
     return {
       'id': id,
       'class_id': 1,
+      'class_key': classKey,
       'class_name': article['class_name'],
       'class_name_en': article['class_name'],
       'title': [

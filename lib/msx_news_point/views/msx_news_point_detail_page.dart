@@ -128,6 +128,8 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
     showMSXNewsPointShareBottomSheet(
       context,
       articleId: detail.id,
+      articleAlias: detail.alias,
+      categorySlug: detail.classKey,
       articleTitle: detail.title,
     );
   }

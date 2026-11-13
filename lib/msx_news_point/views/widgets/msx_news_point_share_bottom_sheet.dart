@@ -10,9 +10,31 @@ import 'package:msx/msx_untils/msx_share_util.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 import 'package:msx/msx_widgets/msx_share_text.dart';
 
-/// 生成麦点文章详情 H5 分享链接：如 https://host/zh-CN/news-details/{id}，有邀请码时附带 ref
-String buildNewsPointArticleWebUrl(int articleId, {String? inviteCode}) {
-  final base = MSXAppInfoManager().getBaseH5('news-details/$articleId');
+/// 生成麦点文章详情 H5 分享链接，与网页端 `buildResearchArticlePath` 规则一致：
+/// - 没有分类（categorySlug 即接口 `class_name_en` 为空）：`/research`；
+/// - 有分类：`/research/{categorySlug}/{articleSegment}`，
+///   id 与 alias 都有时 segment 为 `{id}-{alias}`，否则取 alias，再否则取 id，都没有则只到分类；
+/// 前缀沿用站点语言，如 https://host/zh-CN/research/...，有邀请码时附带 ref。
+String buildNewsPointArticleWebUrl(
+  int articleId, {
+  String? alias,
+  String? categorySlug,
+  String? inviteCode,
+}) {
+  final slug = (categorySlug ?? '').trim();
+  final aliasText = (alias ?? '').trim();
+  var path = 'research';
+  if (slug.isNotEmpty) {
+    // id 为 0 视为缺失，与网页端按 truthy 判断一致
+    final segment = articleId > 0 && aliasText.isNotEmpty
+        ? '$articleId-$aliasText'
+        : (aliasText.isNotEmpty
+            ? aliasText
+            : (articleId > 0 ? '$articleId' : ''));
+    path = 'research/${Uri.encodeComponent(slug)}';
+    if (segment.isNotEmpty) path = '$path/${Uri.encodeComponent(segment)}';
+  }
+  final base = MSXAppInfoManager().getBaseH5(path);
   if (inviteCode != null && inviteCode.isNotEmpty) {
     final delimiter = base.contains('?') ? '&' : '?';
     return '$base${delimiter}ref=$inviteCode';
@@ -24,6 +46,8 @@ String buildNewsPointArticleWebUrl(int articleId, {String? inviteCode}) {
 Future<void> showMSXNewsPointShareBottomSheet(
   BuildContext context, {
   required int articleId,
+  String? articleAlias,
+  String? categorySlug,
   String? articleTitle,
   String? inviteCode,
   String? customUrl,
@@ -38,6 +62,8 @@ Future<void> showMSXNewsPointShareBottomSheet(
     builder: (context) {
       return MSXNewsPointShareBottomSheet(
         articleId: articleId,
+        articleAlias: articleAlias,
+        categorySlug: categorySlug,
         articleTitle: articleTitle,
         inviteCode: inviteCode,
         customUrl: customUrl,
@@ -50,6 +76,10 @@ Future<void> showMSXNewsPointShareBottomSheet(
 /// 麦点文章详情分享底部弹窗：包含标题「分享」、关闭按钮「✕」及 4 个标准分享动作（Telegram、X、复制、更多）
 class MSXNewsPointShareBottomSheet extends StatefulWidget {
   final int articleId;
+
+  /// 文章别名（接口 `alias`）与分类标识（接口 `class_name_en`），用于拼接 research 分享链接
+  final String? articleAlias;
+  final String? categorySlug;
   final String? articleTitle;
   final String? inviteCode;
   final String? customUrl;
@@ -58,6 +88,8 @@ class MSXNewsPointShareBottomSheet extends StatefulWidget {
   const MSXNewsPointShareBottomSheet({
     super.key,
     required this.articleId,
+    this.articleAlias,
+    this.categorySlug,
     this.articleTitle,
     this.inviteCode,
     this.customUrl,
@@ -93,8 +125,12 @@ class _MSXNewsPointShareBottomSheetState
     if (widget.customUrl != null && widget.customUrl!.trim().isNotEmpty) {
       return widget.customUrl!.trim();
     }
-    return buildNewsPointArticleWebUrl(widget.articleId,
-        inviteCode: _inviteCode);
+    return buildNewsPointArticleWebUrl(
+      widget.articleId,
+      alias: widget.articleAlias,
+      categorySlug: widget.categorySlug,
+      inviteCode: _inviteCode,
+    );
   }
 
   String _resolveShareText(BuildContext context) {

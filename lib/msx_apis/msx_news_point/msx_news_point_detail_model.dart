@@ -115,6 +115,10 @@ class MSXNewsPointDetailModel {
   /// 副标题来源位：接口无来源字段，取作者，缺失时取分类名
   final String? source;
 
+  /// 文章别名（接口 `alias`）与分类标识（接口 `class_name_en`），用于拼接 research 分享链接
+  final String alias;
+  final String classKey;
+
   /// 标签列表，为空时整行不渲染
   final List<String> tags;
 
@@ -132,6 +136,8 @@ class MSXNewsPointDetailModel {
     required this.contentHtml,
     this.ctime,
     this.source,
+    this.alias = '',
+    this.classKey = '',
     this.tags = const [],
     this.relatedSymbols = const [],
     this.detailStyle = MSXNewsPointDetailStyle.standard,
@@ -208,6 +214,9 @@ class MSXNewsPointDetailModel {
       source: _optionalText(json['author']) ??
           _optionalText(json['class_name']) ??
           _optionalText(json['class_name_en']),
+      alias: _optionalText(json['alias']) ?? '',
+      // 分享链接的 categorySlug 取英文分类名（class_name_en），不随 App 语言变化
+      classKey: _optionalText(json['class_name_en']) ?? '',
       tags: tags,
       relatedSymbols: symbols,
       detailStyle: isImmersive

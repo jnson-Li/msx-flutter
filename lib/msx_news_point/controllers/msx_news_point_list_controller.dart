@@ -231,8 +231,9 @@ class MSXNewsPointListController extends GetxController
     for (final section in position) {
       if (section.config.isMarketFlash) {
         flashInserted = true;
-        if (flashes.isNotEmpty)
+        if (flashes.isNotEmpty) {
           result.add(section.copyWith(articleList: flashes));
+        }
       } else if (section.articleList.isNotEmpty) {
         result.add(section);
       }
