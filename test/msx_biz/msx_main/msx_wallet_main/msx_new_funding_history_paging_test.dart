@@ -163,10 +163,10 @@ void main() {
       });
     });
 
-    test('充提查询查全部账户，不携带 bizType，仅带分页与可选时间', () {
+    test('充提查询仅查资金账户（bizType=15），携带分页与可选时间', () {
       expect(
         const MSXFundingWalletOrderQuery().toParameters(),
-        {'page': 1, 'size': 20},
+        {'page': 1, 'size': 20, 'bizType': 15},
       );
       expect(
         const MSXFundingWalletOrderQuery(
@@ -174,18 +174,18 @@ void main() {
           startTime: 10,
           endTime: 20,
         ).toParameters(),
-        {'page': 3, 'size': 20, 'startTime': 10, 'endTime': 20},
+        {'page': 3, 'size': 20, 'bizType': 15, 'startTime': 10, 'endTime': 20},
       );
     });
 
-    test('划转游标查询不限制 baseBizType，起止时间仅在成对提供时生效', () {
+    test('划转游标查询默认限定资金账户（baseBizType=FUND），起止时间仅在成对提供时生效', () {
       expect(
         const MSXFundingTransferQuery().toParameters(),
-        {'direction': 'NEXT', 'limit': 20},
+        {'direction': 'NEXT', 'limit': 20, 'baseBizType': 'FUND'},
       );
       expect(
         const MSXFundingTransferQuery(startTime: 100).toParameters(),
-        {'direction': 'NEXT', 'limit': 20},
+        {'direction': 'NEXT', 'limit': 20, 'baseBizType': 'FUND'},
       );
       expect(
         const MSXFundingTransferQuery(
@@ -196,6 +196,7 @@ void main() {
         {
           'direction': 'NEXT',
           'limit': 20,
+          'baseBizType': 'FUND',
           'fromId': '9001',
           'startTime': 100,
           'endTime': 200,
@@ -245,7 +246,7 @@ void main() {
       );
     });
 
-    test('划转记录收支符号以 FUND 账户进出为准，非资金账户互转不加符号', () {
+    test('划转记录收支符号以 FUND 账户进出为准，异常非资金账户记录按转出减号兜底', () {
       expect(
         _transferRecord('1', bizType: 'SPOT', toBizType: 'FUND').amountSign,
         MSXFundingAmountSign.plus,
@@ -258,7 +259,7 @@ void main() {
       expect(
         _transferRecord('3', bizType: 'SPOT', toBizType: 'FUTURES_U')
             .amountSign,
-        MSXFundingAmountSign.none,
+        MSXFundingAmountSign.minus,
       );
     });
   });
@@ -355,7 +356,8 @@ void main() {
       expect(controller.itemsOf(MSXFundingHistoryTab.airdrop), isEmpty);
     });
 
-    test('充值、提现全账户页码加载及划转游标加载各自独立推进', () async {
+    test('充值、提现资金账户页码加载（bizType=15）及划转资金账户游标加载（baseBizType=FUND）各自独立推进',
+        () async {
       repository.depositResponses.add(
         MSXFundingDepositPage(hasNext: false, items: [_depositRecord('d1')]),
       );
@@ -381,11 +383,17 @@ void main() {
       expect(repository.depositQueries.single.toParameters(), {
         'page': 1,
         'size': 20,
+        'bizType': 15,
       });
       expect(repository.withdrawQueries.single.toParameters(), {
         'page': 1,
         'size': 20,
+        'bizType': 15,
       });
+      expect(
+        repository.transferQueries.every((q) => q.baseBizType == 'FUND'),
+        isTrue,
+      );
       expect(
         repository.transferQueries.map((q) => q.fromId).toList(),
         [null, 't9'],

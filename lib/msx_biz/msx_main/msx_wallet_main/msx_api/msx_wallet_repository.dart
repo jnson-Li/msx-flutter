@@ -246,7 +246,7 @@ class MSXWalletRepository {
     );
   }
 
-  /// 资金记录页「充值」Tab：查询全部账户充值订单列表。解析失败返回 null。
+  /// 资金记录页「充币」Tab：按查询条件（默认资金账户 `bizType=15`）获取充值订单列表。解析失败返回 null。
   Future<MSXFundingDepositPage?> getFundingDepositOrders(
     MSXFundingWalletOrderQuery query,
   ) async {
@@ -261,7 +261,7 @@ class MSXWalletRepository {
     );
   }
 
-  /// 资金记录页「提现」Tab：查询全部账户提现订单列表。解析失败返回 null。
+  /// 资金记录页「提币」Tab：按查询条件（默认资金账户 `bizType=15`）获取提现订单列表。解析失败返回 null。
   Future<MSXFundingWithdrawPage?> getFundingWithdrawOrders(
     MSXFundingWalletOrderQuery query,
   ) async {
@@ -276,7 +276,7 @@ class MSXWalletRepository {
     );
   }
 
-  /// 资金记录页「划转」Tab：按游标分页查询全部账户划转记录。解析失败返回 null。
+  /// 资金记录页「划转」Tab：按游标分页查询资金账户（默认 `baseBizType=FUND`）划转记录。解析失败返回 null。
   Future<MSXFundingTransferPage?> getFundingTransferRecords(
     MSXFundingTransferQuery query,
   ) async {

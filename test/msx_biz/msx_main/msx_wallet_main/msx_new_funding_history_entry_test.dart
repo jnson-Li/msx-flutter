@@ -42,6 +42,45 @@ class _MockHistoryPageRepository extends MSXWalletRepository {
           remark: 'Ryan',
           state: 'SUCCESS',
         ),
+        MSXNewFundingRecord(
+          id: 'fund-2',
+          currency: 'USDT',
+          amount: '12.50000000',
+          side: null,
+          type: null,
+          bizType: 'FUND',
+          toBizType: null,
+          timestamp: 1791247922000,
+          bizScene: 'REBATE',
+          remark: '20261005',
+          state: 'SUCCESS',
+        ),
+        MSXNewFundingRecord(
+          id: 'fund-3',
+          currency: 'USDT',
+          amount: '0.00000000',
+          side: 'SUB',
+          type: 'FUND_STD_SUB',
+          bizType: 'FUND',
+          toBizType: null,
+          timestamp: 1791247921000,
+          bizScene: 'IPO.SUBSCRIBE',
+          remark: 'SpaceX',
+          state: 'SUCCESS',
+        ),
+        MSXNewFundingRecord(
+          id: 'fund-4',
+          currency: 'USDT',
+          amount: null,
+          side: 'SUB',
+          type: 'FUND_STD_SUB',
+          bizType: 'FUND',
+          toBizType: null,
+          timestamp: 1791247920000,
+          bizScene: 'IPO.SUBSCRIBE',
+          remark: 'MissingAmt',
+          state: 'SUCCESS',
+        ),
       ],
     );
   }
@@ -100,6 +139,15 @@ class _MockHistoryPageRepository extends MSXWalletRepository {
           toBizType: 'FUTURES_RWA_U',
           state: 1,
           createdTime: 1791247923000,
+        ),
+        MSXFundingTransferRecord(
+          id: 'tr-9004',
+          currency: 'USDT',
+          amount: '30.00000000',
+          bizType: 'SPOT',
+          toBizType: 'FUND',
+          state: 1,
+          createdTime: 1791247924000,
         ),
       ],
     );
@@ -211,7 +259,7 @@ void main() {
     expect(find.byType(MSXWalletNewFundingHistoryPage), findsOneWidget);
   });
 
-  testWidgets('展示 9 个业务 Tab、14px textFirst 金额、横滑切换、充提跳转详情与空投空状态',
+  testWidgets('展示 9 个业务 Tab、正负金额配色与零值无符号、横滑切换、充提跳转详情与空投空状态',
       (tester) async {
     MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
       ..userId = 1
@@ -245,43 +293,91 @@ void main() {
         tester.element(find.byType(MSXWalletNewFundingHistoryPage));
     final colors = MSXAppTheme.of(pageContext).colors;
 
-    // 1. 总览双行四象限渲染：右上角金额 14px textFirst，点击总览项不跳转。
+    // 1. 总览双行四象限渲染：+ 金额 #22C55E，- 金额 #EF4444，无符号 0 为 textFirst，点击总览项不跳转。
     expect(find.text('Xcard-全球速汇'), findsOneWidget);
     expect(find.text('Ryan'), findsOneWidget);
-    final overviewAmountFinder = find.text('-100.00000000 USDT');
-    expect(overviewAmountFinder, findsOneWidget);
-    final amountWidget = tester.widget<Text>(overviewAmountFinder);
-    expect(amountWidget.style?.fontSize, 14);
-    expect(amountWidget.style?.color, colors.textFirst);
+    final overviewMinusFinder = find.text('-100.00000000 USDT');
+    expect(overviewMinusFinder, findsOneWidget);
+    final minusWidget = tester.widget<Text>(overviewMinusFinder);
+    expect(minusWidget.style?.fontSize, 14);
+    expect(minusWidget.style?.color, const Color(0xFFEF4444));
+
+    final overviewPlusFinder = find.text('+12.50000000 USDT');
+    expect(overviewPlusFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(overviewPlusFinder).style?.color,
+      const Color(0xFF22C55E),
+    );
+
+    final overviewZeroFinder = find.text('0.00000000 USDT');
+    expect(overviewZeroFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(overviewZeroFinder).style?.color,
+      colors.textFirst,
+    );
+
+    final missingRow = find.ancestor(
+      of: find.text('MissingAmt'),
+      matching: find.byType(Column),
+    );
+    final missingAmountFinder = find.descendant(
+      of: missingRow.first,
+      matching: find.text('--'),
+    );
+    expect(
+      tester.widget<Text>(missingAmountFinder).style?.color,
+      colors.textFirst,
+    );
 
     await tester.tap(find.text('Xcard-全球速汇'));
     await tester.pumpAndSettle();
     expect(openedDetails, isEmpty);
 
-    // 2. 向左横滑 TabBarView 切换到「充值」Tab，点击列表项跳转充值详情（type=1, fromHistory=false）。
+    // 2. 向左横滑 TabBarView 切换到「充币」Tab，+ 金额 #22C55E，点击列表项跳转充值详情（type=1, fromHistory=false）。
     await tester.drag(find.byType(TabBarView), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    expect(find.text('+199.90000000 USDT'), findsOneWidget);
+    final depositAmountFinder = find.text('+199.90000000 USDT');
+    expect(depositAmountFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(depositAmountFinder).style?.color,
+      const Color(0xFF22C55E),
+    );
 
-    await tester.tap(find.text('+199.90000000 USDT'));
+    await tester.tap(depositAmountFinder);
     await tester.pumpAndSettle();
     expect(openedDetails, ['1:dep-9001:false']);
 
-    // 3. 点击「提现」Tab，内部转账转出展示「转账给 ...」，点击列表项跳转提现详情（type=2, fromHistory=true）。
-    await tester.tap(find.widgetWithText(Tab, '提现'));
+    // 3. 点击提币 Tab，内部转账转出展示「转账给 ...」，- 金额 #EF4444，点击列表项跳转提现详情（type=2, fromHistory=true）。
+    await tester.tap(find.byType(Tab).at(2));
     await tester.pumpAndSettle();
     expect(find.text('内部转账-转出'), findsOneWidget);
     expect(find.text('转账给 30293920101'), findsOneWidget);
+    final withdrawAmountFinder = find.text('-50.00000000 USDT');
+    expect(
+      tester.widget<Text>(withdrawAmountFinder).style?.color,
+      const Color(0xFFEF4444),
+    );
 
-    await tester.tap(find.text('-50.00000000 USDT'));
+    await tester.tap(withdrawAmountFinder);
     await tester.pumpAndSettle();
     expect(openedDetails, ['1:dep-9001:false', '2:wd-9002:true']);
 
-    // 4. 点击「划转」Tab，展示方向副文案且点击不跳转。
+    // 4. 点击「划转」Tab，展示资金账户转出（-，#EF4444）与转入（+，#22C55E），点击不跳转。
     await tester.tap(find.widgetWithText(Tab, '划转'));
     await tester.pumpAndSettle();
-    expect(find.text('-25.00000000 USDT'), findsOneWidget);
-    await tester.tap(find.text('-25.00000000 USDT'));
+    final transferOutFinder = find.text('-25.00000000 USDT');
+    final transferInFinder = find.text('+30.00000000 USDT');
+    expect(transferOutFinder, findsOneWidget);
+    expect(transferInFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(transferOutFinder).style?.color,
+      const Color(0xFFEF4444),
+    );
+    expect(
+      tester.widget<Text>(transferInFinder).style?.color,
+      const Color(0xFF22C55E),
+    );
+    await tester.tap(transferOutFinder);
     await tester.pumpAndSettle();
     expect(openedDetails, hasLength(2));
 

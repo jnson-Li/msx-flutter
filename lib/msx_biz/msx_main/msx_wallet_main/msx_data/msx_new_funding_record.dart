@@ -355,6 +355,55 @@ class MSXNewFundingRecordDisplay {
     }
   }
 
+  /// 推导单条流水记录的展示正负号，确保各业务 Tab 非零金额均带 `+` 或 `-`：
+  /// 1. 优先采用服务端 `side`（`ADD` -> `+`，`SUB` -> `-`）；
+  /// 2. 历史脏数据缺失 `side` 时，依次按原始金额自带符号、双边划转的资金账户进出、账单指令 `type` 及业务分类兜底。
+  static MSXFundingAmountSign amountSignOfRecord(MSXNewFundingRecord record) {
+    final bySide = amountSignOfSide(record.side);
+    if (bySide != MSXFundingAmountSign.none) {
+      return bySide;
+    }
+    final rawAmount = record.amount?.trim() ?? '';
+    if (rawAmount.startsWith('-')) {
+      return MSXFundingAmountSign.minus;
+    }
+    if (rawAmount.startsWith('+')) {
+      return MSXFundingAmountSign.plus;
+    }
+    final from = record.bizType?.trim().toUpperCase() ?? '';
+    final to = record.toBizType?.trim().toUpperCase() ?? '';
+    if (from.isNotEmpty && to.isNotEmpty) {
+      if (to == 'FUND' && from != 'FUND') {
+        return MSXFundingAmountSign.plus;
+      }
+      if (from == 'FUND' && to != 'FUND') {
+        return MSXFundingAmountSign.minus;
+      }
+    }
+    final billType = record.type?.trim().toUpperCase() ?? '';
+    if (billType == 'TRANSFER_IN' ||
+        billType == 'DEPOSIT' ||
+        billType.endsWith('_ADD') ||
+        billType.endsWith('_REFUND')) {
+      return MSXFundingAmountSign.plus;
+    }
+    if (billType == 'TRANSFER_OUT' ||
+        billType == 'WITHDRAW' ||
+        billType.endsWith('_SUB')) {
+      return MSXFundingAmountSign.minus;
+    }
+    switch (categoryOf(record)) {
+      case MSXNewFundingRecordCategory.chainWithdraw:
+      case MSXNewFundingRecordCategory.internalTransferOut:
+      case MSXNewFundingRecordCategory.xcardRechargeCard:
+      case MSXNewFundingRecordCategory.xcardGlobalRemittance:
+      case MSXNewFundingRecordCategory.ipoSubscribe:
+        return MSXFundingAmountSign.minus;
+      default:
+        return MSXFundingAmountSign.plus;
+    }
+  }
+
   /// 状态枚举解析：支持 INIT / SUCCESS / FAILURE。
   static MSXNewFundingRecordStateKind stateKindOf(String? state) {
     switch (state?.trim().toUpperCase()) {

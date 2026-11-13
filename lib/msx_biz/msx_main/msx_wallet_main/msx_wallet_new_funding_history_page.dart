@@ -332,7 +332,7 @@ class _MSXWalletNewFundingHistoryPageState
       final amount = MSXNewFundingRecordDisplay.signedAmountText(
         amount: record.amount,
         currency: record.currency,
-        sign: MSXNewFundingRecordDisplay.amountSignOfSide(record.side),
+        sign: MSXNewFundingRecordDisplay.amountSignOfRecord(record),
       );
       final subtitle = MSXNewFundingRecordDisplay.subtitleOf(
         record,
@@ -430,8 +430,23 @@ class _MSXWalletNewFundingHistoryPageState
     return const SizedBox.shrink();
   }
 
+  static const Color _plusAmountColor = Color(0xFF22C55E);
+  static const Color _minusAmountColor = Color(0xFFEF4444);
+
+  /// 按最终展示金额的前缀符号决定金额与币种文字颜色：
+  /// `+` 使用 `#22C55E`，`-`（排除缺失占位 `--`）使用 `#EF4444`，零值无符号及占位文案使用 `textFirst`。
+  Color _amountTextColor(BuildContext context, String amount) {
+    if (amount.startsWith('+')) {
+      return _plusAmountColor;
+    }
+    if (amount.startsWith('-') && !amount.startsWith('--')) {
+      return _minusAmountColor;
+    }
+    return context.cvColors().textFirst;
+  }
+
   /// 双行四象限列表项布局：
-  /// 第一行左侧 16px 主标题、右侧 14px textFirst 带正负号金额；
+  /// 第一行左侧 16px 主标题、右侧 14px 金额与币种（`+` 为 `#22C55E`，`-` 为 `#EF4444`，零值或占位为 `textFirst`）；
   /// 第二行左侧 12px 时间、右侧 12px 单行省略备注/状态/方向。
   Widget _buildTwoLineRow(
     BuildContext context, {
@@ -442,6 +457,7 @@ class _MSXWalletNewFundingHistoryPageState
     VoidCallback? onTap,
   }) {
     final colors = context.cvColors();
+    final amountColor = _amountTextColor(context, amount);
     final content = Column(
       children: [
         Padding(
@@ -462,7 +478,7 @@ class _MSXWalletNewFundingHistoryPageState
                   const SizedBox(width: 12),
                   Text(
                     amount,
-                    style: colors.textFirst.s14W500,
+                    style: amountColor.s14W500,
                   ),
                 ],
               ),

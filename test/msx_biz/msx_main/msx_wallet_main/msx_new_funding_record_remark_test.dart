@@ -671,5 +671,68 @@ void main() {
         '--',
       );
     });
+
+    test('amountSignOfRecord infers plus or minus when side is missing', () {
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(side: 'ADD', bizScene: 'XCARD.RECHARGE_CARD'),
+        ),
+        MSXFundingAmountSign.plus,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(side: 'SUB', bizScene: 'REBATE'),
+        ),
+        MSXFundingAmountSign.minus,
+      );
+      // side 缺失时按 type、资金账户进出和业务分类兜底，确保非零流水均带正负号。
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(side: null, type: 'FUND_STD_SUB', bizScene: 'XCARD'),
+        ),
+        MSXFundingAmountSign.minus,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(side: null, type: 'FUND_STD_REFUND', bizScene: 'IPO'),
+        ),
+        MSXFundingAmountSign.plus,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(
+            side: '',
+            type: 'TRANSFER_OUT',
+            bizType: 'SPOT',
+            toBizType: 'FUND',
+          ),
+        ),
+        MSXFundingAmountSign.plus,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(
+            side: null,
+            type: null,
+            bizType: 'FUND',
+            toBizType: null,
+            bizScene: 'IPO.SUBSCRIBE',
+          ),
+        ),
+        MSXFundingAmountSign.minus,
+      );
+      expect(
+        MSXNewFundingRecordDisplay.amountSignOfRecord(
+          _record(
+            side: null,
+            type: null,
+            bizType: 'FUND',
+            toBizType: null,
+            bizScene: 'REBATE',
+          ),
+        ),
+        MSXFundingAmountSign.plus,
+      );
+    });
   });
 }

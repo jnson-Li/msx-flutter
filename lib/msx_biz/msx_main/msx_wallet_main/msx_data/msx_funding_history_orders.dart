@@ -113,17 +113,21 @@ List<T> excludeLoadedFundingItems<T extends MSXFundingHistoryItem>(
 }
 
 /// `GET /ex/spot/wallet/deposit/history` 与 `GET /ex/spot/wallet/withdraw/history` 共用的页码查询参数。
-/// 按产品要求查全部账户充提订单，不限制 `bizType`；时间筛选仅在选择区间后传入毫秒时间戳。
+/// 默认仅查询资金账户充提订单（`bizType=15`）；时间筛选仅在选择区间后传入毫秒时间戳。
 class MSXFundingWalletOrderQuery {
   const MSXFundingWalletOrderQuery({
+    this.bizType = fundBizType,
     this.startTime,
     this.endTime,
     this.page = 1,
     this.size = pageSize,
   });
 
+  /// 充提历史接口中资金账户对应的 `bizType` 编码。
+  static const fundBizType = 15;
   static const pageSize = 20;
 
+  final int? bizType;
   final int? startTime;
   final int? endTime;
   final int page;
@@ -134,6 +138,9 @@ class MSXFundingWalletOrderQuery {
       'page': page,
       'size': size,
     };
+    if (bizType != null) {
+      parameters['bizType'] = bizType;
+    }
     if (startTime != null) {
       parameters['startTime'] = startTime;
     }
@@ -307,17 +314,20 @@ class MSXFundingWithdrawPage {
 }
 
 /// `GET /ex/spot/balance/fund/transfer-record` 游标分页查询参数。
-/// 契约要求：`startTime` 和 `endTime` 必须同时传入才生效；查全部账户时不限制 `baseBizType`。
+/// 契约要求：默认仅查询资金账户（`baseBizType=FUND`），`startTime` 和 `endTime` 必须同时传入才生效。
 class MSXFundingTransferQuery {
   const MSXFundingTransferQuery({
+    this.baseBizType = fundBaseBizType,
     this.fromId,
     this.startTime,
     this.endTime,
     this.limit = pageLimit,
   });
 
+  static const fundBaseBizType = 'FUND';
   static const pageLimit = 20;
 
+  final String? baseBizType;
   final String? fromId;
   final int? startTime;
   final int? endTime;
@@ -328,6 +338,10 @@ class MSXFundingTransferQuery {
       'direction': 'NEXT',
       'limit': limit,
     };
+    final baseAccount = baseBizType?.trim();
+    if (baseAccount != null && baseAccount.isNotEmpty) {
+      parameters['baseBizType'] = baseAccount;
+    }
     final cursor = fromId?.trim();
     if (cursor != null && cursor.isNotEmpty) {
       parameters['fromId'] = cursor;
@@ -363,17 +377,14 @@ class MSXFundingTransferRecord {
   final int? createdTime;
 
   /// 以资金账户（`FUND`）为视角判定收支符号：
-  /// 转入资金账户为 `+`，从资金账户转出为 `-`，其余非资金账户间互转不加正负号。
+  /// 转入资金账户为 `+`，从资金账户转出及异常转出单兜底为 `-`，确保有效非零金额始终带正负号。
   MSXFundingAmountSign get amountSign {
     final from = bizType?.trim().toUpperCase();
     final to = toBizType?.trim().toUpperCase();
     if (to == 'FUND' && from != 'FUND') {
       return MSXFundingAmountSign.plus;
     }
-    if (from == 'FUND' && to != 'FUND') {
-      return MSXFundingAmountSign.minus;
-    }
-    return MSXFundingAmountSign.none;
+    return MSXFundingAmountSign.minus;
   }
 }
 

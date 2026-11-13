@@ -177,7 +177,7 @@ void main() {
       expect(MSXFundingWithdrawPage.tryParse(null), isNull);
     });
 
-    test('划转记录按资金账户视角计算符号，空 items 时即使 hasNext=true 也停止翻页', () {
+    test('划转记录按资金账户视角计算正负号，异常方向兜底为减号，空 items 停止翻页', () {
       final page = MSXFundingTransferPage.tryParse({
         'hasNext': true,
         'items': [
@@ -214,7 +214,7 @@ void main() {
       expect(page!.hasNext, isTrue);
       expect(page.items[0].amountSign, MSXFundingAmountSign.plus);
       expect(page.items[1].amountSign, MSXFundingAmountSign.minus);
-      expect(page.items[2].amountSign, MSXFundingAmountSign.none);
+      expect(page.items[2].amountSign, MSXFundingAmountSign.minus);
 
       final emptyCursorPage = MSXFundingTransferPage.tryParse({
         'hasNext': true,
@@ -225,7 +225,7 @@ void main() {
   });
 
   group('MSXWalletRepository 充提与划转网关请求契约', () {
-    test('充提与划转接口按不限制账户类型与约定参数发起 GET 请求', () async {
+    test('充提默认携带 bizType=15、划转默认携带 baseBizType=FUND 发起 GET 请求', () async {
       final adapter = _FakeWalletHttpAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
       addTearDown(dio.close);
@@ -261,6 +261,7 @@ void main() {
       expect(adapter.lastOptions?.uri.queryParameters, {
         'page': '1',
         'size': '20',
+        'bizType': '15',
         'startTime': '100',
         'endTime': '200',
       });
@@ -273,6 +274,7 @@ void main() {
       expect(adapter.lastOptions?.uri.queryParameters, {
         'page': '2',
         'size': '20',
+        'bizType': '15',
       });
 
       adapter.responsePayload = {
@@ -306,6 +308,7 @@ void main() {
       expect(adapter.lastOptions?.uri.queryParameters, {
         'direction': 'NEXT',
         'limit': '20',
+        'baseBizType': 'FUND',
         'fromId': 'cursor-8',
       });
       expect(transferRes?.items.single.id, 't-9');
