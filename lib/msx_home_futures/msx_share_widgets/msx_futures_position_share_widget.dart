@@ -1,389 +1,234 @@
-import 'package:auto_size_text/auto_size_text.dart';
-import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:decimal/decimal.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-
-import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 
-import '../../main.dart';
-
-/// 合约持仓cell的分享
+/// 合约持仓 / 委托 / 跟单收益海报卡片组件
 Widget futuresPositionShareWidget({
   required BuildContext context,
   required bool leverage,
   required MSXFuturesShareType type,
 
-  ///页面展示数据
+  /// 页面展示数据
   required MSXJCFuturesShareModel bean,
 
-  ///分享的时间
+  /// 分享的时间
   required String shareTime,
 
-  ///历史委托显示的开仓价格
+  /// 历史委托显示的开仓价格
   required String priceText,
 
-  /// 背景图片
-  required String bg,
-  required bool showUserInfo,
-  required bool showPNL,
+  /// 背景图片（保留兼容）
+  String bg = '',
+  bool showUserInfo = false,
+  bool showPNL = true,
+  bool showRoi = false,
 
-  /// 分享的用户信息, 为空则用自己的信息
-  /// 用到头像、昵称、vip等级
+  /// 分享的用户信息（保留兼容）
   MSXUserInfoModel? shareUserInfo,
 }) {
-  return Container(
-      width: kJCScreenUtil.screenWidth - 24,
-      height: 450,
-      clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.all(Radius.circular(16.0)),
-        gradient: RadialGradient(
-          center: Alignment(0.9, 0.7), // 渐变的中心点位置
-          radius: 1.5, // 渐变的半径
-          colors: [
-            Color(0xFF000000), // 起始颜色 #000 (黑色)
-            Color(0xFF202020), // 结束颜色 #202020 (灰色)
-          ],
-          stops: [0.0, 1.0], // 渐变的起始和结束位置
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: 0,
-            // 将图片定位到右边
-            bottom: 0,
-            // 将图片定位到底部
-            left: 70,
-            top: 110,
-            child: RepaintBoundary(
-              child: Image.asset(
-                bg,
-                width: kJCScreenUtil.screenWidth - 50,
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-          _buildContent(
-              context: context,
-              type: type,
-              bean: bean,
-              shareTime: shareTime,
-              priceText: priceText,
-              showUserInfo: showUserInfo,
-              showPNL: showPNL,
-              shareUserInfo: shareUserInfo)
-        ],
-      ));
-}
+  final isLong = bean.positionSide.toUpperCase() == 'LONG';
+  final sideText = isLong ? '多' : '空';
+  final sideColor =
+      isLong ? context.cvColors().positive : context.cvColors().negative;
+  final futureType = bean.futureType.isNotEmpty ? bean.futureType : '永续';
+  final leverageText = bean.leverage > 0 ? '${bean.leverage}x' : '';
+  final symbolText = bean.title.trim().isNotEmpty
+      ? bean.title.trim()
+      : (bean.symbol.trim().isNotEmpty ? bean.symbol.trim() : 'AAPLUSD');
 
-Widget _buildContent({
-  required BuildContext context,
-  required MSXFuturesShareType type,
-  required MSXJCFuturesShareModel bean,
+  final quoteCoin = bean.buySymble.isNotEmpty ? bean.buySymble : 'USDT';
 
-  ///分享的时间
-  required String shareTime,
+  // 盈亏与收益率可同时展示：同时勾选时盈亏为大字主值、收益率在其下方；
+  // 只勾选一项时该项为大字主值。调用方保证至少勾选一项，均未勾选时按盈亏兜底。
+  final pnlColor = bean.floatRealised >= Decimal.zero
+      ? context.cvColors().positive
+      : context.cvColors().negative;
+  final roiColor =
+      bean.rawRoi >= Decimal.zero ? context.cvColors().positive : context.cvColors().negative;
+  final pnlText = bean.value.isNotEmpty ? bean.value : '--';
+  final roiText =
+      bean.futuresRoiValue.isNotEmpty ? bean.futuresRoiValue : '--';
+  final mainIsRoi = showRoi && !showPNL;
+  final showSubRoi = showRoi && showPNL;
+  final pnlLabel = context.l10n().futures_profit_loss;
+  final roiLabel = context.l10n().futures_roi;
+  final valueLabel = showSubRoi
+      ? '$pnlLabel/$roiLabel ($quoteCoin)'
+      : (mainIsRoi ? roiLabel : '$pnlLabel ($quoteCoin)');
 
-  ///历史委托显示的开仓价格
-  required String priceText,
-  required bool showUserInfo,
-  required bool showPNL,
-  MSXUserInfoModel? shareUserInfo,
-}) {
-  /// 未实现盈亏值的颜色
-  Color pnlValueColor = bean.floatRealised < 0
-      ? context.cvColors().negative
-      : context.cvColors().positive;
-  var userInfo = shareUserInfo ?? MSXUserInfoManager().getUserInfo();
+  final qrData = bean.qrAddress.isNotEmpty
+      ? bean.qrAddress
+      : (bean.inviteCodeImage.isNotEmpty
+          ? bean.inviteCodeImage
+          : MSXInvitationUtils.getInvitationUrl(bean.inviteCode));
 
-  // 收益率标题
-  String rateTitle = '';
-  if (type == MSXFuturesShareType.leader) {
-    // 近xx天收益率
-    rateTitle = bean.days?.value == 'all'
-        ? context.l10n().futures_total_yield
-        : context
-            .l10n()
-            .copytrade_profit_rate_days
-            .format([bean.days?.value ?? '30']);
-  } else if (type != MSXFuturesShareType.multiple) {
-    rateTitle = context.l10n().futures_roi;
-  } else {
-    rateTitle = context.l10n().total_roi;
-  }
-
-  // 总收益标题
-  String pnlTitle = '';
-  if (type == MSXFuturesShareType.leader) {
-    pnlTitle = "${context.l10n().futures_total_revenue} (${bean.buySymble})";
-  } else {
-    pnlTitle =
-        "${type != MSXFuturesShareType.history ? context.l10n().futures_pnl : context.l10n().futures_total_revenue} (${bean.buySymble})";
-  }
-
-  return Column(
-    mainAxisAlignment: MainAxisAlignment.start,
-    children: [
-      SizedBox(
-        height: 351,
-        child: RepaintBoundary(
-            // 为内容区域添加 RepaintBoundary
-            child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.only(left: 24, right: 24, top: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 第一行 时间
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      /// 2023/05/10 16:25:18
-                      shareTime,
-                      style: context.cvColors().textThird.s12W400,
-                    ),
-                  ),
-                  Image.asset(
-                    width: MSXUIConstants.px_32,
-                    height: MSXUIConstants.px_32,
-                    context.assetNoDark(MsximageAsset.assetPngMsxUserAppLogo),
-                  ),
-                ],
-              ),
-              if (type != MSXFuturesShareType.multiple) const SizedBox(height: 5),
-              // 第二行 币对，类型，多空，杠杆倍率
-              if (type != MSXFuturesShareType.multiple &&
-                  type != MSXFuturesShareType.leader)
-                _buildSymbolRow(bean, context.cvColors().white),
-              if (type == MSXFuturesShareType.leader) _buildLeaderRow(context),
-              const SizedBox(height: 25),
-              // 第三行 收益率
-              _buildPriceIncomeSection(
-                  rateTitle,
-                  context.cvColors().white.withValues(alpha: 0.5).s14W400,
-                  bean.futuresRoiValue,
-                  type != MSXFuturesShareType.multiple
-                      ? pnlValueColor.s28W600
-                      : pnlValueColor.s36W600),
-              const SizedBox(height: 20),
-              // 第四行 收益
-              showPNL
-                  ? _buildPriceIncomeSection(
-                      pnlTitle,
-                      context.cvColors().white.withValues(alpha: 0.5).s14W400,
-                      bean.value,
-                      type != MSXFuturesShareType.multiple
-                          ? pnlValueColor.s28W600
-                          : pnlValueColor.s36W600)
-                  : const SizedBox(height: 56),
-              const SizedBox(height: 25),
-              // 第五行 开仓价 平仓价
-              if (type == MSXFuturesShareType.leader)
-                Container()
-              else
-                type != MSXFuturesShareType.multiple
-                    ? Row(
-                        children: [
-                          _buildPriceIncomeSection(
-                              type == MSXFuturesShareType.position
-                                  ? context.l10n().futures_entry_price
-                                  : context.l10n().jc_entry_price,
-                              context
-                                  .cvColors()
-                                  .white
-                                  .withValues(alpha: 0.8)
-                                  .s14W400,
-                              type == MSXFuturesShareType.position
-                                  ? bean.openPrice
-                                  : priceText,
-                              context.cvColors().white.s16W400),
-                          const SizedBox(width: 20),
-                          if (type == MSXFuturesShareType.position ||
-                              type == MSXFuturesShareType.history)
-                            _buildPriceIncomeSection(
-                                type == MSXFuturesShareType.position
-                                    ? bean.titleLabelName
-                                    : context
-                                        .l10n()
-                                        .futures_closing_average_price,
-                                context
-                                    .cvColors()
-                                    .white
-                                    .withValues(alpha: 0.8)
-                                    .s14W400,
-                                type == MSXFuturesShareType.position
-                                    ? bean.newPriceText
-                                    : bean.openPrice,
-                                context.cvColors().white.s16W400),
-                        ],
-                      )
-                    : _buildPriceIncomeSection(
-                        context.l10n().positions_num,
-                        context.cvColors().white.withValues(alpha: 0.5).s14W400,
-                        bean.positions.toString(),
-                        context.cvColors().white.s28W600),
-            ],
-          ),
-        )),
-      ),
-      const Spacer(),
-      _buildBottomSection(showUserInfo, userInfo, bean, context),
-    ],
+  const labelStyle = TextStyle(
+    color: Color(0xFF87909F),
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
   );
-}
+  const priceStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+  );
+  final entryPriceText = bean.openPrice.isNotEmpty
+      ? bean.openPrice
+      : (priceText.isNotEmpty ? priceText : '--');
+  final latestLabel = bean.titleLabelName.isNotEmpty
+      ? bean.titleLabelName
+      : context.l10n().jc_last_price;
 
-/// 构建底部用户相关及二维码等信息
-Widget _buildBottomSection(bool showUserInfo, MSXUserInfoModel? userInfo,
-    MSXJCFuturesShareModel bean, BuildContext context) {
-  return Row(
-    children: [
-      showUserInfo
-          ? SizedBox(
-              width: MSXUIConstants.px_44,
-              height: MSXUIConstants.px_44,
-              child: Stack(
-                children: [
-                  userInfo?.headImgUrl?.isNullOrBlank ?? true
-                      ? SvgPicture.asset(
-                          context.asset(MsximageAsset.assetSvgMsxHomeUser,
-                              noDark: true),
-                        )
-                      : MSXUserHeadWidget(
-                          imageUrl: userInfo?.headImgUrl,
-                          size: MSXUIConstants.px_44,
+  return Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(_kPosterRadius),
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFEDEFF2)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 上半部分：黑色海报区。K 线插图贴右下角铺底，数据列叠在其上，
+        // 主值较长时允许与插图左侧轻微重叠，与设计稿一致。
+        ColoredBox(
+          color: Colors.black,
+          child: Stack(
+            children: [
+              Positioned(
+                right: 8,
+                bottom: 0,
+                child: Image.asset(
+                  context.asset(MsximageAsset.assetPngMsxShareKlineIcon),
+                  width: 190,
+                  height: 232,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 36, 24, 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 1. MSX 白色 Logo
+                    SvgPicture.asset(
+                      MsximageAsset.assetSvgMsxUserAppLogoNameDark,
+                      height: 22,
+                    ),
+                    const SizedBox(height: 28),
+                    // 2. 标的名称 + 属性标签（永续 | 多 | 20x），标签以细竖线分隔
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // 长币对名省略，保证属性标签完整展示
+                        Flexible(
+                          child: Text(
+                            symbolText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
                         ),
-                  if (userInfo?.userVipLevel != null)
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        constraints:
-                            const BoxConstraints(minWidth: 15, minHeight: 15),
-                        padding: const EdgeInsets.all(2),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: context.cvColors().bgShareBlack),
-                        child: Text("LV.${userInfo?.userVipLevel ?? 0}",
-                            style: context
-                                .cvColors()
-                                .white
-                                .s06W700
-                                .copyWith(height: 1)),
+                        const SizedBox(width: 10),
+                        Text(futureType, style: labelStyle),
+                        _tagDivider(),
+                        Text(
+                          sideText,
+                          style: labelStyle.copyWith(
+                            color: sideColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (leverageText.isNotEmpty) ...[
+                          _tagDivider(),
+                          Text(leverageText, style: labelStyle),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    // 3. 盈亏 (USDT) / 收益率 / 盈亏/收益率 (USDT) 标签
+                    Text(valueLabel, style: labelStyle),
+                    const SizedBox(height: 4),
+                    // 大字主值
+                    Text(
+                      mainIsRoi ? roiText : pnlText,
+                      style: TextStyle(
+                        color: mainIsRoi ? roiColor : pnlColor,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
                       ),
-                    )
-                ],
-              ))
-          : Image.asset(
-              width: MSXUIConstants.px_44,
-              height: MSXUIConstants.px_44,
-              context.assetNoDark(MsximageAsset.assetPngMsxUserAppLogo),
-            ),
-      const SizedBox(width: 12),
-      Expanded(
-          child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          showUserInfo
-              ? Text(
-                  userInfo?.nickName ?? userInfo?.userName ??  (Global.channelConfigModel?.appName ?? ""),
-                  style: context.cvColors().white.s14W600,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                )
-              : Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text:  Global.channelConfigModel?.appName ?? "",
-                        style: context.cvColors().white.s14W500,
+                    ),
+                    // 同时勾选时，收益率作为副值展示在盈亏下方
+                    if (showSubRoi) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        roiText,
+                        style: TextStyle(
+                          color: roiColor,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 24),
+                    // 4. 开仓价格
+                    Text('${context.l10n().openPrice} ($quoteCoin)',
+                        style: labelStyle),
+                    const SizedBox(height: 4),
+                    Text(entryPriceText, style: priceStyle),
+                    const SizedBox(height: 20),
+                    // 5. 最新价格 / 标记价格
+                    Text('$latestLabel ($quoteCoin)', style: labelStyle),
+                    const SizedBox(height: 4),
+                    Text(
+                      bean.newPriceText.isNotEmpty ? bean.newPriceText : '--',
+                      style: priceStyle,
+                    ),
+                  ],
                 ),
-          const SizedBox(height: 2),
-          Text(
-            // 扫码分享提示
-            context.l10n().share_scan_tips,
-            style: context.cvColors().textInvovationScanDesText.s12W400,
+              ),
+            ],
           ),
-        ],
-      )),
-      const SizedBox(width: 8),
-      Container(
-        width: 52,
-        height: 52,
-        decoration: const BoxDecoration(
-          borderRadius: BorderRadius.all(Radius.circular(3)),
         ),
-        child: QrImageView(
-          padding: EdgeInsets.zero,
-          data: bean.qrAddress,
-          backgroundColor: Colors.white,
+        // 下半部分：白底邀请码及二维码（复用 MSXSharePosterBottomWidget）
+        MSXSharePosterBottomWidget(
+          inviteCode: bean.inviteCode,
+          qrData: qrData,
+          // 第二行使用组件默认的扫码提示文案，不做高亮
+          borderRadius: const BorderRadius.only(
+            bottomLeft: Radius.circular(_kPosterRadius),
+            bottomRight: Radius.circular(_kPosterRadius),
+          ),
         ),
-      )
-    ],
-  ).marginOnly(left: 26, right: 19, bottom: 17);
-}
-
-/// 收益率/收益/价格
-Widget _buildPriceIncomeSection(
-    String kText, TextStyle kStyle, String vText, TextStyle vStyle) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        kText,
-        style: kStyle,
-      ),
-      Text(
-        vText,
-        style: vStyle,
-      )
-    ],
+      ],
+    ),
   );
 }
 
-/// 合约跟单标题
-Widget _buildLeaderRow(BuildContext context) {
-  return Text(
-    context.l10n().home_futures_copy_trade,
-    style: context.cvColors().white.s28W600,
-  );
-}
+/// 海报卡片圆角
+const double _kPosterRadius = 12;
 
-/// 构建币对 永续/交割，多空，杠杆倍率 显示行
-Widget _buildSymbolRow(MSXJCFuturesShareModel bean, Color color) {
-  return Row(
-    children: [
-      // 币对
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 150),
-        child: AutoSizeText(
-          /// BTCUSDT
-          bean.title.trim(),
-          maxLines: 1,
-          minFontSize: 16,
-          // "1000PEPEUSDT",
-          style: color.s28W600,
-        ),
-      ),
-      // 永续/交割，多空，杠杆倍率
-      Expanded(child: AutoSizeText(
-        "${bean.typeSideLeverageLabel.trim()}",
-        style: color.s16W500,
-        maxLines: 1,
-        minFontSize: 10,
-      ))
-    ],
+/// 标的属性标签之间的细竖线分隔
+Widget _tagDivider() {
+  return Container(
+    width: 1,
+    height: 10,
+    margin: const EdgeInsets.symmetric(horizontal: 6),
+    color: const Color(0xFF4A4F57),
   );
 }

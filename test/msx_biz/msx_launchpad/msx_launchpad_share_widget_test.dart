@@ -9,7 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  testWidgets('Launchpad 分享弹窗展示标题、海报邀请码、二维码和四个分享动作', (tester) async {
+  testWidgets('Launchpad 分享弹窗展示标题、海报邀请码、二维码和分享动作', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -40,5 +40,6 @@ void main() {
     expect(find.text('X'), findsOneWidget);
     expect(find.text('复制'), findsOneWidget);
     expect(find.text('下载'), findsOneWidget);
+    expect(find.text('更多'), findsOneWidget);
   });
 }

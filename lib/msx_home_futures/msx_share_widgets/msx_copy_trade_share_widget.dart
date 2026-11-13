@@ -79,7 +79,7 @@ Widget _buildLeaderContent({
   MSXUserInfoModel? shareUserInfo,
 }) {
   /// 未实现盈亏值的颜色
-  Color pnlValueColor = bean.floatRealised < 0
+  Color pnlValueColor = bean.floatRealised < Decimal.zero
       ? context.cvColors().negative
       : context.cvColors().positive;
   var userInfo = shareUserInfo ?? MSXUserInfoManager().getUserInfo();
@@ -174,7 +174,7 @@ Widget _buildPositionContent({
   MSXUserInfoModel? shareUserInfo,
 }) {
   /// 未实现盈亏值的颜色
-  Color pnlValueColor = bean.floatRealised < 0
+  Color pnlValueColor = bean.floatRealised < Decimal.zero
       ? context.cvColors().negative
       : context.cvColors().positive;
   Color positionSideColor = bean.positionSide == 'LONG'

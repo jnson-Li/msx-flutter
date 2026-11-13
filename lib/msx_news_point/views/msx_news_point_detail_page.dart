@@ -22,7 +22,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_related_symbols.
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_text_group.dart';
-import 'package:msx/msx_untils/msx_share_util.dart';
+import 'package:msx/msx_news_point/views/widgets/msx_news_point_share_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 /// 麦点文章详情页面
@@ -123,10 +123,13 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
     super.dispose();
   }
 
-  /// 分享：接口暂未提供文章 H5 链接，先分享标题文案
+  /// 分享：弹出麦点文章详情分享底部弹窗（支持 Telegram、X、复制、更多）
   void _share(MSXNewsPointDetailModel detail) {
-    MSXShareHelper.shareText(detail.title,
-        title: detail.title, context: context);
+    showMSXNewsPointShareBottomSheet(
+      context,
+      articleId: detail.id,
+      articleTitle: detail.title,
+    );
   }
 
   /// 关联标的点击：按标的类型进入对应 K 线页（美股现货 / 币币现货 / U 本位合约 / RWA 合约）

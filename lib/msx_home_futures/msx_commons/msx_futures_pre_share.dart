@@ -234,11 +234,11 @@ class MSX_FuturesShareTemplateState extends ConsumerState<MSXFuturesShareTemplat
     var subText1 = "";
     var subText2 = "";
     var subText3 = "";
-    if (bean.rawRoi <= 20) {
+    if (bean.rawRoi <= Decimal.fromInt(20)) {
       subText1 = context.l10n().pre_share_content_11; // "恭喜，您的 "
       subText2 = context.l10n().pre_share_content_12; // " 经历 %1\$s，稳健收获 "
       subText3 = context.l10n().pre_share_content_13; // "。精准预测，分享这份洞察！"
-    } else if (bean.rawRoi <= 80) {
+    } else if (bean.rawRoi <= Decimal.fromInt(80)) {
       subText1 = context.l10n().pre_share_content_21; // "恭喜您! "
       subText2 = context.l10n().pre_share_content_22; // " 持仓 %1\$s，出色盈利 "
       subText3 = context.l10n().pre_share_content_23; // "。战绩太强了，晒一下！"

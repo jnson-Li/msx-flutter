@@ -9,10 +9,9 @@ import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_untils/msx_share_util.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 import 'package:msx/msx_widgets/msx_share_text.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:screenshot/screenshot.dart';
 
 import '../../main.dart';
@@ -132,26 +131,38 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
   /// 分享宣传语文案
   String get _shareTextTitle => context.l10n().share_join_msx_title;
 
-  /// 生成 X / 复制使用的完整分享文案：宣传语 + 邀请码（有才展示）+ 邀请链接。
+  /// 生成 Telegram / X / 复制使用的完整分享文案：宣传语 + 邀请码（有才展示）+ 邀请注册链接。
   /// 先等待邀请码请求结束（最长 5 秒），避免用户过早点击导致丢失邀请码。
   Future<String> _buildInviteShareText() async {
     // 异步等待前先取出文案，避免跨异步间隙使用 context
     final title = _shareTextTitle;
     final codeLabel = context.l10n().jc_invitation_code;
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
     await _inviteCodeFuture;
     return buildShareTextWithInviteCode(
       title: title,
       codeLabel: codeLabel,
       code: _inviteCode,
       url: MSXInvitationUtils.getInvitationUrl(_inviteCode),
+      isZh: isZh,
     );
   }
 
-  /// Telegram：宣传语（多行合并为单行）+ 应用商店下载链接
-  void _onTelegram() {
-    MSXHostAppRepository().shareToTelegram(
-      text: buildTelegramShareText(_shareTextTitle),
-      url: MSXHostAppRepository.appStoreUrl(),
+  /// Telegram：分享完整宣传语 + 邀请码 + 邀请注册链接
+  Future<void> _onTelegram() async {
+    final title = _shareTextTitle;
+    final codeLabel = context.l10n().jc_invitation_code;
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    await _inviteCodeFuture;
+    final text = buildTelegramShareTextWithInviteCode(
+      title: title,
+      codeLabel: codeLabel,
+      code: _inviteCode,
+      isZh: isZh,
+    );
+    await MSXHostAppRepository().shareToTelegram(
+      text: text,
+      url: MSXInvitationUtils.getInvitationUrl(_inviteCode),
     );
   }
 
@@ -190,6 +201,27 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
       }
     } catch (e) {
       logger.e('kline share save poster failed: ${e.runtimeType}');
+    }
+  }
+
+  /// 更多：截取海报图、关闭分享弹窗并调起系统原生分享
+  Future<void> _onMore() async {
+    try {
+      final navigator = Navigator.of(context);
+      await _inviteCodeFuture;
+      await WidgetsBinding.instance.endOfFrame;
+      final poster = await _posterController.capture();
+      if (poster == null) {
+        return;
+      }
+      navigator.pop();
+      final rootContext = Global.navigatorKey.currentContext;
+      if (rootContext != null) {
+        // ignore: use_build_context_synchronously
+        await MSXShareHelper.shareImageBytes(context: rootContext, bytes: poster);
+      }
+    } catch (e) {
+      logger.e('kline share more failed: ${e.runtimeType}');
     }
   }
 
@@ -275,13 +307,16 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
     );
   }
 
-  /// 底部分享操作组件：包含 Telegram、X、复制、下载四个操作项
+  /// 底部分享操作组件：包含 Telegram、X、复制、下载、更多操作项
   Widget _bottomActionWidget(BuildContext context) {
     return MSXShareBottomActionWidget(
-      onTelegram: _onTelegram,
-      onX: _onX,
-      onCopy: _onCopy,
-      onSave: _onSave,
+      actions: [
+        MSXShareActionItem.telegram(onTap: _onTelegram),
+        MSXShareActionItem.x(onTap: _onX),
+        MSXShareActionItem.copy(onTap: _onCopy),
+        MSXShareActionItem.save(onTap: _onSave),
+        MSXShareActionItem.more(onTap: _onMore),
+      ],
     );
   }
 }
@@ -339,57 +374,17 @@ Widget klineChartShareWidget(
             ],
           ),
         ),
+        // 海报内容与底部邀请码区之间的通栏分割线
         Container(
-          color: context.cvColors().bgThird,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipOval(
-                    child: Image.asset(
-                      context.assetNoDark(
-                        MsximageAsset.assetPngMsxUserAppLogo,
-                      ),
-                      width: 40,
-                      height: 40,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        Global.channelConfigModel?.appName ?? "",
-                        style: context
-                            .h3()
-                            .copyWith(fontWeight: MSXFontWeightXT.medium),
-                      ),
-                      SizedBox(
-                        width: screenSize.width - 150,
-                        child: Text(
-                          context.l10n().jc_share_slogan,
-                          style: context.h4(),
-                        ),
-                      )
-                    ],
-                  )
-                ],
-              ),
-              QrImageView(
-                // 以邀请链接作为 key，便于测试读取二维码内容
-                key: ValueKey(qrUrl),
-                padding: const EdgeInsets.all(2),
-                size: 64,
-                data: qrUrl,
-                backgroundColor: context.cvColors().white,
-              )
-            ],
-          ),
-        )
+          key: const Key('msx_kline_share_bottom_divider'),
+          height: 1,
+          color: context.cvColors().borderSubtle,
+        ),
+        MSXSharePosterBottomWidget(
+          inviteCode: inviteCode,
+          qrData: qrUrl,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        ),
       ],
     ),
   );

@@ -197,12 +197,15 @@ extension MSXJCPositionHistoryModelEx on MSXJCPositionHistoryModel {
     }
     final closePositionSizeD = closePositionSize?.decimal ?? 0.decimal;
     final contractSize = symbolModel?.contractSize.decimal ?? 0.decimal;
+    // 使用 Rational 精确除法，避免经 double 中转丢失保证金精度；除数已在上方校验非零。
     if (coinType.isUBased) {
-      final value = closeOpenPriceD * closePositionSizeD * contractSize | startLeverageD;
-      return value;
+      return ((closeOpenPriceD * closePositionSizeD * contractSize) /
+              startLeverageD)
+          .toDecimal(scaleOnInfinitePrecision: 18);
     } else {
-      final value = closePositionSizeD * contractSize | (closeOpenPriceD * startLeverageD);
-      return value;
+      return ((closePositionSizeD * contractSize) /
+              (closeOpenPriceD * startLeverageD))
+          .toDecimal(scaleOnInfinitePrecision: 18);
     }
   }
 

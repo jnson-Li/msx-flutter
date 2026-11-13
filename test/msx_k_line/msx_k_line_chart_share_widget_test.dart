@@ -91,6 +91,35 @@ void main() {
     expect(Uri.parse(_qrData(tester)).queryParameters['ref'], 'ABC123');
   });
 
+  testWidgets('海报底部邀请码区上方展示通栏分割线', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => klineChartShareWidget(
+            context: context,
+            image: Image.memory(_pngBytes),
+            inviteCode: 'ABC123',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final divider = find.byKey(const Key('msx_kline_share_bottom_divider'));
+    final bottom = find.byType(MSXSharePosterBottomWidget);
+    expect(divider, findsOneWidget);
+    final dividerRect = tester.getRect(divider);
+    final bottomRect = tester.getRect(bottom);
+    // 高 1、与底部区等宽，并紧贴在底部区上方
+    expect(dividerRect.height, 1);
+    expect(dividerRect.width, bottomRect.width);
+    expect(dividerRect.bottom, bottomRect.top);
+  });
+
   test('海报二维码链接：有邀请码时带 ref，无邀请码时不生成空 ref', () {
     final withCode = Uri.parse(MSXInvitationUtils.getInvitationUrl('ABC123'));
     expect(withCode.queryParameters['ref'], 'ABC123');
@@ -99,7 +128,7 @@ void main() {
     expect(withoutCode.queryParameters.containsKey('ref'), isFalse);
   });
 
-  testWidgets('K 线分享弹窗展示标题、海报和四个分享动作，且不再使用旧底部组件', (tester) async {
+  testWidgets('K 线分享弹窗展示标题、海报和分享动作，且不再使用旧底部组件', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -121,6 +150,7 @@ void main() {
     expect(find.text('X'), findsOneWidget);
     expect(find.text('复制'), findsOneWidget);
     expect(find.text('下载'), findsOneWidget);
+    expect(find.text('更多'), findsOneWidget);
   });
 
   testWidgets('邀请码未返回时弹框先展示，返回后海报刷新为带邀请码的二维码', (tester) async {

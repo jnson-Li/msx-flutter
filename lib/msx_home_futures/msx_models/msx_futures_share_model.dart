@@ -1,15 +1,18 @@
+import 'package:decimal/decimal.dart';
 import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 
 class MSXJCFuturesShareModel {
   String positionSide = "";
   String positionSideLabel = "";
   String positionTypeLabel = ""; //全仓、逐仓类型
-  double floatRealised;
+  /// 收益（未实现盈亏或已平仓收益），保留 Decimal 精度，仅用于判断正负与展示
+  Decimal floatRealised;
   String title = "";
   String futureType = "";
   int leverage = 0;
   String futuresRoiValue = "";
-  double rawRoi = 0;
+  /// 收益率百分数（如 18.52 表示 18.52%），保留 Decimal 精度
+  Decimal rawRoi;
   String value = "";
   String buySymble = "";
   String openPrice = "";

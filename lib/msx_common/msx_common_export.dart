@@ -36,7 +36,6 @@ export 'package:msx/msx_widgets/msx_notification.dart';
 export 'package:msx/msx_widgets/msx_popup_filter.dart';
 export 'package:msx/msx_widgets/msx_reminder.dart';
 export 'package:msx/msx_widgets/msx_result.dart';
-export 'package:msx/msx_widgets/msx_share_modal.dart';
 export 'package:msx/msx_widgets/msx_steps.dart';
 export 'package:msx/msx_widgets/msx_tabs.dart';
 export 'package:msx/msx_widgets/msx_tabs_card.dart';

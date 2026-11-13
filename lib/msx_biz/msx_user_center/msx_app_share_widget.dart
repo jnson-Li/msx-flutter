@@ -1,8 +1,10 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screenshot/screenshot.dart';
 
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -10,7 +12,9 @@ import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_untils/msx_share_util.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
+import 'package:msx/msx_widgets/msx_share_text.dart';
 
 void showJcAppShareWidget(
   BuildContext context, {
@@ -78,7 +82,17 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.maybeOf(context);
+    final screenHeight = mediaQuery?.size.height;
+    final screenWidth = mediaQuery?.size.width;
+
+    final maxHeight =
+        screenHeight != null ? screenHeight - 80 : double.infinity;
+    // 卡片宽度：根据屏幕宽度动态减去两边外间距（16 * 2 = 32），无媒体查询时兜底 343
+    final cardWidth = screenWidth != null ? (screenWidth - 32) : 343.0;
+
     return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: context.cvColors().layerModel,
@@ -108,9 +122,15 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
               style: context.cvColors().textFirst.s18W500,
             ),
           ),
-          Container(
-            padding: const EdgeInsets.only(left: 16, right: 16),
-            child: _mainBody(),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.only(left: 16, right: 16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: _mainBody(cardWidth),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           _bottomActionWidget(context),
@@ -133,6 +153,23 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
         });
       }
     }).onError((error, stackTrace) {});
+  }
+
+  /// 更多：截取海报图、关闭分享弹窗并调起系统原生分享
+  void _onMore() {
+    final navigator = Navigator.of(context);
+    _screenshotController.capture().then((value) {
+      if (value != null) {
+        navigator.pop();
+        final rootContext = Global.navigatorKey.currentContext;
+        if (rootContext != null) {
+          // ignore: use_build_context_synchronously
+          MSXShareHelper.shareImageBytes(context: rootContext, bytes: value);
+        }
+      }
+    }).onError((error, stackTrace) {
+      logger.e('app share more failed: $error');
+    });
   }
 
   /// 当前分享使用的邀请码：优先使用外部传入的邀请码
@@ -158,20 +195,31 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
     return context.l10n().share_join_msx_title;
   }
 
-  /// X / 复制使用的完整分享文案：宣传语 + 邀请码 + 邀请链接，
-  /// 文案结构对齐 RN 侧 InviteShareModal 的 getInviteShareText
+  /// X / 复制使用的完整分享文案（如截图所示）：宣传语 + 邀请码 + 邀请注册链接
   String _buildInviteShareText() {
-    final url = MSXInvitationUtils.getInvitationUrl(_inviteCode);
-    return '$_shareTextTitle'
-        '\n${context.l10n().jc_invitation_code}: ${_inviteCode ?? ''}'
-        '\n$url';
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    return buildShareTextWithInviteCode(
+      title: _shareTextTitle,
+      codeLabel: context.l10n().jc_invitation_code,
+      code: _inviteCode,
+      url: MSXInvitationUtils.getInvitationUrl(_inviteCode),
+      isZh: isZh,
+    );
   }
 
-  /// Telegram：宣传语（多行合并为单行）+ 应用商店下载链接
+  /// Telegram：分享如截图所示的完整邀请文案与邀请注册链接
   void _onTelegram() {
+    final url = MSXInvitationUtils.getInvitationUrl(_inviteCode);
+    final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final text = buildTelegramShareTextWithInviteCode(
+      title: _shareTextTitle,
+      codeLabel: context.l10n().jc_invitation_code,
+      code: _inviteCode,
+      isZh: isZh,
+    );
     MSXHostAppRepository().shareToTelegram(
-      text: _shareTextTitle.replaceAll('\n', ' '),
-      url: MSXHostAppRepository.appStoreUrl(),
+      text: text,
+      url: url,
     );
   }
 
@@ -185,10 +233,11 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
     MSXHostAppRepository().copyShareText(context, _buildInviteShareText());
   }
 
-  Widget _mainBody() {
+  Widget _mainBody(double width) {
     return Screenshot(
       controller: _screenshotController,
       child: Container(
+        width: width,
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border:
@@ -214,7 +263,7 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
                           ],
                         ),
                       ),
-                      child: widget.isPartner == true ? _buildPartnerContent() : _buildDefaultContent() // ── 内容层：顶部 logo + 大标题 + 副标题 + 中间占位
+                      child: _buildPartnerContent(), // ── 内容层：顶部 logo + 大标题 + 副标题 + 中间海报插图
                       ),
                   // 中层：绿色渐变光晕切图，定位在卡片底部
                   Positioned(
@@ -245,129 +294,93 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
     );
   }
 
-  Widget _buildDefaultContent() {
-    return Stack(
-      children: [
-        // ── 背景图：铺满并居下 ──
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 30),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Image.asset(
-                context.assetNoDark(
-                    MsximageAsset.assetPngMsxInvitationshareMiddleBg),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ),
-        // ── 内容层 ──
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── 顶部区域：logo 图标 + 大标题 + 副标题 ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Image.asset(
-                      ImagesLogoAsset.assetPngMsxShareIcon,
-                      width: 28,
-                      height: 28,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // 大标题：加粗白色，支持换行
-                  Text(
-                    context.l10n().share_join_msx_title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // 副标题：灰色小字
-                  Text(
-                    context.l10n().share_join_msx_subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF8A9A8A),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // ── 中间区域占位：撑出原图片高度，背景图在其下方/铺满 ──
-            const SizedBox(height: 350),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _buildPartnerContent() {
+    final isPartner = widget.isPartner == true;
     final config = _effectivePartnerShareConfig;
     final hasPosterUrl = config?.posterUrl?.isNotEmpty ?? false;
     final hasContent = config?.content?.isNotEmpty ?? false;
 
-    return // ── 合伙人内容层：包含顶部 logo、主副标题以及海报插图 ──
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── 顶部区域：logo 图标 + 大标题 + 副标题 ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Image.asset(
-                      ImagesLogoAsset.assetPngMsxShareIcon,
-                      width: 28,
-                      height: 28,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // 大标题：加粗白色，支持换行
-                  Text(
-                    context.l10n().partner_jc_begain_partner_title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // 副标题：灰色小字，若海报配置中有文案则优先展示配置文案
-                  Text(
-                    hasContent
-                        ? config!.content!
-                        : context.l10n().partner_jc_begain_partner_desc,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
+    // 标题：合伙人与普通分享各自保持原有标题文案
+    final title = isPartner
+        ? context.l10n().partner_jc_begain_partner_title
+        : context.l10n().share_join_msx_title;
+
+    // 副标题：合伙人优先使用海报配置文案，未配置时使用 partner_jc_begain_partner_desc；普通分享使用 share_join_msx_subtitle
+    final subtitle = isPartner
+        ? (hasContent
+            ? config!.content!
+            : context.l10n().partner_jc_begain_partner_desc)
+        : context.l10n().share_join_msx_subtitle;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── 顶部区域：logo 图标 + 大标题 + 副标题 ──
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
+              Align(
+                alignment: Alignment.topRight,
+                child: Image.asset(
+                  ImagesLogoAsset.assetPngMsxShareIcon,
+                  width: 28,
+                  height: 28,
+                ),
               ),
-            ),
-            // ── 中间区域：配置海报图片存在时展示网络图片，否则回退为本地缺省插图 ──
-            Center(
-              child: hasPosterUrl
+              const SizedBox(height: 12),
+              // 大标题：加粗白色，支持换行，超出自动缩小字号
+              AutoSizeText(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                ),
+                maxLines: 2,
+                minFontSize: 14,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 12),
+              // 副标题：超出自动缩小字号
+              AutoSizeText(
+                subtitle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                ),
+                maxLines: 3,
+                minFontSize: 10,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        // ── 中间区域：合伙人是 assetPngMsxInvitationPartnerApplyTopLogo，非合伙人是 assetPngMsxInvitationshareMiddleBg ──
+        Center(
+          child: isPartner
+              ? _buildCenterImage(hasPosterUrl, config?.posterUrl)
+              : Image.asset(
+                  context.asset(
+                      MsximageAsset.assetPngMsxInvitationshareMiddleBg),
+                  width: 310,
+                  height: 246,
+                  fit: BoxFit.contain,
+                ),
+        ),
+        const SizedBox(height: 80),
+      ],
+    );
+  }
+
+  Widget _buildCenterImage(bool hasPosterUrl,String? posterUrl) {
+    return hasPosterUrl
                   ? CachedNetworkImage(
-                      imageUrl: config!.posterUrl!,
+                      imageUrl: posterUrl!,
                       width: 310,
                       height: 246,
                       fit: BoxFit.contain,
@@ -382,6 +395,7 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
                             MsximageAsset.assetPngMsxInvitationPartnerApplyTopLogo),
                         width: 310,
                         height: 246,
+                        fit: BoxFit.contain,
                       ),
                     )
                   : Image.asset(
@@ -389,77 +403,28 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
                           MsximageAsset.assetPngMsxInvitationPartnerApplyTopLogo),
                       width: 310,
                       height: 246,
-                    ),
-            ),
-            const SizedBox(height: 80),
-          ],
-        );
+                      fit: BoxFit.contain,
+                    );
   }
 
   Widget _bottomLayout() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: const BoxDecoration(
-        // 底部栏深灰色，与卡片整体深色风格一致，底部圆角
-        borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
-        color: Colors.white,
-      ),
-      child: Row(
-        children: [
-          // 左侧：小 logo 图标 + 品牌名 + 副文字
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${context.l10n().jc_invitation_code}: ${widget.otherCode == null ? (_profileInfo?.inviteCode ?? '') : widget.otherCode ?? ""}',
-                  style: context.cvColors().black.s14W700,
-                ),
-
-                const SizedBox(height: 5),
-                // 扫码提示文字（使用已有多语言 key）
-                Text(
-                  context.l10n().share_invitation_code_img_hint,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF87909F),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 右侧：白底二维码
-          Container(
-            margin: const EdgeInsets.only(left: 12),
-            width: 60,
-            height: 60,
-            // color: Colors.black, // ← 可以保留
-            child: QrImageView(
-              data: MSXInvitationUtils.getInvitationUrl(
-                widget.otherCode ?? _profileInfo?.inviteCode,
-              ),
-              padding: const EdgeInsets.all(4),
-              backgroundColor: Colors.white,
-            ),
-          ),
-        ],
-      ),
+    final code = widget.otherCode ?? _profileInfo?.inviteCode;
+    return MSXSharePosterBottomWidget(
+      inviteCode: code,
+      qrData: MSXInvitationUtils.getInvitationUrl(code),
     );
   }
 
   Widget _bottomActionWidget(BuildContext context) {
-    // 底部四个分享动作：Telegram / X / 复制文案 / 保存图片
+    // 底部五个分享动作：Telegram / X / 复制文案 / 保存图片 / 更多
     return MSXShareBottomActionWidget(
-      onTelegram: _onTelegram,
-      onX: _onX,
-      onCopy: _onCopy,
-      onSave: _onSave,
+      actions: [
+        MSXShareActionItem.telegram(onTap: _onTelegram),
+        MSXShareActionItem.x(onTap: _onX),
+        MSXShareActionItem.copy(onTap: _onCopy),
+        MSXShareActionItem.save(onTap: _onSave),
+        MSXShareActionItem.more(onTap: _onMore),
+      ],
     );
   }
 }
