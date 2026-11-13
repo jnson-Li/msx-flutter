@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_news_point/services/msx_news_point_search_history_store.dart';
 
@@ -45,14 +47,26 @@ void main() {
       expect(store.add('   '), ['BTC']);
     });
 
-    test('keeps at most maxCount entries (50)', () {
+    test('keeps at most maxCount entries (20)', () {
       for (var i = 0; i < MSXNewsPointSearchHistoryStore.maxCount + 5; i++) {
         store.add('k$i');
       }
       final history = store.read();
       expect(history.length, MSXNewsPointSearchHistoryStore.maxCount);
-      expect(history.length, 50);
+      expect(history.length, 20);
       expect(history.first, 'k${MSXNewsPointSearchHistoryStore.maxCount + 4}');
+    });
+
+    test('trims previously stored history longer than maxCount on read', () {
+      // 旧版本最多缓存 50 条，升级后读取时只展示最近 20 条
+      storage.write(
+        MSXNewsPointSearchHistoryStore.storageKey,
+        jsonEncode([for (var i = 0; i < 50; i++) 'old$i']),
+      );
+      final history = store.read();
+      expect(history.length, 20);
+      expect(history.first, 'old0');
+      expect(history.last, 'old19');
     });
 
     test('clear empties history and persists across instances', () {

@@ -24,10 +24,10 @@ class MSXNewsPointMMKVHistoryStorage implements MSXNewsPointHistoryStorage {
 ///
 /// 规则：
 /// - 对齐首页搜索历史：属于设备级偏好存储，不区分账号，退出登录与切换账号不清理；
-/// - 关键词去首尾空白、忽略大小写去重，最近一次搜索置顶，最多保留 [maxCount]（50）条。
+/// - 关键词去首尾空白、忽略大小写去重，最近一次搜索置顶，最多保留 [maxCount]（20）条。
 class MSXNewsPointSearchHistoryStore {
   static const String storageKey = 'msx_news_point_search_history';
-  static const int maxCount = 50;
+  static const int maxCount = 20;
 
   final MSXNewsPointHistoryStorage _storage;
 

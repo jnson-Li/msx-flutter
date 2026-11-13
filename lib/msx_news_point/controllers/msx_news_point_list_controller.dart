@@ -205,8 +205,10 @@ class MSXNewsPointListController extends GetxController
   /// - 快讯分类的文章不在分类置顶接口内，用首页快讯补齐；分类置顶未返回快讯分类时插在精选之后；
   /// - 补齐后仍没有文章的区块丢弃。
   Future<List<MSXNewsPointSection>> _loadAggregateSections() async {
-    final featuredFuture = _optional('featured',
-        () => _repository.getSelectedArticles(size: requestArticleSize));
+    final featuredFuture = _optional(
+        'featured',
+        () => _repository.getSelectedArticles(
+            size: MSXNewsPointSectionConfig.featuredMaxItems));
     final flashFuture = _optional('homeFlashes',
         () => _repository.getHomeMarketFlashes(size: requestArticleSize));
     final positionFuture =

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 
-/// 最近搜索胶囊区：默认展示前 9 条，超出 9 条时展示展开箭头，点击展开全部（最多 50 条）
+/// 最近搜索胶囊区：默认展示前 9 条，超出 9 条时展示展开箭头，点击展开全部（历史最多 20 条）
 class MSXNewsPointHistoryChips extends StatefulWidget {
   /// 展开 / 收起按钮，供单测定位
   static const toggleKey = Key('news_point_history_chips_toggle');

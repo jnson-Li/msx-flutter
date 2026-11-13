@@ -9,7 +9,7 @@ import 'package:msx/msx_news_point/services/msx_news_point_search_history_store.
 /// 麦点搜索控制器
 ///
 /// - 未提交关键词时展示最近搜索与热搜；提交后分页展示搜索结果；
-/// - 提交时记录历史（去重置顶、上限 50 条），空关键词不请求；
+/// - 提交时记录历史（去重置顶、上限 20 条），空关键词不请求；
 /// - 连续提交时旧关键词的结果由分页基类的 ticket 丢弃，不会覆盖新结果；
 /// - 热搜失败只隐藏热搜区块。
 class MSXNewsPointSearchController

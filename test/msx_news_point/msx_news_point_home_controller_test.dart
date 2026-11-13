@@ -92,7 +92,7 @@ void main() {
       expect(params[paths.indexOf(MSXNewsPointRepository.classifyPositionPath)],
           {'place_type': 1, 'article_size': 5});
       expect(params[paths.indexOf(MSXNewsPointRepository.selectedArticlesPath)],
-          {'size': 5});
+          {'size': MSXNewsPointSectionConfig.featuredMaxItems});
       expect(params[paths.indexOf(MSXNewsPointRepository.homeMarketFlashPath)],
           {'class_key': 'm-point-market', 'size': 5});
 
@@ -108,6 +108,19 @@ void main() {
       expect(market.articleList.every((e) => e.isFlash), isTrue);
       expect(
           sections[3].config.displayStyle, MSXNewsPointDisplayStyle.textGroup);
+    });
+
+    test('featured section shows more than 5 articles from the backend',
+        () async {
+      handlers[MSXNewsPointRepository.selectedArticlesPath] =
+          (_) => _articles('Featured', count: 8);
+      final controller = build();
+      await controller.loadSections();
+
+      final featured = controller.sections.first;
+      expect(featured.config.isFeatured, isTrue);
+      expect(featured.articleList.length, 8);
+      expect(featured.visibleArticles.length, 8);
     });
 
     test('market section is inserted after featured when not in position',

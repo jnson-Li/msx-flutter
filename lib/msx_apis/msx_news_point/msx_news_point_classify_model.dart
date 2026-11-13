@@ -71,6 +71,10 @@ class MSXNewsPointSectionConfig {
   /// 要闻盒与横滑卡最大展示条数
   static const int textGroupMaxItems = 5;
 
+  /// 精选（Featured Insights）条数上限：不再沿用要闻盒的 5 条，
+  /// 接口 `size` 必须为正数，这里取足够大的值以展示后台配置的全部精选文章
+  static const int featuredMaxItems = 100;
+
   final MSXNewsPointDisplayStyle displayStyle;
   final int maxItems;
 
@@ -103,10 +107,10 @@ class MSXNewsPointSectionConfig {
   /// 未知分类使用的默认配置：右图卡、3 条、相对时间
   static const MSXNewsPointSectionConfig fallback = MSXNewsPointSectionConfig();
 
-  /// Featured Insights（精选接口）：横滑卡、5 条，首页不展示 More
+  /// Featured Insights（精选接口）：横滑卡、条数上限见 [featuredMaxItems]，首页不展示 More
   static const MSXNewsPointSectionConfig featured = MSXNewsPointSectionConfig(
     displayStyle: MSXNewsPointDisplayStyle.horizontal,
-    maxItems: textGroupMaxItems,
+    maxItems: featuredMaxItems,
     metaKind: MSXNewsPointMetaKind.compact,
     isFeatured: true,
   );
