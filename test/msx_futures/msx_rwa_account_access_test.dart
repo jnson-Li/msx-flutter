@@ -126,6 +126,33 @@ void main() {
     });
   }
 
+  test('辅助入口状态未知和超时使用专用提示，重试仍可开户', () async {
+    final h = _Harness()..response = null;
+    expect(await h.guard(notifyStatus: true).ensure(), isFalse);
+    expect(h.unavailable, [null]);
+    expect(h.errors, isEmpty);
+    expect(h.dialogs, 0);
+    expect(h.updates, isEmpty);
+    h.response = Future<dynamic>.error(TimeoutException('fixture timeout'));
+    expect(await h.guard(notifyStatus: true).ensure(), isFalse);
+    expect(h.unavailable.last, isA<TimeoutException>());
+    expect(h.errors, isEmpty);
+    h.response = {'open': false};
+    expect(await h.guard(notifyStatus: true).ensure(), isTrue);
+    expect(h.updates, [false, true]);
+    expect(h.dialogs, 1);
+    expect(h.unavailable, hasLength(2));
+  });
+
+  test('开户步骤异常保持原错误反馈，不误报状态查询失败', () async {
+    final h = _Harness()
+      ..beforeOpeningCompletes = () => throw StateError('fixture opening error');
+    expect(await h.guard(notifyStatus: true).ensure(), isFalse);
+    expect(h.errors.single, isA<StateError>());
+    expect(h.unavailable, isEmpty);
+    expect(h.updates, [false]);
+  });
+
   test('disposed entry makes no login, account or dialog calls', () async {
     final h = _Harness()..active = false;
     expect(await h.guard().ensure(), isFalse);
@@ -148,8 +175,9 @@ class _Harness {
   int dialogs = 0;
   final updates = <bool>[];
   final errors = <Object>[];
+  final unavailable = <Object?>[];
 
-  MSXRwaFuturesAccountAccess guard() {
+  MSXRwaFuturesAccountAccess guard({bool notifyStatus = false}) {
     final repository = MSXFuturesAccountRepository(
       MSXKlineMarketType.rwaFutures,
       account: () => account,
@@ -174,6 +202,7 @@ class _Harness {
         updates.add(value);
       },
       onError: errors.add,
+      onStatusUnavailable: notifyStatus ? unavailable.add : null,
     );
   }
 }

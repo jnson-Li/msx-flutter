@@ -8,6 +8,7 @@ class MSXRwaFuturesAccountAccess {
     required this.showOpening,
     required this.updateOpenState,
     required this.onError,
+    this.onStatusUnavailable,
   });
 
   final String? Function() currentAccount;
@@ -17,6 +18,8 @@ class MSXRwaFuturesAccountAccess {
   final Future<bool> Function() showOpening;
   final void Function(bool) updateOpenState;
   final void Function(Object) onError;
+  // 仅处理状态查询的未知结果或异常，不替代开户表单自身的失败反馈。
+  final void Function(Object?)? onStatusUnavailable;
 
   Future<bool> ensure() async {
     if (!isActive()) return false;
@@ -29,10 +32,15 @@ class MSXRwaFuturesAccountAccess {
 
     // 查询与开户期间使用同一登录会话；离页、退出或换号后不放行原业务。
     // 每次重新查询服务端，不依赖可能来自其他场景的缓存状态。
+    var queryingStatus = true;
     try {
       final opened = await loadIsOpen();
+      queryingStatus = false;
       if (!isCurrent()) return false;
-      if (opened == null) return false;
+      if (opened == null) {
+        onStatusUnavailable?.call(null);
+        return false;
+      }
       updateOpenState(opened);
       if (opened) return true;
       final completed = await showOpening();
@@ -40,7 +48,13 @@ class MSXRwaFuturesAccountAccess {
       updateOpenState(true);
       return true;
     } catch (error) {
-      if (isCurrent()) onError(error);
+      if (isCurrent()) {
+        if (queryingStatus && onStatusUnavailable != null) {
+          onStatusUnavailable!(error);
+        } else {
+          onError(error);
+        }
+      }
       return false;
     }
   }

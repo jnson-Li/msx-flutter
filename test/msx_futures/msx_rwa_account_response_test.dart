@@ -15,7 +15,7 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  test('successful RWA envelope with both opening flags true skips opening',
+  test('successful RWA envelope with open=true skips opening',
       () async {
     var dialogs = 0;
     final updates = <bool>[];
@@ -37,7 +37,6 @@ void main() {
               'accountId': 'fixture-rwa-account',
               'type': 20,
               'rwaAccountId': 'fixture-rwa-account',
-              'rwaOpen': true,
               'userId': 10001,
               'userGroupId': 1,
               'allowTransfer': true,

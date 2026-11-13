@@ -27,6 +27,8 @@ bool _isEnsuringRwaAccount = false;
 Future<bool> checkIsOpenFutures({
   bool checkLogin = true,
   bool isShowOpenDialog = true,
+  BuildContext? context,
+  MSXFuturesAccountRepository? accountRepository,
 }) async {
   // 判断是否登录
   if (checkLogin && MSXUserInfoManager().isLogin() == false) {
@@ -36,24 +38,52 @@ Future<bool> checkIsOpenFutures({
   if (hasOpen) {
     return true;
   }
-  final apiServer = MSXFuturesRepository(type: MSXKlineMarketType.uType);
-  final isOpen = await apiServer.isOpenFutures();
-  if (isOpen == null) return false;
+  final entryContext =
+      context ?? getNavigatorContext ?? Global.navigatorKey.currentContext;
+  final account = accountRepository ??
+      MSXFuturesAccountRepository(MSXKlineMarketType.uType);
+  bool? isOpen;
+  try {
+    isOpen = await account.isOpen();
+  } catch (error) {
+    logger.w('Futures auxiliary account status failed: error=${error.runtimeType}');
+    if (account.isCurrentSession && entryContext != null && entryContext.mounted) {
+      _showAuxiliaryAccountStatusFailure(entryContext);
+    }
+    return false;
+  }
+  if (!account.isCurrentSession ||
+      (entryContext != null && !entryContext.mounted)) {
+    return false;
+  }
+  if (isOpen == null) {
+    _showAuxiliaryAccountStatusFailure(entryContext);
+    return false;
+  }
   hasOpen = isOpen;
-  final context = getNavigatorContext;
-  if (isOpen == false &&
+  if (!isOpen &&
       isShowOpenDialog &&
-      context != null &&
-      context.mounted) {
+      entryContext != null &&
+      entryContext.mounted) {
     MSXLoading.dismiss();
-    // 弹窗开通合约
     showOpenFuturesAlert(
-      context,
+      entryContext,
       coinType: MSXKlineMarketType.uType,
       fromFuturesPage: false,
+      accountRepository: account,
     );
   }
   return isOpen;
+}
+
+// 辅助入口不限制交易 Tab；仍只在发起页面有效且处于当前路由时提示。
+void _showAuxiliaryAccountStatusFailure(BuildContext? context) {
+  if (context == null ||
+      !context.mounted ||
+      ModalRoute.of(context)?.isCurrent == false) {
+    return;
+  }
+  XCMToast.error(context.l10n().futures_account_status_unavailable);
 }
 
 /// 推荐给业务调用方的入口：统一登录、查询开通状态和弹出开户表单。
@@ -62,11 +92,13 @@ Future<bool> checkIsOpenFutures({
 Future<bool> ensureRwaFuturesAccount(
   BuildContext context, {
   bool needReadRiskBook = false,
+  MSXFuturesAccountRepository? accountRepository,
 }) async {
   if (!context.mounted || _isEnsuringRwaAccount) return false;
   _isEnsuringRwaAccount = true;
   try {
-    final account = MSXFuturesAccountRepository(MSXKlineMarketType.rwaFutures);
+    final account = accountRepository ??
+        MSXFuturesAccountRepository(MSXKlineMarketType.rwaFutures);
     return await MSXRwaFuturesAccountAccess(
       currentAccount: MSXFuturesAccountRepository.currentAccount,
       isActive: () => context.mounted,
@@ -77,11 +109,18 @@ Future<bool> ensureRwaFuturesAccount(
         await showOpenRwaFuturesAlert(
           context,
           needReadRiskBook: needReadRiskBook,
+          accountRepository: account,
           onOpened: () => opened = true,
         );
         return opened;
       },
       updateOpenState: MSXKlineMarketType.rwaFutures.setIsOpenFuture,
+      onStatusUnavailable: (error) {
+        if (error != null) {
+          logger.w('RWA auxiliary account status failed: error=${error.runtimeType}');
+        }
+        _showAuxiliaryAccountStatusFailure(context);
+      },
       onError: (error) {
         logger.w('RWA account access failed: error=${error.runtimeType}');
         if (context.mounted) XCMToast.error(context.l10n().jc_open_futures_fail);
@@ -97,6 +136,7 @@ Future<bool> ensureRwaFuturesAccount(
 Future<void> showOpenRwaFuturesAlert(
   BuildContext context, {
   bool needReadRiskBook = false,
+  MSXFuturesAccountRepository? accountRepository,
   VoidCallback? onOpened,
 }) async {
   if (!context.mounted) return;
@@ -104,6 +144,7 @@ Future<void> showOpenRwaFuturesAlert(
   await showOpenFuturesAlert(
     context,
     coinType: MSXKlineMarketType.rwaFutures,
+    accountRepository: accountRepository,
     needReadRiskBook: needReadRiskBook,
     fromFuturesPage: false,
     onOpened: () => opened = true,
