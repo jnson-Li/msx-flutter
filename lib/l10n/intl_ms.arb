@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "Pasangan dagangan ini tidak menyokong mod margin ini.",
     "futures_margin_type_config_unavailable": "Konfigurasi mod margin tidak tersedia. Sila muat semula dan cuba lagi.",
     "futures_account_status_unavailable": "Masalah sambungan rangkaian. Sila cuba lagi kemudian.",
-    "futures_trading_unavailable": "Dagangan tidak tersedia"
+    "futures_trading_unavailable": "Dagangan tidak tersedia",
+    "web_game_loading": "Memuatkan…",
+    "web_game_cannot_open_page": "Tidak dapat membuka halaman",
+    "web_game_auth_domain_hint": "Pastikan aplikasi ini berada dalam senarai yang dibenarkan.",
+    "web_game_invalid_url": "URL halaman tidak sah",
+    "web_game_domain_unauthorized": "Domain {hostname} tidak dibenarkan",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Dapatkan pengecam akaun unik anda (openId)",
+    "web_game_oauth_perm_privacy": "Tidak termasuk nama sebenar, nombor telefon atau maklumat peribadi lain",
+    "web_game_transfer_subtitle": "Pemindahan dana aplikasi pihak ketiga",
+    "web_game_confirm_transfer": "Sahkan Pemindahan",
+    "web_game_deposit_risk_1": "Dana akan dipindahkan daripada akaun MSX anda ke {appName}.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Sila semak jumlah, aset dan nama aplikasi.",
+    "web_game_withdraw_risk_1": "Dana akan dipindahkan daripada {appName} ke akaun MSX anda.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Pengeluaran mungkin tertakluk kepada peraturan kawalan risiko.",
+    "web_game_oauth_subtitle": "Meminta kebenaran berikut",
+    "web_game_oauth_perm_default": "Dapatkan pengecam asas akaun anda (tiada maklumat identiti sebenar)",
+    "web_game_oauth_tip": "Selepas kebenaran diberi, aplikasi ini boleh mengenali akaun anda tetapi tidak boleh mengakses aset anda.",
+    "web_game_oauth_confirm": "Benarkan",
+    "web_game_privacy_title": "Dasar Pengguna",
+    "web_game_privacy_confirm": "Setuju",
+    "web_game_privacy_status_failed": "Tidak dapat mengesahkan status dasar privasi. Sila cuba lagi.",
+    "web_game_privacy_agree_failed": "Gagal mengesahkan dasar privasi. Sila cuba lagi.",
+    "web_game_oauth_failed": "Kebenaran gagal. Sila cuba lagi.",
+    "web_game_oauth_config_load_failed": "Tidak dapat memuatkan konfigurasi aplikasi. Kebenaran disekat.",
+    "web_game_transfer_2fa_required": "Sila pergi ke Pusat Keselamatan dalam aplikasi dan aktifkan Two-Factor Authenticator (2FA) sebelum memindahkan dana.",
+    "web_game_transfer_security_changed": "Tetapan keselamatan anda berubah dalam tempoh 24 jam yang lalu. Operasi dana tidak tersedia buat sementara waktu. Sila cuba lagi kemudian.",
+    "web_game_transfer_blocked_default": "Operasi dana tidak dibenarkan pada masa ini. Sila hubungi sokongan.",
+    "web_game_transfer_default_tip_1": "Sila semak jumlah, aset dan nama aplikasi.",
+    "web_game_transfer_default_tip_2": "Dana akan dipindahkan selepas pengesahan. Jangan hantar berulang kali.",
+    "web_game_transfer_precheck_loading": "Mengesahkan maklumat akaun…",
+    "web_game_transfer_amount": "Jumlah",
+    "web_game_transfer_to": "Pindah ke",
+    "web_game_transfer_order_no": "No. Pesanan",
+    "web_game_transfer_blocked_title": "Operasi dihadkan",
+    "web_game_transfer_totp_label": "Kod pengesahan Google",
+    "web_game_transfer_totp_placeholder": "Masukkan kod pengesahan Google 6 digit",
+    "web_game_transfer_precheck_failed": "Semakan awal gagal. Sila cuba lagi.",
+    "web_game_transfer_failed": "Pemindahan dana gagal",
+    "web_game_transfer_failed_retry": "Pemindahan dana gagal. Sila cuba lagi.",
+    "web_game_loading_app_info": "Memuatkan maklumat aplikasi…",
+    "web_game_cannot_open_game": "Tidak dapat membuka permainan",
+    "web_game_missing_app_id": "Parameter ID aplikasi (appId) tiada",
+    "web_game_missing_h5_url": "Aplikasi ini tidak mempunyai URL permainan H5 yang dikonfigurasikan (webUrl)",
+    "web_game_load_app_failed": "Tidak dapat memuatkan maklumat aplikasi. Sila cuba lagi kemudian.",
+    "web_game_ai_quant_deposit": "Deposit AI Quant",
+    "stonks_withdraw_confirm": "Sahkan Pengeluaran",
+    "web_game_transfer_duplicate_request": "Kebenaran pemindahan sedang dijalankan",
+    "web_game_error_toast": "Ralat berlaku",
+    "web_game_no_permission_toast": "Tiada kebenaran",
+    "user_center_ai_quant": "AI Quant"
 }

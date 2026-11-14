@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "Cặp giao dịch này không hỗ trợ chế độ ký quỹ này.",
     "futures_margin_type_config_unavailable": "Cấu hình chế độ ký quỹ hiện không khả dụng. Vui lòng làm mới và thử lại.",
     "futures_account_status_unavailable": "Kết nối mạng gặp sự cố. Vui lòng thử lại sau.",
-    "futures_trading_unavailable": "Không thể giao dịch"
+    "futures_trading_unavailable": "Không thể giao dịch",
+    "web_game_loading": "Đang tải…",
+    "web_game_cannot_open_page": "Không thể mở trang",
+    "web_game_auth_domain_hint": "Hãy đảm bảo ứng dụng này nằm trong danh sách được ủy quyền.",
+    "web_game_invalid_url": "URL trang không hợp lệ",
+    "web_game_domain_unauthorized": "Tên miền {hostname} chưa được ủy quyền",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Lấy mã định danh tài khoản duy nhất của bạn (openId)",
+    "web_game_oauth_perm_privacy": "Không bao gồm tên thật, số điện thoại hoặc thông tin cá nhân khác",
+    "web_game_transfer_subtitle": "Chuyển tiền ứng dụng bên thứ ba",
+    "web_game_confirm_transfer": "Xác nhận chuyển tiền",
+    "web_game_deposit_risk_1": "Tiền sẽ được chuyển từ tài khoản MSX của bạn đến {appName}.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Vui lòng kiểm tra số tiền, tài sản và tên ứng dụng.",
+    "web_game_withdraw_risk_1": "Tiền sẽ được chuyển từ {appName} đến tài khoản MSX của bạn.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Việc rút tiền có thể tuân theo các quy tắc kiểm soát rủi ro.",
+    "web_game_oauth_subtitle": "Yêu cầu các quyền sau",
+    "web_game_oauth_perm_default": "Lấy mã định danh cơ bản của tài khoản (không có thông tin danh tính thật)",
+    "web_game_oauth_tip": "Sau khi ủy quyền, ứng dụng này có thể nhận diện tài khoản của bạn nhưng không thể truy cập tài sản của bạn.",
+    "web_game_oauth_confirm": "Ủy quyền",
+    "web_game_privacy_title": "Chính sách người dùng",
+    "web_game_privacy_confirm": "Đồng ý",
+    "web_game_privacy_status_failed": "Không thể xác minh trạng thái chính sách quyền riêng tư. Vui lòng thử lại.",
+    "web_game_privacy_agree_failed": "Xác nhận chính sách quyền riêng tư thất bại. Vui lòng thử lại.",
+    "web_game_oauth_failed": "Ủy quyền thất bại. Vui lòng thử lại.",
+    "web_game_oauth_config_load_failed": "Không thể tải cấu hình ứng dụng. Ủy quyền bị chặn.",
+    "web_game_transfer_2fa_required": "Vui lòng vào Trung tâm bảo mật trong ứng dụng và bật Two-Factor Authenticator (2FA) trước khi chuyển tiền.",
+    "web_game_transfer_security_changed": "Cài đặt bảo mật của bạn đã thay đổi trong 24 giờ qua. Các thao tác về tiền tạm thời không khả dụng. Vui lòng thử lại sau.",
+    "web_game_transfer_blocked_default": "Hiện không cho phép thao tác về tiền. Vui lòng liên hệ bộ phận hỗ trợ.",
+    "web_game_transfer_default_tip_1": "Vui lòng kiểm tra số tiền, tài sản và tên ứng dụng.",
+    "web_game_transfer_default_tip_2": "Tiền sẽ được chuyển sau khi xác nhận. Không gửi nhiều lần.",
+    "web_game_transfer_precheck_loading": "Đang xác minh thông tin tài khoản…",
+    "web_game_transfer_amount": "Số tiền",
+    "web_game_transfer_to": "Chuyển đến",
+    "web_game_transfer_order_no": "Mã đơn hàng",
+    "web_game_transfer_blocked_title": "Thao tác bị hạn chế",
+    "web_game_transfer_totp_label": "Mã xác minh Google",
+    "web_game_transfer_totp_placeholder": "Nhập mã xác minh Google gồm 6 chữ số",
+    "web_game_transfer_precheck_failed": "Kiểm tra trước thất bại. Vui lòng thử lại.",
+    "web_game_transfer_failed": "Chuyển tiền thất bại",
+    "web_game_transfer_failed_retry": "Chuyển tiền thất bại. Vui lòng thử lại.",
+    "web_game_loading_app_info": "Đang tải thông tin ứng dụng…",
+    "web_game_cannot_open_game": "Không thể mở trò chơi",
+    "web_game_missing_app_id": "Thiếu tham số ID ứng dụng (appId)",
+    "web_game_missing_h5_url": "Ứng dụng này chưa cấu hình URL trò chơi H5 (webUrl)",
+    "web_game_load_app_failed": "Không thể tải thông tin ứng dụng. Vui lòng thử lại sau.",
+    "web_game_ai_quant_deposit": "Nạp AI Quant",
+    "stonks_withdraw_confirm": "Xác nhận rút tiền",
+    "web_game_transfer_duplicate_request": "Ủy quyền chuyển tiền đang được thực hiện",
+    "web_game_error_toast": "Đã xảy ra lỗi",
+    "web_game_no_permission_toast": "Không có quyền",
+    "user_center_ai_quant": "AI Quant"
 }

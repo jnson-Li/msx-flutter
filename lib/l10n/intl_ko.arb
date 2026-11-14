@@ -11867,5 +11867,69 @@
     "futures_margin_type_unsupported": "이 거래쌍은 해당 마진 모드를 지원하지 않습니다.",
     "futures_margin_type_config_unavailable": "마진 모드 설정을 사용할 수 없습니다. 새로고침 후 다시 시도해 주세요.",
     "futures_account_status_unavailable": "네트워크 상태가 불안정합니다. 잠시 후 다시 시도해 주세요.",
-    "futures_trading_unavailable": "거래 불가"
+    "futures_trading_unavailable": "거래 불가",
+    "web_game_loading": "로딩 중…",
+    "web_game_cannot_open_page": "페이지를 열 수 없습니다",
+    "web_game_auth_domain_hint": "이 앱이 승인 목록에 있는지 확인하세요.",
+    "web_game_invalid_url": "유효하지 않은 페이지 URL",
+    "web_game_domain_unauthorized": "도메인 {hostname}은(는) 승인되지 않았습니다",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "계정 고유 식별자(openId) 가져오기",
+    "web_game_oauth_perm_privacy": "실명, 전화번호 등 개인정보는 포함되지 않습니다",
+    "web_game_transfer_subtitle": "서드파티 앱 자금 이체",
+    "web_game_confirm_transfer": "자금 이체 확인",
+    "web_game_deposit_risk_1": "자금이 자금 계정에서 {appName}(으)로 이체됩니다.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "금액, 자산, 앱 이름을 확인하세요.",
+    "web_game_withdraw_risk_1": "자금이 {appName}에서 자금 계정으로 이체됩니다.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "이체는 리스크 관리 규칙의 적용을 받을 수 있습니다.",
+    "web_game_oauth_subtitle": "다음 권한을 요청합니다",
+    "web_game_oauth_perm_default": "기본 계정 식별자 가져오기(실명 정보 미포함)",
+    "web_game_oauth_tip": "승인 후 이 앱은 계정을 식별할 수 있지만 자산 정보에는 접근할 수 없습니다.",
+    "web_game_oauth_confirm": "승인",
+    "web_game_privacy_title": "개인정보 처리방침",
+    "web_game_privacy_confirm": "동의하고 계속",
+    "web_game_privacy_status_failed": "개인정보 처리방침 상태를 확인할 수 없습니다. 다시 시도하세요.",
+    "web_game_privacy_agree_failed": "개인정보 처리방침 동의에 실패했습니다. 다시 시도하세요.",
+    "web_game_oauth_failed": "승인에 실패했습니다. 다시 시도하세요.",
+    "web_game_oauth_config_load_failed": "앱 구성을 불러올 수 없습니다. 승인이 차단되었습니다.",
+    "web_game_transfer_2fa_required": "자금 이체 전에 App의 「보안 센터」에서 이중 인증기(2FA)를 활성화한 후 진행하세요.",
+    "web_game_transfer_security_changed": "보안 설정이 24시간 이내에 변경되어 자금 작업을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "web_game_transfer_blocked_default": "현재 자금 작업이 허용되지 않습니다. 고객 지원에 문의하세요.",
+    "web_game_transfer_default_tip_1": "금액, 자산, 앱 이름을 확인하세요.",
+    "web_game_transfer_default_tip_2": "확인 후 자금 이체가 시작됩니다. 중복 제출하지 마세요.",
+    "web_game_transfer_precheck_loading": "계정 정보 확인 중…",
+    "web_game_transfer_amount": "금액",
+    "web_game_transfer_to": "이체 대상",
+    "web_game_transfer_order_no": "주문 번호",
+    "web_game_transfer_blocked_title": "작업 제한",
+    "web_game_transfer_totp_label": "Google 인증 코드",
+    "web_game_transfer_totp_placeholder": "6자리 Google 인증 코드를 입력하세요",
+    "web_game_transfer_precheck_failed": "사전 확인에 실패했습니다. 다시 시도하세요.",
+    "web_game_transfer_failed": "자금 이체 실패",
+    "web_game_transfer_failed_retry": "자금 이체에 실패했습니다. 다시 시도하세요.",
+    "web_game_loading_app_info": "앱 정보 로딩 중…",
+    "web_game_cannot_open_game": "게임을 열 수 없습니다",
+    "web_game_missing_app_id": "앱 ID(appId) 매개변수가 없습니다",
+    "web_game_missing_h5_url": "이 앱에 H5 게임 URL(webUrl)이 설정되어 있지 않습니다",
+    "web_game_load_app_failed": "앱 정보를 불러올 수 없습니다. 나중에 다시 시도하세요",
+    "web_game_ai_quant_deposit": "AI 퀀트 충전",
+    "stonks_withdraw_confirm": "출금 확인",
+    "web_game_transfer_duplicate_request": "이체 승인이 이미 진행 중입니다",
+    "web_game_error_toast": "오류가 발생했습니다",
+    "web_game_no_permission_toast": "권한이 없습니다",
+    "user_center_ai_quant": "AI 퀀트"
 }

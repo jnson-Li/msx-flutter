@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "Bu işlem çifti bu marjin modunu desteklemiyor.",
     "futures_margin_type_config_unavailable": "Marjin modu yapılandırması kullanılamıyor. Lütfen yenileyip tekrar deneyin.",
     "futures_account_status_unavailable": "Ağ bağlantısında bir sorun var. Lütfen daha sonra tekrar deneyin.",
-    "futures_trading_unavailable": "İşlem yapılamıyor"
+    "futures_trading_unavailable": "İşlem yapılamıyor",
+    "web_game_loading": "Yükleniyor…",
+    "web_game_cannot_open_page": "Sayfa açılamıyor",
+    "web_game_auth_domain_hint": "Bu uygulamanın yetkili listede olduğundan emin olun.",
+    "web_game_invalid_url": "Geçersiz sayfa URL'si",
+    "web_game_domain_unauthorized": "{hostname} alan adı yetkili değil",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Benzersiz hesap tanımlayıcınızı (openId) alın",
+    "web_game_oauth_perm_privacy": "Gerçek ad, telefon numarası veya diğer özel bilgileri içermez",
+    "web_game_transfer_subtitle": "Üçüncü taraf uygulama fon transferi",
+    "web_game_confirm_transfer": "Transferi Onayla",
+    "web_game_deposit_risk_1": "Fonlar MSX hesabınızdan {appName} uygulamasına aktarılacak.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Lütfen tutarı, varlığı ve uygulama adını doğrulayın.",
+    "web_game_withdraw_risk_1": "Fonlar {appName} uygulamasından MSX hesabınıza aktarılacak.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Çekim işlemleri risk kontrol kurallarına tabi olabilir.",
+    "web_game_oauth_subtitle": "Aşağıdaki izinler isteniyor",
+    "web_game_oauth_perm_default": "Temel hesap tanımlayıcınızı alın (gerçek kimlik bilgisi içermez)",
+    "web_game_oauth_tip": "Yetkilendirmeden sonra bu uygulama hesabınızı tanıyabilir ancak varlıklarınıza erişemez.",
+    "web_game_oauth_confirm": "Yetkilendir",
+    "web_game_privacy_title": "Kullanıcı Politikası",
+    "web_game_privacy_confirm": "Kabul Et",
+    "web_game_privacy_status_failed": "Gizlilik politikası durumu doğrulanamadı. Lütfen tekrar deneyin.",
+    "web_game_privacy_agree_failed": "Gizlilik politikası onaylanamadı. Lütfen tekrar deneyin.",
+    "web_game_oauth_failed": "Yetkilendirme başarısız oldu. Lütfen tekrar deneyin.",
+    "web_game_oauth_config_load_failed": "Uygulama yapılandırması yüklenemedi. Yetkilendirme engellendi.",
+    "web_game_transfer_2fa_required": "Fon transferinden önce lütfen uygulamada Güvenlik Merkezi'ne gidin ve İki Faktörlü Kimlik Doğrulayıcıyı (2FA) etkinleştirin.",
+    "web_game_transfer_security_changed": "Güvenlik ayarlarınız son 24 saat içinde değişti. Fon işlemleri geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+    "web_game_transfer_blocked_default": "Fon işlemlerine şu anda izin verilmiyor. Lütfen destek ile iletişime geçin.",
+    "web_game_transfer_default_tip_1": "Lütfen tutarı, varlığı ve uygulama adını doğrulayın.",
+    "web_game_transfer_default_tip_2": "Fonlar onaydan sonra aktarılacaktır. Tekrar tekrar göndermeyin.",
+    "web_game_transfer_precheck_loading": "Hesap bilgileri doğrulanıyor…",
+    "web_game_transfer_amount": "Tutar",
+    "web_game_transfer_to": "Alıcı",
+    "web_game_transfer_order_no": "Sipariş No.",
+    "web_game_transfer_blocked_title": "İşlem kısıtlandı",
+    "web_game_transfer_totp_label": "Google doğrulama kodu",
+    "web_game_transfer_totp_placeholder": "6 haneli Google doğrulama kodunu girin",
+    "web_game_transfer_precheck_failed": "Ön kontrol başarısız oldu. Lütfen tekrar deneyin.",
+    "web_game_transfer_failed": "Fon transferi başarısız oldu",
+    "web_game_transfer_failed_retry": "Fon transferi başarısız oldu. Lütfen tekrar deneyin.",
+    "web_game_loading_app_info": "Uygulama bilgileri yükleniyor…",
+    "web_game_cannot_open_game": "Oyun açılamıyor",
+    "web_game_missing_app_id": "Uygulama kimliği (appId) parametresi eksik",
+    "web_game_missing_h5_url": "Bu uygulama için H5 oyun URL'si (webUrl) yapılandırılmamış",
+    "web_game_load_app_failed": "Uygulama bilgileri yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+    "web_game_ai_quant_deposit": "AI Quant Yatırma",
+    "stonks_withdraw_confirm": "Çekimi Onayla",
+    "web_game_transfer_duplicate_request": "Transfer yetkilendirmesi zaten devam ediyor",
+    "web_game_error_toast": "Bir hata oluştu",
+    "web_game_no_permission_toast": "İzin yok",
+    "user_center_ai_quant": "AI Quant"
 }

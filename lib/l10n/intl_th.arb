@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "คู่เทรดนี้ไม่รองรับโหมดมาร์จินนี้",
     "futures_margin_type_config_unavailable": "ไม่สามารถใช้การตั้งค่าโหมดมาร์จินได้ โปรดรีเฟรชแล้วลองอีกครั้ง",
     "futures_account_status_unavailable": "เครือข่ายมีปัญหา โปรดลองอีกครั้งในภายหลัง",
-    "futures_trading_unavailable": "ไม่สามารถซื้อขายได้"
+    "futures_trading_unavailable": "ไม่สามารถซื้อขายได้",
+    "web_game_loading": "กำลังโหลด…",
+    "web_game_cannot_open_page": "ไม่สามารถเปิดหน้านี้ได้",
+    "web_game_auth_domain_hint": "โปรดตรวจสอบว่าแอปนี้อยู่ในรายการที่ได้รับอนุญาต",
+    "web_game_invalid_url": "URL ของหน้าไม่ถูกต้อง",
+    "web_game_domain_unauthorized": "โดเมน {hostname} ไม่ได้รับอนุญาต",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "รับตัวระบุบัญชีเฉพาะของคุณ (openId)",
+    "web_game_oauth_perm_privacy": "ไม่รวมชื่อจริง หมายเลขโทรศัพท์ หรือข้อมูลส่วนบุคคลอื่น ๆ",
+    "web_game_transfer_subtitle": "การโอนเงินของแอปบุคคลที่สาม",
+    "web_game_confirm_transfer": "ยืนยันการโอน",
+    "web_game_deposit_risk_1": "เงินจะถูกโอนจากบัญชี MSX ของคุณไปยัง {appName}",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "โปรดตรวจสอบจำนวนเงิน สินทรัพย์ และชื่อแอป",
+    "web_game_withdraw_risk_1": "เงินจะถูกโอนจาก {appName} ไปยังบัญชี MSX ของคุณ",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "การถอนเงินอาจอยู่ภายใต้กฎการควบคุมความเสี่ยง",
+    "web_game_oauth_subtitle": "กำลังขอสิทธิ์ต่อไปนี้",
+    "web_game_oauth_perm_default": "รับตัวระบุพื้นฐานของบัญชีคุณ (ไม่มีข้อมูลยืนยันตัวตนจริง)",
+    "web_game_oauth_tip": "หลังจากให้สิทธิ์แล้ว แอปนี้จะสามารถระบุบัญชีของคุณได้ แต่ไม่สามารถเข้าถึงสินทรัพย์ของคุณได้",
+    "web_game_oauth_confirm": "ให้สิทธิ์",
+    "web_game_privacy_title": "นโยบายผู้ใช้",
+    "web_game_privacy_confirm": "ยอมรับ",
+    "web_game_privacy_status_failed": "ไม่สามารถตรวจสอบสถานะนโยบายความเป็นส่วนตัวได้ โปรดลองอีกครั้ง",
+    "web_game_privacy_agree_failed": "ยืนยันนโยบายความเป็นส่วนตัวไม่สำเร็จ โปรดลองอีกครั้ง",
+    "web_game_oauth_failed": "การให้สิทธิ์ล้มเหลว โปรดลองอีกครั้ง",
+    "web_game_oauth_config_load_failed": "ไม่สามารถโหลดการตั้งค่าแอปได้ การให้สิทธิ์ถูกบล็อก",
+    "web_game_transfer_2fa_required": "โปรดไปที่ศูนย์ความปลอดภัยในแอปและเปิดใช้งาน Two-Factor Authenticator (2FA) ก่อนโอนเงิน",
+    "web_game_transfer_security_changed": "การตั้งค่าความปลอดภัยของคุณมีการเปลี่ยนแปลงภายใน 24 ชั่วโมงที่ผ่านมา การดำเนินการเกี่ยวกับเงินไม่พร้อมใช้งานชั่วคราว โปรดลองอีกครั้งในภายหลัง",
+    "web_game_transfer_blocked_default": "ขณะนี้ไม่อนุญาตให้ดำเนินการเกี่ยวกับเงิน โปรดติดต่อฝ่ายสนับสนุน",
+    "web_game_transfer_default_tip_1": "โปรดตรวจสอบจำนวนเงิน สินทรัพย์ และชื่อแอป",
+    "web_game_transfer_default_tip_2": "เงินจะถูกโอนหลังจากยืนยัน โปรดอย่าส่งซ้ำ",
+    "web_game_transfer_precheck_loading": "กำลังตรวจสอบข้อมูลบัญชี…",
+    "web_game_transfer_amount": "จำนวนเงิน",
+    "web_game_transfer_to": "โอนไปยัง",
+    "web_game_transfer_order_no": "หมายเลขคำสั่งซื้อ",
+    "web_game_transfer_blocked_title": "การดำเนินการถูกจำกัด",
+    "web_game_transfer_totp_label": "รหัสยืนยัน Google",
+    "web_game_transfer_totp_placeholder": "กรอกรหัสยืนยัน Google 6 หลัก",
+    "web_game_transfer_precheck_failed": "การตรวจสอบเบื้องต้นล้มเหลว โปรดลองอีกครั้ง",
+    "web_game_transfer_failed": "การโอนเงินล้มเหลว",
+    "web_game_transfer_failed_retry": "การโอนเงินล้มเหลว โปรดลองอีกครั้ง",
+    "web_game_loading_app_info": "กำลังโหลดข้อมูลแอป…",
+    "web_game_cannot_open_game": "ไม่สามารถเปิดเกมได้",
+    "web_game_missing_app_id": "ไม่มีพารามิเตอร์รหัสแอป (appId)",
+    "web_game_missing_h5_url": "แอปนี้ไม่ได้ตั้งค่า URL เกม H5 (webUrl)",
+    "web_game_load_app_failed": "ไม่สามารถโหลดข้อมูลแอปได้ โปรดลองอีกครั้งในภายหลัง",
+    "web_game_ai_quant_deposit": "ฝาก AI Quant",
+    "stonks_withdraw_confirm": "ยืนยันการถอนเงิน",
+    "web_game_transfer_duplicate_request": "การให้สิทธิ์การโอนเงินกำลังดำเนินการอยู่",
+    "web_game_error_toast": "เกิดข้อผิดพลาด",
+    "web_game_no_permission_toast": "ไม่มีสิทธิ์",
+    "user_center_ai_quant": "AI Quant"
 }

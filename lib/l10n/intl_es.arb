@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "Este par de trading no admite este modo de margen.",
     "futures_margin_type_config_unavailable": "La configuración del modo de margen no está disponible. Actualiza e inténtalo de nuevo.",
     "futures_account_status_unavailable": "Problema de conexión de red. Inténtalo de nuevo más tarde.",
-    "futures_trading_unavailable": "No se puede operar"
+    "futures_trading_unavailable": "No se puede operar",
+    "web_game_loading": "Cargando…",
+    "web_game_cannot_open_page": "No se puede abrir la página",
+    "web_game_auth_domain_hint": "Asegúrate de que esta app esté en la lista autorizada.",
+    "web_game_invalid_url": "URL de página no válida",
+    "web_game_domain_unauthorized": "El dominio {hostname} no está autorizado",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Obtener tu identificador único de cuenta (openId)",
+    "web_game_oauth_perm_privacy": "No incluye nombre real, teléfono u otra información privada",
+    "web_game_transfer_subtitle": "Transferencia de fondos de app de terceros",
+    "web_game_confirm_transfer": "Confirmar Transferencia",
+    "web_game_deposit_risk_1": "Los fondos se transferirán de tu cuenta MSX a {appName}.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Verifica el monto, el activo y el nombre de la app.",
+    "web_game_withdraw_risk_1": "Los fondos se transferirán de {appName} a tu cuenta MSX.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Los retiros pueden estar sujetos a reglas de control de riesgos.",
+    "web_game_oauth_subtitle": "Solicitando los siguientes permisos",
+    "web_game_oauth_perm_default": "Obtener tu identificador básico de cuenta (sin información de identidad real)",
+    "web_game_oauth_tip": "Tras la autorización, esta app puede identificar tu cuenta pero no acceder a tus activos.",
+    "web_game_oauth_confirm": "Autorizar",
+    "web_game_privacy_title": "Política de privacidad",
+    "web_game_privacy_confirm": "Aceptar",
+    "web_game_privacy_status_failed": "No se pudo verificar el estado de la política de privacidad. Inténtalo de nuevo.",
+    "web_game_privacy_agree_failed": "Error al confirmar la política de privacidad. Inténtalo de nuevo.",
+    "web_game_oauth_failed": "Error de autorización. Inténtalo de nuevo.",
+    "web_game_oauth_config_load_failed": "No se pudo cargar la configuración de la app. Autorización bloqueada.",
+    "web_game_transfer_2fa_required": "Ve a Security Center en la App y activa el autenticador de doble factor (2FA) antes de transferir fondos.",
+    "web_game_transfer_security_changed": "Tu configuración de seguridad cambió en las últimas 24 horas. Las operaciones de fondos no están disponibles temporalmente. Inténtalo más tarde.",
+    "web_game_transfer_blocked_default": "Las operaciones de fondos no están permitidas en este momento. Contacta con soporte.",
+    "web_game_transfer_default_tip_1": "Verifica el monto, el activo y el nombre de la app.",
+    "web_game_transfer_default_tip_2": "Los fondos se transferirán tras la confirmación. No envíes repetidamente.",
+    "web_game_transfer_precheck_loading": "Verificando información de la cuenta…",
+    "web_game_transfer_amount": "Monto",
+    "web_game_transfer_to": "Transferir a",
+    "web_game_transfer_order_no": "N.º de pedido",
+    "web_game_transfer_blocked_title": "Operación restringida",
+    "web_game_transfer_totp_label": "Código de verificación de Google",
+    "web_game_transfer_totp_placeholder": "Introduce el código de verificación de Google de 6 dígitos",
+    "web_game_transfer_precheck_failed": "Error en la verificación previa. Inténtalo de nuevo.",
+    "web_game_transfer_failed": "Error en la transferencia de fondos",
+    "web_game_transfer_failed_retry": "Error en la transferencia de fondos. Inténtalo de nuevo.",
+    "web_game_loading_app_info": "Cargando información de la app…",
+    "web_game_cannot_open_game": "No se puede abrir el juego",
+    "web_game_missing_app_id": "Falta el parámetro de ID de app (appId)",
+    "web_game_missing_h5_url": "Esta app no tiene configurada la URL del juego H5 (webUrl)",
+    "web_game_load_app_failed": "No se pudo cargar la información de la app. Inténtalo más tarde.",
+    "web_game_ai_quant_deposit": "Recarga AI Quant",
+    "stonks_withdraw_confirm": "Confirmar retiro",
+    "web_game_transfer_duplicate_request": "La autorización de transferencia ya está en curso",
+    "web_game_error_toast": "Se produjo un error",
+    "web_game_no_permission_toast": "Sin permiso",
+    "user_center_ai_quant": "AI Quant"
 }

@@ -11867,5 +11867,69 @@
     "futures_margin_type_unsupported": "目前交易對不支援此保證金模式",
     "futures_margin_type_config_unavailable": "保證金模式設定暫不可用，請重新整理後重試",
     "futures_account_status_unavailable": "網路狀態異常，請稍後重試",
-    "futures_trading_unavailable": "不可交易"
+    "futures_trading_unavailable": "不可交易",
+    "web_game_loading": "載入中…",
+    "web_game_cannot_open_page": "無法開啟網頁",
+    "web_game_auth_domain_hint": "請確認該應用已在授權列表內。",
+    "web_game_invalid_url": "無效的網頁地址",
+    "web_game_domain_unauthorized": "網域 {hostname} 無授權",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "取得您的帳戶唯一識別碼（openId）",
+    "web_game_oauth_perm_privacy": "不包含真實姓名、手機號碼等隱私資訊",
+    "web_game_transfer_subtitle": "第三方應用資金劃轉",
+    "web_game_confirm_transfer": "確認劃轉",
+    "web_game_deposit_risk_1": "資金將從您的資金帳戶劃入{appName}。",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "請核對金額、資產和應用名稱。",
+    "web_game_withdraw_risk_1": "資金將從{appName}劃出到您的MSX帳戶。",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "提現可能受風控規則限制。",
+    "web_game_oauth_subtitle": "申請取得以下權限",
+    "web_game_oauth_perm_default": "取得您的基本帳戶識別碼（不包含真實身份資訊）",
+    "web_game_oauth_tip": "授權後該應用可識別您的帳戶，不會取得您的資產等資訊。",
+    "web_game_oauth_confirm": "同意授權",
+    "web_game_privacy_title": "隱私協議",
+    "web_game_privacy_confirm": "同意並繼續",
+    "web_game_privacy_status_failed": "無法確認隱私協議狀態，請重試",
+    "web_game_privacy_agree_failed": "隱私協議確認失敗，請重試",
+    "web_game_oauth_failed": "授權失敗，請重試",
+    "web_game_oauth_config_load_failed": "無法載入應用配置，授權已阻止",
+    "web_game_transfer_2fa_required": "請先前往 App「安全中心」開啟雙重身份驗證器(2FA)，完成後再進行資金劃轉。",
+    "web_game_transfer_security_changed": "您的安全設定在 24 小時內已變更，暫時無法進行資金操作。請稍後再試。",
+    "web_game_transfer_blocked_default": "目前不允許進行資金操作，請聯絡客服。",
+    "web_game_transfer_default_tip_1": "請確認金額、資產和應用名稱無誤。",
+    "web_game_transfer_default_tip_2": "確認後將發起資金劃轉，請勿重複提交。",
+    "web_game_transfer_precheck_loading": "正在驗證帳戶資訊…",
+    "web_game_transfer_amount": "金額",
+    "web_game_transfer_to": "劃轉至",
+    "web_game_transfer_order_no": "訂單號",
+    "web_game_transfer_blocked_title": "操作受限",
+    "web_game_transfer_totp_label": "Google驗證碼",
+    "web_game_transfer_totp_placeholder": "請輸入6位數的Google驗證碼",
+    "web_game_transfer_precheck_failed": "預檢失敗，請重試",
+    "web_game_transfer_failed": "資金劃轉失敗",
+    "web_game_transfer_failed_retry": "資金劃轉失敗，請重試",
+    "web_game_loading_app_info": "載入應用資訊…",
+    "web_game_cannot_open_game": "無法開啟遊戲",
+    "web_game_missing_app_id": "缺少應用 ID（appId）參數",
+    "web_game_missing_h5_url": "該應用未配置 H5 (webUrl) 地址",
+    "web_game_load_app_failed": "無法載入應用資訊，請稍後重試",
+    "web_game_ai_quant_deposit": "AI量化儲值",
+    "stonks_withdraw_confirm": "確認提現",
+    "web_game_transfer_duplicate_request": "劃轉授權正在處理中",
+    "web_game_error_toast": "發生錯誤",
+    "web_game_no_permission_toast": "暫無權限",
+    "user_center_ai_quant": "AI量化"
 }

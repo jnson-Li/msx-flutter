@@ -11867,5 +11867,69 @@
     "futures_margin_type_unsupported": "この取引ペアは、この証拠金モードに対応していません。",
     "futures_margin_type_config_unavailable": "証拠金モードの設定を取得できません。更新してから再試行してください。",
     "futures_account_status_unavailable": "ネットワークに問題が発生しています。しばらくしてから再試行してください。",
-    "futures_trading_unavailable": "取引不可"
+    "futures_trading_unavailable": "取引不可",
+    "web_game_loading": "読み込み中…",
+    "web_game_cannot_open_page": "ページを開けません",
+    "web_game_auth_domain_hint": "このアプリが認可リストに含まれていることを確認してください。",
+    "web_game_invalid_url": "無効なページURLです",
+    "web_game_domain_unauthorized": "ドメイン {hostname} は認可されていません",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "アカウントの一意識別子（openId）を取得",
+    "web_game_oauth_perm_privacy": "実名、電話番号などの個人情報は含まれません",
+    "web_game_transfer_subtitle": "サードパーティアプリの資金振替",
+    "web_game_confirm_transfer": "確認振替",
+    "web_game_deposit_risk_1": "資金はMSXアカウントから{appName}へ振り替えられます。",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "金額、資産、アプリ名をご確認ください。",
+    "web_game_withdraw_risk_1": "資金は{appName}からMSXアカウントへ振り出されます。",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "出金はリスク管理ルールの対象となる場合があります。",
+    "web_game_oauth_subtitle": "以下の権限をリクエストしています",
+    "web_game_oauth_perm_default": "基本アカウント識別子を取得（実名情報は含まれません）",
+    "web_game_oauth_tip": "認可後、このアプリはアカウントを識別できますが、資産情報にはアクセスできません。",
+    "web_game_oauth_confirm": "認可する",
+    "web_game_privacy_title": "プライバシーポリシー",
+    "web_game_privacy_confirm": "同意して続行",
+    "web_game_privacy_status_failed": "プライバシーポリシーの状態を確認できません。もう一度お試しください。",
+    "web_game_privacy_agree_failed": "プライバシーポリシーの同意に失敗しました。もう一度お試しください。",
+    "web_game_oauth_failed": "認可に失敗しました。もう一度お試しください。",
+    "web_game_oauth_config_load_failed": "アプリ設定を読み込めません。認可がブロックされました。",
+    "web_game_transfer_2fa_required": "資金振替の前に、Appの「セキュリティセンター」で二要素認証器(2FA)を有効にしてください。",
+    "web_game_transfer_security_changed": "セキュリティ設定が24時間以内に変更されたため、資金操作は一時的に利用できません。後でもう一度お試しください。",
+    "web_game_transfer_blocked_default": "現在、資金操作は許可されていません。サポートにお問い合わせください。",
+    "web_game_transfer_default_tip_1": "金額、資産、アプリ名をご確認ください。",
+    "web_game_transfer_default_tip_2": "確認後に資金振替が開始されます。重複して送信しないでください。",
+    "web_game_transfer_precheck_loading": "アカウント情報を確認中…",
+    "web_game_transfer_amount": "金額",
+    "web_game_transfer_to": "振替先",
+    "web_game_transfer_order_no": "注文番号",
+    "web_game_transfer_blocked_title": "操作制限",
+    "web_game_transfer_totp_label": "Google認証コード",
+    "web_game_transfer_totp_placeholder": "6桁のGoogle認証コードを入力",
+    "web_game_transfer_precheck_failed": "事前確認に失敗しました。もう一度お試しください。",
+    "web_game_transfer_failed": "資金振替に失敗しました",
+    "web_game_transfer_failed_retry": "資金振替に失敗しました。もう一度お試しください。",
+    "web_game_loading_app_info": "アプリ情報を読み込み中…",
+    "web_game_cannot_open_game": "ゲームを開けません",
+    "web_game_missing_app_id": "アプリ ID（appId）パラメータがありません",
+    "web_game_missing_h5_url": "このアプリには H5 ゲーム URL（webUrl）が設定されていません",
+    "web_game_load_app_failed": "アプリ情報を読み込めません。後でもう一度お試しください",
+    "web_game_ai_quant_deposit": "AIクオンツ入金",
+    "stonks_withdraw_confirm": "出金を確認",
+    "web_game_transfer_duplicate_request": "送金の承認はすでに処理中です",
+    "web_game_error_toast": "エラーが発生しました",
+    "web_game_no_permission_toast": "権限がありません",
+    "user_center_ai_quant": "AIクオンツ"
 }

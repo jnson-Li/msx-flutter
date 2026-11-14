@@ -11843,5 +11843,69 @@
     "futures_margin_type_unsupported": "This trading pair does not support this margin mode.",
     "futures_margin_type_config_unavailable": "Margin mode configuration is unavailable. Please refresh and try again.",
     "futures_account_status_unavailable": "Network connection issue. Please try again later.",
-    "futures_trading_unavailable": "Trading unavailable"
+    "futures_trading_unavailable": "Trading unavailable",
+    "web_game_loading": "Loading…",
+    "web_game_cannot_open_page": "Unable to open page",
+    "web_game_auth_domain_hint": "Make sure this app is in the authorized list.",
+    "web_game_invalid_url": "Invalid page URL",
+    "web_game_domain_unauthorized": "Domain {hostname} is not authorized",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Get your unique account identifier (openId)",
+    "web_game_oauth_perm_privacy": "Does not include real name, phone number, or other private information",
+    "web_game_transfer_subtitle": "Third-party app fund transfer",
+    "web_game_confirm_transfer": "Confirm Transfer",
+    "web_game_deposit_risk_1": "Funds will be transferred from your MSX account to {appName}.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Please verify the amount, asset, and app name.",
+    "web_game_withdraw_risk_1": "Funds will be transferred from {appName} to your MSX account.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Withdrawals may be subject to risk control rules.",
+    "web_game_oauth_subtitle": "Requesting the following permissions",
+    "web_game_oauth_perm_default": "Get your basic account identifier (no real identity information)",
+    "web_game_oauth_tip": "After authorization, this app can identify your account but cannot access your assets.",
+    "web_game_oauth_confirm": "Authorize",
+    "web_game_privacy_title": "User Policy",
+    "web_game_privacy_confirm": "Agree",
+    "web_game_privacy_status_failed": "Unable to verify privacy policy status. Please try again.",
+    "web_game_privacy_agree_failed": "Failed to confirm privacy policy. Please try again.",
+    "web_game_oauth_failed": "Authorization failed. Please try again.",
+    "web_game_oauth_config_load_failed": "Unable to load app configuration. Authorization blocked.",
+    "web_game_transfer_2fa_required": "Please go to Security Center in the App and enable the Two-Factor Authenticator (2FA) before transferring funds.",
+    "web_game_transfer_security_changed": "Your security settings changed within the last 24 hours. Fund operations are temporarily unavailable. Please try again later.",
+    "web_game_transfer_blocked_default": "Fund operations are not allowed at this time. Please contact support.",
+    "web_game_transfer_default_tip_1": "Please verify the amount, asset, and app name.",
+    "web_game_transfer_default_tip_2": "Funds will be transferred after confirmation. Do not submit repeatedly.",
+    "web_game_transfer_precheck_loading": "Verifying account information…",
+    "web_game_transfer_amount": "Amount",
+    "web_game_transfer_to": "Transfer to",
+    "web_game_transfer_order_no": "Order No.",
+    "web_game_transfer_blocked_title": "Operation restricted",
+    "web_game_transfer_totp_label": "Google verification code",
+    "web_game_transfer_totp_placeholder": "Enter 6-digit Google verification code",
+    "web_game_transfer_precheck_failed": "Precheck failed. Please try again.",
+    "web_game_transfer_failed": "Fund transfer failed",
+    "web_game_transfer_failed_retry": "Fund transfer failed. Please try again.",
+    "web_game_loading_app_info": "Loading app information…",
+    "web_game_cannot_open_game": "Unable to open game",
+    "web_game_missing_app_id": "Missing app ID (appId) parameter",
+    "web_game_missing_h5_url": "This app has no H5 game URL configured (webUrl)",
+    "web_game_load_app_failed": "Unable to load app information. Please try again later.",
+    "web_game_ai_quant_deposit": "AI Quant Deposit",
+    "stonks_withdraw_confirm": "Confirm Withdrawal",
+    "web_game_transfer_duplicate_request": "Transfer authorization is already in progress",
+    "web_game_error_toast": "An error occurred",
+    "web_game_no_permission_toast": "No permission",
+    "user_center_ai_quant": "AI Quant"
 }

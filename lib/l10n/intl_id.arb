@@ -11881,5 +11881,69 @@
     "futures_margin_type_unsupported": "Pasangan perdagangan ini tidak mendukung mode margin ini.",
     "futures_margin_type_config_unavailable": "Konfigurasi mode margin tidak tersedia. Muat ulang dan coba lagi.",
     "futures_account_status_unavailable": "Koneksi jaringan bermasalah. Silakan coba lagi nanti.",
-    "futures_trading_unavailable": "Perdagangan tidak tersedia"
+    "futures_trading_unavailable": "Perdagangan tidak tersedia",
+    "web_game_loading": "Memuat…",
+    "web_game_cannot_open_page": "Tidak dapat membuka halaman",
+    "web_game_auth_domain_hint": "Pastikan aplikasi ini ada dalam daftar yang diotorisasi.",
+    "web_game_invalid_url": "URL halaman tidak valid",
+    "web_game_domain_unauthorized": "Domain {hostname} tidak diotorisasi",
+    "@web_game_domain_unauthorized": {
+        "placeholders": {
+            "hostname": {"type": "String"}
+        }
+    },
+    "web_game_oauth_perm_openid": "Dapatkan pengenal akun unik Anda (openId)",
+    "web_game_oauth_perm_privacy": "Tidak mencakup nama asli, nomor telepon, atau informasi pribadi lainnya",
+    "web_game_transfer_subtitle": "Transfer dana aplikasi pihak ketiga",
+    "web_game_confirm_transfer": "Konfirmasi Transfer",
+    "web_game_deposit_risk_1": "Dana akan ditransfer dari akun MSX Anda ke {appName}.",
+    "@web_game_deposit_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_deposit_risk_2": "Harap periksa jumlah, aset, dan nama aplikasi.",
+    "web_game_withdraw_risk_1": "Dana akan ditransfer dari {appName} ke akun MSX Anda.",
+    "@web_game_withdraw_risk_1": {
+        "placeholders": {
+            "appName": {"type": "String"}
+        }
+    },
+    "web_game_withdraw_risk_2": "Penarikan dapat tunduk pada aturan kontrol risiko.",
+    "web_game_oauth_subtitle": "Meminta izin berikut",
+    "web_game_oauth_perm_default": "Dapatkan pengenal dasar akun Anda (tanpa informasi identitas asli)",
+    "web_game_oauth_tip": "Setelah otorisasi, aplikasi ini dapat mengenali akun Anda tetapi tidak dapat mengakses aset Anda.",
+    "web_game_oauth_confirm": "Otorisasi",
+    "web_game_privacy_title": "Kebijakan Pengguna",
+    "web_game_privacy_confirm": "Setuju",
+    "web_game_privacy_status_failed": "Tidak dapat memverifikasi status kebijakan privasi. Silakan coba lagi.",
+    "web_game_privacy_agree_failed": "Gagal mengonfirmasi kebijakan privasi. Silakan coba lagi.",
+    "web_game_oauth_failed": "Otorisasi gagal. Silakan coba lagi.",
+    "web_game_oauth_config_load_failed": "Tidak dapat memuat konfigurasi aplikasi. Otorisasi diblokir.",
+    "web_game_transfer_2fa_required": "Buka Pusat Keamanan di aplikasi dan aktifkan Two-Factor Authenticator (2FA) sebelum mentransfer dana.",
+    "web_game_transfer_security_changed": "Pengaturan keamanan Anda berubah dalam 24 jam terakhir. Operasi dana untuk sementara tidak tersedia. Silakan coba lagi nanti.",
+    "web_game_transfer_blocked_default": "Operasi dana tidak diizinkan saat ini. Silakan hubungi dukungan.",
+    "web_game_transfer_default_tip_1": "Harap periksa jumlah, aset, dan nama aplikasi.",
+    "web_game_transfer_default_tip_2": "Dana akan ditransfer setelah konfirmasi. Jangan kirim berulang kali.",
+    "web_game_transfer_precheck_loading": "Memverifikasi informasi akun…",
+    "web_game_transfer_amount": "Jumlah",
+    "web_game_transfer_to": "Transfer ke",
+    "web_game_transfer_order_no": "No. Pesanan",
+    "web_game_transfer_blocked_title": "Operasi dibatasi",
+    "web_game_transfer_totp_label": "Kode verifikasi Google",
+    "web_game_transfer_totp_placeholder": "Masukkan 6 digit kode verifikasi Google",
+    "web_game_transfer_precheck_failed": "Pemeriksaan awal gagal. Silakan coba lagi.",
+    "web_game_transfer_failed": "Transfer dana gagal",
+    "web_game_transfer_failed_retry": "Transfer dana gagal. Silakan coba lagi.",
+    "web_game_loading_app_info": "Memuat informasi aplikasi…",
+    "web_game_cannot_open_game": "Tidak dapat membuka game",
+    "web_game_missing_app_id": "Parameter ID aplikasi (appId) tidak ada",
+    "web_game_missing_h5_url": "Aplikasi ini belum mengonfigurasi URL game H5 (webUrl)",
+    "web_game_load_app_failed": "Tidak dapat memuat informasi aplikasi. Silakan coba lagi nanti.",
+    "web_game_ai_quant_deposit": "Setoran AI Quant",
+    "stonks_withdraw_confirm": "Konfirmasi Penarikan",
+    "web_game_transfer_duplicate_request": "Otorisasi transfer sedang berlangsung",
+    "web_game_error_toast": "Terjadi kesalahan",
+    "web_game_no_permission_toast": "Tidak ada izin",
+    "user_center_ai_quant": "AI Quant"
 }
