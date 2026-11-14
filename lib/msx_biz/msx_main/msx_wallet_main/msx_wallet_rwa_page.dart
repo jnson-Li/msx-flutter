@@ -109,7 +109,9 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
   }
 
   void _onLifecycleEvent(LifecycleEvent event) {
-    if (event == LifecycleEvent.active || event == LifecycleEvent.visible) {
+    // visible 和 active 会在同一帧连续派发，只在 active（页面可交互）时加载，
+    // 避免进入页面时对同一接口并发请求两次。
+    if (event == LifecycleEvent.active) {
       _controller.gettingStatus();
       _controller.loadBalance();
     }
@@ -472,7 +474,7 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
     );
   }
 
-  /// 总资产下方：钱包余额和未实现盈亏。未实现盈亏取 notProfit，字段缺失显示 --。
+  /// 总资产下方：钱包余额和未实现盈亏。没有 USDT 记录按 0；有记录但 notProfit 缺失显示 --。
   Widget _buildContractSummary(
     BuildContext context,
     String coin,
@@ -520,7 +522,7 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
     );
   }
 
-  /// 已开通且金额可解析才展示。未开通按 0。查询失败，或未实现盈亏字段还没返回，按 --。
+  /// 已开通且金额可解析才展示。未开通按 0。查询失败，或有 USDT 记录但未实现盈亏字段缺失，按 --。
   String _summaryAmount(
     String? amount,
     MSXNewFundingBalanceKind kind,

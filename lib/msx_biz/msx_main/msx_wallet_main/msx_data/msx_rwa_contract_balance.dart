@@ -133,7 +133,8 @@ class MSXRwaContractBalanceDisplay {
     return '0';
   }
 
-  /// 头部未实现盈亏。字段缺失或不是数字时返回 null，页面显示 --。
+  /// 头部未实现盈亏。成功但没有 USDT 记录时按 0（账户没有仓位，与钱包余额一致）；
+  /// 有 USDT 记录但 notProfit 缺失或不是数字时返回 null，页面显示 --，不用 0 代替。
   static String? usdtNotProfit(List<MSXRwaContractBalance> balances) {
     for (final balance in balances) {
       if (balance.coin.trim().toLowerCase() != 'usdt') {
@@ -145,7 +146,7 @@ class MSXRwaContractBalanceDisplay {
       }
       return amount;
     }
-    return null;
+    return '0';
   }
 
   /// 隐藏 0 余额和搜索只作用于已开通的列表。

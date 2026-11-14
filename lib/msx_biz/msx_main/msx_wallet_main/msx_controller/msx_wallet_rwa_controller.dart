@@ -89,6 +89,14 @@ class MSXWalletRwaController extends GetxController {
   /// 避免静默结果和手动结果交错覆盖。
   int _contractLoadingCount = 0;
 
+  /// 进行中的合约加载。进页时 Controller 创建、Tab 回调和生命周期会连续触发加载，
+  /// 进行中时复用同一次请求，避免重复查询开通状态；下拉刷新用 force 重新发起。
+  Future<void>? _contractLoading;
+
+  /// 页面是否希望轮询（当前 Tab 可见且位于最上层）。真正的 Timer 还要求合约已开通并加载成功。
+  bool _contractPollingWanted = false;
+  Duration? _contractPollInterval;
+
   /// 轮询是否在运行，供页面和测试确认启停。
   bool get isPollingContract => _contractPoller?.isActive ?? false;
 
@@ -100,7 +108,8 @@ class MSXWalletRwaController extends GetxController {
     _loginStatusSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin) {
-        loadBalance();
+        // 登录后在途请求可能属于上一个用户，合约强制重新加载。
+        loadBalance(force: true);
       } else if (type == MSXWalletRwaAccountType.spot) {
         clearBalance();
       } else {
@@ -122,28 +131,47 @@ class MSXWalletRwaController extends GetxController {
   void onClose() {
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
+    _contractPollingWanted = false;
     _contractPoller?.dispose();
     _contractPoller = null;
     super.onClose();
   }
 
-  /// 合约页可见时开始轮询，重复调用不会建出第二个 Timer。现货实例不轮询。
-  /// 未登录、未开通或查询失败时每次 tick 直接跳过，登录或开通后无需重新启动。
+  /// 合约页可见时登记轮询意图，重复调用不会建出第二个 Timer。现货实例不轮询。
+  /// 只有合约已开通且加载成功时才真正创建 Timer；未开通、失败、未登录或已清空时不轮询，
+  /// 之后加载成功会自动启动，不需要页面重新调用。
   void startContractPolling({Duration? interval}) {
     if (type != MSXWalletRwaAccountType.contract || isClosed) {
       return;
     }
+    _contractPollingWanted = true;
+    _contractPollInterval = interval ?? _contractPollInterval;
+    _syncContractPolling();
+  }
+
+  /// 合约页离开、被弹窗盖住或页面销毁时停止轮询，并撤销轮询意图。
+  void stopContractPolling() {
+    _contractPollingWanted = false;
+    _contractPoller?.stop();
+  }
+
+  /// 按「页面是否需要轮询」和「合约是否已加载成功」同步 Timer 启停。
+  /// 每次加载结束和清空后调用，保证状态变化后轮询跟随。
+  void _syncContractPolling() {
+    final shouldPoll = _contractPollingWanted &&
+        !isClosed &&
+        type == MSXWalletRwaAccountType.contract &&
+        contractKind.value == MSXRwaContractViewKind.success;
+    if (!shouldPoll) {
+      _contractPoller?.stop();
+      return;
+    }
     _contractPoller ??= MSXWalletBalancePoller(
       onTick: refreshContractSilently,
-      interval: interval ?? MSXWalletBalancePoller.defaultInterval,
+      interval: _contractPollInterval ?? MSXWalletBalancePoller.defaultInterval,
       debugName: 'rwaContract',
     );
     _contractPoller!.start();
-  }
-
-  /// 合约页离开、被弹窗盖住或页面销毁时停止轮询。
-  void stopContractPolling() {
-    _contractPoller?.stop();
   }
 
   /// 静默刷新合约余额，只在已有成功数据时执行。
@@ -253,9 +281,11 @@ class MSXWalletRwaController extends GetxController {
   }
 
   /// 现货拉余额和币种配置。合约先查是否开通，已开通再拉余额列表。
-  Future<void> loadBalance() async {
+  /// 合约进行中时默认复用同一次加载；[force] 为 true 时作废进行中的请求并重新发起，
+  /// 用于下拉刷新和登录状态变化。
+  Future<void> loadBalance({bool force = false}) async {
     if (type != MSXWalletRwaAccountType.spot) {
-      await _loadContract();
+      await _requestContract(force: force);
       return;
     }
     if (!MSXUserInfoManager().isLogin()) {
@@ -318,7 +348,7 @@ class MSXWalletRwaController extends GetxController {
   /// 下拉刷新：等本次余额请求结束，返回是否成功，由页面决定刷新头显示完成还是失败。
   /// 未登录按清空处理，不算失败。
   Future<bool> refreshBalance() async {
-    await loadBalance();
+    await loadBalance(force: true);
     if (type == MSXWalletRwaAccountType.spot) {
       return balanceKind.value != MSXNewFundingBalanceKind.failed;
     }
@@ -340,9 +370,30 @@ class MSXWalletRwaController extends GetxController {
   /// 未登录时丢掉合约余额，不用上一用户的开通状态。
   void clearContract() {
     _balanceRequestId++;
+    // 进行中的加载已作废，清掉登记，下次加载重新发起而不是复用旧请求。
+    _contractLoading = null;
     contractBalances.clear();
     contractLogos.clear();
     contractKind.value = MSXRwaContractViewKind.cleared;
+    _syncContractPolling();
+  }
+
+  /// 合约加载入口。进页时 Controller 创建、Tab 切换回调和页面生命周期会在几百毫秒内
+  /// 连续触发加载，进行中且未 [force] 时复用同一次请求，只查一次开通状态。
+  Future<void> _requestContract({required bool force}) {
+    final inFlight = _contractLoading;
+    if (!force && inFlight != null) {
+      return inFlight;
+    }
+    final future = _loadContract();
+    _contractLoading = future;
+    // _loadContract 内部已捕获异常，这里只负责收口登记；被新请求取代时不清掉新的登记。
+    future.whenComplete(() {
+      if (identical(_contractLoading, future)) {
+        _contractLoading = null;
+      }
+    });
+    return future;
   }
 
   /// 先确认账户已开通。未开通不请求余额，查询失败不用 0 代替。
@@ -393,6 +444,8 @@ class MSXWalletRwaController extends GetxController {
     } finally {
       // 无论成功、失败还是被作废，都要释放手动加载的占用，否则静默轮询会被永久跳过。
       _contractLoadingCount--;
+      // 加载结束后按最新状态同步轮询：已开通且成功才运行，未开通、失败不轮询。
+      _syncContractPolling();
     }
   }
 

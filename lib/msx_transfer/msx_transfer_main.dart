@@ -16,7 +16,9 @@ import 'package:url_launcher/url_launcher_string.dart';
 
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_margin_symbol_model.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_transfer_repository.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
@@ -204,16 +206,40 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     });
   }
 
+  /// 是否是「合约未开通」业务错误。作为错误处理器返回 true 表示已处理，不弹全局提示。
+  static bool _isContractNotOpenError(MSXJCBizError error) {
+    return error.code == 'contract_not_open' ||
+        error.message == 'contract_not_open' ||
+        error.mc == 'contract_not_open';
+  }
+
   /// 合约开通币种和杠杆币种
   Future _getCurrencyList() async {
-    final infoBean = await _futuresRepository
-        .getContractState(futuresTypeApi: "future-u");
-    setState(() {
-      if (infoBean == null) {
-        _futuresIsOpen = false;
+    bool? isOpen;
+    try {
+      final infoBean = await _futuresRepository.getContractState(
+        futuresTypeApi: "future-u",
+        // 未开通可能直接返回 contract_not_open，页面用「未开通」标签承接，不弹全局 toast。
+        apiErrorHandler: _isContractNotOpenError,
+      );
+      // 只认 open 字段；rwaOpen 属于 RWA 合约，不能用来判断币币合约。
+      isOpen = MSXContractAccountInfo.openStatusOf(infoBean);
+    } catch (error, stackTrace) {
+      if (error is MSXJCBizError && _isContractNotOpenError(error)) {
+        isOpen = false;
       } else {
-        _futuresIsOpen = true;
+        debugPrint(
+          'MSXTransferMainPage contract open state failed: ${error.runtimeType}\n$stackTrace',
+        );
       }
+    }
+    if (!mounted) {
+      return;
+    }
+    // 状态未知（查询失败或 open 字段异常）按未开通处理：划转页宁可不放行合约账户，
+    // 也不能把未知当成已开通，让用户进入未开通账户的划转流程。
+    setState(() {
+      _futuresIsOpen = isOpen ?? false;
     });
     _changeAccount();
   }

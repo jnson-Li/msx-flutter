@@ -181,6 +181,8 @@ void main() {
   group('RWA 合约轮询启停', () {
     test('重复 start 只有一个轮询，stop 后停止', () {
       build(MSXWalletRwaAccountType.contract);
+      // 已开通且加载成功，轮询才会真正创建。未开通、失败时的行为见单飞测试文件。
+      seed([_balance('usdt', '10')]);
       controller.startContractPolling();
       controller.startContractPolling();
       expect(controller.isPollingContract, isTrue);
@@ -195,7 +197,9 @@ void main() {
 
     test('Controller 关闭时释放 Timer', () {
       build(MSXWalletRwaAccountType.contract);
+      seed([_balance('usdt', '10')]);
       controller.startContractPolling();
+      expect(controller.isPollingContract, isTrue);
       controller.onClose();
       expect(controller.isPollingContract, isFalse);
     });

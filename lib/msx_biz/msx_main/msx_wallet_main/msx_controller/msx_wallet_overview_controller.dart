@@ -1,5 +1,7 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -208,16 +210,48 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   }
 
   //是否开通合约
-  void _getContractState() async {
-    final infoBean = await MSXFuturesPublicRepository()
-        .getContractState(futuresTypeApi: "future-u");
-    if (infoBean == null) {
-      ifOpenContract.value = false;
-    } else {
-      ifOpenContract.value = true;
+  Future<void> _getContractState() async {
+    final status = await _queryContractOpenStatus();
+    // 查询失败或 open 字段异常时状态未知：保留上一次结论，不把未知当成已开通或未开通。
+    if (status != null) {
+      ifOpenContract.value = status;
     }
     update();
   }
+
+  /// 币币合约开通状态：true 已开通，false 未开通，null 未知。
+  /// 只认响应里的 open 字段；rwaOpen 属于 RWA 合约，不能用来判断币币合约。
+  Future<bool?> _queryContractOpenStatus() async {
+    try {
+      final infoBean = await futuresRepository.getContractState(
+        futuresTypeApi: "future-u",
+        // 未开通可能直接返回 contract_not_open，由总览行的「未开通」承接，不弹全局 toast。
+        apiErrorHandler: _isContractNotOpenError,
+      );
+      return MSXContractAccountInfo.openStatusOf(infoBean);
+    } catch (error, stackTrace) {
+      if (error is MSXJCBizError && _isContractNotOpenError(error)) {
+        return false;
+      }
+      debugPrint(
+        'MSXWalletOverviewController contract open state failed: ${error.runtimeType}\n$stackTrace',
+      );
+      return null;
+    }
+  }
+
+  static bool _isContractNotOpenError(MSXJCBizError error) {
+    return error.code == 'contract_not_open' ||
+        error.message == 'contract_not_open' ||
+        error.mc == 'contract_not_open';
+  }
+
+  /// 币币合约开通状态仓库，测试可替换。
+  MSXFuturesPublicRepository futuresRepository = MSXFuturesPublicRepository();
+
+  /// 测试用：只执行币币合约开通状态查询，不触发资金等其他请求。
+  @visibleForTesting
+  Future<void> debugLoadContractState() => _getContractState();
 
   //资金数据
   void _getData() async {

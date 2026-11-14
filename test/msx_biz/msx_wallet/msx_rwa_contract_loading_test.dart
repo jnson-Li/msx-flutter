@@ -129,7 +129,8 @@ void main() {
 
   test('旧请求晚返回时不覆盖新请求的结果', () async {
     final first = controller.loadBalance();
-    final second = controller.loadBalance();
+    // 下拉刷新强制重新发起，作废进行中的旧请求。
+    final second = controller.loadBalance(force: true);
     expect(repository.accountCalls, hasLength(2));
 
     repository.accountCalls.last.complete(_opened);

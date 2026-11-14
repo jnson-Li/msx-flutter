@@ -209,6 +209,50 @@ void main() {
     expect(canTransfer(tester), isFalse);
     await tester.pumpWidget(const SizedBox());
   });
+  group('币币合约开通状态只认 open 字段', () {
+    // 与抓包一致：账户对象有值，RWA 合约已开通，币币合约未开通。
+    MSXContractAccountInfo accountOf(Map<String, dynamic> extra) =>
+        MSXContractAccountInfo.fromJson({
+          'accountId': 337679026381,
+          'rwaOpen': true,
+          'rwaOpenState': 'OPENED',
+          'allowTrade': true,
+          'allowOpenPosition': true,
+          ...extra,
+        });
+
+    testWidgets('open=false 且 rwaOpen=true：显示币币合约未开通提示', (tester) async {
+      final futures = _Futures()..info = accountOf({'open': false});
+      final strings = await _mount(tester, _Wallet(), _Transfers(),
+          from: 'FUND', to: 'FUTURES_U', futures: futures);
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('open=true：不显示未开通提示', (tester) async {
+      final futures = _Futures()..info = accountOf({'open': true});
+      final strings = await _mount(tester, _Wallet(), _Transfers(),
+          from: 'FUND', to: 'FUTURES_U', futures: futures);
+      expect(find.text(strings.transfer_futures_error), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('open 缺失按未知，不放行合约账户', (tester) async {
+      final futures = _Futures()..info = accountOf({});
+      final strings = await _mount(tester, _Wallet(), _Transfers(),
+          from: 'FUND', to: 'FUTURES_U', futures: futures);
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('查询抛错按未知，不放行合约账户', (tester) async {
+      final futures = _Futures()..error = StateError('network');
+      final strings = await _mount(tester, _Wallet(), _Transfers(),
+          from: 'FUND', to: 'FUTURES_U', futures: futures);
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }
 
 Future<Lt> _mount(
@@ -218,6 +262,7 @@ Future<Lt> _mount(
   String from = 'FUND',
   String to = 'RWA_SPOT',
   Future<MSXStockTransferLimit?> Function()? stockTransferLimitLoader,
+  _Futures? futures,
 }) async {
   final currencies = MSXCurrencyConfigRepository.forTest(
     loader: ({String? version, bool includeHidden = false}) async => {
@@ -240,7 +285,7 @@ Future<Lt> _mount(
       toAccount: to,
       transferRepository: transfers,
       walletRepository: wallet,
-      futuresRepository: _Futures(),
+      futuresRepository: futures ?? _Futures(),
       currencyRepository: currencies,
       stockTransferLimitLoader: stockTransferLimitLoader,
     ),
@@ -274,12 +319,20 @@ class _Wallet extends MSXWalletRepository {
 }
 
 class _Futures extends MSXFuturesPublicRepository {
+  /// 默认返回 null（未开通），与原行为一致；测试可替换成其他账户响应。
+  MSXContractAccountInfo? info;
+  Object? error;
+
   @override
   Future<MSXContractAccountInfo?> getContractState({
     required String futuresTypeApi,
     ApiErrorHandler? apiErrorHandler,
-  }) async =>
-      null;
+  }) async {
+    if (error != null) {
+      throw error!;
+    }
+    return info;
+  }
 }
 
 class _Transfers extends MSXTransferRepository {

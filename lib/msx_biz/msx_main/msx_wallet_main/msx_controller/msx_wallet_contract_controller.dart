@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -67,8 +71,15 @@ class MSXWalletContractController extends MSXBaseGetxController {
   /// 手动刷新代次。每次 [onRefresh] 递增，静默轮询发请求时记录，返回后不一致即丢弃。
   int _refreshEpoch = 0;
 
+  /// 页面是否希望轮询（当前 Tab 可见且位于最上层）。真正的 Timer 还要求账户已开通。
+  bool _pollingWanted = false;
+  Duration? _pollInterval;
+
   /// 可见期间的低频轮询，Controller 关闭时兜底释放。
   MSXWalletBalancePoller? _poller;
+
+  /// 合约开通状态仓库，测试可替换。
+  MSXFuturesPublicRepository futuresRepository = MSXFuturesPublicRepository();
 
   final MSXWalletsProfitLossRepository _profitLossFutureCRepository =
       MSXWalletsProfitLossRepository(MSXAnalysisAccountType.futureC);
@@ -174,30 +185,102 @@ class MSXWalletContractController extends MSXBaseGetxController {
   }
 
   //是否开通合约
-  void _getContractState() async {
+  Future<void> _getContractState() async {
     balanceModel.value.isShowAsset.value = (await MSXWalletPrefs.getAssetIsEyes())!;
-    final infoBean = await MSXFuturesPublicRepository().getContractState(futuresTypeApi: apiUrl.value);
+    await _applyContractOpenState();
+  }
 
-    if (infoBean == null) {
+  /// 查询开通状态并落地：已开通则继续加载并按需启动轮询，未开通清空并弹开通弹窗，
+  /// 查询失败只提示刷新失败。与偏好读取分开，便于单测隔离原生存储。
+  Future<void> _applyContractOpenState() async {
+    final epoch = _refreshEpoch;
+    final isOpen = await _queryContractOpen();
+    // 手动刷新、切换合约类型或页面销毁后，旧的开通查询结果直接丢弃。
+    if (isClosed || epoch != _refreshEpoch) {
+      return;
+    }
+
+    if (isOpen == null) {
+      // 查询失败不等于未开通：不弹开通弹窗、不启动轮询，保留已有数据，让用户下拉重试。
+      isWaitingLoad.value = false;
+      refreshController.refreshFailed();
+      update();
+      return;
+    }
+
+    if (!isOpen) {
       balanceModel.value.totalAssetsAmount.value = "0.00";
       balanceModel.value.totalAssetsConvertAmount.value = "0.00";
       _ifOpenContract.value = false;
+      // 未开通不需要轮询，已启动的 Timer 在这里停掉，开通后重新加载会自动恢复。
+      _syncPolling();
       refreshController.loadNoData();
       refreshController.refreshCompleted();
       isWaitingLoad.value = false;
       list.clear();
       oldList.clear;
       coinAmountList?.clear;
-      // 弹窗开通合约
+      // 弹窗开通合约。弹窗依赖页面 context，抽成可替换的回调，单测里不弹真实弹窗。
       if (MSXKlineMarketType.uType.isRefuseOpenFuture != true) {
-        showOpenFuturesAlert(context, coinType: MSXKlineMarketType.uType);
+        (onShowOpenAlert ?? _defaultShowOpenAlert)();
       }
     } else {
       _ifOpenContract.value = true;
+      // 已开通且页面正在可见时，开通状态确认后才开始轮询。
+      _syncPolling();
       getCoinConvertRateList();
     }
     update();
   }
+
+  /// 未开通时弹开通弹窗的回调，默认使用页面 context；测试可替换。
+  @visibleForTesting
+  void Function()? onShowOpenAlert;
+
+  void _defaultShowOpenAlert() {
+    showOpenFuturesAlert(context, coinType: MSXKlineMarketType.uType);
+  }
+
+  /// 查询合约是否开通：true 已开通，false 未开通，null 状态未知（查询失败或 open 字段异常）。
+  /// 服务端对未开通账户可能返回 open=false，也可能直接返回 contract_not_open 业务错误，
+  /// 两者都按未开通处理；页面本身用空态和开通弹窗承接，所以不再弹全局 toast。
+  Future<bool?> _queryContractOpen() async {
+    try {
+      final info = await futuresRepository.getContractState(
+        futuresTypeApi: apiUrl.value,
+        apiErrorHandler: _isContractNotOpenBizError,
+      );
+      // data 为 null 按未开通；否则只认 open 字段，缺失或类型不对返回 null（未知）。
+      // rwaOpen 等 RWA 字段与币币合约无关，不参与判断。
+      final status = MSXContractAccountInfo.openStatusOf(info);
+      if (status == null) {
+        debugPrint('MSXWalletContractController contract open flag missing or invalid');
+      }
+      return status;
+    } catch (error, stackTrace) {
+      if (error is MSXJCBizError && _isContractNotOpenBizError(error)) {
+        return false;
+      }
+      debugPrint(
+        'MSXWalletContractController query contract state failed: ${error.runtimeType}\n$stackTrace',
+      );
+      return null;
+    }
+  }
+
+  /// 是否是「合约未开通」业务错误。作为错误处理器返回 true 表示已处理，不再弹全局提示。
+  static bool _isContractNotOpenBizError(MSXJCBizError error) {
+    return error.code == 'contract_not_open' ||
+        error.message == 'contract_not_open' ||
+        error.mc == 'contract_not_open';
+  }
+
+  /// 合约是否已确认开通，供页面和测试读取。
+  bool get isContractOpen => _ifOpenContract.value;
+
+  /// 测试用：只执行开通状态查询和状态落地，不读取原生偏好，也不触发后续币种和余额请求链。
+  @visibleForTesting
+  Future<void> debugLoadContractState() => _applyContractOpenState();
 
   /// 刷新
   void onRefresh() {
@@ -209,7 +292,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
       apiUrl.value = MSXWalletContractApiType.FUTURES_C_API.value;
     }
 
-    _getContractState();
+    unawaited(_getContractState());
   }
 
   //获取折合汇率列表
@@ -444,22 +527,36 @@ class MSXWalletContractController extends MSXBaseGetxController {
       refreshController.loadComplete();
     }
   }
-  /// 页面在当前 Tab 可见且位于最上层时开始低频轮询，重复调用不会建出第二个 Timer。
+  /// 页面在当前 Tab 可见且位于最上层时登记轮询意图，重复调用不会建出第二个 Timer。
+  /// 只有账户已开通时才真正创建 Timer；未开通或开通状态未确认时不轮询，
+  /// 开通状态确认后由 [_syncPolling] 自动启动。
   void startPolling({Duration? interval}) {
     if (isClosed) {
       return;
     }
+    _pollingWanted = true;
+    _pollInterval = interval ?? _pollInterval;
+    _syncPolling();
+  }
+
+  /// 离开 Tab、被弹窗或新页面盖住、页面销毁时停止轮询，并撤销轮询意图。
+  void stopPolling() {
+    _pollingWanted = false;
+    _poller?.stop();
+  }
+
+  /// 按「页面是否需要轮询」和「账户是否已开通」同步 Timer 启停。
+  void _syncPolling() {
+    if (!_pollingWanted || isClosed || !_ifOpenContract.value) {
+      _poller?.stop();
+      return;
+    }
     _poller ??= MSXWalletBalancePoller(
       onTick: refreshSilently,
-      interval: interval ?? MSXWalletBalancePoller.defaultInterval,
+      interval: _pollInterval ?? MSXWalletBalancePoller.defaultInterval,
       debugName: 'futuresWallet',
     );
     _poller!.start();
-  }
-
-  /// 离开 Tab、被弹窗或新页面盖住、页面销毁时停止轮询。
-  void stopPolling() {
-    _poller?.stop();
   }
 
   /// 轮询是否在运行，供页面和测试确认启停。
@@ -480,6 +577,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
 
   @override
   void onClose() {
+    _pollingWanted = false;
     _poller?.dispose();
     _poller = null;
     super.onClose();

@@ -113,10 +113,23 @@ void main() {
       );
     });
 
-    test('没有 USDT 或字段缺失时返回 null，不用 0 代替', () {
-      expect(MSXRwaContractBalanceDisplay.usdtNotProfit([]), isNull);
+    test('没有 USDT 记录时按 0，与钱包余额一致', () {
+      expect(MSXRwaContractBalanceDisplay.usdtNotProfit([]), '0');
+      expect(
+        MSXRwaContractBalanceDisplay.usdtNotProfit([_balance('btc')]),
+        '0',
+      );
+    });
+
+    test('有 USDT 记录但字段缺失或不是数字时返回 null，不用 0 代替', () {
       expect(
         MSXRwaContractBalanceDisplay.usdtNotProfit([_balance('usdt')]),
+        isNull,
+      );
+      expect(
+        MSXRwaContractBalanceDisplay.usdtNotProfit([
+          _balance('usdt', notProfit: 'abc'),
+        ]),
         isNull,
       );
     });
