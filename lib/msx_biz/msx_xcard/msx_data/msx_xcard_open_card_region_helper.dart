@@ -1,4 +1,7 @@
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_data.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_locales_asia.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_locales_global.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_kyc_options_data.dart';
 
 /// 开卡国家/地区与手机区号选项模型
@@ -22,19 +25,64 @@ class MSXXCardCountryOption {
   /// 根据当前是否为中文环境返回展示名称
   String displayName({required bool isZh}) => isZh ? nameZh : nameEn;
 
-  /// 根据完整语言编码返回本地化国家/地区名称（对齐 Web `Intl.DisplayNames` 的 `zh` / `zh_TW` / `en` 分流）
+  /// 根据完整语言编码返回本地化国家/地区名称（对齐 Web `Intl.DisplayNames` 覆盖全部 11 种应用语言）
   String displayNameForLanguage(String langCode) {
-    final normalized = langCode.trim();
-    if (normalized == 'zh_TW' ||
-        normalized.toLowerCase().contains('hant') ||
-        normalized.toLowerCase().endsWith('_tw') ||
-        normalized.toLowerCase().endsWith('_hk')) {
+    final canonicalLang = MSXXCardOpenCardStrings.normalizeLanguageTag(langCode);
+    if (canonicalLang == 'zh_TW') {
       return nameZhTw;
     }
-    if (normalized.toLowerCase().startsWith('zh')) {
+    if (canonicalLang == 'zh') {
       return nameZh;
     }
+    if (canonicalLang.isEmpty || canonicalLang == 'en') {
+      return nameEn;
+    }
+    final upperCode = code.trim().toUpperCase();
+    final asiaMatch =
+        MSXXCardIsoRegionsLocalesAsia.namesByIso2[upperCode]?.byLanguage(
+      canonicalLang,
+    );
+    if (asiaMatch != null && asiaMatch.isNotEmpty) {
+      return asiaMatch;
+    }
+    final globalMatch =
+        MSXXCardIsoRegionsLocalesGlobal.namesByIso2[upperCode]?.byLanguage(
+      canonicalLang,
+    );
+    if (globalMatch != null && globalMatch.isNotEmpty) {
+      return globalMatch;
+    }
     return nameEn;
+  }
+
+  /// 判断国家/地区选项是否匹配搜索关键词（覆盖全部 11 种语言名称、ISO 二字码及带/不带 `+` 的国际区号）
+  bool matchesSearchKeyword(String rawKeyword) {
+    final kw = rawKeyword.trim().toLowerCase().replaceAll('\u0307', '');
+    if (kw.isEmpty) return true;
+    if (nameZh.toLowerCase().contains(kw) ||
+        nameZhTw.toLowerCase().contains(kw) ||
+        nameEn.toLowerCase().contains(kw) ||
+        code.toLowerCase().contains(kw)) {
+      return true;
+    }
+    if (areaCode.isNotEmpty) {
+      final lowerArea = areaCode.toLowerCase();
+      if (lowerArea.contains(kw) || '+$lowerArea'.contains(kw)) {
+        return true;
+      }
+    }
+    final upperCode = code.trim().toUpperCase();
+    if (MSXXCardIsoRegionsLocalesAsia.namesByIso2[upperCode]
+            ?.matchesLowerKeyword(kw) ==
+        true) {
+      return true;
+    }
+    if (MSXXCardIsoRegionsLocalesGlobal.namesByIso2[upperCode]
+            ?.matchesLowerKeyword(kw) ==
+        true) {
+      return true;
+    }
+    return false;
   }
 
   /// 将两位 ISO 国家码转换为国旗 Emoji（如 HK -> 🇭🇰）

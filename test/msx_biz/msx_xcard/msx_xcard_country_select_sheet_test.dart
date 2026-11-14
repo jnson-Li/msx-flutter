@@ -5,8 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_open_card_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_country_select_sheet.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_page.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
 
 Widget _buildHostApp(Widget home, {Locale locale = const Locale('zh', 'CN')}) {
   return MaterialApp(
@@ -323,6 +327,146 @@ void main() {
       await tester.tap(find.byKey(const Key('xcard_country_confirm_btn')));
       await tester.pumpAndSettle();
       expect(selected?.code, 'FX');
+    });
+
+    testWidgets(
+        '开卡第1步选国籍、第2步选区号与选居住国三个弹窗及回显框在日/韩/西/泰等非中英语种下均展示对应多语言国家名并支持母语搜索',
+        (tester) async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['JP', 'KR', 'US', 'XK'];
+          }
+          if (path == '/api/xcard/card/v2/region-options') {
+            return [
+              {'code': 'JP-13', 'name': 'Tokyo', 'country': 'JP', 'parentCode': '0'},
+              {'code': 'US-CA', 'name': 'California', 'country': 'US', 'parentCode': '0'},
+              {'code': 'XK-01', 'name': 'Pristina', 'country': 'XK', 'parentCode': '0'},
+            ];
+          }
+          return const <dynamic>[];
+        },
+      );
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+
+      // 1. 日语环境 (ja)：第 1 步「选择国家或地区」页选国籍弹窗与回显
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('ja'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXXCardOpenCardPage(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('xcard_open_card_nationality_selector')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('日本'), findsOneWidget);
+      expect(find.text('韓国'), findsOneWidget);
+      expect(find.text('アメリカ合衆国'), findsOneWidget);
+      expect(find.text('コソボ'), findsOneWidget);
+      expect(find.text('United States'), findsNothing);
+
+      // 支持输入日语「コソボ」过滤出 XK 并确认回显
+      await tester.enterText(
+        find.byKey(const Key('xcard_country_search_input')),
+        'コソボ',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('xcard_country_option_XK')),
+          matching: find.text('コソボ'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('日本'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('xcard_country_option_XK')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('xcard_country_confirm_btn')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('xcard_open_card_nationality_selector')),
+          matching: find.text('コソボ'),
+        ),
+        findsOneWidget,
+      );
+
+      // 2. 西班牙语环境 (es)：第 2 步「提交身份证明材料」页选手机区号弹窗与账单地址选国家弹窗
+      ctrl.step.value = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('es'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXXCardOpenCardPage(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 2a. 打开手机区号弹窗：验证西班牙语国家名与 +区号 同时展示且支持西语搜索
+      final areaSelector =
+          find.byKey(const Key('xcard_open_card_area_code_selector'));
+      await tester.ensureVisible(areaSelector);
+      await tester.tap(areaSelector);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('xcard_country_search_input')),
+        'Japón',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('xcard_country_option_JP')),
+          matching: find.text('Japón'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('+81'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('xcard_country_option_JP')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('xcard_country_confirm_btn')));
+      await tester.pumpAndSettle();
+      expect(ctrl.areaCode.value, '+81');
+
+      // 2b. 打开账单地址国家/地区选择弹窗：验证西班牙语国家名展示及选中回显
+      final resSelector =
+          find.byKey(const Key('xcard_open_card_residence_selector'));
+      await tester.ensureVisible(resSelector);
+      await tester.tap(resSelector);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Estados Unidos'), findsOneWidget);
+      expect(find.text('Japón'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('xcard_country_option_US')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('xcard_country_confirm_btn')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: resSelector,
+          matching: find.text('Estados Unidos'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

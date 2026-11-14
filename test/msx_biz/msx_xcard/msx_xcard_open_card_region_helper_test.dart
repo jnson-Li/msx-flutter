@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 
 void main() {
   group('MSXXCardOpenCardRegionHelper 国家区号、红区与省市级联测试', () {
@@ -255,6 +256,73 @@ void main() {
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('12'), isNull);
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('USA'), isNull);
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('ZZ'), isNull);
+    });
+
+    test('displayNameForLanguage 与 matchesSearchKeyword 支持亚太语种(ja/ko/id/ms)全量 274 国映射与搜索',
+        () {
+      final opts = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['JP', 'KR', 'HK', 'US', 'XK'],
+      );
+      final jp = opts[0];
+      final kr = opts[1];
+      final hk = opts[2];
+      final us = opts[3];
+      final xk = opts[4];
+
+      // 日语、韩语、印尼语、马来语及历史语言码别名(jp/kr/in)准确返回对应母语地区名
+      expect(jp.displayNameForLanguage('ja'), '日本');
+      expect(jp.displayNameForLanguage('jp'), '日本');
+      expect(jp.displayNameForLanguage('ko'), '일본');
+      expect(jp.displayNameForLanguage('kr'), '일본');
+      expect(jp.displayNameForLanguage('id'), 'Jepang');
+      expect(jp.displayNameForLanguage('in'), 'Jepang');
+      expect(jp.displayNameForLanguage('ms'), 'Jepun');
+
+      expect(kr.displayNameForLanguage('ja'), '韓国');
+      expect(kr.displayNameForLanguage('ko'), '대한민국');
+      expect(us.displayNameForLanguage('ja'), 'アメリカ合衆国');
+      expect(us.displayNameForLanguage('ko'), '미국');
+      expect(us.displayNameForLanguage('id'), 'Amerika Serikat');
+      expect(us.displayNameForLanguage('ms'), 'Amerika Syarikat');
+      expect(xk.displayNameForLanguage('ja'), 'コソボ');
+      expect(xk.displayNameForLanguage('ko'), '코소보');
+
+      // 支持亚太语种名称与带 + 区号关键词检索
+      expect(xk.matchesSearchKeyword('コソボ'), isTrue);
+      expect(xk.matchesSearchKeyword('코소보'), isTrue);
+      expect(jp.matchesSearchKeyword('jepang'), isTrue);
+      expect(jp.matchesSearchKeyword('jepun'), isTrue);
+      expect(hk.matchesSearchKeyword('+852'), isTrue);
+
+      // 全量 274 个 ISO 记录在全部 11 种应用支持语言下均具备非空且非裸二字码的本地化名称
+      final esOpt = MSXXCardOpenCardRegionHelper.findCountryByCode('ES')!;
+      expect(jp.displayNameForLanguage('es'), 'Japón');
+      expect(jp.displayNameForLanguage('th'), 'ญี่ปุ่น');
+      expect(jp.displayNameForLanguage('tr'), 'Japonya');
+      expect(jp.displayNameForLanguage('vi'), 'Nhật Bản');
+      expect(jp.displayNameForLanguage('vn'), 'Nhật Bản');
+      expect(us.displayNameForLanguage('es'), 'Estados Unidos');
+      expect(us.displayNameForLanguage('th'), 'สหรัฐอเมริกา');
+      expect(us.displayNameForLanguage('tr'), 'Amerika Birleşik Devletleri');
+      expect(us.displayNameForLanguage('vi'), 'Hoa Kỳ');
+      expect(xk.displayNameForLanguage('th'), 'โคโซโว');
+      expect(xk.displayNameForLanguage('tr'), 'Kosova');
+
+      // 支持西/泰/土/越语种关键词及土耳其语 İ/i 大小写无损检索
+      expect(jp.matchesSearchKeyword('ญี่ปุ่น'), isTrue);
+      expect(jp.matchesSearchKeyword('nhật bản'), isTrue);
+      expect(us.matchesSearchKeyword('estados unidos'), isTrue);
+      expect(esOpt.matchesSearchKeyword('İspanya'), isTrue);
+      expect(esOpt.matchesSearchKeyword('ispanya'), isTrue);
+
+      for (final iso2 in MSXXCardIsoRegionsData.regionsByIso2.keys) {
+        final opt = MSXXCardOpenCardRegionHelper.findCountryByCode(iso2)!;
+        for (final lang in MSXXCardOpenCardStrings.appSupportedLanguageCodes) {
+          final name = opt.displayNameForLanguage(lang);
+          expect(name, isNotEmpty, reason: 'empty $lang name for $iso2');
+          expect(name, isNot(equals(iso2)), reason: 'raw code fallback for $iso2/$lang');
+        }
+      }
     });
   });
 }

@@ -66,17 +66,12 @@ class _MSXXCardCountrySelectSheetState
     super.dispose();
   }
 
-  /// 按输入关键词过滤国家列表（支持简繁英文名称、二字码与手机区号搜索）
+  /// 按输入关键词过滤国家列表（支持全部 11 种语言国家/地区名称、ISO 二字码及手机区号搜索）
   List<MSXXCardCountryOption> _filteredOptions() {
-    final kw = _keyword.trim().toLowerCase();
-    if (kw.isEmpty) return widget.options;
-    return widget.options.where((item) {
-      return item.nameZh.toLowerCase().contains(kw) ||
-          item.nameZhTw.toLowerCase().contains(kw) ||
-          item.nameEn.toLowerCase().contains(kw) ||
-          item.code.toLowerCase().contains(kw) ||
-          item.areaCode.toLowerCase().contains(kw);
-    }).toList(growable: false);
+    if (_keyword.trim().isEmpty) return widget.options;
+    return widget.options
+        .where((item) => item.matchesSearchKeyword(_keyword))
+        .toList(growable: false);
   }
 
   /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness 与 Get.isDarkMode）
