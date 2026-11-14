@@ -11866,5 +11866,6 @@
     "xcard_application_partner_rewards_desc": "一度パートナーになれば、ユーザーの増加に伴うメリットを継続的に獲得",
     "futures_margin_type_unsupported": "この取引ペアは、この証拠金モードに対応していません。",
     "futures_margin_type_config_unavailable": "証拠金モードの設定を取得できません。更新してから再試行してください。",
-    "futures_account_status_unavailable": "ネットワークに問題が発生しています。しばらくしてから再試行してください。"
+    "futures_account_status_unavailable": "ネットワークに問題が発生しています。しばらくしてから再試行してください。",
+    "futures_trading_unavailable": "取引不可"
 }

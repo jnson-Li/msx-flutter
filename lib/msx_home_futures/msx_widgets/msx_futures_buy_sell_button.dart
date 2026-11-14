@@ -21,6 +21,9 @@ class MSXJCFuturesBuySellButtonWidget extends ConsumerStatefulWidget {
     required this.addOrderCallback,
   });
 
+  static const buyButtonKey = ValueKey('futures-order-buy-button');
+  static const sellButtonKey = ValueKey('futures-order-sell-button');
+
   /// 买入开多 卖出开空 的按钮点击
   final Function(bool isBuy) addOrderCallback;
 
@@ -422,10 +425,24 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
     // 未登录保留登录入口，已登录时按钮颜色和点击资格使用同一条件。
     final symbolId = ref.watch(futuresStateProvider(type: _coinType)
         .select((value) => value.symbolM.id));
-    final marketClosed = needsRwaMarketOrderSessionCheck(_coinType, state.orderType) &&
+    final checksSession = needsRwaMarketOrderSessionCheck(_coinType, state.orderType);
+    final marketClosed = checksSession &&
         ref.watch(rwaFuturesSessionClosedProvider(symbolId));
-    final visuallyEnabled = !MSXUserInfoManager().isLogin() ||
-        (isCanPlaceOrder && !marketClosed);
+    final marketSession = checksSession
+        ? ref.watch(rwaFuturesMarketSessionProvider(symbolId)) : null;
+    final loggedIn = MSXUserInfoManager().isLogin();
+    final visuallyEnabled = !loggedIn || (isCanPlaceOrder && !marketClosed);
+    // 下单门禁保持共用；文案按真实时段区分休市与权限限制，登录入口优先。
+    final String label;
+    if (!loggedIn) {
+      label = context.l10n().login;
+    } else if (marketSession == MSXMarketSession.closed) {
+      label = context.l10n().market_session_status_closed;
+    } else if (!visuallyEnabled) {
+      label = context.l10n().futures_trading_unavailable;
+    } else {
+      label = buttonTitle;
+    }
     var pressed = false;
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -440,6 +457,8 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
             pressed: pressed && visuallyEnabled,
           );
           return InkWell(
+            key: isBuyKaiduo ? MSXJCFuturesBuySellButtonWidget.buyButtonKey
+                : MSXJCFuturesBuySellButtonWidget.sellButtonKey,
             onHighlightChanged: (value) {
               setButtonState(() => pressed = value);
             },
@@ -470,11 +489,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    MSXUserInfoManager().isLogin()
-                        ? (marketClosed
-                            ? context.l10n().market_session_status_closed
-                            : buttonTitle)
-                        : context.l10n().login,
+                    label,
                     style: visual.foreground.s14W500.copyWith(height: 1.3),
                   ),
                   Visibility(

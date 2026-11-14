@@ -26,6 +26,11 @@ import 'package:msx/msx_widgets/msx_maxwidth_container.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 
+// 页面会话仓库可按市场替换，测试隔离网络但保留请求、旧响应校验和状态发布流程。
+final rwaFuturesHeaderSessionRepositoryProvider =
+    Provider.family<MSXFuturesRepository, MSXKlineMarketType>(
+        (ref, market) => MSXFuturesRepository(type: market));
+
 class MSXJCFuturesHeadMarketWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesHeadMarketWidget({
     super.key,
@@ -92,6 +97,15 @@ class MSXJCFuturesHeadMarketWidgetState
   bool _rwaSessionLoading = true;
   MSXRwaSpotSession? _rwaSession;
   MSXMarketSession? _rwaDisplayedSession;
+  ProviderSubscription<bool>? _rwaRestrictionSubscription;
+  ProviderSubscription<MSXMarketSession?>? _rwaMarketSessionSubscription;
+
+  void _releaseRwaSessionStateListeners() {
+    _rwaRestrictionSubscription?.close();
+    _rwaRestrictionSubscription = null;
+    _rwaMarketSessionSubscription?.close();
+    _rwaMarketSessionSubscription = null;
+  }
   MSXJCMiniKlinePosition get _jcMiniKlinePosition => widget.jcMiniKlinePosition;
   bool get _miniKlineExpand => widget.miniKlineExpand;
 
@@ -126,6 +140,7 @@ class MSXJCFuturesHeadMarketWidgetState
   void didUpdateWidget(covariant MSXJCFuturesHeadMarketWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.coinType != widget.coinType) {
+      _releaseRwaSessionStateListeners();
       _rwaSessionSymbolId = null;
       _rwaSession = null;
       _rwaDisplayedSession = null;
@@ -143,6 +158,7 @@ class MSXJCFuturesHeadMarketWidgetState
   @override
   void dispose() {
     _stopRwaSessionTicker();
+    _releaseRwaSessionStateListeners();
     _rwaSessionRequest++;
     super.dispose();
   }
@@ -180,6 +196,10 @@ class MSXJCFuturesHeadMarketWidgetState
       if (ref.read(closed) != tick.closed) {
         ref.read(closed.notifier).state = tick.closed;
       }
+      final marketSession = rwaFuturesMarketSessionProvider(symbolId);
+      if (ref.read(marketSession) != tick.session) {
+        ref.read(marketSession.notifier).state = tick.session;
+      }
       // 时间表内的下一段先改顶部文案和下单限制，不必等接口返回。
       if (tick.session != _rwaDisplayedSession) {
         setState(() => _rwaDisplayedSession = tick.session);
@@ -216,9 +236,17 @@ class MSXJCFuturesHeadMarketWidgetState
     final symbolId = symbol.id;
     if (symbolId <= 0) return;
     if (_rwaSessionSymbolId != symbolId) {
+      // 切币后的快速响应可能早于下一帧 watch 新币对；在请求前持有订阅，
+      // 避免 autoDispose 在 UI 绑定前丢失已发布状态，切币/销毁时明确释放。
+      _releaseRwaSessionStateListeners();
+      _rwaRestrictionSubscription = ref.listenManual(
+          rwaFuturesSessionClosedProvider(symbolId), (_, __) {});
+      _rwaMarketSessionSubscription = ref.listenManual(
+          rwaFuturesMarketSessionProvider(symbolId), (_, __) {});
       _rwaSessionSymbolId = symbolId;
       _rwaSessionFlightSymbolId = null;
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = false;
+      ref.read(rwaFuturesMarketSessionProvider(symbolId).notifier).state = null;
       // 新币对首个响应完成前整行显示骨架；同币对后台刷新保留现有内容。
       _rwaSessionNextFetchAt = null;
       if (mounted) {
@@ -235,7 +263,8 @@ class MSXJCFuturesHeadMarketWidgetState
     _rwaSessionFlightSymbolId = symbolId;
     _deferRwaSessionFetchWhileInFlight();
     try {
-      final session = await MSXFuturesRepository(type: _coinType)
+      final session = await ref
+          .read(rwaFuturesHeaderSessionRepositoryProvider(_coinType))
           .rwaContractSession(symbolId: symbolId);
       if (!mounted ||
           requestId != _rwaSessionRequest ||
@@ -251,6 +280,8 @@ class MSXJCFuturesHeadMarketWidgetState
       final closed = isRwaFuturesMarketOrderBlocked(activeSession, now);
       // 校验请求版本和币对后发布市价限制；顶部标签仍独立按实际时段展示。
       ref.read(rwaFuturesSessionClosedProvider(symbolId).notifier).state = closed;
+      ref.read(rwaFuturesMarketSessionProvider(symbolId).notifier).state =
+          activeSession == null ? null : resolveRwaSpotSession(activeSession, now);
       // 每次响应都刷新标签，覆盖盘前/盘中/盘后互切，不能只比较休市布尔值。
       setState(() {
         _rwaSession = activeSession;
@@ -295,6 +326,7 @@ class MSXJCFuturesHeadMarketWidgetState
       final symbolId = ref.watch(futuresStateProvider(type: _coinType)
           .select((value) => value.symbolM.id));
       ref.watch(rwaFuturesSessionClosedProvider(symbolId));
+      ref.watch(rwaFuturesMarketSessionProvider(symbolId));
     }
     ref.listen(rwaMarketStateRefreshProvider, (previous, next) {
       if (!mounted || _coinType != MSXKlineMarketType.rwaFutures) return;

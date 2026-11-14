@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dart';
@@ -61,20 +62,27 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
     checkVersion();
   }
 
+  @protected
+  String get displayBuildSequence =>
+      const String.fromEnvironment('MSX_LOCAL_BUILD_SEQUENCE');
+
+  @protected
+  Future<MSXAppVersionModel?> requestAppVersion() =>
+      MSXUserCenterRepository().getAppVersion();
+
   Future<void> checkVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
     if (!mounted) return;
     setState(() {
-      currentVersion = formatMarketingVersion(packageInfo.version);
-      updateCheckVersion = currentVersion;
+      currentVersion = formatAboutLogoVersion(
+        packageInfo.version, displayBuildSequence, packageInfo.buildNumber,
+      );
+      updateCheckVersion = formatMarketingVersion(packageInfo.version);
     });
-    MSXUserCenterRepository().getAppVersion().then((value) {
+    requestAppVersion().then((value) {
       if (!mounted) return;
       setState(() {
-        currentVersion = formatMarketingVersion(
-          MSXAppInfoManager().appInfo?.versionName ?? packageInfo.version,
-        );
-        updateCheckVersion = currentVersion;
+        // 后台响应只更新升级提示；完整版本和检查更新标签始终来自当前安装包。
         int versionCode =
         (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
         isShowUpgradeRed = (value?.build ?? 0) > versionCode;
@@ -85,6 +93,8 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
           bottomVersionTip = context.l10n().the_laster_version_tip;
         }
       });
+    }).catchError((Object error) {
+      logger.w('About version check failed: error=${error.runtimeType}');
     });
   }
 

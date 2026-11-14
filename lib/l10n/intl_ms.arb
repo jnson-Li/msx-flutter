@@ -11880,5 +11880,6 @@
     "xcard_application_partner_rewards_desc": "Bekerjasama sekali dan terus raih manfaat apabila bilangan pengguna meningkat",
     "futures_margin_type_unsupported": "Pasangan dagangan ini tidak menyokong mod margin ini.",
     "futures_margin_type_config_unavailable": "Konfigurasi mod margin tidak tersedia. Sila muat semula dan cuba lagi.",
-    "futures_account_status_unavailable": "Masalah sambungan rangkaian. Sila cuba lagi kemudian."
+    "futures_account_status_unavailable": "Masalah sambungan rangkaian. Sila cuba lagi kemudian.",
+    "futures_trading_unavailable": "Dagangan tidak tersedia"
 }

@@ -378,13 +378,26 @@ void main() {
     expect(page.substring(start, end), contains('_hasUsableConfig'));
     expect(page, contains('await validIsOpenFutures(context, _symbolM,'));
     final load = page.indexOf('void _loadSymbolModel(');
-    final configSet = page.indexOf('_symbolM = symbolM;', load);
-    final recheck = page.indexOf('_validOpenFutures();', configSet);
+    expect(load, isNonNegative);
+    final loadEnd = page.indexOf('\n  }\n', load);
+    expect(loadEnd, greaterThan(load));
+    final loadBody = page.substring(load, loadEnd);
+    // 配置赋值已提取到同步方法；只在当前方法内检查调用顺序，避免搜到后续方法。
+    final configSet = loadBody.indexOf('applySymbolConfiguration(symbolM);');
+    final recheck = loadBody.indexOf('_validOpenFutures();');
     final remainingFetches =
-        page.indexOf('if (!_suppressSymbolAutoFetch)', load);
-    expect(configSet, greaterThan(load));
+        loadBody.indexOf('if (!_suppressSymbolAutoFetch)');
+    expect(configSet, isNonNegative);
     expect(recheck, greaterThan(configSet));
     expect(recheck, lessThan(remainingFetches));
+    // 同时确认被调用的方法实际落地配置，不能仅凭方法名通过接线检查。
+    final apply = page.indexOf('void applySymbolConfiguration(');
+    expect(apply, isNonNegative);
+    final applyEnd = page.indexOf('\n  }\n', apply);
+    expect(applyEnd, greaterThan(apply));
+    final applyBody = page.substring(apply, applyEnd);
+    expect(applyBody, contains('_stateNotifier.updateSymbol(symbolM);'));
+    expect(applyBody, contains('_symbolM = symbolM;'));
     final visit = page.indexOf('void validateAccountOnTradeTabSelected()');
     final visitEnd = page.indexOf('\n  }', visit);
     expect(page.substring(visit, visitEnd),

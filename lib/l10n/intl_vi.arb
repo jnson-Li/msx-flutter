@@ -11880,5 +11880,6 @@
     "xcard_application_partner_rewards_desc": "Hợp tác một lần và tiếp tục hưởng lợi khi số lượng người dùng tăng lên",
     "futures_margin_type_unsupported": "Cặp giao dịch này không hỗ trợ chế độ ký quỹ này.",
     "futures_margin_type_config_unavailable": "Cấu hình chế độ ký quỹ hiện không khả dụng. Vui lòng làm mới và thử lại.",
-    "futures_account_status_unavailable": "Kết nối mạng gặp sự cố. Vui lòng thử lại sau."
+    "futures_account_status_unavailable": "Kết nối mạng gặp sự cố. Vui lòng thử lại sau.",
+    "futures_trading_unavailable": "Không thể giao dịch"
 }

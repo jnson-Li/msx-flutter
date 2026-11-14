@@ -11866,5 +11866,6 @@
     "xcard_application_partner_rewards_desc": "一次合作，共享用户持续增长红利",
     "futures_margin_type_unsupported": "当前币对不支持此保证金模式",
     "futures_margin_type_config_unavailable": "保证金模式配置暂不可用，请刷新后重试",
-    "futures_account_status_unavailable": "网络状态异常，请稍后重试"
+    "futures_account_status_unavailable": "网络状态异常，请稍后重试",
+    "futures_trading_unavailable": "不可交易"
 }

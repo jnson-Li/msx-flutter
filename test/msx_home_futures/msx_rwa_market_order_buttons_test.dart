@@ -6,6 +6,7 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show kGlobalRef;
 import 'package:msx/msx_widgets/msx_button.dart';
+import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_session_state.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
@@ -76,28 +77,9 @@ void main() {
     return container;
   }
 
-  Finder button(WidgetTester tester, bool buy,
-      {MSXPositionDirection side = MSXPositionDirection.OPEN, bool closed = false}) {
-    final context =
-        tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
-    final strings = Lt.of(context);
-    if (closed) {
-      return find.ancestor(
-        of: find.text(strings.market_session_status_closed),
-        matching: find.byType(InkWell),
-      ).at(buy ? 0 : 1);
-    }
-    final title = side == MSXPositionDirection.OPEN
-        ? (buy
-            ? strings.futures_buy_open_long
-            : strings.futures_sell_open_short)
-        : (buy
-            ? strings.futures_buy_close_short
-            : strings.futures_sell_close_long);
-    return find
-        .ancestor(of: find.text(title), matching: find.byType(InkWell))
-        .first;
-  }
+  Finder button(WidgetTester tester, bool buy) => find.byKey(buy
+      ? MSXJCFuturesBuySellButtonWidget.buyButtonKey
+      : MSXJCFuturesBuySellButtonWidget.sellButtonKey);
 
   for (final side in MSXPositionDirection.values) {
     testWidgets('closed RWA market disables both ${side.name} buttons and taps',
@@ -105,11 +87,13 @@ void main() {
       final container = await mount(tester, side: side);
       container.read(rwaFuturesSessionClosedProvider(104).notifier).state =
           true;
+      container.read(rwaFuturesMarketSessionProvider(104).notifier).state =
+          MSXMarketSession.closed;
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
       expect(find.text(Lt.of(context).market_session_status_closed), findsNWidgets(2));
       for (final buy in [true, false]) {
-        final target = button(tester, buy, side: side, closed: true);
+        final target = button(tester, buy);
         expect(tester.widget<InkWell>(target).onTap, isNull);
         final context = tester.element(target);
         final expected = MSXGeneralButtonVisual.resolve(
@@ -150,8 +134,7 @@ void main() {
           .updateOrderType(type);
       await tester.pumpAndSettle();
       for (final buy in [true, false]) {
-        expect(tester.widget<InkWell>(button(tester, buy,
-                closed: type == MSXFuturesOrderType.MARKET)).onTap != null,
+        expect(tester.widget<InkWell>(button(tester, buy)).onTap != null,
             type != MSXFuturesOrderType.MARKET);
       }
     }
@@ -192,11 +175,11 @@ void main() {
             find.byType(MSXJCFuturesBuySellButtonWidget),
           );
           expect(
-            find.text(Lt.of(context).market_session_status_closed),
+            find.text(Lt.of(context).futures_trading_unavailable),
             blocked ? findsNWidgets(2) : findsNothing,
           );
           for (final buy in [true, false]) {
-            final target = button(tester, buy, side: side, closed: blocked);
+            final target = button(tester, buy);
             expect(tester.widget<InkWell>(target).onTap != null, !blocked);
             final expected = MSXGeneralButtonVisual.resolve(
               colors: tester.element(target).cvColors(),
@@ -236,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final buy in [true, false]) {
         expect(
-            tester.widget<InkWell>(button(tester, buy, closed: closed)).onTap != null, !closed);
+            tester.widget<InkWell>(button(tester, buy)).onTap != null, !closed);
       }
     }
     await tester.tap(button(tester, true));
@@ -271,6 +254,9 @@ void main() {
     for (final allowed in [false, true]) {
       notifier.updateIsCanPlaceOrder(allowed);
       await tester.pumpAndSettle();
+      final context = tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
+      expect(find.text(Lt.of(context).futures_trading_unavailable),
+          allowed ? findsNothing : findsNWidgets(2));
       for (final buy in [true, false]) {
         expect(
             tester.widget<InkWell>(button(tester, buy)).onTap != null, allowed);
