@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -909,6 +910,83 @@ void main() {
         resFlagImg.image,
         const AssetImage('assets/images/country/TW.png'),
       );
+    });
+
+    testWidgets('选择 Kosovo(XK) 与 Mayotte(YT) 后，开卡页国籍与居住国选择框均挂载 Web 同源 flagcdn 国旗兜底',
+        (tester) async {
+      final repo = MSXXCardRepository(
+        postHandler: (
+            {required String path, Map<String, dynamic>? data}) async {
+          if (path == '/api/xcard/card/v2/nationality-list') {
+            return ['XK', 'YT'];
+          }
+          return const <dynamic>[];
+        },
+      );
+      final ctrl = MSXXCardOpenCardController(
+        initialCardNumber: '8172121225629191',
+        repository: repo,
+      );
+      await ctrl.loadInitialRegions();
+      ctrl.setCountryCode('XK');
+      ctrl.setResidenceCountry('YT');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('en'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXXCardOpenCardPage(controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 第一步国籍选择框展示 Kosovo 与 https://flagcdn.com/w40/xk.png 兜底地址
+      final natSelector =
+          find.byKey(const Key('xcard_open_card_nationality_selector'));
+      expect(
+        find.descendant(of: natSelector, matching: find.text('Kosovo')),
+        findsOneWidget,
+      );
+      final natFlagWidget = tester.widget<MSXCountryFlagWidget>(
+        find.descendant(
+          of: natSelector,
+          matching: find.byType(MSXCountryFlagWidget),
+        ),
+      );
+      expect(natFlagWidget.shortName, 'XK');
+      expect(natFlagWidget.flagUrl, 'https://flagcdn.com/w40/xk.png');
+      expect(
+        tester
+            .widget<CachedNetworkImage>(
+              find.descendant(
+                of: natSelector,
+                matching: find.byType(CachedNetworkImage),
+              ),
+            )
+            .imageUrl,
+        'https://flagcdn.com/w40/xk.png',
+      );
+
+      // 第二步居住国选择框展示 Mayotte 与 https://flagcdn.com/w40/yt.png 兜底地址
+      ctrl.step.value = 1;
+      await tester.pumpAndSettle();
+      final resSelector =
+          find.byKey(const Key('xcard_open_card_residence_selector'));
+      await tester.ensureVisible(resSelector);
+      expect(
+        find.descendant(of: resSelector, matching: find.text('Mayotte')),
+        findsOneWidget,
+      );
+      final resFlagWidget = tester.widget<MSXCountryFlagWidget>(
+        find.descendant(
+          of: resSelector,
+          matching: find.byType(MSXCountryFlagWidget),
+        ),
+      );
+      expect(resFlagWidget.shortName, 'YT');
+      expect(resFlagWidget.flagUrl, 'https://flagcdn.com/w40/yt.png');
     });
   });
 }

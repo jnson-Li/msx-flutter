@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,7 +238,7 @@ void main() {
       );
       expect(twImage.image, const AssetImage('assets/images/country/TW.png'));
 
-      // 未收录本地 PNG 的小众属地（如南极洲 AQ）降级展示地球矢量占位图标，不出现裸二字码文本
+      // 未收录本地 PNG 的小众属地（如南极洲 AQ）配置 flagcdn 远程兜底，离线测试环境下降级展示地球矢量占位图标，不出现裸二字码文本
       final aqFlagFinder = find.byKey(const Key('xcard_country_flag_AQ'));
       expect(aqFlagFinder, findsOneWidget);
       expect(
@@ -245,6 +246,83 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('AQ'), findsNothing);
+    });
+
+    testWidgets('Kosovo(XK) 与 Mayotte(YT) 挂载 Web 同源 flagcdn 远程国旗兜底，历史保留码映射规范国旗且不改写选中业务码',
+        (tester) async {
+      MSXXCardCountryOption? selected;
+      final options = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['XK', 'YT', 'FX'],
+      );
+
+      await tester.pumpWidget(
+        _buildHostApp(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () async {
+                selected = await showXCardCountrySelectSheet(
+                  ctx,
+                  title: 'Select Country',
+                  options: options,
+                  initialCode: '',
+                );
+              },
+              child: const Text('open_flag_fallback'),
+            ),
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open_flag_fallback'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kosovo'), findsOneWidget);
+      expect(find.text('Mayotte'), findsOneWidget);
+
+      // 1. 验证 Kosovo(XK) 与 Mayotte(YT) 透传 flagcdn.com 远程 URL 并挂载 CachedNetworkImage
+      final xkFlagFinder = find.byKey(const Key('xcard_country_flag_XK'));
+      final xkFlagWidget = tester.widget<MSXCountryFlagWidget>(xkFlagFinder);
+      expect(xkFlagWidget.shortName, 'XK');
+      expect(xkFlagWidget.flagUrl, 'https://flagcdn.com/w40/xk.png');
+      expect(xkFlagWidget.fit, BoxFit.cover);
+      expect(xkFlagWidget.isCircle, isTrue);
+      final xkCachedImg = tester.widget<CachedNetworkImage>(
+        find.descendant(
+          of: xkFlagFinder,
+          matching: find.byType(CachedNetworkImage),
+        ),
+      );
+      expect(xkCachedImg.imageUrl, 'https://flagcdn.com/w40/xk.png');
+
+      final ytFlagFinder = find.byKey(const Key('xcard_country_flag_YT'));
+      final ytFlagWidget = tester.widget<MSXCountryFlagWidget>(ytFlagFinder);
+      expect(ytFlagWidget.shortName, 'YT');
+      expect(ytFlagWidget.flagUrl, 'https://flagcdn.com/w40/yt.png');
+      final ytCachedImg = tester.widget<CachedNetworkImage>(
+        find.descendant(
+          of: ytFlagFinder,
+          matching: find.byType(CachedNetworkImage),
+        ),
+      );
+      expect(ytCachedImg.imageUrl, 'https://flagcdn.com/w40/yt.png');
+
+      // 2. 验证历史保留码 FX 映射 FR 本地静态国旗 FR.png，且选中确认仍返回原始业务码 FX
+      final fxFlagFinder = find.byKey(const Key('xcard_country_flag_FX'));
+      final fxFlagWidget = tester.widget<MSXCountryFlagWidget>(fxFlagFinder);
+      expect(fxFlagWidget.shortName, 'FR');
+      expect(fxFlagWidget.flagUrl, 'https://flagcdn.com/w40/fr.png');
+      final fxLocalImg = tester.widget<Image>(
+        find.descendant(of: fxFlagFinder, matching: find.byType(Image)),
+      );
+      expect(fxLocalImg.image, const AssetImage('assets/images/country/FR.png'));
+
+      await tester.tap(find.byKey(const Key('xcard_country_option_FX')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('xcard_country_confirm_btn')));
+      await tester.pumpAndSettle();
+      expect(selected?.code, 'FX');
     });
   });
 }

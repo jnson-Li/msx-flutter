@@ -205,13 +205,14 @@ class _MSXXCardCountrySelectSheetState
                           height: 52,
                           child: Row(
                             children: [
-                              // 使用项目内置静态 PNG 国旗组件替代系统 Emoji，避免国行 iOS/macOS 屏蔽 TW（中国台湾）旗帜字符导致空白
+                              // 优先命中本地静态 PNG 国旗（含 TW.png），对 XK/YT 等未内置地区按 Web 同源 flagcdn.com 兜底加载，失败再降级地球占位图
                               MSXCountryFlagWidget(
                                 key: Key('xcard_country_flag_${item.code}'),
-                                shortName: item.code,
+                                shortName: item.flagShortName,
+                                flagUrl: item.flagFallbackUrl,
                                 width: 22,
                                 height: 22,
-                                fit: BoxFit.contain,
+                                fit: BoxFit.cover,
                                 isCircle: true,
                                 placeholderWidget: Container(
                                   width: 22,

@@ -1386,12 +1386,17 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                 if (hasValue &&
                     leadingCountryCode != null &&
                     leadingCountryCode.trim().isNotEmpty) ...[
-                  // 选择国籍/居住国后统一渲染内置 PNG 国旗（含 TW.png），避免国行设备 Emoji 字体屏蔽空白
+                  // 选择国籍/居住国后优先渲染本地 PNG 国旗（含 TW.png），对 XK/YT 等未内置地区对齐 Web 端 flagcdn.com 兜底加载
                   MSXCountryFlagWidget(
-                    shortName: leadingCountryCode.trim(),
+                    shortName: MSXXCardOpenCardRegionHelper.resolveFlagShortName(
+                      leadingCountryCode,
+                    ),
+                    flagUrl: MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(
+                      leadingCountryCode,
+                    ),
                     width: 20,
                     height: 20,
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                     isCircle: true,
                     placeholderWidget: Container(
                       width: 20,

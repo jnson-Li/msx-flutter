@@ -48,6 +48,14 @@ class MSXXCardCountryOption {
     }
     return String.fromCharCodes([0x1F1E6 + first - 65, 0x1F1E6 + second - 65]);
   }
+
+  /// 供 `MSXCountryFlagWidget` 解析本地静态国旗的规范二字码（历史/属地保留码映射至现行主权或标准二字码）
+  String get flagShortName =>
+      MSXXCardOpenCardRegionHelper.resolveFlagShortName(code);
+
+  /// 对齐 Web 端 `flagcdn.com` 的远程国旗兜底地址（本地未内置 PNG 如 XK/YT/CU 时按需加载）
+  String? get flagFallbackUrl =>
+      MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(code);
 }
 
 /// 开卡州/省与下属城市级联节点模型（对齐 Web 端 `region-options` 响应）
@@ -137,6 +145,51 @@ class MSXXCardOpenCardRegionHelper {
   }
 
   static final RegExp _iso2Pattern = RegExp(r'^[A-Z]{2}$');
+
+  /// ISO 历史过渡码与例外保留属地码到现行规范二字国旗代码的映射（使本地 PNG 与 `flagcdn.com` 均能命中有效旗帜）
+  static const Map<String, String> _flagCanonicalCodeAliases = <String, String>{
+    'AN': 'CW', // 前荷属安的列斯 / 库拉索 -> CW
+    'BU': 'MM', // 缅甸旧码 -> MM
+    'CP': 'FR', // 克利珀顿岛 -> FR
+    'CQ': 'GG', // 萨克岛 -> GG
+    'CS': 'RS', // 塞黑旧码 / 塞尔维亚 -> RS
+    'DD': 'DE', // 东德旧码 / 德国 -> DE
+    'DG': 'IO', // 迪戈加西亚岛 -> IO
+    'DY': 'BJ', // 达荷美旧码 / 贝宁 -> BJ
+    'EA': 'ES', // 休达及梅利利亚 -> ES
+    'FX': 'FR', // 法国本土保留码 -> FR
+    'HV': 'BF', // 上沃尔特旧码 / 布基纳法索 -> BF
+    'IC': 'ES', // 加纳利群岛 -> ES
+    'NH': 'VU', // 新赫布里底旧码 / 瓦努阿图 -> VU
+    'RH': 'ZW', // 罗得西亚旧码 / 津巴布韦 -> ZW
+    'SU': 'RU', // 苏联旧码 / 俄罗斯 -> RU
+    'TA': 'SH', // 特里斯坦-达库尼亚群岛 -> SH
+    'TP': 'TL', // 东帝汶旧码 -> TL
+    'UK': 'GB', // 英国例外保留码 -> GB
+    'VD': 'VN', // 北越旧码 / 越南 -> VN
+    'YD': 'YE', // 南也门旧码 / 也门 -> YE
+  };
+
+  /// 解析用于国旗图标检索的规范大写二字码（不改变业务提交原始 `code`）
+  static String resolveFlagShortName(String? countryCode) {
+    final normalized = (countryCode ?? '').trim().toUpperCase();
+    if (normalized.isEmpty) return '';
+    return _flagCanonicalCodeAliases[normalized] ?? normalized;
+  }
+
+  /// 对齐 Web 端 `CountrySelectSheet.jsx` 与 `open-card/index.jsx` 生成 `flagcdn.com` 远程兜底国旗 URL；
+  /// 仅对已知 ISO 国家/地区生成有效二字码地址，非法或私有合成代码（如 `ZZ`）返回 `null` 避免无效请求
+  static String? resolveFlagFallbackUrl(String? countryCode) {
+    final rawUpper = (countryCode ?? '').trim().toUpperCase();
+    if (!_iso2Pattern.hasMatch(rawUpper)) return null;
+    final canonical = _flagCanonicalCodeAliases[rawUpper] ?? rawUpper;
+    if (!_iso2Pattern.hasMatch(canonical)) return null;
+    if (!MSXXCardIsoRegionsData.regionsByIso2.containsKey(rawUpper) &&
+        !MSXXCardIsoRegionsData.regionsByIso2.containsKey(canonical)) {
+      return null;
+    }
+    return 'https://flagcdn.com/w40/${canonical.toLowerCase()}.png';
+  }
 
   /// 根据单个 ISO 二字码解析完整多语言名称与区号配置（优先全量 ISO 表，兼容 KYC 表，未知代码兜底原值）
   static MSXXCardCountryOption _resolveSingleIso2(String iso2) {

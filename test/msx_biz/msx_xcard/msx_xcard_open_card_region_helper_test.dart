@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_data.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_region_helper.dart';
 
 void main() {
@@ -191,6 +193,68 @@ void main() {
         'central region',
       );
       expect(sgCities.map((e) => e.name).toList(), ['Central Region']);
+    });
+
+    test('resolveFlagShortName 与 resolveFlagFallbackUrl 对齐 Web flagcdn 兜底并兼容历史保留码',
+        () {
+      // 1. 本地未内置 PNG 的现行地区（Kosovo XK、Mayotte YT、Cuba CU）生成 Web 同源 flagcdn URL
+      final nonLocalOptions = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['XK', 'YT', 'CU'],
+      );
+      expect(nonLocalOptions[0].code, 'XK');
+      expect(nonLocalOptions[0].flagShortName, 'XK');
+      expect(nonLocalOptions[0].flagFallbackUrl, 'https://flagcdn.com/w40/xk.png');
+      expect(nonLocalOptions[1].code, 'YT');
+      expect(nonLocalOptions[1].flagShortName, 'YT');
+      expect(nonLocalOptions[1].flagFallbackUrl, 'https://flagcdn.com/w40/yt.png');
+      expect(nonLocalOptions[2].flagFallbackUrl, 'https://flagcdn.com/w40/cu.png');
+      expect(
+        MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(' xk '),
+        'https://flagcdn.com/w40/xk.png',
+      );
+
+      // 2. 历史过渡码与例外保留码映射至现行规范二字码，直接命中本地 PNG 或有效 flagcdn 旗帜，同时保留原始业务 code
+      final aliasOptions = MSXXCardOpenCardRegionHelper.buildCountryOptions(
+        allowedIso2Codes: ['FX', 'BU', 'TP', 'UK', 'AN', 'CQ'],
+      );
+      expect(aliasOptions[0].code, 'FX');
+      expect(aliasOptions[0].flagShortName, 'FR');
+      expect(
+        MSXCountryFlagHelper.getLocalFlagAsset(aliasOptions[0].flagShortName),
+        'assets/images/country/FR.png',
+      );
+      expect(aliasOptions[0].flagFallbackUrl, 'https://flagcdn.com/w40/fr.png');
+      expect(aliasOptions[1].flagShortName, 'MM');
+      expect(aliasOptions[2].flagShortName, 'TL');
+      expect(aliasOptions[3].flagShortName, 'GB');
+      expect(aliasOptions[3].flagFallbackUrl, 'https://flagcdn.com/w40/gb.png');
+      expect(aliasOptions[4].flagShortName, 'CW');
+      expect(aliasOptions[4].flagFallbackUrl, 'https://flagcdn.com/w40/cw.png');
+      expect(aliasOptions[5].flagShortName, 'GG');
+      expect(aliasOptions[5].flagFallbackUrl, 'https://flagcdn.com/w40/gg.png');
+
+      // 3. 全量 274 个 ISO 地区记录均具备规范二字码与合法 flagcdn.com 远程兜底地址
+      final urlPattern = RegExp(r'^https://flagcdn\.com/w40/[a-z]{2}\.png$');
+      for (final iso2 in MSXXCardIsoRegionsData.regionsByIso2.keys) {
+        final shortName = MSXXCardOpenCardRegionHelper.resolveFlagShortName(iso2);
+        final fallbackUrl =
+            MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(iso2);
+        expect(shortName.length, 2, reason: 'shortName invalid for $iso2');
+        expect(
+          fallbackUrl != null && urlPattern.hasMatch(fallbackUrl),
+          isTrue,
+          reason: 'fallbackUrl invalid for $iso2 -> $fallbackUrl',
+        );
+      }
+
+      // 4. 空值、非法格式与未知私有合成码（如 ZZ）返回 null，避免无效远程请求
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagShortName(null), isEmpty);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagShortName('  '), isEmpty);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(null), isNull);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(''), isNull);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('12'), isNull);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('USA'), isNull);
+      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('ZZ'), isNull);
     });
   });
 }
