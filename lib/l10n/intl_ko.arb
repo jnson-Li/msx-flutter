@@ -11931,5 +11931,8 @@
     "web_game_transfer_duplicate_request": "이체 승인이 이미 진행 중입니다",
     "web_game_error_toast": "오류가 발생했습니다",
     "web_game_no_permission_toast": "권한이 없습니다",
-    "user_center_ai_quant": "AI 퀀트"
+    "user_center_ai_quant": "AI 퀀트",
+    "web_game_transfer_deposit_tip": "자금이 MSX 계정에서 UC 계정으로 이체됩니다",
+    "web_game_transfer_ga_not_bound": "Google 인증기 미연동",
+    "web_game_transfer_go_bind": "연동하기"
 }

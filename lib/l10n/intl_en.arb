@@ -11907,5 +11907,8 @@
     "web_game_transfer_duplicate_request": "Transfer authorization is already in progress",
     "web_game_error_toast": "An error occurred",
     "web_game_no_permission_toast": "No permission",
-    "user_center_ai_quant": "AI Quant"
+    "user_center_ai_quant": "AI Quant",
+    "web_game_transfer_deposit_tip": "Funds will be transferred from your MSX account to your UC account",
+    "web_game_transfer_ga_not_bound": "Google Authenticator not linked",
+    "web_game_transfer_go_bind": "Link now"
 }

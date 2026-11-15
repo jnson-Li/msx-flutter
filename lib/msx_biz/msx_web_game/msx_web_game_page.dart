@@ -90,7 +90,6 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
     _presenter = MSXWebGameTransferSheetPresenter(
       controller: controller.transfer,
       contextGetter: () => mounted ? context : null,
-      theme: () => controller.displayTheme,
     )..attach();
 
     _loadHeaders();

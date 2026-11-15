@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 import 'msx_web_game_models.dart';
-import 'msx_web_game_theme.dart';
 import 'msx_web_game_transfer_controller.dart';
 
 /// 资金划转底部弹层的展示与关闭管理，对应 RN `TransferAuthModal.tsx` 里的 BottomCard 生命周期。
@@ -17,16 +22,12 @@ class MSXWebGameTransferSheetPresenter {
   MSXWebGameTransferSheetPresenter({
     required this.controller,
     required this.contextGetter,
-    required this.theme,
   });
 
   final MSXWebGameTransferController controller;
 
   /// 返回页面当前仍挂载的 context；页面销毁后返回 null。
   final BuildContext? Function() contextGetter;
-
-  /// 返回当前页面主题（dark / light）。
-  final String Function() theme;
 
   Worker? _worker;
   Route<void>? _route;
@@ -68,14 +69,14 @@ class MSXWebGameTransferSheetPresenter {
     if (context == null) return;
     final navigator = Navigator.of(context);
     final route = ModalBottomSheetRoute<void>(
-      builder: (_) =>
-          MSXWebGameTransferSheet(controller: controller, theme: theme),
+      builder: (_) => MSXWebGameTransferSheet(controller: controller),
       capturedThemes:
           InheritedTheme.capture(from: context, to: navigator.context),
       isScrollControlled: true,
       barrierLabel: MaterialLocalizations.of(context).scrimLabel,
       backgroundColor: Colors.transparent,
-      modalBarrierColor: const Color(0x99000000),
+      // 遮罩取设计稿 bg/mask 令牌，随 App 主题变化。
+      modalBarrierColor: context.cvColors().bgMask,
       isDismissible: true,
       enableDrag: false,
     );
@@ -108,16 +109,12 @@ class MSXWebGameTransferSheetPresenter {
   }
 }
 
-/// 资金划转弹层内容：摘要、风控提示、2FA 输入和操作按钮。
+/// 资金划转弹层内容，样式对应设计稿“确认充值”弹窗：
+/// 标题栏（标题 + 关闭）→ 金额与说明 → Google 验证码输入 → 取消 / 确认按钮。
 class MSXWebGameTransferSheet extends StatefulWidget {
-  const MSXWebGameTransferSheet({
-    super.key,
-    required this.controller,
-    required this.theme,
-  });
+  const MSXWebGameTransferSheet({super.key, required this.controller});
 
   final MSXWebGameTransferController controller;
-  final String Function() theme;
 
   @override
   State<MSXWebGameTransferSheet> createState() =>
@@ -157,11 +154,25 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
     _controller.onVerificationCodeChange(code);
   }
 
+  /// 点击“去绑定”：先取消当前划转（H5 收到取消回调并关闭弹层），再跳转谷歌验证器绑定入口。
+  /// 弹层关闭后 context 会失效，因此提前取得路由对象。
+  void _goBindGoogleAuth() {
+    final router = GoRouter.of(context);
+    _controller.onCancel();
+    router.push(
+      '${MSXSecurityCenterRouters.faItemManagement}'
+      '?faType=${MSXSecurityFaType.ga.value}',
+    );
+  }
+
+  /// 风控阻断原因：优先取预检结果里的阻断原因，其次取安全校验里的原因。
+  String _blockReason(MSXTransferPrecheck precheck) =>
+      precheck.blockReason ?? precheck.securityVerification.blockedReason;
+
   /// 风控阻断文案：已知原因码走本地化，否则展示服务端原文。
   String _blockedMessage(BuildContext context, MSXTransferPrecheck precheck) {
     final l10n = context.l10n();
-    final reason =
-        precheck.blockReason ?? precheck.securityVerification.blockedReason;
+    final reason = _blockReason(precheck);
     if (reason == '2fa_not_enabled') return l10n.web_game_transfer_2fa_required;
     if (reason == 'security_changed_within_24h') {
       return l10n.web_game_transfer_security_changed;
@@ -171,7 +182,7 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = MSXTransferModalColors.of(widget.theme());
+    final colors = context.cvColors();
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final maxHeight =
@@ -185,22 +196,18 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
         child: Container(
           constraints: BoxConstraints(maxHeight: maxHeight),
           decoration: BoxDecoration(
-            color: colors.sheetBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+            color: colors.bgFirst,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
           ),
+          // 键盘弹出时贴着键盘；否则留出底部安全区（对应设计稿底部 Home 指示条区域）。
           padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 24,
-            bottom: bottomInset > 0
-                ? bottomInset + 8
-                : (safeBottom > 0 ? safeBottom + 20 : 20),
+            bottom: bottomInset > 0 ? bottomInset : safeBottom,
           ),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
             child: SingleChildScrollView(
-              child: _buildContent(context, state, colors),
+              child: _buildContent(context, state),
             ),
           ),
         ),
@@ -208,16 +215,15 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
     });
   }
 
-  /// 弹层主体：标题 → 预检加载 / 摘要 + 提示或阻断说明 → 按钮区。
-  Widget _buildContent(
-    BuildContext context,
-    MSXTransferModalState state,
-    MSXTransferModalColors colors,
-  ) {
+  /// 弹层主体：标题栏 → 预检加载 / 金额 + 说明 + 验证码 → 按钮区。
+  Widget _buildContent(BuildContext context, MSXTransferModalState state) {
     final l10n = context.l10n();
     final request = state.request;
     final precheck = state.precheckResult;
     final isBlocked = precheck != null && !precheck.canConfirm;
+    // 未开启 2FA：设计稿以“未绑定谷歌验证器 + 去绑定”的禁用输入框展示，而不是整块阻断提示。
+    final gaNotBound =
+        isBlocked && _blockReason(precheck) == '2fa_not_enabled';
     final verification = precheck?.securityVerification;
     final needs2FA = verification != null &&
         verification.required &&
@@ -231,181 +237,192 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
     final title =
         isDeposit ? l10n.xcard_confirm_recharge : l10n.stonks_withdraw_confirm;
 
+    // 正文区块之间统一 16 间距，对应设计稿“弹窗内容”的 gap。
+    final body = <Widget>[
+      if (state.precheckLoading)
+        _buildPrecheckLoader(context, l10n.web_game_transfer_precheck_loading)
+      else ...[
+        if (request != null) _buildAmountRow(context, request),
+        if (isBlocked && !gaNotBound)
+          _buildBlockedBox(context, _blockedMessage(context, precheck))
+        else ...[
+          _buildTip(
+            context,
+            isDeposit
+                ? [l10n.web_game_transfer_deposit_tip]
+                : [
+                    l10n.web_game_transfer_default_tip_1,
+                    l10n.web_game_transfer_default_tip_2,
+                  ],
+          ),
+          if (needs2FA || gaNotBound)
+            _buildCodeInput(context, state, notBound: gaNotBound),
+          if (state.errorMessage.isNotEmpty)
+            Text(
+              state.errorMessage,
+              style: context.cvColors().textError.s12W400,
+            ),
+        ],
+      ],
+    ];
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: colors.title,
+        _buildHeader(context, title, state.loading),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < body.length; i++) ...[
+                if (i > 0) const SizedBox(height: 16),
+                body[i],
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        if (state.precheckLoading)
-          _buildPrecheckLoader(l10n.web_game_transfer_precheck_loading, colors)
-        else ...[
-          if (request != null) _buildSummary(context, request, colors),
-          if (isBlocked)
-            _buildBlockedBox(
-                context, _blockedMessage(context, precheck), colors)
-          else ...[
-            _buildTips(
-              [
-                l10n.web_game_transfer_default_tip_1,
-                l10n.web_game_transfer_default_tip_2
-              ],
-              colors,
-            ),
-            if (needs2FA) _buildCodeInput(context, state, colors),
-            if (state.errorMessage.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  state.errorMessage,
-                  style: TextStyle(
-                      fontSize: 12, height: 18 / 12, color: colors.blockedText),
-                ),
-              ),
-          ],
-        ],
         _buildActions(
-            context, state, colors, isDeposit, isBlocked, confirmDisabled),
+          context,
+          state,
+          isDeposit: isDeposit,
+          isBlocked: isBlocked,
+          gaNotBound: gaNotBound,
+          confirmDisabled: confirmDisabled,
+        ),
       ],
     );
   }
 
-  Widget _buildPrecheckLoader(String text, MSXTransferModalColors colors) {
+  /// 标题栏：左侧标题（18 Medium），右侧 16×16 关闭图标；提交中不可关闭。
+  Widget _buildHeader(BuildContext context, String title, bool loading) {
+    final colors = context.cvColors();
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(title, style: colors.textFirst.s18W500),
+            ),
+          ),
+          const SizedBox(width: 12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: loading ? null : () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: SvgPicture.asset(
+                ImagesIconAsset.assetSvgClose,
+                width: 16,
+                height: 16,
+                colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrecheckLoader(BuildContext context, String text) {
+    final colors = context.cvColors();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(
             width: 18,
             height: 18,
-            child:
-                CircularProgressIndicator(strokeWidth: 2, color: colors.loader),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.textBrand,
+            ),
           ),
           const SizedBox(width: 10),
-          Text(text,
-              style: TextStyle(fontSize: 14, color: colors.secondaryText)),
+          Text(text, style: colors.textSecond.s14W400),
         ],
       ),
     );
   }
 
-  /// 摘要卡片：划转金额、目标账户和订单号。
-  Widget _buildSummary(
-    BuildContext context,
-    MSXTransferRequest request,
-    MSXTransferModalColors colors,
-  ) {
-    final l10n = context.l10n();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.summaryBackground,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          _SummaryRow(
-            label: l10n.web_game_transfer_amount,
-            value: '${request.amount} ${request.asset}',
-            colors: colors,
-            isAmount: true,
+  /// 金额行：左侧“金额”标签（次要色），右侧金额与币种（主色 Medium）。
+  Widget _buildAmountRow(BuildContext context, MSXTransferRequest request) {
+    final colors = context.cvColors();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          context.l10n().web_game_transfer_amount,
+          style: colors.textSecond.s14W400,
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            '${request.amount} ${request.asset}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: colors.textFirst.s14W500,
           ),
-          _SummaryRow(
-            label: l10n.web_game_transfer_to,
-            value: l10n.web_game_ai_quant_deposit,
-            colors: colors,
-          ),
-          _SummaryRow(
-            label: l10n.web_game_transfer_order_no,
-            value: request.outOrderNo,
-            colors: colors,
-            isLast: true,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildBlockedBox(
-    BuildContext context,
-    String message,
-    MSXTransferModalColors colors,
-  ) {
+  /// 风控阻断说明（非“未绑定 2FA”的其他原因，如 24 小时内安全设置变更）。
+  Widget _buildBlockedBox(BuildContext context, String message) {
+    final colors = context.cvColors();
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 4, bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colors.blockedBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.blockedBorder),
+        color: colors.bgRed,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.l10n().web_game_transfer_blocked_title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: colors.blockedTitle,
-            ),
+            style: colors.textError.s14W500,
           ),
-          const SizedBox(height: 6),
-          Text(message,
-              style: TextStyle(fontSize: 13, color: colors.blockedText)),
+          const SizedBox(height: 4),
+          Text(message, style: colors.textError.s12W400),
         ],
       ),
     );
   }
 
-  Widget _buildTips(List<String> tips, MSXTransferModalColors colors) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        children: [
-          for (final tip in tips)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '·',
-                    style: TextStyle(
-                        fontSize: 14, height: 20 / 14, color: colors.mutedText),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(tip,
-                        style:
-                            TextStyle(fontSize: 12, color: colors.mutedText)),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+  /// 说明文案：每条以“·”开头，12 号次要色。
+  Widget _buildTip(BuildContext context, List<String> tips) {
+    final style = context.cvColors().textSecond.s12W400;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final tip in tips)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('· $tip', style: style),
+          ),
+      ],
     );
   }
 
-  /// 6 位 Google 验证码输入框，右侧提供粘贴入口。
+  /// Google 验证码输入：标签 + 48 高输入框。
+  /// [notBound] 为 true 时输入框禁用，提示“未绑定谷歌验证器”，右侧显示“去绑定”；
+  /// 否则右侧显示“粘贴”，仅允许输入 6 位数字。
   Widget _buildCodeInput(
     BuildContext context,
-    MSXTransferModalState state,
-    MSXTransferModalColors colors,
-  ) {
+    MSXTransferModalState state, {
+    required bool notBound,
+  }) {
     final l10n = context.l10n();
+    final colors = context.cvColors();
     // 输入框内容以控制器状态为准，外部清空（如重新打开弹层）时同步到文本框。
     if (_codeController.text != state.verificationCode) {
       _codeController.value = TextEditingValue(
@@ -414,114 +431,126 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
             TextSelection.collapsed(offset: state.verificationCode.length),
       );
     }
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: color),
-        );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.web_game_transfer_totp_label,
-            style: TextStyle(
-                fontSize: 14, height: 20 / 14, color: colors.formLabel),
+    final hintStyle = colors.textThird.s14W500;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.web_game_transfer_totp_label,
+          style: colors.textFirst.s14W400,
+        ),
+        const SizedBox(height: 4),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: colors.bgInput,
+            borderRadius: BorderRadius.circular(6),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _codeController,
-            enabled: !state.loading,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onChanged: _onCodeChanged,
-            style: TextStyle(fontSize: 14, color: colors.formInputText),
-            cursorColor: colors.formBorderFocused,
-            decoration: InputDecoration(
-              hintText: l10n.web_game_transfer_totp_placeholder,
-              hintStyle: TextStyle(fontSize: 14, color: colors.formPlaceholder),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              enabledBorder: border(colors.formBorder),
-              disabledBorder: border(colors.formBorder),
-              focusedBorder: border(colors.formBorderFocused),
-              suffixIcon: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: state.loading ? null : _paste,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(
-                      l10n.paste,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: colors.pasteLink,
+          child: Row(
+            children: [
+              Expanded(
+                child: notBound
+                    ? Text(
+                        l10n.web_game_transfer_ga_not_bound,
+                        style: hintStyle,
+                      )
+                    : TextField(
+                        controller: _codeController,
+                        enabled: !state.loading,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ],
+                        onChanged: _onCodeChanged,
+                        style: colors.textFirst.s14W500,
+                        cursorColor: colors.textBrand,
+                        decoration: InputDecoration(
+                          isCollapsed: true,
+                          border: InputBorder.none,
+                          hintText: l10n.web_game_transfer_totp_placeholder,
+                          hintStyle: hintStyle,
+                        ),
                       ),
-                    ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: notBound
+                    ? _goBindGoogleAuth
+                    : (state.loading ? null : _paste),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Text(
+                    notBound ? l10n.web_game_transfer_go_bind : l10n.paste,
+                    style: colors.textBrand.s14W400,
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  /// 按钮区：充值显示取消/确认；提现自动提交，只显示进度圈；被阻断时不显示操作。
+  /// 按钮区：充值显示取消/确认；提现自动提交，只显示进度圈；
+  /// 未绑定 2FA 时确认置灰；其他风控阻断时只保留取消。
   Widget _buildActions(
     BuildContext context,
-    MSXTransferModalState state,
-    MSXTransferModalColors colors,
-    bool isDeposit,
-    bool isBlocked,
-    bool confirmDisabled,
-  ) {
+    MSXTransferModalState state, {
+    required bool isDeposit,
+    required bool isBlocked,
+    required bool gaNotBound,
+    required bool confirmDisabled,
+  }) {
     final l10n = context.l10n();
+    final colors = context.cvColors();
     // 提现自动提交：进行中只显示进度圈；提交失败（errorMessage 非空）时
     // 回落到取消/重试按钮，避免用户卡在没有任何操作的弹窗里。
     final withdrawFailed = !isDeposit && state.errorMessage.isNotEmpty;
     if (!isDeposit && !withdrawFailed) {
-      if (isBlocked) return const SizedBox.shrink();
+      if (isBlocked) return const SizedBox(height: 16);
       return SizedBox(
-        height: 48,
+        height: 72,
         child: Center(
           child: SizedBox(
             width: 20,
             height: 20,
-            child:
-                CircularProgressIndicator(strokeWidth: 2, color: colors.loader),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.textBrand,
+            ),
           ),
         ),
       );
     }
 
+    final showConfirm = !isBlocked || gaNotBound;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Expanded(
             child: _PillButton(
               label: state.displayInfo?.cancelText ?? l10n.cancel,
-              background: colors.cancelBackground,
-              foreground: colors.cancelText,
+              background: colors.btnSoft,
+              textStyle: colors.textFirst.s14W500,
               onTap: state.loading ? null : _controller.onCancel,
             ),
           ),
-          if (!isBlocked) ...[
-            const SizedBox(width: 12),
+          if (showConfirm) ...[
+            const SizedBox(width: 16),
             Expanded(
               child: _PillButton(
                 label: state.displayInfo?.confirmText ??
-                    l10n.web_game_confirm_transfer,
-                background: colors.confirmBackground,
-                foreground: colors.confirmText,
+                    (isDeposit
+                        ? l10n.xcard_confirm_recharge
+                        : l10n.web_game_confirm_transfer),
+                background: colors.btnPrimary,
+                textStyle: colors.textInverseMain.s14W500,
                 loading: state.loading,
                 onTap: confirmDisabled ? null : _controller.onConfirm,
               ),
@@ -533,62 +562,19 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
   }
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-    required this.colors,
-    this.isAmount = false,
-    this.isLast = false,
-  });
-
-  final String label;
-  final String value;
-  final MSXTransferModalColors colors;
-  final bool isAmount;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
-      child: Row(
-        children: [
-          Text(label,
-              style: TextStyle(fontSize: 14, color: colors.secondaryText)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: isAmount ? 16 : 14,
-                fontWeight: isAmount ? FontWeight.w600 : FontWeight.w500,
-                color: colors.primaryText,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 胶囊按钮：[onTap] 为 null 时置灰不可点，加载中显示进度圈。
+/// 胶囊按钮（高 40）：[onTap] 为 null 时置灰不可点，加载中显示进度圈。
 class _PillButton extends StatelessWidget {
   const _PillButton({
     required this.label,
     required this.background,
-    required this.foreground,
+    required this.textStyle,
     required this.onTap,
     this.loading = false,
   });
 
   final String label;
   final Color background;
-  final Color foreground;
+  final TextStyle textStyle;
   final VoidCallback? onTap;
   final bool loading;
 
@@ -599,28 +585,23 @@ class _PillButton extends StatelessWidget {
       opacity: disabled && !loading ? 0.5 : 1,
       child: Material(
         color: background,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(999),
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(999),
           onTap: loading ? null : onTap,
           child: SizedBox(
-            height: 48,
+            height: 40,
             child: Center(
               child: loading
                   ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: foreground),
-                    )
-                  : Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: foreground,
+                        strokeWidth: 2,
+                        color: textStyle.color,
                       ),
-                    ),
+                    )
+                  : Text(label, style: textStyle),
             ),
           ),
         ),

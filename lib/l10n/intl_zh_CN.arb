@@ -11931,5 +11931,8 @@
     "web_game_transfer_duplicate_request": "划转授权正在处理中",
     "web_game_error_toast": "发生错误",
     "web_game_no_permission_toast": "暂无权限",
-    "user_center_ai_quant": "AI量化"
+    "user_center_ai_quant": "AI量化",
+    "web_game_transfer_deposit_tip": "资金将从 MSX 账户划入 UC账户",
+    "web_game_transfer_ga_not_bound": "未绑定谷歌验证器",
+    "web_game_transfer_go_bind": "去绑定"
 }

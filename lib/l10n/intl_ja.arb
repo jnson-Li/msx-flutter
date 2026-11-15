@@ -11931,5 +11931,8 @@
     "web_game_transfer_duplicate_request": "送金の承認はすでに処理中です",
     "web_game_error_toast": "エラーが発生しました",
     "web_game_no_permission_toast": "権限がありません",
-    "user_center_ai_quant": "AIクオンツ"
+    "user_center_ai_quant": "AIクオンツ",
+    "web_game_transfer_deposit_tip": "資金は MSX アカウントから UC アカウントに振り替えられます",
+    "web_game_transfer_ga_not_bound": "Google 認証システム未連携",
+    "web_game_transfer_go_bind": "連携する"
 }

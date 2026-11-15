@@ -11945,5 +11945,8 @@
     "web_game_transfer_duplicate_request": "Otorisasi transfer sedang berlangsung",
     "web_game_error_toast": "Terjadi kesalahan",
     "web_game_no_permission_toast": "Tidak ada izin",
-    "user_center_ai_quant": "AI Quant"
+    "user_center_ai_quant": "AI Quant",
+    "web_game_transfer_deposit_tip": "Funds will be transferred from your MSX account to your UC account",
+    "web_game_transfer_ga_not_bound": "Google Authenticator not linked",
+    "web_game_transfer_go_bind": "Link now"
 }
