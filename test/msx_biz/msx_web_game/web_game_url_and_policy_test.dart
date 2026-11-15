@@ -172,13 +172,26 @@ void main() {
   });
 
   group('入口配置与路由', () {
-    test('各环境使用对应的 AI 量化应用，开放平台使用当前线路域名', () {
+    test('各环境使用对应的 AI 量化应用', () {
       expect(resolveAiQuantEntry(isProduction: true).appId, 'app_agent_dgw3l3');
       expect(resolveAiQuantEntry(isProduction: false).appId, 'app_dgw3l3');
-      expect(resolveWebGameEnvApiBase(appHost: 'app.line-host.com'),
-          'https://app.line-host.com');
-      expect(buildOpenPlatformConfig('https://app.line-host.com').baseUrl,
-          'https://app.line-host.com/open-api');
+    });
+
+    test('开放平台地址：按环境返回固定地址，不随线路变化', () {
+      expect(
+        resolveWebGameOpenPlatformBaseUrl(isProduction: false),
+        'https://test.test9529.xyz/open-api-dev',
+      );
+      expect(
+        resolveWebGameOpenPlatformBaseUrl(isProduction: true),
+        'https://agent.quantpic.com/open-api',
+      );
+      // 接口配置直接使用传入的 base，路径前缀已包含在内。
+      expect(
+        buildOpenPlatformConfig('https://test.test9529.xyz/open-api-dev')
+            .baseUrl,
+        'https://test.test9529.xyz/open-api-dev',
+      );
     });
 
     test('路由地址编码参数并省略空参数', () {

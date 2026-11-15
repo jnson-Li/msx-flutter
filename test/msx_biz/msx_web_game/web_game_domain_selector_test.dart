@@ -11,14 +11,15 @@ MSXWebGameDomainSelector buildSelector({
   return MSXWebGameDomainSelector(
     probe: probe,
     isProduction: () => production,
-    envApiBase: () =>
-        production ? 'https://x.msx.com' : 'https://test.test9529.xyz',
+    openPlatformBaseUrl: () => production
+        ? 'https://x.msx.com/open-api'
+        : 'https://test.test9529.xyz/open-api-dev',
   );
 }
 
 void main() {
   group('开放平台接口域名', () {
-    test('使用当前项目线路域名，去掉结尾斜杠，不论环境都不测速', () async {
+    test('取注入的 base 并去掉结尾斜杠，不论环境都不测速', () async {
       var probes = 0;
       for (final production in [true, false]) {
         final selector = MSXWebGameDomainSelector(
@@ -27,9 +28,10 @@ void main() {
             return 1;
           },
           isProduction: () => production,
-          envApiBase: () => 'https://app.line-host.com/',
+          openPlatformBaseUrl: () => 'https://app.line-host.com/open-api/',
         );
-        expect(await selector.resolveApiBaseUrl(), 'https://app.line-host.com');
+        expect(await selector.resolveOpenPlatformBaseUrl(),
+            'https://app.line-host.com/open-api');
       }
       expect(probes, 0);
     });

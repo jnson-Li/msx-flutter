@@ -134,6 +134,8 @@ class ImagesPersonalCenterAsset {
   ImagesPersonalCenterAsset._();
 
   static const String assetSvgInvite = 'assets/images/personal_center/invite.svg';
+  static const String assetPngAiQuant = 'assets/images/personal_center/ai_quant.png';
+  static const String assetPngAiQuantDark = 'assets/images/personal_center/ai_quant_dark.png';
   static const String assetSvgEarth = 'assets/images/personal_center/earth.svg';
   static const String assetSvgWalletCircle = 'assets/images/personal_center/wallet_circle.svg';
   static const String assetSvgCustomerService = 'assets/images/personal_center/customer_service.svg';

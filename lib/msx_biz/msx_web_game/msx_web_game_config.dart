@@ -1,12 +1,12 @@
-import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_env_config.dart';
 
 import 'msx_web_game_models.dart';
 
 /// WebGame（开放平台第三方 H5）的环境配置。
 ///
-/// 开放平台接口与 App 其他接口使用同一个域名（当前线路的 appHost），
-/// 路径前缀为 `/open-api`。
+/// 开放平台接口地址按环境区分，均为固定地址、不随线路变化：
+/// - 非正式环境（develop / test / pre）：[kWebGameTestOpenPlatformBaseUrl]；
+/// - 正式环境：[kWebGameProdOpenPlatformBaseUrl]。
 
 /// AI 量化入口在各环境对应的开放平台应用与 H5 地址。
 class MSXWebGameEntry {
@@ -41,15 +41,24 @@ MSXWebGameEntry resolveAiQuantEntry({bool? isProduction}) {
       : kAiQuantTestEntry;
 }
 
-/// 开放平台 base（不含 `/open-api`、不带结尾斜杠）：使用当前项目线路的域名。
+/// 非正式环境的开放平台 base（含路径前缀，不带结尾斜杠）。
+const String kWebGameTestOpenPlatformBaseUrl =
+    'https://test.test9529.xyz/open-api-dev';
+
+/// 正式环境的开放平台 base（含路径前缀，不带结尾斜杠）。
+const String kWebGameProdOpenPlatformBaseUrl =
+    'https://agent.quantpic.com/open-api';
+
+/// 开放平台 base（含路径前缀、不带结尾斜杠）：按环境返回固定地址。
 ///
-/// [appHost] 仅用于测试注入，默认读取 [MSXLineSwitchManager] 的当前线路。
-String resolveWebGameEnvApiBase({String? appHost}) {
-  final host = appHost ?? MSXLineSwitchManager().currentLine.appHost;
-  return 'https://$host';
+/// [isProduction] 仅用于测试注入，默认读取当前环境。
+String resolveWebGameOpenPlatformBaseUrl({bool? isProduction}) {
+  return (isProduction ?? isWebGameProductionEnv())
+      ? kWebGameProdOpenPlatformBaseUrl
+      : kWebGameTestOpenPlatformBaseUrl;
 }
 
-/// 用开放平台 base 生成接口配置。
-MSXOpenPlatformConfig buildOpenPlatformConfig(String apiBase) {
-  return MSXOpenPlatformConfig(baseUrl: '$apiBase/open-api');
+/// 用开放平台 base（含路径前缀）生成接口配置。
+MSXOpenPlatformConfig buildOpenPlatformConfig(String baseUrl) {
+  return MSXOpenPlatformConfig(baseUrl: baseUrl);
 }

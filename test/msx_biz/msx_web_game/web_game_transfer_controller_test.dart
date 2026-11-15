@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_models.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_transfer_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 
 import 'web_game_test_support.dart';
 
@@ -360,20 +361,141 @@ void main() {
       canConfirm: true,
     );
 
-    test('验证码随确认请求一并提交', () async {
+    /// 构造注入了换票函数的控制器，并记录每次换票提交的 6 位验证码。
+    MSXWebGameTransferController buildWith(
+      Future<MSXXCard2FaExchangeResult> Function(String code) exchange,
+    ) {
+      return MSXWebGameTransferController(
+        repository: repository,
+        getSession: () => 'session-token',
+        getAppInfo: () => sampleAppInfo(extraInfo: {'displayName': '量化'}),
+        texts: const FakeWebGameTexts(),
+        runScript: recorder.call,
+        clock: () => now,
+        exchangeGoogleCode: exchange,
+      );
+    }
+
+    /// 打开充值弹窗并完成预检，使其处于"需要 Google 验证码"的状态。
+    Future<void> openDeposit(MSXWebGameTransferController c) async {
       repository.onPrecheck = (request) async => precheck2fa;
+      c.handleBridgeMessage(transferMessage());
+      await settleAsync();
+    }
+
+    test('确认时先把 6 位验证码换成 faResultId，再以 verificationCode 提交', () async {
+      final exchanged = <String>[];
+      final c = buildWith((code) async {
+        exchanged.add(code);
+        return const MSXXCard2FaExchangeResult.success(
+            faResultId: 'fa-result-1');
+      });
       String? submittedCode;
       repository.onConfirm = (request, code) async {
         submittedCode = code;
         return resultFor(request, 1);
       };
-      controller.handleBridgeMessage(transferMessage());
-      await settleAsync();
+      await openDeposit(c);
 
-      controller.onVerificationCodeChange('123456');
-      expect(controller.modal.value.verificationCode, '123456');
-      await controller.onConfirm();
-      expect(submittedCode, '123456');
+      c.onVerificationCodeChange('012345');
+      expect(c.modal.value.verificationCode, '012345');
+      await c.onConfirm();
+
+      // 换票用的是原始 6 位验证码（保留前导 0），confirm 提交的是换到的凭证而不是验证码。
+      expect(exchanged, ['012345']);
+      expect(submittedCode, 'fa-result-1');
+      expect(recorder.scripts.single, contains('onTransferSuccess'));
+    });
+
+    test('验证码错误：不调用 confirm，弹窗内提示并允许重新输入后重试', () async {
+      var attempts = 0;
+      final c = buildWith((code) async {
+        attempts++;
+        return attempts == 1
+            ? const MSXXCard2FaExchangeResult.failure(isCodeInvalid: true)
+            : const MSXXCard2FaExchangeResult.success(
+                faResultId: 'fa-result-2');
+      });
+      String? submittedCode;
+      repository.onConfirm = (request, code) async {
+        submittedCode = code;
+        return resultFor(request, 1);
+      };
+      await openDeposit(c);
+
+      c.onVerificationCodeChange('111111');
+      await c.onConfirm();
+      expect(repository.confirmCalls, 0);
+      expect(c.modal.value.visible, isTrue);
+      expect(c.modal.value.loading, isFalse);
+      expect(c.modal.value.errorMessage, 'code-invalid');
+      expect(recorder.scripts, isEmpty);
+
+      // 重新输入会清除错误提示；再次确认会重新换票（faResultId 一次性有效）。
+      c.onVerificationCodeChange('222222');
+      expect(c.modal.value.errorMessage, isEmpty);
+      await c.onConfirm();
+      expect(attempts, 2);
+      expect(submittedCode, 'fa-result-2');
+    });
+
+    test('账号未绑定谷歌验证器：不调用 confirm，提示需要先开启 2FA', () async {
+      final c = buildWith((code) async =>
+          const MSXXCard2FaExchangeResult.failure(requiresBindGoogle: true));
+      await openDeposit(c);
+
+      c.onVerificationCodeChange('123456');
+      await c.onConfirm();
+
+      expect(repository.confirmCalls, 0);
+      expect(c.modal.value.errorMessage, '2fa-not-bound');
+    });
+
+    test('换票服务异常：不调用 confirm，弹窗保留并可重试', () async {
+      final c = buildWith((code) async =>
+          const MSXXCard2FaExchangeResult.failure(errorCode: '500'));
+      await openDeposit(c);
+
+      c.onVerificationCodeChange('123456');
+      await c.onConfirm();
+
+      expect(repository.confirmCalls, 0);
+      expect(c.modal.value.visible, isTrue);
+      expect(c.modal.value.errorMessage, 'exchange-failed');
+    });
+
+    test('预检不要求验证码：不换票，confirm 不带 verificationCode', () async {
+      var exchangeCalls = 0;
+      final c = buildWith((code) async {
+        exchangeCalls++;
+        return const MSXXCard2FaExchangeResult.success(faResultId: 'x');
+      });
+      String? submittedCode = 'unset';
+      repository.onConfirm = (request, code) async {
+        submittedCode = code;
+        return resultFor(request, 1);
+      };
+      c.handleBridgeMessage(transferMessage());
+      await settleAsync();
+      await c.onConfirm();
+
+      expect(exchangeCalls, 0);
+      expect(submittedCode, isNull);
+    });
+
+    test('换票期间用户取消：旧换票结果不会再提交 confirm', () async {
+      final completer = Completer<MSXXCard2FaExchangeResult>();
+      final c = buildWith((code) => completer.future);
+      await openDeposit(c);
+
+      c.onVerificationCodeChange('123456');
+      final confirming = c.onConfirm();
+      c.onCancel();
+      completer.complete(
+          const MSXXCard2FaExchangeResult.success(faResultId: 'late'));
+      await confirming;
+
+      expect(repository.confirmCalls, 0);
     });
   });
 

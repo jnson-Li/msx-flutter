@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 
 /// WebGame 控制器需要的本地化文案。
@@ -28,12 +29,19 @@ abstract class MSXWebGameTexts {
   String get transferPrecheckFailed;
   String get transferFailed;
   String get transferFailedRetry;
+
+  /// 验证码换票失败的提示：验证码错误、未绑定谷歌验证器或网络/服务异常。
+  String twoFaExchangeError(MSXXCard2FaExchangeResult result);
 }
 
 /// 基于 `context.l10n()` 的实际文案。
 class MSXWebGameL10nTexts implements MSXWebGameTexts {
-  MSXWebGameL10nTexts(BuildContext context) : _l10n = context.l10n();
+  MSXWebGameL10nTexts(BuildContext context)
+      : _context = context,
+        _l10n = context.l10n();
 
+  /// 仅用于解析 2FA 换票错误文案；调用时页面仍挂载（控制器随页面释放）。
+  final BuildContext _context;
   final Lt _l10n;
 
   @override
@@ -101,4 +109,11 @@ class MSXWebGameL10nTexts implements MSXWebGameTexts {
 
   @override
   String get transferFailedRetry => _l10n.web_game_transfer_failed_retry;
+
+  @override
+  String twoFaExchangeError(MSXXCard2FaExchangeResult result) {
+    // 账号未绑定谷歌验证器：提示先开启 2FA，与预检阻断时的文案一致。
+    if (result.requiresBindGoogle) return _l10n.web_game_transfer_2fa_required;
+    return MSXXCard2FaService.resolveErrorMessage(_context, result);
+  }
 }

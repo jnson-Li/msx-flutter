@@ -150,8 +150,8 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.xcardApplication:
         return 'assets/images/xcard/application/entry.svg';
       case MSXUserCenterRowType.ai_quant:
-        // AI 量化专属图标尚未提供，暂时使用通用占位图标。
-        return MsximageAsset.assetSvgMsxUserOnchainTrade;
+        // AI 量化图标为 PNG：浅色用 ai_quant.png（黑色），深色主题由 context.asset 自动取 ai_quant_dark.png（白色）。
+        return ImagesPersonalCenterAsset.assetPngAiQuant;
     }
   }
 }
@@ -194,9 +194,9 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
     MSXUserCenterRowType.xcard_agentCenter,
-    MSXUserCenterRowType.ai_quant,
     MSXUserCenterRowType.news_point,
     MSXUserCenterRowType.xcardApplication,
+    MSXUserCenterRowType.ai_quant,
   ];
   final unLoginList = [
     // 无合伙人功能，暂时去掉入口
@@ -756,11 +756,16 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
           Stack(
             clipBehavior: Clip.none,
             children: [
-              SvgPicture.asset(
-                iconPath,
-                colorFilter: ColorFilter.mode(
-                    context.cvColors().textFirst, BlendMode.srcIn),
-              ),
+              // 图标：SVG 按文字色着色；PNG（如 AI 量化）自带明暗两套颜色，按原色展示。
+              // PNG 为 2x 图（104px），固定按 26x26 逻辑尺寸展示，与其他 SVG 图标一致。
+              if (iconPath.endsWith('.png'))
+                Image.asset(iconPath, width: 26, height: 26)
+              else
+                SvgPicture.asset(
+                  iconPath,
+                  colorFilter: ColorFilter.mode(
+                      context.cvColors().textFirst, BlendMode.srcIn),
+                ),
               // 合约交易入口红点
               if (isFutureTrade)
                 Obx(() {

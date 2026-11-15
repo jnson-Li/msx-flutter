@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 import 'msx_open_platform_repository.dart';
 import 'msx_web_game_bridge.dart';
@@ -244,7 +245,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
 
     final uri = controller.h5Uri.value;
     if (controller.loading.value || uri == null) {
-      return _LoadingView(text: l10n.web_game_loading_app_info, colors: colors);
+      return _LoadingView(colors: colors);
     }
 
     if (controller.loadState.value == MSXWebGameLoadState.blocked) {
@@ -264,7 +265,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
 
     final headers = _headers;
     if (headers == null) {
-      return _LoadingView(text: l10n.web_game_loading_app_info, colors: colors);
+      return _LoadingView(colors: colors);
     }
 
     return Stack(
@@ -288,7 +289,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
           Positioned.fill(
             child: ColoredBox(
               color: colors.background,
-              child: _LoadingView(text: l10n.web_game_loading, colors: colors),
+              child: _LoadingView(colors: colors),
             ),
           ),
       ],
@@ -427,23 +428,37 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
   }
 }
 
-/// 居中的加载指示与文案。
+/// 居中的全局 Logo 描边 loading（与 App 其他页面的加载态一致），不带文案。
+///
+/// 指示器的明暗配色取自 `Theme.brightness`（跟随 App 主题），而本页面背景按 H5 的主题
+/// （[MSXWebGamePageColors]）取色，两者可能不同；因此用 [MSXWebGameLoadingView] 把亮度
+/// 对齐到页面实际背景，避免出现深色背景上的深色描边。
 class _LoadingView extends StatelessWidget {
-  const _LoadingView({required this.text, required this.colors});
+  const _LoadingView({required this.colors});
 
-  final String text;
   final MSXWebGamePageColors colors;
 
   @override
+  Widget build(BuildContext context) =>
+      MSXWebGameLoadingView(background: colors.background);
+}
+
+/// 页面级 Logo loading：[background] 是页面背景色，按其明暗选择描边配色。
+@visibleForTesting
+class MSXWebGameLoadingView extends StatelessWidget {
+  const MSXWebGameLoadingView({super.key, required this.background});
+
+  final Color background;
+
+  @override
   Widget build(BuildContext context) {
+    final brightness = background.computeLuminance() < 0.5
+        ? Brightness.dark
+        : Brightness.light;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(color: colors.loader),
-          const SizedBox(height: 12),
-          Text(text, style: TextStyle(fontSize: 14, color: colors.text)),
-        ],
+      child: Theme(
+        data: Theme.of(context).copyWith(brightness: brightness),
+        child: const MSXLogoLoadingIndicator(),
       ),
     );
   }

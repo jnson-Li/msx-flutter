@@ -17,7 +17,7 @@ class _MirrorRule {
 
 /// 正式环境免翻墙域名选择，对应 RN `agentDomainSelector.js`。
 ///
-/// - 开放平台接口：使用当前项目线路域名；
+/// - 开放平台接口：非正式环境用测试开放平台，正式环境用当前项目线路域名；
 /// - H5 地址：正式环境把 `agent.quantpic.com` 换成延迟最低的镜像域名。
 ///
 /// 非正式环境、非目标域名、镜像全部探测失败时，都原样使用原地址。
@@ -25,10 +25,11 @@ class MSXWebGameDomainSelector {
   MSXWebGameDomainSelector({
     MSXDomainProbe? probe,
     bool Function()? isProduction,
-    String Function()? envApiBase,
+    String Function()? openPlatformBaseUrl,
   })  : _probe = probe ?? _defaultProbe,
         _isProduction = isProduction ?? isWebGameProductionEnv,
-        _envApiBase = envApiBase ?? resolveWebGameEnvApiBase;
+        _openPlatformBaseUrl =
+            openPlatformBaseUrl ?? resolveWebGameOpenPlatformBaseUrl;
 
   /// 正式环境全局共用的实例，镜像选择结果在 App 运行期内复用。
   static final MSXWebGameDomainSelector shared = MSXWebGameDomainSelector();
@@ -38,7 +39,7 @@ class MSXWebGameDomainSelector {
 
   final MSXDomainProbe _probe;
   final bool Function() _isProduction;
-  final String Function() _envApiBase;
+  final String Function() _openPlatformBaseUrl;
 
   final _MirrorRule _agentRule = _MirrorRule([
     'https://agent.msxnpci.click',
@@ -117,8 +118,9 @@ class MSXWebGameDomainSelector {
     _agentRule.selected = '';
   }
 
-  /// 开放平台 API base（不含 `/open-api`）：与 App 其他接口一致，使用当前线路域名，不做镜像测速。
-  Future<String> resolveApiBaseUrl() async => _normalize(_envApiBase());
+  /// 开放平台 API base（含路径前缀）：按环境取固定地址或当前线路域名，不做镜像测速。
+  Future<String> resolveOpenPlatformBaseUrl() async =>
+      _normalize(_openPlatformBaseUrl());
 
   /// 正式免翻墙下把 `agent.quantpic.com` 换成更快的镜像。
   /// 非正式、非目标 host、探测全部失败或地址非法时，原样返回。

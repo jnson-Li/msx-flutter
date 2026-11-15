@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_r
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_models.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_transfer_sheet.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -48,6 +49,7 @@ void main() {
   late StubOpenPlatformRepository repository;
   late MSXWebGameTransferController controller;
   late List<String> confirmCodes;
+  late List<String> exchangedCodes;
   late String? lastRoute;
 
   setUp(() async {
@@ -55,6 +57,7 @@ void main() {
     Lokalise.initMock();
     repository = StubOpenPlatformRepository();
     confirmCodes = [];
+    exchangedCodes = [];
     lastRoute = null;
     repository.onConfirm = (request, code) async {
       confirmCodes.add(code ?? '');
@@ -74,6 +77,12 @@ void main() {
       getAppInfo: () => sampleAppInfo(),
       texts: const FakeWebGameTexts(),
       runScript: ScriptRecorder().call,
+      // 换票隔离网络：记录提交的 6 位验证码，并返回固定的一次性凭证。
+      exchangeGoogleCode: (code) async {
+        exchangedCodes.add(code);
+        return const MSXXCard2FaExchangeResult.success(
+            faResultId: 'fa-result-1');
+      },
     );
   });
 
@@ -145,7 +154,7 @@ void main() {
     expect(find.text(l10n.web_game_transfer_go_bind), findsNothing);
   });
 
-  testWidgets('验证码不足 6 位时确认无效，输入 6 位后提交该验证码', (tester) async {
+  testWidgets('验证码不足 6 位时确认无效，输入 6 位后换票并提交凭证', (tester) async {
     await openDeposit(tester, _totpPrecheck);
     final confirm = confirmButton();
 
@@ -153,6 +162,7 @@ void main() {
     await tester.pump();
     await tester.tap(confirm);
     await tester.pump();
+    expect(exchangedCodes, isEmpty);
     expect(confirmCodes, isEmpty);
 
     await tester.enterText(find.byType(TextField), '123456');
@@ -160,7 +170,9 @@ void main() {
     await tester.tap(confirm);
     await tester.runAsync(settleAsync);
     await tester.pump();
-    expect(confirmCodes, ['123456']);
+    // 换票用的是输入的 6 位验证码，confirm 提交的是换到的 faResultId。
+    expect(exchangedCodes, ['123456']);
+    expect(confirmCodes, ['fa-result-1']);
   });
 
   testWidgets('未绑定 2FA：显示禁用的“未绑定谷歌验证器”和“去绑定”，确认按钮置灰', (tester) async {

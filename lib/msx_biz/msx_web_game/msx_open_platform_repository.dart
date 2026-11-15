@@ -34,11 +34,12 @@ class MSXOpenPlatformRepository {
         responseType: ResponseType.plain,
       ));
 
-  /// 默认配置：按环境（正式环境含镜像测速）解析开放平台 base。
+  /// 默认配置：按环境解析开放平台 base。
   static Future<MSXOpenPlatformConfig> _defaultResolveConfig() async {
-    final apiBase = await MSXWebGameDomainSelector.shared.resolveApiBaseUrl();
-    if (kDebugMode) debugPrint('[WebGame] 开放平台域名 $apiBase/open-api');
-    return buildOpenPlatformConfig(apiBase);
+    final baseUrl =
+        await MSXWebGameDomainSelector.shared.resolveOpenPlatformBaseUrl();
+    if (kDebugMode) debugPrint('[WebGame] 开放平台域名 $baseUrl');
+    return buildOpenPlatformConfig(baseUrl);
   }
 
   /// 获取当前使用的开放平台配置（含镜像选择结果）。

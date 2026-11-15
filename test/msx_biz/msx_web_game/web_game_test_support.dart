@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_open_platform_repository.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_models.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_texts.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 
 /// 测试用文案：直接返回可断言的固定文本，不依赖 BuildContext 与本地化资源。
 class FakeWebGameTexts implements MSXWebGameTexts {
@@ -53,6 +54,11 @@ class FakeWebGameTexts implements MSXWebGameTexts {
   String get transferFailed => 'transfer-failed';
   @override
   String get transferFailedRetry => 'transfer-failed-retry';
+  @override
+  String twoFaExchangeError(MSXXCard2FaExchangeResult result) =>
+      result.requiresBindGoogle
+          ? '2fa-not-bound'
+          : (result.isCodeInvalid ? 'code-invalid' : 'exchange-failed');
 }
 
 /// 一次被记录的 HTTP 请求。

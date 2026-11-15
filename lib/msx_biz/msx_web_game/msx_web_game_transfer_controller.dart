@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
 
 import 'msx_open_platform_repository.dart';
@@ -62,7 +63,14 @@ class MSXWebGameTransferController extends MSXBaseController {
     required this.texts,
     required this.runScript,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Future<MSXXCard2FaExchangeResult> Function(String code)? exchangeGoogleCode,
+  })  : _clock = clock ?? DateTime.now,
+        _exchangeGoogleCode = exchangeGoogleCode ?? _defaultExchangeGoogleCode;
+
+  /// 默认换票：复用 XCard 统一二次验证，业务类型为 `faBizType=21`。
+  static Future<MSXXCard2FaExchangeResult> _defaultExchangeGoogleCode(
+          String code) =>
+      MSXXCard2FaService().exchangeGoogleCode(code);
 
   /// 防重窗口：1 秒内相同请求直接返回 429。
   static const Duration debounceWindow = Duration(seconds: 1);
@@ -79,6 +87,11 @@ class MSXWebGameTransferController extends MSXBaseController {
   /// 在 H5 页面执行回调脚本。
   final Future<void> Function(String script) runScript;
   final DateTime Function() _clock;
+
+  /// 把用户输入的 6 位 Google 验证码换成一次性 `faResultId`，由 `confirm` 的
+  /// `verificationCode` 字段提交；可注入以便单测隔离网络。
+  final Future<MSXXCard2FaExchangeResult> Function(String code)
+      _exchangeGoogleCode;
 
   final Rx<MSXTransferModalState> modal = const MSXTransferModalState().obs;
 
@@ -225,11 +238,26 @@ class MSXWebGameTransferController extends MSXBaseController {
 
     final MSXTransferResult result;
     try {
+      // 预检要求 Google 验证时，先把 6 位验证码换成一次性 faResultId 再提交；
+      // 换票失败不调用 confirm，留在弹窗内提示原因，用户可重新输入后重试。
+      // faResultId 一次性有效，因此每次提交（含失败后的重试）都重新换票。
+      String? verificationCode;
+      if (current.verificationCode.isNotEmpty) {
+        final exchange = await _exchangeGoogleCode(current.verificationCode);
+        if (isClosed || !_isCurrent(pending)) return;
+        if (!exchange.isSuccess) {
+          modal.value = modal.value.copyWith(
+            loading: false,
+            errorMessage: texts.twoFaExchangeError(exchange),
+          );
+          return;
+        }
+        verificationCode = exchange.faResultId;
+      }
       result = await repository.confirmTransfer(
         pending,
         session: getSession(),
-        verificationCode:
-            current.verificationCode.isEmpty ? null : current.verificationCode,
+        verificationCode: verificationCode,
       );
     } catch (error) {
       // 提交请求本身失败：只更新仍对应本次请求的弹窗，允许用户重试。

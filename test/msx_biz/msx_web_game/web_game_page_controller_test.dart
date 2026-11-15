@@ -28,7 +28,7 @@ MSXWebGameController buildController({
     domainSelector: MSXWebGameDomainSelector(
       probe: (base) async => base.contains('msxmfed') ? 1 : 9,
       isProduction: () => production,
-      envApiBase: () => 'https://test.test9529.xyz',
+      openPlatformBaseUrl: () => 'https://test.test9529.xyz/open-api-dev',
     ),
     languageId: () => 'zh',
     appUserTheme: () => appTheme,
@@ -172,7 +172,7 @@ void main() {
           return base.contains('msxmfed') ? 1 : 9;
         },
         isProduction: () => true,
-        envApiBase: () => 'https://test.test9529.xyz',
+        openPlatformBaseUrl: () => 'https://test.test9529.xyz/open-api-dev',
       ),
       languageId: () => 'en',
       appUserTheme: () => 'dark',
