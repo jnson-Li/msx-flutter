@@ -1,3 +1,5 @@
+import 'package:msx/msx_biz/msx_web_game/msx_web_game_page.dart';
+import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_apply_card_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_application_page.dart';
@@ -1360,6 +1362,17 @@ final GoRouter routers = GoRouter(
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>?;
           return MSXGlobalTransferCompliancePage(arguments: extra);
+        }),
+    // WebGame 容器页：开放平台应用 H5（如 AI 量化），参数 appId/uri/title/theme 来自 query。
+    GoRoute(
+        path: MSXWebGameRouters.path,
+        builder: (context, state) {
+          return MSXWebGamePage(
+            appId: state.queryParams['appId'] ?? '',
+            uri: state.queryParams['uri'],
+            title: state.queryParams['title'],
+            theme: state.queryParams['theme'],
+          );
         })
   ],
 );

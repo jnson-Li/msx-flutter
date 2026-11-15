@@ -36,6 +36,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
+import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/main.dart';
@@ -77,7 +78,9 @@ enum MSXUserCenterRowType {
   // 代理商中心
   xcard_agentCenter,
 
-  xcardApplication;
+  xcardApplication,
+  // AI 量化（开放平台 H5，需登录）
+  ai_quant;
 
   String getTitle(BuildContext context) {
     switch (this) {
@@ -110,6 +113,8 @@ enum MSXUserCenterRowType {
         return context.l10n().user_center_xcard_agent_center;
       case MSXUserCenterRowType.xcardApplication:
         return context.l10n().xcard_application_entry;
+      case MSXUserCenterRowType.ai_quant:
+        return context.l10n().user_center_ai_quant;
     }
   }
 
@@ -144,6 +149,9 @@ enum MSXUserCenterRowType {
         return MsximageAsset.assetSvgMsxUserXcardAgentCenter;
       case MSXUserCenterRowType.xcardApplication:
         return 'assets/images/xcard/application/entry.svg';
+      case MSXUserCenterRowType.ai_quant:
+        // AI 量化专属图标尚未提供，暂时使用通用占位图标。
+        return MsximageAsset.assetSvgMsxUserOnchainTrade;
     }
   }
 }
@@ -186,6 +194,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     // MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.pre_ipo,
     MSXUserCenterRowType.xcard_agentCenter,
+    MSXUserCenterRowType.ai_quant,
     MSXUserCenterRowType.news_point,
     MSXUserCenterRowType.xcardApplication,
   ];
@@ -1141,6 +1150,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.xcardApplication:
         context.push(MSXRouterManifest.xcardApplicationPath);
+        break;
+      case MSXUserCenterRowType.ai_quant:
+        MSXWebGameRouters.openAiQuant(context);
         break;
     }
   }
