@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -38,6 +39,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
+import 'package:msx/msx_uri_routers.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/main.dart';
 
@@ -51,6 +53,10 @@ class MSXPersonalCenterPage extends ConsumerStatefulWidget {
 }
 
 enum MSXUserCenterRowType {
+  rwa_spot,
+  rwa_futures,
+  celebrity_holdings,
+  msx_privileges,
   //JU合伙人 2号所暂时去掉
   jc_partner,
   // 安全中心
@@ -84,6 +90,15 @@ enum MSXUserCenterRowType {
 
   String getTitle(BuildContext context) {
     switch (this) {
+      case MSXUserCenterRowType.rwa_spot:
+        return context.l10n().personal_center_rwa_spot;
+      case MSXUserCenterRowType.rwa_futures:
+        return context.l10n().personal_center_rwa_futures;
+      case MSXUserCenterRowType.celebrity_holdings:
+        return context.l10n().personal_center_celebrity_holdings;
+      case MSXUserCenterRowType.msx_privileges:
+        return context.l10n().personal_center_msx;
+
       case MSXUserCenterRowType.jc_partner:
         return context.l10n().msx_partner;
       case MSXUserCenterRowType.safe_center:
@@ -94,25 +109,25 @@ enum MSXUserCenterRowType {
         return context.l10n().jc_help_center;
 
       case MSXUserCenterRowType.coin_deposit:
-        return context.l10n().user_center_coin_deposit;
+        return context.l10n().personal_center_deposit;
       case MSXUserCenterRowType.coin_withdraw:
-        return context.l10n().user_center_coin_withdraw;
+        return context.l10n().personal_center_withdraw;
       case MSXUserCenterRowType.spot_trade:
-        return context.l10n().user_center_spot_trade;
+        return context.l10n().personal_center_crypto_spot;
       case MSXUserCenterRowType.future_trade:
-        return context.l10n().user_center_future_trade;
+        return context.l10n().personal_center_crypto_futures;
       case MSXUserCenterRowType.onChain_trade:
         return context.l10n().user_center_onChain_trade;
       case MSXUserCenterRowType.pre_ipo:
-        return 'Pre IPO';
+        return context.l10n().personal_center_pre_ipo;
       case MSXUserCenterRowType.news_point:
         return context.l10n().personal_center_maipoint;
       case MSXUserCenterRowType.coupon_center:
         return context.l10n().coupon_center_title;
       case MSXUserCenterRowType.xcard_agentCenter:
-        return context.l10n().user_center_xcard_agent_center;
+        return context.l10n().personal_center_xcard_backend;
       case MSXUserCenterRowType.xcardApplication:
-        return context.l10n().xcard_application_entry;
+        return context.l10n().personal_center_xcard;
       case MSXUserCenterRowType.ai_quant:
         return context.l10n().user_center_ai_quant;
     }
@@ -121,36 +136,43 @@ enum MSXUserCenterRowType {
   String getIconPath(BuildContext context) {
     switch (this) {
       case MSXUserCenterRowType.jc_partner:
-        return MsximageAsset.assetSvgMsxCvUserPartner;
+        return ImagesPersonalCenterAsset.assetSvgEntryPartner;
       case MSXUserCenterRowType.safe_center:
-        return MsximageAsset.assetSvgMsxUserSafeCenter;
+        return ImagesPersonalCenterAsset.assetSvgEntrySecurity;
       case MSXUserCenterRowType.share_app:
-        return MsximageAsset.assetSvgMsxUserShareApp;
+        return ImagesPersonalCenterAsset.assetSvgEntryShare;
       case MSXUserCenterRowType.help_center:
-        return MsximageAsset.assetSvgMsxUserHelpCenter;
-
+        return ImagesPersonalCenterAsset.assetSvgEntryHelp;
       case MSXUserCenterRowType.coin_deposit:
-        return MsximageAsset.assetSvgMsxUserCoinDeposit;
+        return ImagesPersonalCenterAsset.assetSvgEntryDeposit;
       case MSXUserCenterRowType.coin_withdraw:
-        return MsximageAsset.assetSvgMsxUserCoinWithdraw;
+        return ImagesPersonalCenterAsset.assetSvgEntryWithdraw;
       case MSXUserCenterRowType.spot_trade:
-        return MsximageAsset.assetSvgMsxUserSpotTrade;
+        return ImagesPersonalCenterAsset.assetSvgEntryCryptoSpot;
       case MSXUserCenterRowType.future_trade:
-        return MsximageAsset.assetSvgMsxUserFutureTrade;
-      case MSXUserCenterRowType.onChain_trade:
+        return ImagesPersonalCenterAsset.assetSvgEntryCryptoFutures;
       case MSXUserCenterRowType.pre_ipo:
-        return MsximageAsset.assetSvgMsxUserOnchainTrade;
+        return ImagesPersonalCenterAsset.assetPngEntryPreIpo;
       case MSXUserCenterRowType.news_point:
-        return MsximageAsset.assetSvgMsxUserMaiPoint;
-      case MSXUserCenterRowType.coupon_center:
-        // 卡券中心专属图片尚未迁移，暂时使用通用占位图标。
-        return ImagesIconAsset.assetSvgCoupon;
+        return ImagesPersonalCenterAsset.assetSvgEntryMpoint;
       case MSXUserCenterRowType.xcard_agentCenter:
-        return MsximageAsset.assetSvgMsxUserXcardAgentCenter;
+        return ImagesPersonalCenterAsset.assetSvgEntryXcardBackend;
       case MSXUserCenterRowType.xcardApplication:
-        return 'assets/images/xcard/application/entry.svg';
+        return ImagesPersonalCenterAsset.assetSvgEntryXcard;
+      case MSXUserCenterRowType.rwa_spot:
+        return ImagesPersonalCenterAsset.assetSvgEntryRwaSpot;
+      case MSXUserCenterRowType.rwa_futures:
+        return ImagesPersonalCenterAsset.assetSvgEntryRwaFutures;
+      case MSXUserCenterRowType.celebrity_holdings:
+        return ImagesPersonalCenterAsset.assetSvgEntryCelebrityHoldings;
+      case MSXUserCenterRowType.msx_privileges:
+        return ImagesPersonalCenterAsset.assetSvgEntryMsx;
+      case MSXUserCenterRowType.onChain_trade:
+        return MsximageAsset.assetSvgMsxUserOnchainTrade;
+      case MSXUserCenterRowType.coupon_center:
+        return ImagesIconAsset.assetSvgCoupon;
       case MSXUserCenterRowType.ai_quant:
-        // AI 量化图标为 PNG：浅色用 ai_quant.png（黑色），深色主题由 context.asset 自动取 ai_quant_dark.png（白色）。
+        // AI 量化沿用现有 PNG 明暗资源，其余 SVG 在展示时统一按主题着色。
         return ImagesPersonalCenterAsset.assetPngAiQuant;
     }
   }
@@ -178,34 +200,32 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     hideLoading: MSXLoading.dismiss,
   );
 
-  var generalList = [
+  // 三组入口严格沿用功能清单顺序；代理商资格和合约开关在展示边界过滤。
+  final generalList = [
     MSXUserCenterRowType.coin_deposit,
     MSXUserCenterRowType.coin_withdraw,
+  ];
+  final tradingList = [
+    MSXUserCenterRowType.rwa_spot,
+    MSXUserCenterRowType.rwa_futures,
     MSXUserCenterRowType.spot_trade,
     MSXUserCenterRowType.future_trade,
-    // MSXUserCenterRowType.onChain_trade,
+    MSXUserCenterRowType.celebrity_holdings,
+    MSXUserCenterRowType.pre_ipo,
   ];
-  var supportList = [
-    // 无合伙人功能，暂时去掉入口
+  final supportList = [
+    MSXUserCenterRowType.help_center,
+    MSXUserCenterRowType.news_point,
+    MSXUserCenterRowType.msx_privileges,
     MSXUserCenterRowType.jc_partner,
     MSXUserCenterRowType.safe_center,
     MSXUserCenterRowType.share_app,
-    MSXUserCenterRowType.help_center,
-    // MSXUserCenterRowType.coupon_center,
-    MSXUserCenterRowType.pre_ipo,
-    MSXUserCenterRowType.xcard_agentCenter,
-    MSXUserCenterRowType.news_point,
     MSXUserCenterRowType.xcardApplication,
+    MSXUserCenterRowType.xcard_agentCenter,
     MSXUserCenterRowType.ai_quant,
   ];
-  final unLoginList = [
-    // 无合伙人功能，暂时去掉入口
-    MSXUserCenterRowType.jc_partner,
-    MSXUserCenterRowType.spot_trade,
-    MSXUserCenterRowType.future_trade,
-    MSXUserCenterRowType.help_center,
-    MSXUserCenterRowType.news_point,
-  ];
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoSubscription;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
   bool isShowUpgradeRed = false; //小红点
   String? bottomVersionTip;
@@ -213,13 +233,25 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   @override
   void initState() {
     super.initState();
-    eventBus.on<MSXUserInfoUpdateEvent>().listen((event) {
+    _userInfoSubscription = eventBus.on<MSXUserInfoUpdateEvent>().listen((event) {
+      if (mounted) setState(() {});
       if (event.accessToken != null) {
         _getUserInfo(accessToken: event.accessToken);
       }
     });
+    // 登录、退出和资料刷新后重建入口资格，页面释放时取消订阅。
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (mounted) setState(() {});
+    });
     MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name,
         properties: {MSXCommonEvent.pageId.name: 'my_account'});
+  }
+
+  @override
+  void dispose() {
+    _userInfoSubscription?.cancel();
+    _loginSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -351,28 +383,14 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
         SizedBox(height: MSXUserInfoManager().isLogin() ? 24 : 0),
         MSXCommonDividerLine(color: context.cvColors().borderSubtle),
         _headerWidget(),
-        _buildSectionTitle(context.l10n().user_center_general_features),
-        MSXUserInfoManager().isLogin()
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _generaListWidget(),
-                  const SizedBox(height: MSXUIConstants.px_8),
-                  _buildSectionTitle(context.l10n().user_center_support_tools),
-                  _supportListWidget(),
-                  const SizedBox(height: MSXUIConstants.px_20),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _unloginListWidget(),
-                  _buildSectionTitle(context.l10n().user_center_support_tools),
-                  _buildListWidget(const [
-                    MSXUserCenterRowType.xcardApplication,
-                  ]),
-                ],
-              )
+        // 三组四列网格共用布局，游客也能发现公开入口，私有能力点击时走统一登录。
+        _buildSectionTitle(context.l10n().personal_center_common_features),
+        _buildListWidget(generalList),
+        _buildSectionTitle(context.l10n().personal_center_trading_tools),
+        _tradingListWidget(),
+        _buildSectionTitle(context.l10n().personal_center_main_features),
+        _supportListWidget(),
+        const SizedBox(height: MSXUIConstants.px_20),
       ],
     );
   }
@@ -699,7 +717,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Column(
         children: rows.asMap().entries.map((entry) {
-          int rowIndex = entry.key;
           List<MSXUserCenterRowType> row = entry.value;
 
           return Container(
@@ -711,7 +728,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                   ...row.map((type) {
                     final iconPath = context.asset(
                       type.getIconPath(context),
-                      noDark: type == MSXUserCenterRowType.help_center,
                     );
                     final title = type.getTitle(context);
                     final isFutureTrade =
@@ -719,6 +735,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
                     return Expanded(
                       child: InkWell(
+                        key: ValueKey('personal_center_${type.name}'),
                         onTap: () {
                           _onTapListRow(type: type);
                         },
@@ -757,30 +774,26 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
             clipBehavior: Clip.none,
             children: [
               // 图标：SVG 按文字色着色；PNG（如 AI 量化）自带明暗两套颜色，按原色展示。
-              // PNG 为 2x 图（104px），固定按 26x26 逻辑尺寸展示，与其他 SVG 图标一致。
+              // PNG 保留原始分辨率和透明背景，统一按 26x26 逻辑尺寸展示。
               if (iconPath.endsWith('.png'))
                 Image.asset(iconPath, width: 26, height: 26)
               else
                 SvgPicture.asset(
                   iconPath,
+                  width: 26,
+                  height: 26,
                   colorFilter: ColorFilter.mode(
                       context.cvColors().textFirst, BlendMode.srcIn),
                 ),
               // 合约交易入口红点
-              if (isFutureTrade)
+              // 未注册角标服务时不创建 Obx；游客也必须读取响应式开关以建立监听。
+              if (isFutureTrade && Get.isRegistered<MSXFutureCouponBadgeService>())
                 Obx(() {
-                  // 检查服务是否已注册
-                  if (!Get.isRegistered<MSXFutureCouponBadgeService>()) {
-                    return const SizedBox.shrink();
-                  }
-
                   final service = Get.find<MSXFutureCouponBadgeService>();
                   // 监听响应式变量，和首页气泡相同的逻辑
-                  final badgeData = service.badgeData.value;
-                  final availableCoupons = service.availableCoupons;
 
                   // 使用和首页气泡相同的逻辑判断是否显示红点
-                  if (!service.hasBadge || !service.shouldShowTipRx.value) {
+                  if (!service.shouldShowTipRx.value || !service.hasBadge) {
                     return const SizedBox.shrink();
                   }
 
@@ -816,16 +829,9 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     );
   }
 
-  Widget _unloginListWidget() {
-    List<MSXUserCenterRowType> list = List.from(unLoginList);
-    if (Global.channelConfigModel?.appConfig?.showFutures != true) {
-      list.remove(MSXUserCenterRowType.future_trade);
-    }
-    return _buildListWidget(list);
-  }
-
-  Widget _generaListWidget() {
-    List<MSXUserCenterRowType> list = List.from(generalList);
+  Widget _tradingListWidget() {
+    final list = List<MSXUserCenterRowType>.from(tradingList);
+    // 渠道开关仅控制币币合约；RWA 合约与交易页一致，始终保留入口。
     if (Global.channelConfigModel?.appConfig?.showFutures != true) {
       list.remove(MSXUserCenterRowType.future_trade);
     }
@@ -834,15 +840,17 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   Widget _supportListWidget() {
     List<MSXUserCenterRowType> list = List.from(supportList);
-    if (!MSXUserInfoManager().isLogin()) {
-      list.remove(MSXUserCenterRowType.safe_center);
-    }
-    // 代理商中心仅对有效资格用户且已配置 H5 地址的环境展示。
-    if (!shouldShowAgentCenterEntry(
-      isLogin: MSXUserInfoManager().isLogin(),
-      agentStatus: MSXUserInfoManager().getUserInfo()?.xcardAgentStatus,
-      h5BaseUrl: MSXAgentCenterConfig.h5BaseUrl(),
-    )) {
+    // 游客可点击后台入口进入登录；登录后仍按资格过滤，未配置 H5 的环境不展示。
+    final isLogin = MSXUserInfoManager().isLogin();
+    final h5BaseUrl = MSXAgentCenterConfig.h5BaseUrl();
+    final showAgentCenter = isLogin
+        ? shouldShowAgentCenterEntry(
+            isLogin: isLogin,
+            agentStatus: MSXUserInfoManager().getUserInfo()?.xcardAgentStatus,
+            h5BaseUrl: h5BaseUrl,
+          )
+        : h5BaseUrl != null && h5BaseUrl.isNotEmpty;
+    if (!showAgentCenter) {
       list.remove(MSXUserCenterRowType.xcard_agentCenter);
     }
     return _buildListWidget(list);
@@ -978,11 +986,6 @@ extension on MSXPersonalCenterPageState {
     });
   }
 
-  /// 点击在线客服
-  void _onTapLineHelp() {
-    pushToHelp();
-  }
-
   void _onTapWealCenter() {
     String wealCenterUrl =
         MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.wealCenterUrl);
@@ -992,7 +995,7 @@ extension on MSXPersonalCenterPageState {
 
   void _onTapPreIPO() {
     String preIPOUrl = MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.preIPOUrl);
-    pushToWebView(url: preIPOUrl, title: "Pre IPO");
+    pushToWebView(url: preIPOUrl, title: context.l10n().personal_center_pre_ipo);
   }
 
   void _onTapAgentCenter() {
@@ -1113,7 +1116,39 @@ extension on MSXPersonalCenterPageState {
           generalList.contains(type) ? 'general_features' : 'support_tools',
       MSXCommonEvent.objText.name: type.getTitle(context),
     });
+    // 充提、Pre IPO 和账户功能统一拦截游客；其余五项交易工具保持公开。
+    // AI 量化保留原有登录要求，登录成功后的业务权限仍由各目标页面校验。
+    if ({
+      MSXUserCenterRowType.coin_deposit,
+      MSXUserCenterRowType.coin_withdraw,
+      MSXUserCenterRowType.jc_partner,
+      MSXUserCenterRowType.safe_center,
+      MSXUserCenterRowType.pre_ipo,
+      MSXUserCenterRowType.share_app,
+      MSXUserCenterRowType.xcard_agentCenter,
+      MSXUserCenterRowType.ai_quant,
+    }.contains(type) && !MSXUserInfoManager().isLogin()) {
+      MSXLoginRouters.startLoginPage(context);
+      return;
+    }
     switch (type) {
+      case MSXUserCenterRowType.rwa_spot:
+        MSXUriRouter().parse(context, '/trade/spot',
+            queries: {'market': 'aapl_usdt', 'product': 'rwa'});
+        break;
+      case MSXUserCenterRowType.rwa_futures:
+        MSXUriRouter().parse(context, '/futures/usd-m',
+            queries: {'market': 'aapl_usdt', 'product': 'rwa'});
+        break;
+      case MSXUserCenterRowType.celebrity_holdings:
+        MSXUriRouter().parse(context, '/market/spot',
+            queries: {'index': 'favorites'});
+        break;
+      case MSXUserCenterRowType.msx_privileges:
+        pushToWebView(
+            url: MSXAppInfoManager().getBaseH5('msx-privileges-page'),
+            title: type.getTitle(context));
+        break;
       case MSXUserCenterRowType.jc_partner:
         context.push(MSXRouterManifest.jcPlanPath);
         break;
@@ -1133,10 +1168,12 @@ extension on MSXPersonalCenterPageState {
         pushToWithDraw();
         break;
       case MSXUserCenterRowType.spot_trade:
-        pushToSpotTrade();
+        MSXUriRouter().parse(context, '/trade/spot',
+            queries: {'market': 'btc_usdt'});
         break;
       case MSXUserCenterRowType.future_trade:
-        pushToFuturesUsdMTrade();
+        MSXUriRouter().parse(context, '/futures/usd-m',
+            queries: {'market': 'eth_usdt'});
         break;
       case MSXUserCenterRowType.pre_ipo:
         _onTapPreIPO();

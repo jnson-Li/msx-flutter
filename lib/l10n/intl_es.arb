@@ -11948,5 +11948,19 @@
     "user_center_ai_quant": "AI Quant",
     "web_game_transfer_deposit_tip": "Los fondos se transferirán de tu cuenta MSX a tu cuenta UC",
     "web_game_transfer_ga_not_bound": "Google Authenticator no vinculado",
-    "web_game_transfer_go_bind": "Vincular"
+    "web_game_transfer_go_bind": "Vincular",
+    "personal_center_common_features": "Funciones habituales",
+    "personal_center_trading_tools": "Herramientas de trading",
+    "personal_center_main_features": "Funciones principales",
+    "personal_center_deposit": "Depositar",
+    "personal_center_withdraw": "Retirar",
+    "personal_center_rwa_spot": "Spot RWA",
+    "personal_center_rwa_futures": "Futuros RWA",
+    "personal_center_crypto_spot": "Spot de criptomonedas",
+    "personal_center_crypto_futures": "Futuros de criptomonedas",
+    "personal_center_celebrity_holdings": "Activos de famosos",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "Panel de Xcard"
 }

@@ -85,14 +85,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final entry = find.text('X card');
+      final entry = find.text('Xcard');
       expect(entry, findsOneWidget);
       final icon = find.byWidgetPredicate(
         (widget) =>
             widget is SvgPicture &&
             widget.bytesLoader is SvgAssetLoader &&
             (widget.bytesLoader as SvgAssetLoader).assetName ==
-                'assets/images/xcard/application/entry.svg',
+                'assets/images/personal_center/entry_xcard.svg',
       );
       expect(icon, findsOneWidget);
       expect(tester.getSize(icon), const Size(26, 26));
@@ -105,7 +105,7 @@ void main() {
 
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text('X card'), findsOneWidget);
+      expect(find.text('Xcard'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

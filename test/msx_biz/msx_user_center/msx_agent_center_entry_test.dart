@@ -32,8 +32,8 @@ void main() {
 
     test('入口图片资源路径配置正确', () {
       expect(
-        MsximageAsset.assetSvgMsxUserXcardAgentCenter,
-        'assets/msxImage/msx_user_xcard_agent_center.svg',
+        ImagesPersonalCenterAsset.assetSvgEntryXcardBackend,
+        'assets/images/personal_center/entry_xcard_backend.svg',
       );
     });
 
@@ -62,11 +62,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('代理商中心'), findsOneWidget);
+      expect(find.text('Xcard后台'), findsOneWidget);
       final context = tester.element(find.byType(Scaffold));
       expect(
         MSXUserCenterRowType.xcard_agentCenter.getIconPath(context),
-        MsximageAsset.assetSvgMsxUserXcardAgentCenter,
+        'assets/images/personal_center/entry_xcard_backend.svg',
       );
     });
 

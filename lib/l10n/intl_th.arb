@@ -11948,5 +11948,19 @@
     "user_center_ai_quant": "AI Quant",
     "web_game_transfer_deposit_tip": "Funds will be transferred from your MSX account to your UC account",
     "web_game_transfer_ga_not_bound": "Google Authenticator not linked",
-    "web_game_transfer_go_bind": "Link now"
+    "web_game_transfer_go_bind": "Link now",
+    "personal_center_common_features": "ฟังก์ชันที่ใช้บ่อย",
+    "personal_center_trading_tools": "เครื่องมือการเทรด",
+    "personal_center_main_features": "ฟังก์ชันหลัก",
+    "personal_center_deposit": "ฝากเงิน",
+    "personal_center_withdraw": "ถอนเงิน",
+    "personal_center_rwa_spot": "สปอต RWA",
+    "personal_center_rwa_futures": "ฟิวเจอร์ส RWA",
+    "personal_center_crypto_spot": "สปอตคริปโต",
+    "personal_center_crypto_futures": "ฟิวเจอร์สคริปโต",
+    "personal_center_celebrity_holdings": "สินทรัพย์คนดัง",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "แดชบอร์ด Xcard"
 }

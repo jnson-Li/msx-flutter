@@ -11934,5 +11934,19 @@
     "user_center_ai_quant": "AIクオンツ",
     "web_game_transfer_deposit_tip": "資金は MSX アカウントから UC アカウントに振り替えられます",
     "web_game_transfer_ga_not_bound": "Google 認証システム未連携",
-    "web_game_transfer_go_bind": "連携する"
+    "web_game_transfer_go_bind": "連携する",
+    "personal_center_common_features": "よく使う機能",
+    "personal_center_trading_tools": "取引ツール",
+    "personal_center_main_features": "主な機能",
+    "personal_center_deposit": "入金",
+    "personal_center_withdraw": "出金",
+    "personal_center_rwa_spot": "RWA現物",
+    "personal_center_rwa_futures": "RWA先物",
+    "personal_center_crypto_spot": "暗号資産現物",
+    "personal_center_crypto_futures": "暗号資産先物",
+    "personal_center_celebrity_holdings": "著名人の保有資産",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "Xcard管理画面"
 }

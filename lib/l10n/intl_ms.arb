@@ -11948,5 +11948,19 @@
     "user_center_ai_quant": "AI Quant",
     "web_game_transfer_deposit_tip": "Funds will be transferred from your MSX account to your UC account",
     "web_game_transfer_ga_not_bound": "Google Authenticator not linked",
-    "web_game_transfer_go_bind": "Link now"
+    "web_game_transfer_go_bind": "Link now",
+    "personal_center_common_features": "Fungsi lazim",
+    "personal_center_trading_tools": "Alat dagangan",
+    "personal_center_main_features": "Fungsi utama",
+    "personal_center_deposit": "Deposit",
+    "personal_center_withdraw": "Pengeluaran",
+    "personal_center_rwa_spot": "Spot RWA",
+    "personal_center_rwa_futures": "Niaga hadapan RWA",
+    "personal_center_crypto_spot": "Spot kripto",
+    "personal_center_crypto_futures": "Niaga hadapan kripto",
+    "personal_center_celebrity_holdings": "Pegangan selebriti",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "Papan pemuka Xcard"
 }

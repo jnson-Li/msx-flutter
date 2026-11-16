@@ -11934,5 +11934,19 @@
     "user_center_ai_quant": "AI量化",
     "web_game_transfer_deposit_tip": "資金將從 MSX 帳戶劃入 UC帳戶",
     "web_game_transfer_ga_not_bound": "未綁定谷歌驗證器",
-    "web_game_transfer_go_bind": "去綁定"
+    "web_game_transfer_go_bind": "去綁定",
+    "personal_center_common_features": "常用功能",
+    "personal_center_trading_tools": "交易工具",
+    "personal_center_main_features": "主要功能",
+    "personal_center_deposit": "儲值",
+    "personal_center_withdraw": "提現",
+    "personal_center_rwa_spot": "RWA現貨",
+    "personal_center_rwa_futures": "RWA合約",
+    "personal_center_crypto_spot": "幣幣現貨",
+    "personal_center_crypto_futures": "幣幣合約",
+    "personal_center_celebrity_holdings": "名人持倉",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "Xcard後台"
 }

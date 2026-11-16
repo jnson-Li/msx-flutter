@@ -11934,5 +11934,19 @@
     "user_center_ai_quant": "AI 퀀트",
     "web_game_transfer_deposit_tip": "자금이 MSX 계정에서 UC 계정으로 이체됩니다",
     "web_game_transfer_ga_not_bound": "Google 인증기 미연동",
-    "web_game_transfer_go_bind": "연동하기"
+    "web_game_transfer_go_bind": "연동하기",
+    "personal_center_common_features": "자주 쓰는 기능",
+    "personal_center_trading_tools": "거래 도구",
+    "personal_center_main_features": "주요 기능",
+    "personal_center_deposit": "입금",
+    "personal_center_withdraw": "출금",
+    "personal_center_rwa_spot": "RWA 현물",
+    "personal_center_rwa_futures": "RWA 선물",
+    "personal_center_crypto_spot": "암호화폐 현물",
+    "personal_center_crypto_futures": "암호화폐 선물",
+    "personal_center_celebrity_holdings": "유명인 보유 자산",
+    "personal_center_msx": "MSX",
+    "personal_center_pre_ipo": "Pre IPO",
+    "personal_center_xcard": "Xcard",
+    "personal_center_xcard_backend": "Xcard 대시보드"
 }
