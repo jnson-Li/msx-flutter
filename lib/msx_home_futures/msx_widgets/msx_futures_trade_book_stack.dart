@@ -1,4 +1,5 @@
 import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_funding_fee_dialog.dart';
 import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
 import 'package:msx/msx_widgets/msx_order_book_ratio.dart';
 import 'dart:async';
@@ -501,13 +502,10 @@ class MSXJCFuturesTradeBookStackWidgetState
                   'symbol': _symbolM.symbol,
                   'contract_type': MSXKlineMarketType.uType.eventTrackType
                 });
-                showCommonTipsBottomSheetDialog(context,
-                    title: context.l10n().funding_fee,
-                    content: context
-                        .l10n()
-                        .flutter_funding_rates_tips_new
-                        .format([n]),
-                    useInverseButtonStyle: true);
+                showFuturesFundingFeeDialog(context,
+                    coinType: _coinType,
+                    symbol: _symbolM.symbol,
+                    collectionInterval: n);
               },
               child: Container(
                 decoration: BoxDecoration(
