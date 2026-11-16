@@ -519,9 +519,11 @@ class MSX_JCHomeFuturesPageListState
   MSXUserInfoManager? _userInfoManager;
 
   // 是否登录
-  bool get _isLogin {
-    return _userInfoManager?.isLogin() ?? false;
-  }
+  bool get _isLogin => isUserLoggedIn;
+
+  /// 保留账户门禁，允许页面回归在隔离原生/网络初始化时提供同一登录态来源。
+  @protected
+  bool get isUserLoggedIn => _userInfoManager?.isLogin() ?? false;
 
   // RWA 行情可公开浏览，余额、持仓、委托和私有订阅只在开户确认后加载。
   bool get _canLoadAccountData => canLoadFuturesAccountData(
