@@ -1,11 +1,32 @@
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
+
+/// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+bool _isGlobalTabsDarkTheme(BuildContext context) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+  }
+  return Theme.of(context).brightness == Brightness.dark ||
+      MSXAppInfoManager().isDark() ||
+      Get.isDarkMode;
+}
+
+MSXColors _resolveGlobalTabsColors(BuildContext context) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors;
+  }
+  return _isGlobalTabsDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+}
 
 /// 全球速汇 - 首页底部 Tab 视图组件
 ///
@@ -23,14 +44,15 @@ class MSXGlobalTabsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = _resolveGlobalTabsColors(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       decoration: BoxDecoration(
-        color: context.cvColors().bgFirst,
+        color: colors.bgFirst,
         border: Border(
           bottom: BorderSide(
-            color: context.cvColors().borderSubtle,
+            color: colors.borderSubtle,
             width: 1.0,
           ),
         ),
@@ -43,10 +65,10 @@ class MSXGlobalTabsWidget extends StatelessWidget {
         indicator: FixedUnderlineTabIndicator(
           width: 16.0,
           height: 3.0,
-          color: context.cvColors().textFirst,
+          color: colors.textFirst,
         ),
-        labelColor: context.cvColors().textFirst,
-        unselectedLabelColor: context.cvColors().textSecond,
+        labelColor: colors.textFirst,
+        unselectedLabelColor: colors.textSecond,
         labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         unselectedLabelStyle:
             const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
@@ -111,6 +133,9 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
 
   @override
   Widget build(BuildContext context) {
+    // 显式在顶层 build 注册双主题依赖，确保主题切换与热重载时立即触发子列表重绘
+    _isGlobalTabsDarkTheme(context);
+    _resolveGlobalTabsColors(context);
     final controller = Get.find<MSXGlobalTransferController>();
 
     return TabBarView(
@@ -193,7 +218,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
 
   /// 构建单条转账历史卡片，严格对齐 Web 端 `TransferHistory.jsx` 状态映射、合规横幅展示条件与明细字段（含底部失败错误信息行）
   Widget _buildHistoryItem(BuildContext context, dynamic item) {
-    final isDark = Get.isDarkMode;
+    final isDark = _isGlobalTabsDarkTheme(context);
 
     final sendCurrency = item['sendCurrency']?.toString() ?? 'USD';
     final payoutCurrency = item['payoutCurrency']?.toString() ?? 'CAD';
@@ -322,7 +347,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         rfiInfos is List &&
         rfiInfos.isNotEmpty &&
         (isRfiReviewing || hasActionableRfiItem);
-    final colors = context.cvColors();
+    final colors = _resolveGlobalTabsColors(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -658,20 +683,11 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
               (extData['idType'] ?? payer['idType'] ?? '').toString();
           final status = payer['status']?.toString() ?? 'pending';
 
-          final isDark = Get.isDarkMode;
-          String statusLabel;
-          Color statusColor;
-
-          if (status == 'pass_audit') {
-            statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
-            statusColor = const Color(0xFF22C55E);
-          } else if (status == 'rejected') {
-            statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
-            statusColor = const Color(0xFFEF4444);
-          } else {
-            statusLabel = '--';
-            statusColor = context.cvColors().textSecond;
-          }
+          final isDark = _isGlobalTabsDarkTheme(context);
+          final colors = _resolveGlobalTabsColors(context);
+          final statusStyle = _resolveAuditStatusStyle(context, status, colors);
+          final statusLabel = statusStyle.key;
+          final statusColor = statusStyle.value;
 
           final reasons = _extractReasons(payer);
 
@@ -681,7 +697,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: context.cvColors().borderSubtle,
+                  color: colors.borderSubtle,
                   width: 1.0,
                 ),
               ),
@@ -698,12 +714,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         overflow: TextOverflow.ellipsis,
                         style: context.font16().copyWith(
                               fontWeight: FontWeight.w600,
-                              color: context.cvColors().textFirst,
+                              color: colors.textFirst,
                             ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
+                    // “更多”普通按钮：高24、全圆角、左右padding 20、浅灰/深灰背景、12px黑白字体
                     GestureDetector(
                       onTap: () => _showPayerDetailBottomSheet(context, payer),
                       behavior: HitTestBehavior.opaque,
@@ -713,14 +729,14 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF2B2E33)
+                              ? const Color(0xFF33373D)
                               : const Color(0xFFF2F4F6),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           MSXGlobalTransferStrings.tr(context, 'more'),
                           style: context.font12().copyWith(
-                                color: context.cvColors().textFirst,
+                                color: isDark ? Colors.white : colors.textFirst,
                                 fontWeight: MSXFontWeightXT.medium,
                               ),
                         ),
@@ -762,44 +778,10 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                       context,
                       MSXGlobalTransferStrings.tr(context, 'id_type'),
                       _formatIdType(context, idType)),
-                // 状态为未通过且包含原因时，展示红色未通过原因列表
+                // 状态为未通过且包含原因时，展示未通过原因列表（暗色背景 #361B06，浅色背景 #FEF2F2）
                 if (status == 'rejected' && reasons.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF381015)
-                          : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          MSXGlobalTransferStrings.tr(
-                              context, 'rejected_reasons_colon'),
-                          style: context.font12().copyWith(
-                                color: const Color(0xFFEF4444),
-                                fontWeight: MSXFontWeightXT.medium,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        ...reasons.asMap().entries.map(
-                              (entry) => Padding(
-                                padding: const EdgeInsets.only(bottom: 2.0),
-                                child: Text(
-                                  '${entry.key + 1}. ${entry.value}',
-                                  style: context.font12().copyWith(
-                                        color: const Color(0xFFEF4444),
-                                      ),
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ),
+                  _buildRejectedReasonsBox(context, reasons, isDark, colors),
                 ],
               ],
             ),
@@ -947,20 +929,11 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
               (extData['swiftCode'] ?? payee['swiftCode'] ?? '').toString();
           final status = payee['status']?.toString() ?? 'pending';
 
-          final isDark = Get.isDarkMode;
-          String statusLabel;
-          Color statusColor;
-
-          if (status == 'pass_audit') {
-            statusLabel = MSXGlobalTransferStrings.tr(context, 'approved');
-            statusColor = const Color(0xFF22C55E);
-          } else if (status == 'rejected') {
-            statusLabel = MSXGlobalTransferStrings.tr(context, 'rejected');
-            statusColor = const Color(0xFFEF4444);
-          } else {
-            statusLabel = '--';
-            statusColor = context.cvColors().textSecond;
-          }
+          final isDark = _isGlobalTabsDarkTheme(context);
+          final colors = _resolveGlobalTabsColors(context);
+          final statusStyle = _resolveAuditStatusStyle(context, status, colors);
+          final statusLabel = statusStyle.key;
+          final statusColor = statusStyle.value;
 
           final reasons = _extractReasons(payee);
           final maskedAccount = _maskBankAccount(rawAccountNo);
@@ -971,7 +944,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: context.cvColors().borderSubtle,
+                  color: colors.borderSubtle,
                   width: 1.0,
                 ),
               ),
@@ -988,12 +961,12 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         overflow: TextOverflow.ellipsis,
                         style: context.font16().copyWith(
                               fontWeight: FontWeight.w600,
-                              color: context.cvColors().textFirst,
+                              color: colors.textFirst,
                             ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    // “更多”普通按钮：高24、全圆角、左右padding 20、背景色#F2F4F6、12px黑白字体
+                    // “更多”普通按钮：高24、全圆角、左右padding 20、浅灰/深灰背景、12px黑白字体
                     GestureDetector(
                       onTap: () => _showPayeeDetailBottomSheet(context, payee),
                       behavior: HitTestBehavior.opaque,
@@ -1003,14 +976,14 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF2B2E33)
+                              ? const Color(0xFF33373D)
                               : const Color(0xFFF2F4F6),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           MSXGlobalTransferStrings.tr(context, 'more'),
                           style: context.font12().copyWith(
-                                color: context.cvColors().textFirst,
+                                color: isDark ? Colors.white : colors.textFirst,
                                 fontWeight: MSXFontWeightXT.medium,
                               ),
                         ),
@@ -1040,44 +1013,10 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                     statusColor),
                 if (swiftCode.isNotEmpty && swiftCode != '--')
                   _buildDetailRow(context, 'SWIFT', swiftCode),
-                // 状态为未通过且包含原因时，展示红色未通过原因列表
+                // 状态为未通过且包含原因时，展示未通过原因列表（暗色背景 #361B06，浅色背景 #FEF2F2）
                 if (status == 'rejected' && reasons.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF381015)
-                          : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          MSXGlobalTransferStrings.tr(
-                              context, 'rejected_reasons_colon'),
-                          style: context.font12().copyWith(
-                                color: const Color(0xFFEF4444),
-                                fontWeight: MSXFontWeightXT.medium,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        ...reasons.asMap().entries.map(
-                              (entry) => Padding(
-                                padding: const EdgeInsets.only(bottom: 2.0),
-                                child: Text(
-                                  '${entry.key + 1}. ${entry.value}',
-                                  style: context.font12().copyWith(
-                                        color: const Color(0xFFEF4444),
-                                      ),
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ),
+                  _buildRejectedReasonsBox(context, reasons, isDark, colors),
                 ],
               ],
             ),
@@ -1098,6 +1037,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     Color? labelColor,
     Color? valueColor,
   }) {
+    final colors = _resolveGlobalTabsColors(context);
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: Row(
@@ -1107,7 +1047,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
           Text(
             label,
             style: context.font13().copyWith(
-                  color: labelColor ?? context.cvColors().textSecond,
+                  color: labelColor ?? colors.textSecond,
                   fontWeight: MSXFontWeightXT.regular,
                 ),
           ),
@@ -1123,7 +1063,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                     value.isNotEmpty ? value : '--',
                     textAlign: TextAlign.right,
                     style: context.font13().copyWith(
-                          color: valueColor ?? context.cvColors().textFirst,
+                          color: valueColor ?? colors.textFirst,
                           fontWeight: MSXFontWeightXT.medium,
                         ),
                   ),
@@ -1141,7 +1081,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
                         width: 14,
                         height: 14,
                         colorFilter: ColorFilter.mode(
-                          context.cvColors().textFirst,
+                          colors.textFirst,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -1156,9 +1096,72 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     );
   }
 
+  /// 解析付款人/收款人审核状态展示文案与双主题文字颜色
+  MapEntry<String, Color> _resolveAuditStatusStyle(
+    BuildContext context,
+    String status,
+    MSXColors colors,
+  ) {
+    if (status == 'pass_audit') {
+      return MapEntry(
+        MSXGlobalTransferStrings.tr(context, 'approved'),
+        colors.textSuccess,
+      );
+    }
+    if (status == 'rejected') {
+      return MapEntry(
+        MSXGlobalTransferStrings.tr(context, 'rejected'),
+        colors.textError,
+      );
+    }
+    return MapEntry('--', colors.textSecond);
+  }
+
+  /// 构建未通过原因展示容器（暗色背景 #361B06，浅色背景 #FEF2F2）
+  Widget _buildRejectedReasonsBox(
+    BuildContext context,
+    List<String> reasons,
+    bool isDark,
+    MSXColors colors,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF361B06) : const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            MSXGlobalTransferStrings.tr(context, 'rejected_reasons_colon'),
+            style: context.font12().copyWith(
+                  color: colors.textError,
+                  fontWeight: MSXFontWeightXT.medium,
+                ),
+          ),
+          const SizedBox(height: 4),
+          ...reasons.asMap().entries.map(
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 2.0),
+                  child: Text(
+                    '${entry.key + 1}. ${entry.value}',
+                    style: context.font12().copyWith(
+                          color: colors.textError,
+                        ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   /// 构建状态专有明细行（支持红/绿/灰文字高亮）
   Widget _buildStatusDetailRow(BuildContext context, String label,
       String statusText, Color statusColor) {
+    final colors = _resolveGlobalTabsColors(context);
     return Padding(
       padding: const EdgeInsets.only(top: 8.0),
       child: Row(
@@ -1167,7 +1170,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
           Text(
             label,
             style: context.font13().copyWith(
-                  color: context.cvColors().textSecond,
+                  color: colors.textSecond,
                   fontWeight: MSXFontWeightXT.regular,
                 ),
           ),
@@ -1928,18 +1931,19 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
     List<String> reasons, {
     bool isLast = false,
   }) {
-    final isDark = Get.isDarkMode;
+    final isDark = _isGlobalTabsDarkTheme(context);
+    final colors = _resolveGlobalTabsColors(context);
     String statusText;
     Color textColor;
     Color bgColor;
 
     if (status == 'pass_audit') {
       statusText = MSXGlobalTransferStrings.tr(context, 'approved');
-      textColor = const Color(0xFF22C55E);
+      textColor = colors.textSuccess;
       bgColor = isDark ? const Color(0xFF143826) : const Color(0xFFE8F9EE);
     } else if (status == 'rejected') {
       statusText = MSXGlobalTransferStrings.tr(context, 'rejected');
-      textColor = const Color(0xFFEF4444);
+      textColor = colors.textError;
       bgColor = isDark ? const Color(0xFF381015) : const Color(0xFFFEF2F2);
     } else if (status == 'wait_audit') {
       statusText = MSXGlobalTransferStrings.tr(context, 'pending');
@@ -1947,7 +1951,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
       bgColor = isDark ? const Color(0xFF382D10) : const Color(0xFFFEF3C7);
     } else {
       statusText = status.isNotEmpty && status != '--' ? status : '--';
-      textColor = context.cvColors().textSecond;
+      textColor = colors.textSecond;
       bgColor = isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6);
     }
 
@@ -2020,7 +2024,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
             child: Container(
               height: 160,
               width: double.infinity,
-              color: Get.isDarkMode
+              color: _isGlobalTabsDarkTheme(context)
                   ? const Color(0xFF2B2E33)
                   : const Color(0xFFF2F4F6),
               child: Image.network(

@@ -335,5 +335,185 @@ void main() {
       );
       expect(resultCheckIcon.color, const Color(0xFF0D0E0F));
     });
+
+    testWidgets(
+        'MSXGlobalTabsViewWidget 底部付款人列表与收款人列表右上角更多按钮、状态文字及未通过原因背景（dark #361B06 / light #FEF2F2）双主题适配',
+        (tester) async {
+      final mockRepo = MockGlobalTransferRepository()
+        ..sendersResponse = {
+          'records': [
+            {
+              'id': 'payer-pass',
+              'senderFirstName': 'Alice',
+              'senderLastName': 'Smith',
+              'payoutCurrency': 'USD',
+              'mobileNumber': '13800000001',
+              'status': 'pass_audit',
+            },
+            {
+              'id': 'payer-reject',
+              'senderFirstName': 'Bob',
+              'senderLastName': 'Lee',
+              'payoutCurrency': 'USD',
+              'mobileNumber': '13800000002',
+              'status': 'rejected',
+              'reasons': ['证件不清晰'],
+            },
+          ],
+        }
+        ..receiversResponse = {
+          'records': [
+            {
+              'id': 'payee-pass',
+              'receiverFirstName': 'Charlie',
+              'receiverLastName': 'Wang',
+              'receiverBankAccountNumber': '6222021001123456',
+              'receiverBankName': 'Test Bank',
+              'payoutCurrency': 'CAD',
+              'mobileNumber': '13900000001',
+              'status': 'pass_audit',
+            },
+            {
+              'id': 'payee-reject',
+              'receiverFirstName': 'Daisy',
+              'receiverLastName': 'Chen',
+              'receiverBankAccountNumber': '6222021001654321',
+              'receiverBankName': 'Test Bank',
+              'payoutCurrency': 'CAD',
+              'mobileNumber': '13900000002',
+              'status': 'rejected',
+              'reasons': ['账号信息有误'],
+            },
+          ],
+        };
+      Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await tester.pump();
+
+      late TabController tabController;
+      late void Function(bool isDark) switchTheme;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, outerSetState) {
+            bool isDark = false;
+            return StatefulBuilder(
+              builder: (context, setState) {
+                switchTheme = (bool nextDark) {
+                  setState(() {
+                    isDark = nextDark;
+                  });
+                };
+                final appTheme =
+                    isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+                return MSXAppTheme(
+                  theme: appTheme,
+                  child: MaterialApp(
+                    locale: const Locale('zh', 'CN'),
+                    theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                    localizationsDelegates: Lt.localizationsDelegates,
+                    supportedLocales: Lt.supportedLocales,
+                    home: DefaultTabController(
+                      length: 3,
+                      child: Builder(
+                        builder: (context) {
+                          tabController = DefaultTabController.of(context);
+                          return const Scaffold(
+                            body: Column(
+                              children: [
+                                MSXGlobalTabsWidget(),
+                                Expanded(child: MSXGlobalTabsViewWidget()),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectListTheme({
+        required Color expectedMoreBg,
+        required Color expectedMoreText,
+        required Color expectedReasonBg,
+        required Color expectedApprovedText,
+        required Color expectedRejectedText,
+      }) {
+        final moreFinder = find.text('更多').first;
+        final moreText = tester.widget<Text>(moreFinder);
+        expect(moreText.style?.color, expectedMoreText);
+        final moreContainer = tester.widget<Container>(
+          find.ancestor(of: moreFinder, matching: find.byType(Container)).first,
+        );
+        expect((moreContainer.decoration as BoxDecoration).color, expectedMoreBg);
+
+        final approvedText = tester.widget<Text>(find.text('通过').first);
+        expect(approvedText.style?.color, expectedApprovedText);
+
+        final rejectedText = tester.widget<Text>(find.text('未通过').first);
+        expect(rejectedText.style?.color, expectedRejectedText);
+
+        final reasonTitleFinder = find.text('未通过原因：').first;
+        final reasonContainer = tester.widget<Container>(
+          find
+              .ancestor(of: reasonTitleFinder, matching: find.byType(Container))
+              .first,
+        );
+        expect(
+          (reasonContainer.decoration as BoxDecoration).color,
+          expectedReasonBg,
+        );
+      }
+
+      // 切换到 Tab 1: 付款人列表
+      tabController.animateTo(1);
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectListTheme(
+        expectedMoreBg: const Color(0xFFF2F4F6),
+        expectedMoreText: MSXColors.light().textFirst,
+        expectedReasonBg: const Color(0xFFFEF2F2),
+        expectedApprovedText: MSXColors.light().textSuccess,
+        expectedRejectedText: MSXColors.light().textError,
+      );
+
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectListTheme(
+        expectedMoreBg: const Color(0xFF33373D),
+        expectedMoreText: Colors.white,
+        expectedReasonBg: const Color(0xFF361B06),
+        expectedApprovedText: MSXColors.dark().textSuccess,
+        expectedRejectedText: MSXColors.dark().textError,
+      );
+
+      // 切回浅色并切换到 Tab 2: 收款人列表
+      switchTheme(false);
+      await tester.pumpAndSettle();
+      tabController.animateTo(2);
+      await tester.pumpAndSettle();
+      expectListTheme(
+        expectedMoreBg: const Color(0xFFF2F4F6),
+        expectedMoreText: MSXColors.light().textFirst,
+        expectedReasonBg: const Color(0xFFFEF2F2),
+        expectedApprovedText: MSXColors.light().textSuccess,
+        expectedRejectedText: MSXColors.light().textError,
+      );
+
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expectListTheme(
+        expectedMoreBg: const Color(0xFF33373D),
+        expectedMoreText: Colors.white,
+        expectedReasonBg: const Color(0xFF361B06),
+        expectedApprovedText: MSXColors.dark().textSuccess,
+        expectedRejectedText: MSXColors.dark().textError,
+      );
+    });
   });
 }
