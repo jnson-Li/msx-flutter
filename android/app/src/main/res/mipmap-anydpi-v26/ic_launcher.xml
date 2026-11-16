@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 完整品牌图沿用 iOS 母版，交由桌面应用圆形或圆角蒙版；透明前景避免叠加旧 Logo。 -->
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@android:color/transparent"/>
+    <!-- 108dp 图层只显示中心 72dp；母版每侧留白 1/6，避免 Logo 被放大裁切。 -->
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground>
+        <inset
+            android:drawable="@mipmap/ic_launcher_background"
+            android:inset="16.6667%"/>
+    </foreground>
 </adaptive-icon>

@@ -497,10 +497,10 @@ puts JSON.generate(result)
       contains('cmd << "--build-name=#{build_name}" if build_name'),
     );
     expect(infoPlist, contains(r'<string>$(FLUTTER_BUILD_NAME)</string>'));
-    expect(pubspec, contains('version: 1.10.1+1'));
-    expect(androidConfig, contains("versionName         : '1.10.1'"));
+    expect(pubspec, contains('version: 1.10.2+1'));
+    expect(androidConfig, contains("versionName         : '1.10.2'"));
     expect(
-        xcodeProject.split('MARKETING_VERSION = 1.10.1;').length - 1, 4);
+        xcodeProject.split('MARKETING_VERSION = 1.10.2;').length - 1, 4);
   });
 
   test('GitLab Release jobs keep TestFlight internal and do not disable DevTool',

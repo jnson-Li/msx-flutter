@@ -51,6 +51,7 @@ encode_icon() {
 staging="$(mktemp -d "${TMPDIR:-/tmp}/msx-android-icons.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 # 传统图标使用 48dp，自适应图层使用 108dp；按五种密度生成与原 PNG 一致的像素尺寸。
+# 自适应 XML 将完整母版每侧内缩 1/6 到中心 72dp，不能直接铺满背景，否则桌面裁切会放大 Logo。
 for spec in 'mdpi:48:108' 'hdpi:72:162' 'xhdpi:96:216' 'xxhdpi:144:324' 'xxxhdpi:192:432'; do
   IFS=: read -r density legacy_size adaptive_size <<< "$spec"
   destination="$staging/mipmap-$density"

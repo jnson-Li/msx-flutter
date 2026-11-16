@@ -141,6 +141,11 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
     expect(data['build_signing'], 'true');
   });
 
+  // 默认版本跟随 Android 配置，避免升级版本时误报；构建参数与归档仍须一致。
+  final androidVersion = RegExp(r"\bversionName\s*:\s*'([^']+)'")
+      .firstMatch(File('android/config.gradle').readAsStringSync())
+      ?.group(1);
+
   // 正式 APK 与正式 AAB 共用生产配置，但文件格式和签名策略必须分开固定。
   for (final lane in ['android', 'android_apk']) {
     test('$lane 正式 APK 使用签名且保留正式包用途', () async {
@@ -164,10 +169,12 @@ puts JSON.generate(error: error, flutter: $flutter, gradle: $gradle,
       ]));
       expect(data['build_signing'], 'false');
       expect(data['build_number_property'], '1800000000');
-      expect(data['build_name_property'], '1.10.1');
+      expect(androidVersion, isNotNull, reason: 'Android 配置必须声明默认版本');
+      expect(build, contains('--build-name=$androidVersion'));
+      expect(data['build_name_property'], androidVersion);
       expect(data['archived']['unsigned'], false);
       expect(data['archived']['format'], 'apk');
-      expect(data['archived']['version_name'], '1.10.1');
+      expect(data['archived']['version_name'], androidVersion);
       expect(data['notifications'], 0);
     });
   }

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 圆形图标与普通图标共用 iOS 母版，由桌面决定最终外形。 -->
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@android:color/transparent"/>
+    <!-- 与普通自适应图标保持相同比例，圆形蒙版不会再放大完整 iOS 母版。 -->
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground>
+        <inset
+            android:drawable="@mipmap/ic_launcher_background"
+            android:inset="16.6667%"/>
+    </foreground>
 </adaptive-icon>

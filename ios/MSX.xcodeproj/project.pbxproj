@@ -994,7 +994,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.1;
+				MARKETING_VERSION = 1.10.2;
 				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1105,7 +1105,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.1;
+				MARKETING_VERSION = 1.10.2;
 				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.msxfintech.msxex;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1262,7 +1262,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.1;
+				MARKETING_VERSION = 1.10.2;
 				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1309,7 +1309,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.1;
+				MARKETING_VERSION = 1.10.2;
 				MSX_FIREBASE_PERFORMANCE_DEACTIVATED = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dac.msx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
