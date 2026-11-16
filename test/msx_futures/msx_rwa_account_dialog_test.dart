@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_open_futures_account_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_widgets/msx_checkbox.dart';
+import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 
 void main() {
   setUp(() async => Lokalise.initMock());
@@ -83,6 +86,38 @@ void main() {
         }
         expect(find.text(l10n.open_futures_account_tip), findsOneWidget);
         expect(find.byType(TextField), findsOneWidget);
+        // 实际开户表单中，点击勾选标识或说明文字都不能取消；邀请码仍控制开通按钮。
+        final checkbox = find.byType(MSXCheckbox);
+        expect(tester.widget<MSXCheckbox>(checkbox).value, isTrue);
+        expect(tester.widget<MSXCheckbox>(checkbox).onChanged, isNull);
+        final semantics = tester.widget<Semantics>(
+            find.byKey(const ValueKey('futures-opening-agreement-checkbox')));
+        expect(semantics.properties.checked, isTrue);
+        expect(semantics.properties.enabled, isFalse);
+        final agreement = find.byWidgetPredicate((widget) =>
+            widget is Text &&
+            widget.textSpan
+                    ?.toPlainText()
+                    .contains(l10n.open_futures_read_and_agree) ==
+                true);
+        final spans = (tester.widget<Text>(agreement).textSpan! as TextSpan)
+            .children!
+            .whereType<TextSpan>();
+        final link = spans.singleWhere(
+            (span) => span.text == l10n.recharge_contract_rulue_content);
+        expect(link.recognizer, isA<TapGestureRecognizer>());
+        expect((link.recognizer! as TapGestureRecognizer).onTap, isNotNull);
+        final button = find.byType(MSXCommonButton);
+        expect(tester.widget<MSXCommonButton>(button).enable, isFalse);
+        await tester.ensureVisible(checkbox);
+        await tester.tap(checkbox, warnIfMissed: false);
+        await tester.tapAt(tester.getTopLeft(agreement) + const Offset(4, 8));
+        await tester.pump();
+        expect(tester.widget<MSXCheckbox>(checkbox).value, isTrue);
+        expect(tester.widget<MSXCommonButton>(button).enable, isFalse);
+        await tester.enterText(find.byType(TextField), 'test-code');
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.widget<MSXCommonButton>(button).enable, isTrue);
         expect(tester.takeException(), isNull);
       });
     }

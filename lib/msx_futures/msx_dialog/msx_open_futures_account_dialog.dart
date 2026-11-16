@@ -123,35 +123,57 @@ class MSX_JcOpenFuturesAccountDialogState
             ),
           ),
         ),
-        Text.rich(
-          style: TextStyle(
-            color: context.cvColors().textFirst,
-            fontSize: MSXUIConstants.textSize12,
-            fontWeight: FontWeight.w400,
-            // height: 17 / 12,
-          ),
-          TextSpan(
-            children: [
-              TextSpan(
-                  text: context.l10n().open_futures_read_and_agree,
-                  style: context.cvColors().textSecond.s12W400),
-              const TextSpan(text: " "),
-              TextSpan(
-                text: context.l10n().recharge_contract_rulue_content,
-                style: context.cvColors().main.s12W400,
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    final url = MSXOpenFuturesAccountDialog
-                        .agreementUrlForMarket(
-                      widget.coinType,
-                      languageCode:
-                          Localizations.localeOf(context).languageCode,
-                    );
-                    pushToWebView(url: url);
-                  },
+        // 普通和 RWA 开户共用固定勾选标识，不提供取消操作；协议文字仍可独立点击。
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              key: const ValueKey('futures-opening-agreement-checkbox'),
+              checked: true,
+              enabled: false,
+              child: const ExcludeSemantics(
+                child: IgnorePointer(
+                  child: MSXCheckbox(value: true, noWithText: true, size: 14),
+                ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text.rich(
+                  style: TextStyle(
+                    color: context.cvColors().textFirst,
+                    fontSize: MSXUIConstants.textSize12,
+                    fontWeight: FontWeight.w400,
+                    // height: 17 / 12,
+                  ),
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                          text: context.l10n().open_futures_read_and_agree,
+                          style: context.cvColors().textSecond.s12W400),
+                      const TextSpan(text: " "),
+                      TextSpan(
+                        text: context.l10n().recharge_contract_rulue_content,
+                        style: context.cvColors().main.s12W400,
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            final url = MSXOpenFuturesAccountDialog
+                                .agreementUrlForMarket(
+                              widget.coinType,
+                              languageCode:
+                                  Localizations.localeOf(context).languageCode,
+                            );
+                            pushToWebView(url: url);
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         MSXCommonButton(
