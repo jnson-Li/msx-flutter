@@ -5,13 +5,13 @@
   "arbFiles": {
     "lib/l10n/intl_en.arb": "14af071148b79cfb1391af90c4586b769aad72b111deb7157be51acd0f240397",
     "lib/l10n/intl_es.arb": "c083285da15bb41703f27502363104c57554353ffcc3163b099419810aa71676",
-    "lib/l10n/intl_id.arb": "79477d80cbe6378e4c3f6e060038c564da6bf9d5ae52576011619ac3690cb043",
+    "lib/l10n/intl_id.arb": "6278ab0a7aea2b3847bdd9c7475f3f1dce04046dd010e0a8407390edcd6977c2",
     "lib/l10n/intl_ja.arb": "f2586749fbb4b85ac90f678f35044c148269fa701506874740aabb1266ceada6",
     "lib/l10n/intl_ko.arb": "e6853a89ae40d48d66ff19128ea7c0e4c771c035c0f842971e114cc92926d381",
     "lib/l10n/intl_ms.arb": "e24e33b460b6146398566df5348f89d46f549b24a889e9728de37b1c9b60fc97",
-    "lib/l10n/intl_th.arb": "23710dfe88fe47c79f69ea9778e833630d63af449f83fe665c86acae2cbfd7cb",
+    "lib/l10n/intl_th.arb": "3337b3e4770e106b3fae899afe71722d288a6f061074297d52760d92d9447365",
     "lib/l10n/intl_tr.arb": "90c8fb70c8e12831da5f0c372c25a33a544254bfadf403cdca64908a7c4a1a6d",
-    "lib/l10n/intl_vi.arb": "10e452ff11d528ede06e85b7864fb0002a2906f497b7802af487abee9aca4e18",
+    "lib/l10n/intl_vi.arb": "a6ea2e125c47d21a6848f22423fb29cb96929b7867a20a9d8ee5c6098b66a149",
     "lib/l10n/intl_zh_CN.arb": "b792e2a3834c6429c69899573768c9ef4598e6405a96fabc928c0b61af03e14e",
     "lib/l10n/intl_zh_TW.arb": "7dd2a80f89295a48a978853f9cb9df096fc64480a4da09afe68d40cee26ec55c"
   }
