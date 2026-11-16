@@ -9,6 +9,7 @@ import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_common/msx_base/msx_base_state.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXInitRequest {
   String? title;
@@ -186,8 +187,8 @@ class MSX_DappPageState
                     child: ColoredBox(
                       color: _pageBackgroundColor(context),
                       child: Center(
-                        child: CircularProgressIndicator(
-                          color: _progressColor(context),
+                        child: MSXWebViewLoadingIndicator(
+                          isDarkOnlyPage: controller.isDarkOnlyPage,
                         ),
                       ),
                     ),
@@ -219,6 +220,24 @@ class MSX_DappPageState
 
   _onClose() async {
     context.pop();
+  }
+}
+
+/// WebView 复用 show loading 的无底框 Logo 动画；仅暗黑 H5 的配色跟随网页背景。
+class MSXWebViewLoadingIndicator extends StatelessWidget {
+  const MSXWebViewLoadingIndicator({super.key, required this.isDarkOnlyPage});
+
+  final bool isDarkOnlyPage;
+
+  @override
+  Widget build(BuildContext context) {
+    // 局部覆盖仅影响加载动画，保持网页、原生导航栏与全局 loading 的主题独立。
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: isDarkOnlyPage ? Brightness.dark : Theme.of(context).brightness,
+      ),
+      child: const MSXLogoLoadingIndicator(),
+    );
   }
 }
 
