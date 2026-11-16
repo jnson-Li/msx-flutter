@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_invitation/msx_invitation_main.dart';
+import 'package:msx/msx_invitation/msx_invitation_jc_partner.dart';
 import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_router/msx_generated_route_paths.dart';
@@ -55,11 +55,11 @@ class MSXRouteMapping {
       },
     ),
     
-    // 邀请返佣
-    MSXGeneratedRoutePaths.Referral.path: MSXRouteConfig(
-      path: MSXGeneratedRoutePaths.Referral.path,
+    // 超级合伙人独立于邀请好友主页，继续沿用登录鉴权。
+    MSXGeneratedRoutePaths.SuperPartner.path: MSXRouteConfig(
+      path: MSXGeneratedRoutePaths.SuperPartner.path,
       builder: (context, state) {
-        return const MSXInvitationMainPage();
+        return const MSXInvitationJCParterner();
       },
       requiresAuth: true,
     ),

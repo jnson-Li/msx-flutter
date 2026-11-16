@@ -36,9 +36,9 @@ class MSXGeneratedRouteNavigation {
     context.push(MSXGeneratedRoutePaths.SecurityCenter.path);
   }
 
-  /// 跳转到邀请返佣页面
-  static void navigateToReferral(BuildContext context) {
-    context.push(MSXGeneratedRoutePaths.Referral.path);
+  /// 跳转到超级合伙人页面
+  static void navigateToSuperPartner(BuildContext context) {
+    context.push(MSXGeneratedRoutePaths.SuperPartner.path);
   }
 
   /// 跳转到合伙人页面

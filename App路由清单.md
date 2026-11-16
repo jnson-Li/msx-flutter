@@ -427,15 +427,15 @@ msxpro://app.com/trade/spot?market=btc_usdt&side=SELL
 
 ### 邀请/返佣
 
-#### 邀请返佣页面
+#### 超级合伙人页面
 
-- **路由键**: `referral`
-- **路径**: `/referral`
+- **路由键**: `super_partner`
+- **路径**: `/super-partner`
 - **模块**: `邀请/返佣`
 - **版本**: `1.0`
 - **添加时间**: `2024-01-01`
 - **需要认证**: 是
-- **示例URL**: `msxpro://app.com/referral`
+- **示例URL**: `msxpro://app.com/super-partner`
 
 ---
 

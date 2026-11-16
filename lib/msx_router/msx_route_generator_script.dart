@@ -968,6 +968,20 @@ void main(List<String> args) async {
     // 根据参数生成特定部分
     final command = args[0];
     switch (command) {
+      case 'partner-route':
+        // 入口迁移脚本位于开发工具目录，可使用已有的 YAML 开发依赖。
+        final result = await Process.run(Platform.resolvedExecutable, [
+          'run',
+          'tool/sync_super_partner_route.dart',
+          if (args.contains('--check')) '--check',
+        ]);
+        stdout.write(result.stdout);
+        stderr.write(result.stderr);
+        if (result.exitCode != 0) {
+          throw ProcessException(Platform.resolvedExecutable, [],
+              '超级合伙人路由生成失败', result.exitCode);
+        }
+        break;
       case 'test-examples':
         await generator._refreshTestExamples();
         break;

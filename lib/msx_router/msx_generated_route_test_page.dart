@@ -203,7 +203,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       'msxpro://app.com/notifications',
       'msxpro://app.com/personal-center',
       'msxpro://app.com/security-center',
-      'msxpro://app.com/referral',
+      'msxpro://app.com/super-partner',
       'msxpro://app.com/invitation-partner',
       'msxpro://app.com/welfare-center?index=0',
       'msxpro://app.com/market/spot?index=ju',
@@ -277,7 +277,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/notifications')) return '通知中心页面';
     if (url.contains('/personal-center')) return '个人中心页面';
     if (url.contains('/security-center')) return '安全中心页面';
-    if (url.contains('/referral')) return '邀请返佣页面';
+    if (url.contains('/super-partner')) return '超级合伙人页面';
     if (url.contains('/invitation-partner')) return '合伙人页面';
     if (url.contains('/welfare-center')) return '福利中心页面';
     if (url.contains('/market/spot')) return '行情-现货';
@@ -393,11 +393,11 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'parameters': 0,
       },
       {
-        'key': 'referral',
-        'path': '/referral',
-        'description': '邀请返佣页面',
+        'key': 'super_partner',
+        'path': '/super-partner',
+        'description': '超级合伙人页面',
         'module': '邀请/返佣',
-        'urlExample': 'msxpro://app.com/referral',
+        'urlExample': 'msxpro://app.com/super-partner',
         'authRequired': true,
         'parameters': 0,
       },
@@ -702,8 +702,8 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       case 'security_center':
         _testSecurityCenterRoute(context);
         break;
-      case 'referral':
-        _testReferralRoute(context);
+      case 'super_partner':
+        _testSuperPartnerRoute(context);
         break;
       case 'invitation_partner':
         _testInvitationPartnerRoute(context);
@@ -818,11 +818,11 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     }
   }
 
-  /// 测试邀请返佣页面
-  void _testReferralRoute(BuildContext context) {
+  /// 测试超级合伙人页面
+  void _testSuperPartnerRoute(BuildContext context) {
     try {
-      MSXGeneratedRouteNavigation.navigateToReferral(context);
-      _showSuccessSnackBar('成功跳转到邀请返佣页面');
+      MSXGeneratedRouteNavigation.navigateToSuperPartner(context);
+      _showSuccessSnackBar('成功跳转到超级合伙人页面');
     } catch (e) {
       _showErrorSnackBar('跳转失败: $e');
     }

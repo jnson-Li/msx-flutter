@@ -6,7 +6,7 @@ enum MSXGeneratedRoutePaths {
   Notifications,
   PersonalCenter,
   SecurityCenter,
-  Referral,
+  SuperPartner,
   InvitationPartner,
   WelfareCenter,
   MarketSpot,
@@ -42,8 +42,8 @@ extension MSXGeneratedRoutePathsExtension on MSXGeneratedRoutePaths {
         return '/personal-center';
       case MSXGeneratedRoutePaths.SecurityCenter:
         return '/security-center';
-      case MSXGeneratedRoutePaths.Referral:
-        return '/referral';
+      case MSXGeneratedRoutePaths.SuperPartner:
+        return '/super-partner';
       case MSXGeneratedRoutePaths.InvitationPartner:
         return '/invitation-partner';
       case MSXGeneratedRoutePaths.WelfareCenter:

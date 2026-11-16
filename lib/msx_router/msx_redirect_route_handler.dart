@@ -121,6 +121,7 @@ class MSXRedirectRouteHandler {
         path == '/wallets/funding-records' ||
         path == '/wallets/finance/funding-records' ||
         path == '/invitation-partner' ||
+        path == '/super-partner' ||
         path == '/welfare-center/use' ||
         path == '/user_center/account_info' ||
         path == '/security/verify' ||
@@ -136,6 +137,14 @@ class MSXRedirectRouteHandler {
     }
 
     switch (path) {
+      // 冷启动的完整深链须转换为已注册路径；普通路径不加入特殊路由，避免自重定向。
+      case MSXRouterManifest.invitationCommissionPath:
+        return MSXRouterManifest.invitationCommissionPath;
+
+      // 保留独立路径，让生成路由的鉴权规则处理超级合伙人的登录要求。
+      case '/super-partner':
+        return '/super-partner';
+
       case '/trade/spot':
         _fireTradeEvent(
           queryParams['market'],
@@ -182,6 +191,10 @@ class MSXRedirectRouteHandler {
       case '/finance':
         _fireFinanceEvent(queryParams['index']);
         return "/"; // 使用事件处理，不重定向
+
+      // 冷启动的申请深链进入公开介绍页，不发送底部 Tab 切换事件。
+      case MSXRouterManifest.xcardApplicationPath:
+        return MSXRouterManifest.xcardApplicationPath;
 
       case '/xcard':
       case '/xcard/main':

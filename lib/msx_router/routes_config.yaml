@@ -66,12 +66,12 @@ routes:
     version: "1.0"
 
   # 邀请/返佣相关
-  referral:
-    path: "/referral"
+  super_partner:
+    path: "/super-partner"
     parameters: {}
-    url_example: "msxpro://app.com/referral"
+    url_example: "msxpro://app.com/super-partner"
     module: "邀请/返佣"
-    description: "邀请返佣页面"
+    description: "超级合伙人页面"
     auth_required: true
     added_time: "2024-01-01"
     version: "1.0"

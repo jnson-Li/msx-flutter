@@ -26,7 +26,7 @@ void main() {
   });
 
   // 使用轻量 GoRouter 挂载真实推送分发入口；不会访问网络或初始化原生 SDK。
-  // 未登录邀请返佣页需要跳转统一登录页，并携带原目标及查询参数，不能打开 WebView。
+  // 未登录超级合伙人页需要跳转统一登录页，并携带原目标及查询参数，不能打开 WebView。
   for (final scheme in MSXRouteScheme.acceptedSchemes) {
     testWidgets('$scheme 推送进入统一鉴权路由并保留参数', (tester) async {
       final router = GoRouter(
@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final handled = await MSXUriRouterBridge.handlePushLink(
-        '$scheme://app.com/referral?source=push',
+        '$scheme://app.com/super-partner?source=push',
       );
       await tester.pumpAndSettle();
 
@@ -53,7 +53,7 @@ void main() {
       expect(login, findsOneWidget);
       final uri = Uri.parse(tester.widget<Text>(login).data!);
       expect(uri.path, '/account/login');
-      expect(uri.queryParameters['redirect'], '/referral');
+      expect(uri.queryParameters['redirect'], '/super-partner');
       expect(uri.queryParameters['source'], 'push');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

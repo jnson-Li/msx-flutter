@@ -242,6 +242,10 @@ class MSXUriRouter {
           pushToLogin();
         }
         break;
+      // Xcard 产品介绍及申请入口是公开页面，与需登录的 Xcard Tab 分开处理。
+      case MSXRouterManifest.xcardApplicationPath:
+        context.push(MSXRouterManifest.xcardApplicationPath);
+        break;
       case "/xcard":
       case "/xcard/main":
         if (MSXUserInfoManager().isLogin()) {
@@ -301,12 +305,15 @@ class MSXUriRouter {
         String path = MSXRouterManifest.spotFundsHistoryMain(index);
         context.push(path);
         break;
-      /*邀请返佣*/ //超级合伙人
-      case "/referral":
-      case "/super-partner":
+      // 邀请好友主页使用实际页面路径，与超级合伙人分开处理。
+      case MSXRouterManifest.invitationCommissionPath:
         context.push(MSXRouterManifest.invitationCommissionPath);
         break;
-      // jc合伙人
+      // 超级合伙人走独立的生成路由，由既有路由鉴权处理登录。
+      case "/super-partner":
+        context.push('/super-partner');
+        break;
+      // 合伙人入口
       case "/invitation-partner":
         context.push(MSXRouterManifest.jcPlanPath);
         break;
