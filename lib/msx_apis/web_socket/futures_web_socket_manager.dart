@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_balance_diagnostics.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
@@ -267,6 +268,12 @@ class FuturesWsManager extends WebSocketManagerV2
   static final FuturesWsManager rwaUserManager =
       FuturesWsManager(type: MSXKlineMarketType.rwaFutures, isUser: true);
 
+  // 本地连接关联号仅用于本进程诊断，不冒充服务端 connectionId。
+  late final String _privateDiagnosticId =
+      MSXFuturesRefreshDiagnostics.nextTraceId('private-ws');
+  int _privateConnectionEpoch = 0;
+  bool _privateConnected = false;
+
   bool get isRwaUser => isUser && type == MSXKlineMarketType.rwaFutures;
   final Map<String, int> _rwaUserKeys = {};
   String? _rwaSession;
@@ -393,6 +400,18 @@ class FuturesWsManager extends WebSocketManagerV2
 
   /// 订阅用户频道；RWA 使用服务端 key 后缀，普通合约保留既有协议。
   void addUserChannel(String listenKey, {String? id}) {
+    if (MSXFuturesRefreshDiagnostics.enabled) {
+      final key = isRwaUser ? 'rwa_user_$listenKey' : 'sub_user';
+      final references = channelList[key]?.first ?? 0;
+      MSXFuturesRefreshDiagnostics.log('private.subscription.intent', {
+        'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
+        'market': type.name, 'rwaPrivate': isRwaUser,
+        // 诊断使用回调状态，不额外访问构造期间可能尚未赋值的 wsService。
+        'connected': _privateConnected, 'balanceIncluded': true,
+        'referencesBefore': references,
+        'action': references == 0 ? 'enqueue-send' : 'reference-only',
+      });
+    }
     if (isRwaUser) {
       _rwaUserKeys.update(listenKey, (count) => count + 1, ifAbsent: () => 1);
       addChannelParam({
@@ -463,6 +482,15 @@ class FuturesWsManager extends WebSocketManagerV2
 
   @override
   void parseData(Map<String, dynamic> json) {
+    if (isUser && MSXFuturesRefreshDiagnostics.enabled) {
+      // 在 RWA key/结构校验之前观察，区分未收到与收到后被过滤。
+      MSXFuturesRefreshDiagnostics.log('private.websocket.ingress', {
+        'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
+        'market': type.name, 'rwaPrivate': isRwaUser,
+        ...MSXFuturesBalanceDiagnostics.privateEnvelopeMetadata(
+            json, rwa: isRwaUser, activeKeys: _rwaUserKeys.keys),
+      });
+    }
     if (isRwaUser) {
       if (json['code'] == 2 && _rwaUserKeys.isNotEmpty) {
         for (final listener in listeners.toList().whereType<FuturesListener>()) {
@@ -500,6 +528,18 @@ class FuturesWsManager extends WebSocketManagerV2
       if (useTopic != null) {
         switch (useTopic) {
           case FuturesUserEvent.userBalance:
+            final balanceTrace = MSXFuturesRefreshDiagnostics.nextTraceId('balance-ws');
+            MSXFuturesBalanceDiagnostics.log('balance.websocket.transport',
+              fieldsMap: json['data'] is Map ? json['data'] as Map : {},
+              context: {
+                'wsTrace': balanceTrace,
+                'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
+                'market': type.name,
+                'rwaPrivate': isRwaUser,
+                'dataType': json['data'].runtimeType.toString(),
+                'listenerCount': listeners.whereType<FuturesListener>().length,
+                ...MSXFuturesRefreshDiagnostics.positionEnvelopeMetadata(json),
+              });
             MSXUserBehaviorTracker().trackUserWebScoketEvent(
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
@@ -507,7 +547,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 extraData: isRwaUser
                     ? {'fieldCount': (json['data'] as Map).length}
                     : json['data']);
-            _parseUserBalanceData(json['data']);
+            _parseUserBalanceData(json['data'], traceId: balanceTrace);
             break;
           case FuturesUserEvent.userFollowerBalance:
             _parseUserFollowBalanceData(json['data']);
@@ -745,12 +785,20 @@ class FuturesWsManager extends WebSocketManagerV2
 
   // MARK: - MSXUser
 
-  void _parseUserBalanceData(Map<String, dynamic> data) {
-    final model = MSXFuturesBalance.fromJson(data);
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesUserBalanceData(this, model);
+  void _parseUserBalanceData(Map<String, dynamic> data, {String? traceId}) {
+    try {
+      final model = MSXFuturesBalance.fromJson(data)..diagnosticWsTraceId = traceId;
+      for (var element in listeners) {
+        if (element is FuturesListener) {
+          element.didReceiveFuturesUserBalanceData(this, model);
+        }
       }
+    } catch (error) {
+      // 只补充诊断，继续沿用原异常传播，不输出响应原文或错误中的秘密。
+      MSXFuturesRefreshDiagnostics.log('balance.websocket.dispatch-error', {
+        'wsTrace': traceId, 'market': type.name, 'errorType': error.runtimeType,
+      });
+      rethrow;
     }
   }
 
@@ -932,6 +980,15 @@ class FuturesWsManager extends WebSocketManagerV2
   @override
   void connectionDidChanged(JCWebSocketV2 service) {
     final isConnected = service.isConnected();
+    _privateConnected = isConnected;
+    if (isUser && MSXFuturesRefreshDiagnostics.enabled) {
+      if (isConnected) _privateConnectionEpoch++;
+      MSXFuturesRefreshDiagnostics.log('private.connection.changed', {
+        'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
+        'market': type.name, 'connected': isConnected,
+        'channelCount': channelList.length,
+      });
+    }
     
     _recordDiagnostic(
       extraData: {

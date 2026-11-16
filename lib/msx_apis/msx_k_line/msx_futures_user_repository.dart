@@ -56,6 +56,7 @@ class MSXFuturesUserRepository with FuturesListener {
     this.delegate,
     this.copyTradeDelegate,
     this.onUserConnectionRestored,
+    this.onUserTrade,
   }) {
     _instances.add(this);
   }
@@ -82,6 +83,8 @@ class MSXFuturesUserRepository with FuturesListener {
   final MSXFuturesCopyTradeListener? copyTradeDelegate;
   /// 可选恢复通知，兼容使用 implements 的历史页面及 K 线监听者。
   final void Function()? onUserConnectionRestored;
+  /// 私有成交补查入口，保持其他用户数据监听者的接口不变。
+  final void Function(MSXFuturesTradeOrder)? onUserTrade;
 
   /// 是否已启动订阅（用于连接恢复时自动重新订阅）
   bool _isSubscribed = false;
@@ -255,7 +258,13 @@ class MSXFuturesUserRepository with FuturesListener {
   /// 用户余额
   @override
   void didReceiveFuturesUserBalanceData(FuturesWsManager manager, MSXFuturesBalance data) {
-    if (!_isActiveForCurrentAccount) return;
+    final active = _isActiveForCurrentAccount;
+    MSXFuturesRefreshDiagnostics.log('balance.websocket.repository', {
+      'wsTrace': data.diagnosticWsTraceId, 'market': type.name,
+      'activeSession': active, 'hasDelegate': delegate != null,
+      'action': active && delegate != null ? 'forward' : 'ignore',
+    });
+    if (!active) return;
     delegate?.didReceiveFuturesUserBalanceData(data);
   }
 
@@ -271,6 +280,13 @@ class MSXFuturesUserRepository with FuturesListener {
   void didReceiveFuturesUserPositionData(FuturesWsManager manager, MSXFuturesPosition data) {
     if (!_isActiveForCurrentAccount) return;
     delegate?.didReceiveFuturesUserPositionData(data);
+  }
+
+  /// 成交和余额使用同一会话校验，旧账号的成交不刷新新账号。
+  @override
+  void didReceiveFuturesUserTradeData(FuturesWsManager manager, MSXFuturesTradeOrder data) {
+    if (!_isActiveForCurrentAccount) return;
+    onUserTrade?.call(data);
   }
 
   /// 用户订单

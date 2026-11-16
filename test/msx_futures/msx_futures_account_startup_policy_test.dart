@@ -186,7 +186,6 @@ void main() {
         .readAsStringSync();
     for (final method in [
       'void _startAllFollow(',
-      'void _fetchCoinBalance(',
       'Future<void> _fetchAllPositionList(',
       'Future<void> _fetchAllEntrustList(',
       'void _fetchPositionAdlList(',
@@ -199,5 +198,10 @@ void main() {
       expect(source.substring(start, end), contains('_canLoadAccountData'),
           reason: method);
     }
+
+    // 余额门禁由 msx_futures_balance_refresh_test.dart 挂载真实 State 验证：
+    // 未登录/未开通 RWA 不发请求，门禁变化后旧响应不能覆盖余额。
+    // 不再用源码格式断言代替实际余额入口行为。
+
   });
 }

@@ -913,6 +913,9 @@ class MSXFuturesProfitOrder {
 }
 
 class MSXFuturesBalance {
+  /// 本地诊断关联号，不来自后端、不写入协议序列化。
+  String? diagnosticWsTraceId;
+
   /// 可用余额
   String? availableBalance;
 

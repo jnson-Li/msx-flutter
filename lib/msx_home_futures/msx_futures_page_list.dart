@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_balance_diagnostics.dart';
 import 'package:msx/msx_home_futures/msx_services/msx_perpetual_funding_refresh.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
@@ -563,10 +564,18 @@ class MSX_JCHomeFuturesPageListState
   int _entrustFetchGeneration = 0;
   int _tickerFetchGeneration = 0;
   final Set<String> _positionTickerRequests = {};
-  int _coinBalanceFetchGeneration = 0;
-  Timer? _rwaBalanceRefreshTimer;
-  bool _rwaBalanceRequesting = false;
-  bool _rwaBalanceRefreshPending = false;
+  // 两种市场的详情/列表共用在途槽；WS 或结算信号使更早的 HTTP 快照失效。
+  int _balanceRevision = 0;
+  int _balanceWsCount = 0;
+  int _balanceFetchGeneration = 0;
+  Timer? _balanceRefreshTimer;
+  Timer? _balanceConfirmationTimer;
+  Object? _balanceScheduledContext;
+  int? _balanceConfirmationWsStartCount;
+  Future<void>? _balanceRequest;
+  Object? _balanceRequestKey;
+  bool _balanceRefreshPending = false;
+  bool _balanceListPending = false;
   StreamSubscription<MSXRwaContractBalanceRefreshEvent>? _rwaBalanceSubscription;
   String? _tickerRequestKey;
   Future<void>? _tickerRequest;
@@ -851,6 +860,7 @@ class MSX_JCHomeFuturesPageListState
 
     // 用户ws数据
     _futuresUserRepository = MSXFuturesUserRepository(
+        onUserTrade: didReceiveFuturesUserTradeData,
         type: widget.coinType, delegate: this,
         copyTradeDelegate: shouldLoadOrdinaryCopyTrade(widget.coinType) ? this : null,
         onUserConnectionRestored: _restoreFuturesUserSnapshot);
@@ -960,7 +970,7 @@ class MSX_JCHomeFuturesPageListState
     _loginStatusSubscription?.cancel();
     _userInfoUpdateSubscription?.cancel();
     _rwaBalanceSubscription?.cancel();
-    _rwaBalanceRefreshTimer?.cancel();
+    _cancelBalanceRefresh();
     _futuresUserRepository?.dispose();
     _tabController.dispose();
     _scrollController?.dispose();
@@ -1402,6 +1412,7 @@ class MSX_JCHomeFuturesPageListState
     _feeDeductionController.clear();
     // 使正在执行的账号请求失效，并清空账号私有状态；保留交易对和行情等公共数据。
     _accountRequestGuard.invalidate();
+    _cancelBalanceRefresh();
     _positionReconciler.cancel();
     _positionPolling.cancel();
     _entrustFetchGeneration++;
@@ -1997,7 +2008,10 @@ class MSX_JCHomeFuturesPageListState
   @protected
   void applySymbolConfiguration(MSXFuturesSymbolModel symbolM) {
     if (!mounted || !isUsableFuturesConfig(symbolM)) return;
-    if (_symbolM?.symbol != symbolM.symbol) _tickerFetchGeneration++;
+    if (_symbolM?.symbol != symbolM.symbol) {
+      _tickerFetchGeneration++;
+      _cancelBalanceRefresh();
+    }
     _stateNotifier.clearLastSymbolData(symbolM);
     _stateNotifier.updateSymbol(symbolM);
     _stateNotifier.updateOrderSide(_orderSide);
@@ -2173,66 +2187,216 @@ class MSX_JCHomeFuturesPageListState
             .removeGroupingSeparator().toString(), false);
   }
 
-  /// 合并 RWA 余额失效信号。
-  void _scheduleRwaBalanceRefresh() {
-    if (!mounted || !_isLogin || _rwaBalanceRefreshTimer != null) return;
-    // 固定窗口合并划转通知和共用 WS 失效信号，避免同一变化密集触发请求。
-    _rwaBalanceRefreshTimer = Timer(const Duration(milliseconds: 200), () {
-      _rwaBalanceRefreshTimer = null;
-      if (mounted && _isLogin) _fetchCoinBalance();
-    });
-  }
+  /// RWA 划转等失效信号也进入同一固定合并窗口。
+  void _scheduleRwaBalanceRefresh() =>
+      scheduleTradingBalanceRefresh(trigger: 'rwa-balance-invalidated');
 
-  /// 当前结算币余额详情，作为 RWA 可用余额的权威来源。
-  void _fetchCoinBalance() {
-    if (mounted && _canLoadAccountData && _hasUsableConfig) {
-      final isRwa = widget.coinType == MSXKlineMarketType.rwaFutures;
-      if (isRwa && _rwaBalanceRequesting) {
-        // 在途请求完成后最多补一次刷新，持续 WS 信号不能让余额响应一直被丢弃。
-        _rwaBalanceRefreshPending = true;
-        return;
+  @protected
+  bool get canRefreshTradingBalance => _canLoadAccountData;
+
+  // 会话 token 仅用于内存中的相等比较，不输出日志；同账号重新登录也隔离旧响应。
+  @protected
+  Object get balanceSessionKey => <Object?>[
+    _accountRequestGuard.generation,
+    _currentAccountIdentity(),
+    _userInfoManager?.getUserInfo()?.token,
+  ];
+
+  Object get _balanceContext => <Object?>[
+    balanceSessionKey, widget.coinType, _tickerFetchGeneration,
+    _symbolM?.symbol, _symbolM?.quoteCoin, _symbolM?.baseCoin,
+  ];
+
+  bool _sameBalanceContext(Object? a, Object b) =>
+      const DeepCollectionEquality().equals(a, b);
+
+  @protected
+  Future<MSXFuturesBalanceModel> loadTradingCoinBalance(String coin) =>
+      _apiServer!.coinBanlance(coin: coin);
+
+  @protected
+  Future<List<MSXFuturesBalanceModel>> loadTradingBalanceList() =>
+      _apiServer!.allBanlanceList();
+
+  /// 成交/下单先合并刷新，再有限补查一次以容忍短暂落库延迟，无常驻轮询。
+  @protected
+  void scheduleTradingBalanceRefresh({
+    bool confirmSettlement = false,
+    String trigger = 'unspecified',
+  }) {
+    if (!mounted || !canRefreshTradingBalance) return;
+    final context = _balanceContext;
+    // token 刷新等上下文变化可能没有经过清理入口；不能复用旧上下文占用的定时器。
+    if (_balanceScheduledContext != null &&
+        !_sameBalanceContext(_balanceScheduledContext, context)) {
+      _cancelBalanceRefresh();
+    }
+    _balanceScheduledContext = context;
+    _balanceRevision++;
+    MSXFuturesRefreshDiagnostics.log('balance.refresh.signal', {
+      'market': widget.coinType.name, 'trigger': trigger,
+      'revision': _balanceRevision, 'merged': _balanceRefreshTimer != null,
+      'confirmationPending': _balanceConfirmationTimer != null,
+    });
+    bool isCurrent() => mounted && canRefreshTradingBalance &&
+        _sameBalanceContext(context, _balanceContext);
+    _balanceRefreshTimer ??= Timer(const Duration(milliseconds: 200), () {
+      _balanceRefreshTimer = null;
+      if (isCurrent()) {
+        unawaited(refreshTradingBalances(includeList: true, trigger: 'event-merge'));
       }
-      if (isRwa) _rwaBalanceRequesting = true;
-      final balanceGeneration = ++_coinBalanceFetchGeneration;
-      final requestGeneration = _accountRequestGuard.generation;
-      final requestAccountIdentity = _currentAccountIdentity();
-      final coin =
-          widget.coinType.isUBased ? _symbolM!.quoteCoin : _symbolM!.baseCoin;
-      // 用请求序号记录刷新链路，不记录用户身份或余额；可区分未请求与结果被丢弃。
-      MSXFuturesRefreshDiagnostics.log('balance.http.detail.start', {
-        'market': widget.coinType.name, 'request': balanceGeneration, 'coin': coin,
-      });
-      // 返回页面、切币和下拉可能并发，只有最新请求能提交余额，防止旧响应回写。
-      _apiServer!.coinBanlance(coin: coin)
-          .timeout(const Duration(seconds: 15)).then((value) {
-        if (mounted && balanceGeneration == _coinBalanceFetchGeneration &&
-            _isCurrentAccountRequest(requestGeneration, requestAccountIdentity)) {
-          _stateNotifier.updateBalanceM(value);
-          MSXFuturesRefreshDiagnostics.log('balance.http.detail.applied', {
-            'market': widget.coinType.name, 'request': balanceGeneration,
+    });
+    if (confirmSettlement) {
+      // 延后定时器不丢弃已收到的余额证据，统计从本轮首个结算信号起累计。
+      final receivedWsCount = _balanceConfirmationWsStartCount ??= _balanceWsCount;
+      // 近期刷新保持固定窗口，最终补查从最后一次成交信号计时，覆盖较晚的成交。
+      _balanceConfirmationTimer?.cancel();
+      _balanceConfirmationTimer = Timer(const Duration(milliseconds: 3500), () {
+        _balanceConfirmationTimer = null;
+        _balanceConfirmationWsStartCount = null;
+        if (isCurrent()) {
+          MSXFuturesRefreshDiagnostics.log('balance.settlement.confirmation', {
+            'market': widget.coinType.name, 'trigger': trigger,
+            'balanceWsReceived': _balanceWsCount > receivedWsCount,
+            'balanceWsCount': _balanceWsCount - receivedWsCount,
+            'delayAfterLastSignalMs': 3500,
+            'wsCountScope': 'since-first-pending-signal',
           });
-        } else {
-          MSXFuturesRefreshDiagnostics.log('balance.http.detail.ignored', {
-            'market': widget.coinType.name, 'request': balanceGeneration,
-            'mounted': mounted,
-            'superseded': balanceGeneration != _coinBalanceFetchGeneration,
-          });
-        }
-      }).onError((error, stackTrace) {
-        MSXFuturesRefreshDiagnostics.log('balance.http.detail.error', {
-          'market': widget.coinType.name,
-          'errorType': error.runtimeType,
-        });
-      }).whenComplete(() {
-        if (!isRwa) return;
-        _rwaBalanceRequesting = false;
-        if (_rwaBalanceRefreshPending) {
-          _rwaBalanceRefreshPending = false;
-          _scheduleRwaBalanceRefresh();
+          unawaited(refreshTradingBalances(
+              includeList: true, trigger: 'settlement-confirmation'));
         }
       });
     }
   }
+
+  void _cancelBalanceRefresh() {
+    _balanceRefreshTimer?.cancel();
+    _balanceConfirmationTimer?.cancel();
+    _balanceRefreshTimer = null;
+    _balanceConfirmationTimer = null;
+    _balanceScheduledContext = null;
+    _balanceConfirmationWsStartCount = null;
+    _balanceRevision++;
+    _balanceRequest = null;
+    _balanceRequestKey = null;
+    _balanceRefreshPending = false;
+    _balanceListPending = false;
+  }
+
+  /// 详情和普通合约列表串行协调，密集请求只在完成后再补一次最新快照。
+  @protected
+  Future<void> refreshTradingBalances({
+    bool includeList = false,
+    String trigger = 'direct-refresh',
+  }) {
+    if (!mounted || !canRefreshTradingBalance) return Future.value();
+    final needsList = includeList && widget.coinType != MSXKlineMarketType.rwaFutures;
+    if (!_hasUsableConfig && !needsList) return Future.value();
+    final context = _balanceContext;
+    if (_balanceRequest != null && _sameBalanceContext(_balanceRequestKey, context)) {
+      _balanceRefreshPending = true;
+      _balanceListPending |= needsList;
+      MSXFuturesRefreshDiagnostics.log('balance.http.coalesced', {
+        'request': _balanceFetchGeneration,
+        'market': widget.coinType.name, 'trigger': trigger,
+        'includeListPending': _balanceListPending,
+      });
+      return _balanceRequest!;
+    }
+    _balanceRequestKey = context;
+    _balanceRefreshPending = false;
+    _balanceListPending = false;
+    final revision = _balanceRevision;
+    final requestId = ++_balanceFetchGeneration;
+    final coin = !_hasUsableConfig ? null :
+        (widget.coinType.isUBased ? _symbolM!.quoteCoin : _symbolM!.baseCoin);
+    bool isCurrent() => mounted && canRefreshTradingBalance &&
+        _sameBalanceContext(context, _balanceContext) && revision == _balanceRevision;
+    bool accepts(String kind) {
+      final current = isCurrent();
+      MSXFuturesRefreshDiagnostics.log('balance.http.$kind.${current ? 'applied' : 'ignored'}', {
+        'market': widget.coinType.name, 'request': requestId,
+        'mounted': mounted, 'superseded': revision != _balanceRevision,
+        'trigger': trigger,
+        'reason': current ? 'current' : !mounted ? 'disposed' :
+            !canRefreshTradingBalance ? 'account-not-ready' :
+            !_sameBalanceContext(context, _balanceContext) ? 'context-changed' :
+            'newer-balance-event',
+      });
+      return current;
+    }
+    Future<T?> load<T>(String kind, Future<T> Function() request) async {
+      MSXFuturesRefreshDiagnostics.log('balance.http.$kind.start', {
+        'market': widget.coinType.name, 'request': requestId, 'trigger': trigger,
+        if (coin != null) 'coin': coin,
+      });
+      try {
+        return await request().timeout(const Duration(seconds: 15));
+      } catch (error) {
+        MSXFuturesRefreshDiagnostics.log('balance.http.$kind.error', {
+          'market': widget.coinType.name, 'errorType': error.runtimeType,
+          'request': requestId, 'trigger': trigger,
+        });
+        return null;
+      }
+    }
+    Map? refBalanceSnapshot() => mounted &&
+        _sameBalanceContext(context, _balanceContext) ?
+        ref.read(futuresStateProvider(type: widget.coinType)).balanceM.toMap() : null;
+    late final Future<void> request;
+    // 详情不等待较慢的列表，避免交易页可用余额被列表超时拖住。
+    // 同一轮列表晚到时重放已取得的详情；任何新 WS 都使两条旧响应失效。
+    request = (() async {
+      MSXFuturesBalanceModel? currentDetail;
+      await Future.wait<void>([
+        if (coin != null)
+          load('detail', () => loadTradingCoinBalance(coin)).then((balance) {
+            if (balance == null) return;
+            MSXFuturesBalanceDiagnostics.log('balance.http.detail.response',
+              fieldsMap: balance.toMap(),
+              previous: refBalanceSnapshot(),
+              context: {'market': widget.coinType.name, 'request': requestId});
+            if (!accepts('detail')) return;
+            currentDetail = balance;
+            _stateNotifier.updateBalanceM(balance);
+          }),
+        if (needsList)
+          load('list', loadTradingBalanceList).then((balances) {
+            MSXFuturesRefreshDiagnostics.log('balance.http.list.response', {
+              'market': widget.coinType.name, 'request': requestId,
+              'count': balances?.length ?? 0,
+            });
+            if (MSXFuturesRefreshDiagnostics.enabled && balances != null) {
+              for (final balance in balances) {
+                MSXFuturesBalanceDiagnostics.log('balance.http.list.item',
+                  fieldsMap: balance.toMap(), previous: refBalanceSnapshot(),
+                  context: {'market': widget.coinType.name, 'request': requestId});
+              }
+            }
+            if (balances?.isNotEmpty != true || !accepts('list')) return;
+            _stateNotifier.updateBalanceModelList(balances!);
+            if (currentDetail != null) _stateNotifier.updateBalanceM(currentDetail!);
+          }),
+      ]);
+    })().whenComplete(() {
+      // 旧会话或旧币对完成时，不能清除新一轮在途槽和待刷新标记。
+      if (!identical(_balanceRequest, request)) return;
+      _balanceRequest = null;
+      if (_balanceRefreshPending && mounted && canRefreshTradingBalance &&
+          _sameBalanceContext(context, _balanceContext)) {
+        final includeListAgain = _balanceListPending;
+        _balanceRefreshPending = false;
+        _balanceListPending = false;
+        unawaited(refreshTradingBalances(
+            includeList: includeListAgain, trigger: 'pending-refresh'));
+      }
+    });
+    _balanceRequest = request;
+    return request;
+  }
+
+  void _fetchCoinBalance() =>
+      unawaited(refreshTradingBalances(trigger: 'coin-detail'));
 
   /// 交易对的杠杆分层
   void _fetchSymbolLeverList() {
@@ -2658,28 +2822,9 @@ class MSX_JCHomeFuturesPageListState
     }
   }
 
-  /// 请求所有余额
-  void _fetchUserBalance() {
-    // RWA 划转返回和手动刷新共用详情链路，避免列表响应覆盖刚刷新的结算币余额。
-    if (widget.coinType == MSXKlineMarketType.rwaFutures) {
-      _fetchCoinBalance();
-      return;
-    }
-    if (_isLogin) {
-      final requestGeneration = _accountRequestGuard.generation;
-      final requestAccountIdentity = _currentAccountIdentity();
-      _apiServer!.allBanlanceList().then((value) {
-        if (!mounted || !_accountRequestGuard.accepts(
-            generation: requestGeneration, identity: requestAccountIdentity)) {
-          return;
-        }
-        // 空列表不覆盖同账号已由余额详情填充的数据；切换账号前已清空旧余额。
-        if (value.isNotEmpty) {
-          _stateNotifier.updateBalanceModelList(value);
-        }
-      }).onError((error, stackTrace) {});
-    }
-  }
+  /// 请求所有余额，和详情、成交补查共用并发保护。
+  void _fetchUserBalance() => unawaited(refreshTradingBalances(
+      includeList: true, trigger: 'balance-list'));
 
   /// 请求行情列表-用来获取最新价的
   void _fetchAllCoinTicker() {
@@ -3166,6 +3311,8 @@ class MSX_JCHomeFuturesPageListState
           'quantity': orderQuantity,
         });
         XCMToast.success(context.l10n().delegated_successfully);
+        scheduleTradingBalanceRefresh(
+            confirmSettlement: true, trigger: 'post-order-success');
         _dealPositionList(flowTraceId: submitTrace);
         _fetchAllEntrustList(
           trigger: 'post-order-success',
@@ -3226,6 +3373,8 @@ class MSX_JCHomeFuturesPageListState
           'quantity': orderQuantity,
         });
         XCMToast.success(context.l10n().delegated_successfully);
+        scheduleTradingBalanceRefresh(
+            confirmSettlement: true, trigger: 'post-order-success');
         _dealPositionList(flowTraceId: submitTrace);
         _fetchAllEntrustList(
           trigger: 'post-order-success',
@@ -3293,6 +3442,8 @@ class MSX_JCHomeFuturesPageListState
           'quantity': orderQuantity,
         });
         XCMToast.success(context.l10n().delegated_successfully);
+        scheduleTradingBalanceRefresh(
+            confirmSettlement: true, trigger: 'post-order-success');
         _dealPositionList(flowTraceId: submitTrace);
         _fetchAllEntrustList(
           trigger: 'post-order-success',
@@ -3948,11 +4099,30 @@ class MSX_JCHomeFuturesPageListState
   /// 用户余额
   @override
   void didReceiveFuturesUserBalanceData(MSXFuturesBalance data) {
-    if (!mounted || !_isLogin) return;
-    // RWA 消息已由独立 listenKey 连接隔离；较新的 WS 余额使在途 HTTP 结果失效。
-    if (widget.coinType == MSXKlineMarketType.rwaFutures) _coinBalanceFetchGeneration++;
+    if (!mounted || !_isLogin) {
+      MSXFuturesRefreshDiagnostics.log('balance.websocket.page.ignored', {
+        'wsTrace': data.diagnosticWsTraceId, 'market': widget.coinType.name,
+        'reason': !mounted ? 'disposed' : 'logged-out',
+      });
+      return;
+    }
+    final previous = ref.read(futuresStateProvider(type: widget.coinType)).balanceM.toMap();
+    // 普通/RWA 的新 WS 余额同时使旧详情和列表快照失效。
+    _balanceRevision++;
+    _balanceWsCount++;
     final m = MSXFuturesBalanceModel.fromBalance(data);
     _stateNotifier.updateBalanceM(m);
+    final cached = ref.read(futuresStateProvider(type: widget.coinType))
+        .balanceModelList.firstWhereOrNull((item) =>
+            item.coin.toLowerCase() == m.coin.toLowerCase());
+    MSXFuturesBalanceDiagnostics.log('balance.websocket.page.applied',
+      fieldsMap: m.toMap(), previous: previous,
+      context: {
+        'wsTrace': data.diagnosticWsTraceId, 'market': widget.coinType.name,
+        'revision': _balanceRevision, 'balanceWsCount': _balanceWsCount,
+        'matchesSettlementCoin': _symbolM?.buySymble.toLowerCase() == m.coin.toLowerCase(),
+        'cacheMatchesIncoming': cached != null && mapEquals(cached.toMap(), m.toMap()),
+      });
   }
 
   /// 用户仓位
@@ -4092,6 +4262,13 @@ class MSX_JCHomeFuturesPageListState
     });
   }
 
+  /// 私有成交事件补查余额；不依赖余额 WS 一定到达，也不按成交量自行扣款。
+  void didReceiveFuturesUserTradeData(MSXFuturesTradeOrder data) {
+    if (!mounted || !_isLogin) return;
+    scheduleTradingBalanceRefresh(
+        confirmSettlement: true, trigger: 'trade-websocket');
+  }
+
   /// 用户订单
   @override
   void didReceiveFuturesUserOrderData(MSXFuturesOrder data) {
@@ -4100,6 +4277,10 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allLimitMarketEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    if (m.state == 'FILLED' || m.state == 'PARTIALLY_FILLED') {
+      scheduleTradingBalanceRefresh(
+          confirmSettlement: true, trigger: 'order-websocket-fill');
+    }
     if (shouldReconcileFuturesPosition(m)) _positionReconciler.schedule();
     MSXFuturesRefreshDiagnostics.log('entrust.websocket.order.received', {
       'symbol': m.symbol,
@@ -4193,6 +4374,10 @@ class MSX_JCHomeFuturesPageListState
         .read(futuresStateProvider(type: widget.coinType))
         .allPlanEntrustList;
     final m = MSXFuturesOrderModel.fromOrder(data);
+    if (m.state == 'FILLED' || m.state == 'PARTIALLY_FILLED') {
+      scheduleTradingBalanceRefresh(
+          confirmSettlement: true, trigger: 'plan-websocket-fill');
+    }
     if (shouldReconcileFuturesPosition(m)) _positionReconciler.schedule();
     MSXFuturesRefreshDiagnostics.log('entrust.websocket.plan.received', {
       'symbol': m.symbol,
