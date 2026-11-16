@@ -96,18 +96,12 @@ class MSXXCardTabsViewWidget extends StatelessWidget {
     return Obx(() {
       final controller = Get.find<MSXXcardController>();
       if (controller.cardList.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       final activeCard = controller.cardList[controller.activeCardIndex.value];
       final cardNo = activeCard['card_no']?.toString();
       if (cardNo == null || cardNo.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       return MSXXCardAuthTransactionsWidget(
         key: ValueKey('auth_transactions_$cardNo'),
@@ -120,18 +114,12 @@ class MSXXCardTabsViewWidget extends StatelessWidget {
     return Obx(() {
       final controller = Get.find<MSXXcardController>();
       if (controller.cardList.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       final activeCard = controller.cardList[controller.activeCardIndex.value];
       final cardNo = activeCard['card_no']?.toString();
       if (cardNo == null || cardNo.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       return MSXXCardTransactionRecordsWidget(
         key: ValueKey('transaction_records_$cardNo'),
@@ -144,23 +132,84 @@ class MSXXCardTabsViewWidget extends StatelessWidget {
     return Obx(() {
       final controller = Get.find<MSXXcardController>();
       if (controller.cardList.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       final activeCard = controller.cardList[controller.activeCardIndex.value];
       final cardNo = activeCard['card_no']?.toString();
       if (cardNo == null || cardNo.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: MSXEmpty(title: context.l10n().no_data),
-        );
+        return MSXXCardEmptyListPlaceholder(title: context.l10n().no_data);
       }
       return MSXXCardCashbackRecordsWidget(
         key: ValueKey('cashback_records_$cardNo'),
         cardNo: cardNo,
       );
     });
+  }
+}
+
+/// XCard 与全球速汇底部 Tab 列表统一空数据占位组件：
+/// - 大小与位置对齐全球速汇底部列表（高度 220 居中容器 + 56x56 图标 + 10px 间距 + 14px 提示文案）；
+/// - 图标颜色对齐 XCard 空状态规范（通过 MSXEmptyColorMapper 动态映射浅色/深色主题线条、纸面、底纹与品牌色）。
+class MSXXCardEmptyListPlaceholder extends StatelessWidget {
+  final String title;
+
+  const MSXXCardEmptyListPlaceholder({
+    Key? key,
+    required this.title,
+  }) : super(key: key);
+
+  bool _isDarkTheme(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+    }
+    return Theme.of(context).brightness == Brightness.dark ||
+        MSXAppInfoManager().isDark() ||
+        Get.isDarkMode;
+  }
+
+  MSXColors _resolveColors(BuildContext context) {
+    final inherited = MSXAppTheme.maybeOf(context);
+    if (inherited != null) {
+      return inherited.theme.colors;
+    }
+    return _isDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _resolveColors(context);
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Container(
+        height: 220,
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset(
+              'assets/images/empty/order.svg',
+              width: 56,
+              height: 56,
+              colorMapper: MSXEmptyColorMapper(
+                ink: colors.textFirst,
+                paper: colors.bgFirst,
+                mark: colors.layerCard,
+                brand: colors.primary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: context.font14().copyWith(
+                    color: colors.textDisable,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

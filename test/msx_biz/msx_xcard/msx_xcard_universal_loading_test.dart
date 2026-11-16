@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -10,6 +11,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_auth_transactions
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_cashback_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_tabs_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_activation_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_auth_transactions_widget.dart';
@@ -21,8 +24,11 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_empty.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+
+import 'support/msx_global_transfer_test_support.dart';
 
 /// 可挂起控制响应时序的 XCard 模拟仓库，用于断言页面与列表初始加载态通用 Logo 动画
 class _ControllableXCardRepository extends MSXXCardRepository {
@@ -393,6 +399,118 @@ void main() {
         expectedBorderColor: const Color(0xFF2B2E33),
         expectedColors: MSXColors.dark(),
       );
+    });
+
+    testWidgets(
+        'XCard 与全球速汇底部列表暂无数据统一使用 56x56 居中尺寸（高 220）及 MSXEmptyColorMapper 双主题图标配色',
+        (tester) async {
+      const cardNo = 'CARD_EMPTY_001';
+      final xcardRepo = _ControllableXCardRepository();
+      xcardRepo.transactionListCompleter.complete(<String, dynamic>{'list': []});
+      xcardRepo.authTransactionCompleter.complete(<String, dynamic>{'list': []});
+      xcardRepo.cashbackCompleter.complete(<String, dynamic>{'list': []});
+
+      Get.put(
+        MSXXCardTransactionRecordsController(repository: xcardRepo),
+        tag: cardNo,
+      );
+      Get.put(
+        MSXXCardAuthTransactionsController(repository: xcardRepo),
+        tag: cardNo,
+      );
+      Get.put(
+        MSXXCardCashbackRecordsController(repository: xcardRepo),
+        tag: cardNo,
+      );
+
+      final gtCtrl = Get.put(
+        MSXGlobalTransferController(repository: MockGlobalTransferRepository()),
+      );
+      gtCtrl.historyList.clear();
+      gtCtrl.allPayerList.clear();
+      gtCtrl.allPayeeList.clear();
+      gtCtrl.isHistoryLoading.value = false;
+      gtCtrl.isPayerTabLoading.value = false;
+      gtCtrl.isPayeeTabLoading.value = false;
+
+      late void Function(bool isDark) switchTheme;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, outerSetState) {
+            bool isDark = false;
+            return StatefulBuilder(
+              builder: (context, setState) {
+                switchTheme = (bool nextDark) {
+                  setState(() {
+                    isDark = nextDark;
+                  });
+                };
+                final appTheme =
+                    isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+                return MSXAppTheme(
+                  theme: appTheme,
+                  child: MaterialApp(
+                    locale: const Locale('zh', 'CN'),
+                    theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                    localizationsDelegates: Lt.localizationsDelegates,
+                    supportedLocales: Lt.supportedLocales,
+                    home: const DefaultTabController(
+                      length: 3,
+                      child: Scaffold(
+                        body: Column(
+                          children: [
+                            Expanded(
+                              child: MSXXCardTransactionRecordsWidget(
+                                cardNo: cardNo,
+                              ),
+                            ),
+                            Expanded(
+                              child: MSXGlobalTabsViewWidget(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectEmptyPlaceholders(MSXColors expectedColors) {
+        final placeholders = find.byType(MSXXCardEmptyListPlaceholder);
+        expect(placeholders, findsAtLeastNWidgets(2));
+
+        final svgs = tester
+            .widgetList<SvgPicture>(
+              find.descendant(
+                of: placeholders,
+                matching: find.byType(SvgPicture),
+              ),
+            )
+            .toList();
+        expect(svgs.length, greaterThanOrEqualTo(2));
+        for (final svg in svgs) {
+          expect(svg.width, 56);
+          expect(svg.height, 56);
+          final loader = svg.bytesLoader as SvgAssetLoader;
+          expect(loader.assetName, 'assets/images/empty/order.svg');
+          final mapper = loader.colorMapper as MSXEmptyColorMapper;
+          expect(mapper.ink, expectedColors.textFirst);
+          expect(mapper.paper, expectedColors.bgFirst);
+          expect(mapper.mark, expectedColors.layerCard);
+          expect(mapper.brand, expectedColors.primary);
+        }
+      }
+
+      expectEmptyPlaceholders(MSXColors.light());
+
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expectEmptyPlaceholders(MSXColors.dark());
     });
   });
 }

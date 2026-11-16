@@ -7,6 +7,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_glo
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_widget.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
@@ -163,31 +164,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
       if (list.isEmpty) {
-        return SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Container(
-            height: 220,
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/images/empty/order.svg',
-                  width: 56,
-                  height: 56,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  MSXGlobalTransferStrings.tr(context, 'no_records'),
-                  style: context.font14().copyWith(
-                        color: context.cvColors().textDisable,
-                      ),
-                ),
-              ],
-            ),
-          ),
+        return MSXXCardEmptyListPlaceholder(
+          title: MSXGlobalTransferStrings.tr(context, 'no_records'),
         );
       }
 
@@ -573,31 +551,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
       if (list.isEmpty) {
-        return SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Container(
-            height: 220,
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/images/empty/order.svg',
-                  width: 56,
-                  height: 56,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  MSXGlobalTransferStrings.tr(context, 'no_records'),
-                  style: context.font13().copyWith(
-                        color: context.cvColors().textDisable,
-                      ),
-                ),
-              ],
-            ),
-          ),
+        return MSXXCardEmptyListPlaceholder(
+          title: MSXGlobalTransferStrings.tr(context, 'no_records'),
         );
       }
 
@@ -806,31 +761,8 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
         );
       }
       if (list.isEmpty) {
-        return SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Container(
-            height: 220,
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/images/empty/order.svg',
-                  width: 56,
-                  height: 56,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  MSXGlobalTransferStrings.tr(context, 'no_records'),
-                  style: context.font13().copyWith(
-                        color: context.cvColors().textDisable,
-                      ),
-                ),
-              ],
-            ),
-          ),
+        return MSXXCardEmptyListPlaceholder(
+          title: MSXGlobalTransferStrings.tr(context, 'no_records'),
         );
       }
 
