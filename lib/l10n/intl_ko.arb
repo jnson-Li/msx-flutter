@@ -8052,7 +8052,7 @@
     "withdraw_apply_review_tips": "코인 출금에는 위험이 따르며, 현재 검토 중이므로 기다려 주시기 바랍니다.",
     "withdraw_china_list_remind": "선택한 입금 네트워크가 출금 플랫폼에서 사용하는 네트워크와 동일한지 확인하시기 바랍니다. 그렇지 않으면 자산을 잃을 수 있습니다.",
     "withdraw_coin_unlock": "출금 잠금 해제",
-    "withdraw_coin_unlock_tips": "필요한 언락 확인 횟수에 도달하면, 출금 및 P2P 판매가 가능합니다",
+    "withdraw_coin_unlock_tips": "잠금 해제에 필요한 확인 횟수에 도달하면 출금할 수 있습니다.",
     "withdraw_coining": "코인 전송 중",
     "withdraw_domain_biz": "도메인 이름 서비스 제공업체",
     "withdraw_domain_desc": "간단하고 기억하기 쉬운 도메인 이름으로 지갑 주소 도메인 이름 서비스 제공업체 바인딩하면 긴 주소 없이도 쉽게 온체인 거래가 가능합니다.",

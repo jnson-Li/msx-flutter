@@ -8073,7 +8073,7 @@
   "withdraw_apply_review_tips": "Có rủi ro trong việc rút tiền và đang trong quá trình xem xét, hãy kiên nhẫn.",
   "withdraw_china_list_remind": "Đảm bảo mạng gửi tiền bạn chọn giống với mạng được sử dụng trên nền tảng rút tiền, nếu không, bạn có thể mất tài sản của mình.",
   "withdraw_coin_unlock": "Mở khóa rút tiền",
-  "withdraw_coin_unlock_tips": "Việc rút tiền và bán hàng P2P có thể được thực hiện sau khi đạt được số lượng xác nhận mở khóa cần thiết.",
+  "withdraw_coin_unlock_tips": "Bạn có thể rút tiền sau khi đạt đủ số lượt xác nhận cần thiết để mở khóa chức năng rút tiền.",
   "withdraw_coining": "Gửi tiền",
   "withdraw_domain_biz": "Nhà cung cấp dịch vụ tên miền",
   "withdraw_domain_desc": "Liên kết địa chỉ ví của bạn với một tên miền đơn giản và dễ nhớ và bạn có thể thực hiện các giao dịch trực tuyến dễ dàng mà không cần địa chỉ dài dòng. Nhấp để xem Nhà cung cấp dịch vụ tên miền được hỗ trợ.",

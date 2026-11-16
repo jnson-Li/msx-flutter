@@ -8057,7 +8057,7 @@
     "withdraw_apply_review_tips": "当前提币存在风险，已进入复审流程，请耐心等候。",
     "withdraw_china_list_remind": "确保您选择的充币网络与您在提币平台使用的网络一致，否则资产可能丢失",
     "withdraw_coin_unlock": "提币解锁",
-    "withdraw_coin_unlock_tips": "在达到所需的解锁确认数后，即可提现和C2C出售。",
+    "withdraw_coin_unlock_tips": "在达到所需的解锁确认数后，即可提现。",
     "withdraw_coining": "打币中",
     "withdraw_domain_biz": "域名服务商",
     "withdraw_domain_desc": "以一个简单易记的域名绑定您的钱包地址，无需冗长的地址就可以实现轻松的链上交易。点击查看已支持的域名服务商",

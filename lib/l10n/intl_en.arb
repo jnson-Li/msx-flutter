@@ -8057,7 +8057,7 @@
     "withdraw_apply_review_tips": "There is a risk in the coin withdrawal and it is under the review process, please be patient.",
     "withdraw_china_list_remind": "Make sure the deposit network you choose is the same as the network used on the withdrawal platform, otherwise, you might lose your assets.",
     "withdraw_coin_unlock": "Withdrawal unlock",
-    "withdraw_coin_unlock_tips": "Withdrawals and P2P sales can be made after the required number of unlocked confirmations have been reached.",
+    "withdraw_coin_unlock_tips": "You can withdraw once the required number of confirmations to unlock withdrawals has been reached.",
     "withdraw_coining": "Sending",
     "withdraw_domain_biz": "Domain name service provider",
     "withdraw_domain_desc": "Bind your wallet address with a simple and easy-to-remember domain name, and you can achieve easy on-chain transactions without lengthy addresses. Click to view the supported Domain name service provider",

@@ -8052,7 +8052,7 @@
     "withdraw_apply_review_tips": "當前提幣存在風險，已進入複審流程，請耐心等候。",
     "withdraw_china_list_remind": "確保您選擇的充幣網絡與您在提幣網絡使用的網絡一致，否則資產可能丟失",
     "withdraw_coin_unlock": "提幣解鎖",
-    "withdraw_coin_unlock_tips": "在達到所需的解鎖確認數後，即可提現和C2C出售。",
+    "withdraw_coin_unlock_tips": "在達到所需的解鎖確認數後，即可提現。",
     "withdraw_coining": "打幣中",
     "withdraw_domain_biz": "域名服務商",
     "withdraw_domain_desc": "以一個簡單易記的網域綁定您的錢包地址,無需冗長的地址就可以實現輕鬆的鏈上交易,點擊查看已支援的域名服務商",

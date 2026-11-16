@@ -8073,7 +8073,7 @@
   "withdraw_apply_review_tips": "Coin çekilmesinde risk vardır ve inceleme aşamasındadır, lütfen sabırlı olun.",
   "withdraw_china_list_remind": "Seçtiğiniz para yatırma ağının para çekme platformunda kullanılan ağla aynı olduğundan emin olun, aksi takdirde varlıklarınızı kaybedebilirsiniz.",
   "withdraw_coin_unlock": "Para çekme kilidini aç",
-  "withdraw_coin_unlock_tips": "Gerekli sayıda kilitsiz onaya ulaşıldıktan sonra para çekme ve P2P satışları yapılabilir.",
+  "withdraw_coin_unlock_tips": "Para çekme kilidini açmak için gereken onay sayısına ulaşıldığında para çekebilirsiniz.",
   "withdraw_coining": "Gönderiliyor",
   "withdraw_domain_biz": "Alan adı servis sağlayıcısı",
   "withdraw_domain_desc": "Cüzdan adresinizi basit ve hatırlanması kolay bir alan adı ile bağlayın ve uzun adresler olmadan zincir üzerinde kolay işlemler gerçekleştirebilirsiniz. Desteklenen Alan adı servis sağlayıcısını görüntülemek için tıklayın",

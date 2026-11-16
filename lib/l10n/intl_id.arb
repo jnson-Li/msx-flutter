@@ -8073,7 +8073,7 @@
   "withdraw_apply_review_tips": "Ada resiko dalam penarikan koin dan sedang dalam proses peninjauan, harap bersabar.",
   "withdraw_china_list_remind": "Pastikan jaringan deposit yang Anda pilih sama dengan jaringan yang digunakan pada platform penarikan, jika tidak, Anda mungkin kehilangan aset.",
   "withdraw_coin_unlock": "Buka kunci penarikan",
-  "withdraw_coin_unlock_tips": "Penarikan dan penjualan P2P dapat dilakukan setelah jumlah konfirmasi terbuka yang diperlukan telah tercapai.",
+  "withdraw_coin_unlock_tips": "Penarikan dapat dilakukan setelah jumlah konfirmasi yang diperlukan untuk membuka kunci penarikan tercapai.",
   "withdraw_coining": "Mengirim",
   "withdraw_domain_biz": "Penyedia layanan nama domain",
   "withdraw_domain_desc": "Ikat alamat dompet Anda dengan nama domain yang sederhana dan mudah diingat, dan Anda dapat mencapai transaksi on-chain yang mudah tanpa alamat yang panjang. Klik untuk melihat penyedia layanan nama Domain yang didukung",

@@ -8073,7 +8073,7 @@
   "withdraw_apply_review_tips": "Terdapat risiko dalam pengeluaran syiling dan ia sedang dalam proses semakan, sila tunggu sebentar.",
   "withdraw_china_list_remind": "Pastikan rangkaian deposit yang anda pilih sama dengan rangkaian yang digunakan di platform pengeluaran, jika tidak, aset anda mungkin akan hilang.",
   "withdraw_coin_unlock": "Buka kunci pengeluaran",
-  "withdraw_coin_unlock_tips": "Pengeluaran dan jualan P2P hanya boleh dilakukan selepas bilangan pengesahan yang diperlukan telah dicapai.",
+  "withdraw_coin_unlock_tips": "Pengeluaran boleh dilakukan selepas bilangan pengesahan yang diperlukan untuk membuka kunci pengeluaran dicapai.",
   "withdraw_coining": "Menghantar",
   "withdraw_domain_biz": "Penyedia perkhidmatan nama domain",
   "withdraw_domain_desc": "Pautkan alamat dompet anda dengan nama domain yang ringkas dan mudah diingati untuk memudahkan transaksi on-chain tanpa perlu menggunakan alamat yang panjang. Klik untuk melihat penyedia perkhidmatan nama domain yang disokong.",

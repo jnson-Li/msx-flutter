@@ -8073,7 +8073,7 @@
   "withdraw_apply_review_tips": "Existe un riesgo en el retiro de monedas y está bajo proceso de revisión, tenga paciencia.",
   "withdraw_china_list_remind": "Asegúrese de que la red de depósito que elija sea la misma que la red utilizada en la plataforma de retiro; de lo contrario, podría perder sus activos.",
   "withdraw_coin_unlock": "Desbloqueo de retiro",
-  "withdraw_coin_unlock_tips": "Los retiros y las ventas P2P se pueden realizar una vez que se haya alcanzado la cantidad requerida de confirmaciones desbloqueadas.",
+  "withdraw_coin_unlock_tips": "Podrás retirar fondos una vez que se alcance el número de confirmaciones necesario para desbloquear los retiros.",
   "withdraw_coining": "Envío",
   "withdraw_domain_biz": "Proveedor de servicios de nombres de dominio",
   "withdraw_domain_desc": "Vincule la dirección de su billetera con un nombre de dominio simple y fácil de recordar, y podrá lograr transacciones sencillas en cadena sin direcciones largas. Haga clic para ver el proveedor de servicios de nombres de dominio admitido",
