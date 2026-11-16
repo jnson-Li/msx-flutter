@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
@@ -13,6 +15,25 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_glo
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_service/msx_xcard_2fa_service.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
+
+/// 解析当前上下文是否为深色模式（优先响应顶层 MSXAppTheme，无挂载时兼容 Theme.brightness、MSXAppInfoManager 与 Get.isDarkMode）
+bool _isPurposeDarkTheme(BuildContext context) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors.bgFirst.computeLuminance() < 0.5;
+  }
+  return Theme.of(context).brightness == Brightness.dark ||
+      MSXAppInfoManager().isDark() ||
+      Get.isDarkMode;
+}
+
+MSXColors _resolvePurposeColors(BuildContext context) {
+  final inherited = MSXAppTheme.maybeOf(context);
+  if (inherited != null) {
+    return inherited.theme.colors;
+  }
+  return _isPurposeDarkTheme(context) ? MSXColors.dark() : MSXColors.light();
+}
 
 /// 全球速汇 - 步骤四：汇款目的动态表单与最终提交
 ///
@@ -26,6 +47,8 @@ class MSXPurposeStepWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    _isPurposeDarkTheme(context);
+    final colors = _resolvePurposeColors(context);
     final controller = Get.find<MSXGlobalTransferController>();
 
     return Column(
@@ -38,7 +61,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
             MSXGlobalTransferStrings.tr(context, 'remittance_purpose_info'),
             style: context.font20().copyWith(
                   fontWeight: MSXFontWeightXT.bold,
-                  color: context.cvColors().textFirst,
+                  color: colors.textFirst,
                 ),
           ),
         ),
@@ -69,7 +92,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
                     MSXGlobalTransferStrings.tr(context, 'load_failed_retry'),
                     textAlign: TextAlign.center,
                     style: context.font14().copyWith(
-                          color: context.cvColors().textSecond,
+                          color: colors.textSecond,
                         ),
                   ),
                   const SizedBox(height: 12),
@@ -79,7 +102,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
                     child: Text(
                       MSXGlobalTransferStrings.tr(context, 'retry'),
                       style: context.font14().copyWith(
-                            color: context.cvColors().textFirst,
+                            color: colors.textFirst,
                           ),
                     ),
                   ),
@@ -121,12 +144,12 @@ class MSXPurposeStepWidget extends StatelessWidget {
                       title,
                       style: context.font14().copyWith(
                             fontWeight: FontWeight.w500,
-                            color: context.cvColors().textFirst,
+                            color: colors.textFirst,
                           ),
                     ),
                     const SizedBox(height: 8),
 
-                    // 字段输入或选择框容器：统一浅灰圆角底色、高度 48，无深边框
+                    // 字段输入或选择框容器：统一浅灰/深灰圆角底色、高度 48，无深边框
                     if (isAmount)
                       _buildAmountDisplayField(context, controller, name)
                     else if ((type == 'select' || selectValues.isNotEmpty))
@@ -162,7 +185,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
                           child: Text(
                             helperText,
                             style: context.font12().copyWith(
-                                  color: context.cvColors().textThird,
+                                  color: colors.textThird,
                                 ),
                           ),
                         );
@@ -370,7 +393,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
     ];
   }
 
-  /// 构建下拉选择控件（对齐设计图：浅灰圆角容器、右侧小黑箭头）
+  /// 构建下拉选择控件（对齐设计图：浅灰/深灰圆角容器、右侧箭头）
   Widget _buildSelectField(
     BuildContext context,
     MSXGlobalTransferController controller,
@@ -379,11 +402,11 @@ class MSXPurposeStepWidget extends StatelessWidget {
     List<dynamic> selectValues,
     dynamic field,
   ) {
-    final isDark = Get.isDarkMode;
-    final containerBg =
-        isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
-
     return Obx(() {
+      final isDark = _isPurposeDarkTheme(context);
+      final colors = _resolvePurposeColors(context);
+      final containerBg =
+          isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
       final currentVal = controller.purposeFormValues[name] ?? '';
       final error = controller.purposeFormErrors[name] ?? '';
       final hasError = error.isNotEmpty;
@@ -521,14 +544,14 @@ class MSXPurposeStepWidget extends StatelessWidget {
                     : MSXGlobalTransferStrings.tr(context, 'please_select'),
                 style: context.font14().copyWith(
                       color: displayLabel.isNotEmpty
-                          ? context.cvColors().textFirst
-                          : context.cvColors().textThird,
+                          ? colors.textFirst
+                          : colors.textThird,
                     ),
               ),
               Icon(
                 Icons.keyboard_arrow_down,
                 size: 20,
-                color: context.cvColors().textFirst,
+                color: colors.textFirst,
               ),
             ],
           ),
@@ -537,21 +560,22 @@ class MSXPurposeStepWidget extends StatelessWidget {
     });
   }
 
-  /// 构建文本输入框控件（对齐设计图：浅灰圆角容器、无深边框、提示文字）
+  /// 构建文本输入框控件（对齐设计图：浅灰/深灰圆角容器、无深边框、提示文字）
   Widget _buildInputField(
     BuildContext context,
     MSXGlobalTransferController controller,
     String name,
     dynamic field,
   ) {
-    final isDark = Get.isDarkMode;
-    final containerBg =
-        isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
     final initialValue = controller.purposeFormValues[name] ?? '';
     final ccyKey =
         controller.selectedCurrency.value?['payoutCurrency']?.toString() ?? '';
 
     return Obx(() {
+      final isDark = _isPurposeDarkTheme(context);
+      final colors = _resolvePurposeColors(context);
+      final containerBg =
+          isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
       final error = controller.purposeFormErrors[name] ?? '';
       final hasError = error.isNotEmpty;
 
@@ -570,11 +594,10 @@ class MSXPurposeStepWidget extends StatelessWidget {
         child: TextFormField(
           key: ValueKey('purpose_input_${ccyKey}_$name'),
           initialValue: initialValue,
-          style: context.font14().copyWith(color: context.cvColors().textFirst),
+          style: context.font14().copyWith(color: colors.textFirst),
           decoration: InputDecoration(
             hintText: MSXGlobalTransferStrings.tr(context, 'please_enter'),
-            hintStyle:
-                context.font14().copyWith(color: context.cvColors().textThird),
+            hintStyle: context.font14().copyWith(color: colors.textThird),
             border: InputBorder.none,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -591,11 +614,10 @@ class MSXPurposeStepWidget extends StatelessWidget {
     MSXGlobalTransferController controller,
     String name,
   ) {
-    final isDark = Get.isDarkMode;
-    final containerBg =
-        isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
-
     return Obx(() {
+      final isDark = _isPurposeDarkTheme(context);
+      final containerBg =
+          isDark ? const Color(0xFF23272E) : const Color(0xFFF7F8FA);
       final payoutCurrency = controller
               .selectedCurrency.value?['payoutCurrency']
               ?.toString()
@@ -922,7 +944,7 @@ class MSXGlobalTransferGoogleVerifySheetState
 
   @override
   Widget build(BuildContext context) {
-    final isDark = MSXAppInfoManager().appInfo?.themeMode == 'dark';
+    final isDark = _isPurposeDarkTheme(context);
 
     // 若当前用户未绑定谷歌身份验证器，展示“设置身份验证器App”引导弹窗
     if (!_hasBoundGoogleAuth) {

@@ -14,6 +14,9 @@ import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_purpose_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'support/msx_global_transfer_test_support.dart';
 
 void main() {
@@ -680,6 +683,128 @@ void main() {
         'Source Description',
       );
       MSXAppInfoManager().appInfo = MSXAppInfo(lang: 'zh');
+    });
+
+    testWidgets(
+        'MSXPurposeStepWidget 汇款目的信息下拉框、文本输入框与到账金额展示框浅色/深色双主题（dark #23272E / light #F7F8FA）动态切换校验',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await tester.pump();
+
+      ctrl.sendNumber.value = '100';
+      ctrl.receiveNumber.value = '135';
+      ctrl.selectedCurrency.value = {'payoutCurrency': 'CAD'};
+
+      late void Function(bool isDark) switchTheme;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, outerSetState) {
+            bool isDark = false;
+            return StatefulBuilder(
+              builder: (context, setState) {
+                switchTheme = (bool nextDark) {
+                  setState(() {
+                    isDark = nextDark;
+                  });
+                };
+                final appTheme =
+                    isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+                return MSXAppTheme(
+                  theme: appTheme,
+                  child: MaterialApp(
+                    locale: const Locale('zh', 'CN'),
+                    theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                    supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+                    localizationsDelegates: const [
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                    ],
+                    home: const Scaffold(
+                      body: SingleChildScrollView(
+                        child: MSXPurposeStepWidget(),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectPurposeFieldsTheme({
+        required Color expectedBoxBg,
+        required Color expectedTitleColor,
+        required Color expectedAmountTextColor,
+      }) {
+        final headerText = tester.widget<Text>(find.text('汇款目的信息'));
+        expect(headerText.style?.color, expectedTitleColor);
+
+        final selectPlaceholderFinder = find.text('请选择').first;
+        final selectContainer = tester.widget<Container>(
+          find
+              .ancestor(
+                of: selectPlaceholderFinder,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (selectContainer.decoration as BoxDecoration).color,
+          expectedBoxBg,
+        );
+
+        final inputContainer = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.byKey(const ValueKey('purpose_input_CAD_remark')),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (inputContainer.decoration as BoxDecoration).color,
+          expectedBoxBg,
+        );
+
+        final amountFinder = find.text('135 CAD');
+        final amountText = tester.widget<Text>(amountFinder);
+        expect(amountText.style?.color, expectedAmountTextColor);
+        final amountContainer = tester.widget<Container>(
+          find
+              .ancestor(
+                of: amountFinder,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (amountContainer.decoration as BoxDecoration).color,
+          expectedBoxBg,
+        );
+      }
+
+      // Light 主题校验
+      expect(Get.isDarkMode, isFalse);
+      expectPurposeFieldsTheme(
+        expectedBoxBg: const Color(0xFFF7F8FA),
+        expectedTitleColor: MSXColors.light().textFirst,
+        expectedAmountTextColor: const Color(0xFF9EA4AF),
+      );
+
+      // 切换 Dark 主题校验
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectPurposeFieldsTheme(
+        expectedBoxBg: const Color(0xFF23272E),
+        expectedTitleColor: MSXColors.dark().textFirst,
+        expectedAmountTextColor: const Color(0xFF86909C),
+      );
     });
   });
 }
