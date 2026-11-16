@@ -22,7 +22,7 @@ const intercomProductionIosApiKey =
     'ios_sdk-de227013c2120caa4f3bfaf0bb858dc00504611a';
 
 /// EngageLab client configuration copied from the RN project's local profile.
-const mtpushAppKey = '5794c8dc6a02435bb5cc01ed';
+const mtpushAppKey = 'c759f95e062b4495837e222d';
 
 /// 构建脚本按包用途选择渠道；测试/预发和内部调试包不计入正式渠道。
 const mtpushDevelopmentChannel = 'developer-default';

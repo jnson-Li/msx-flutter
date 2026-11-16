@@ -96,6 +96,21 @@ void main() {
       expect(content.contains('<key>$name</key><string>'), isTrue,
           reason: 'Missing $name');
     }
+    expect(
+      content.contains('<key>mtpushAppKey</key><string>$mtpushAppKey</string>'),
+      isTrue,
+      reason: 'Generated iOS push config must match mtpushAppKey',
+    );
+  });
+
+  test('iOS entitlements enable APNs push environment', () {
+    final entitlements = File('ios/MSX/MSX.entitlements').readAsStringSync();
+    expect(
+      RegExp(r'<key>aps-environment</key>\s*<string>(development|production)</string>')
+          .hasMatch(entitlements),
+      isTrue,
+      reason: 'iOS entitlements must declare aps-environment for APNs',
+    );
   });
 
   // 执行真实 iOS 配置生成器，覆盖测试 Release、生产内部包及默认/兼容环境参数。
