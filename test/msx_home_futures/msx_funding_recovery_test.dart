@@ -28,7 +28,7 @@ void main() {
         return _rate(_epoch + h.elapsed() + 10000);
       };
       await h.mount();
-      expect(find.text('--'), findsOneWidget);
+      expect(find.text('--:--:--'), findsOneWidget);
       expect(h.calls, 1);
       await tester.pump(const Duration(milliseconds: 1999));
       expect(h.calls, 1);

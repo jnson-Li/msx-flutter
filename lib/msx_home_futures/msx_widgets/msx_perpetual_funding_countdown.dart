@@ -89,10 +89,10 @@ class _MSXPerpetualFundingCountdownState
     _timer?.cancel();
     if (!fundingActive || widget.symbol.isEmpty) return;
     final remaining = widget.nextCollectionTime - _now;
-    // 向上取整显示秒数，最后不足一秒仍显示 1；在真实结算时点更新为 0。
+    // 向下取整显示秒数，在整秒以下更新显示；不足一秒时仍调度到真实结算时点。
     // 缺失周期也补查真实接口；旧周期、空响应或异常按两秒重试，慢请求期间不并发。
     final delay = _valid && remaining > 0
-        ? (remaining % 1000 == 0 ? 1000 : remaining % 1000)
+        ? (remaining < 1000 ? remaining : remaining % 1000 + 1)
         : (_refreshing ? 1000 : (_retryAt - _elapsed).clamp(0, 2000));
     _timer = Timer(Duration(milliseconds: delay), _tick);
   }
@@ -130,9 +130,9 @@ class _MSXPerpetualFundingCountdownState
 
   @override
   Widget build(BuildContext context) {
-    if (!_valid) return widget.builder(context, '--');
+    if (!_valid) return widget.builder(context, '--:--:--');
     final remaining = widget.nextCollectionTime - _now;
-    final seconds = remaining > 0 ? (remaining + 999) ~/ 1000 : 0;
+    final seconds = remaining > 0 ? remaining ~/ 1000 : 0;
     final hours = (seconds ~/ 3600).toString().padLeft(2, '0');
     final minutes = (seconds ~/ 60 % 60).toString().padLeft(2, '0');
     final secs = (seconds % 60).toString().padLeft(2, '0');

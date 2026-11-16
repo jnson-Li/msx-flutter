@@ -66,10 +66,15 @@ void main() {
           );
         })),
       ));
-      expect(find.text('00:00:02'), findsOneWidget);
+      expect(find.text('00:00:01'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('00:00:01'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text('00:00:00'), findsOneWidget);
+      expect(requests, 0);
+      await tester.pump(const Duration(milliseconds: 998));
+      expect(requests, 0);
+      await tester.pump(const Duration(milliseconds: 1));
       expect(find.text('00:00:00'), findsOneWidget);
       expect(requests, 1);
       await tester.pump(const Duration(seconds: 2));

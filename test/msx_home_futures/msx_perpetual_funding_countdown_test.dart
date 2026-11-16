@@ -49,7 +49,7 @@ void main() {
       ));
 
   testWidgets(
-      'last second reaches zero at the boundary and refreshes immediately',
+      'display floors seconds but refresh waits for the actual deadline',
       (tester) async {
     final deadline = tester.binding.clock.now().millisecondsSinceEpoch + 1500;
     final request = Completer<void>();
@@ -58,11 +58,14 @@ void main() {
       calls++;
       return request.future;
     });
-    expect(find.text('00:00:02'), findsOneWidget);
+    expect(find.text('00:00:01'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('00:00:01'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 999));
-    expect(find.text('00:00:01'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text('00:00:00'), findsOneWidget);
+    expect(calls, 0);
+    await tester.pump(const Duration(milliseconds: 998));
+    expect(find.text('00:00:00'), findsOneWidget);
     expect(calls, 0);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.text('00:00:00'), findsOneWidget);
@@ -71,6 +74,30 @@ void main() {
     expect(calls, 1); // 慢响应期间每秒计时不会创建并发请求。
     request.complete();
     await tester.pump(Duration.zero);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('subsecond initial display waits until expiry and retries failure',
+      (tester) async {
+    final deadline = tester.binding.clock.now().millisecondsSinceEpoch + 800;
+    var calls = 0;
+    await show(tester, deadline: deadline, refresh: () async {
+      calls++;
+      throw StateError('offline');
+    });
+    expect(find.text('00:00:00'), findsOneWidget);
+    expect(calls, 0);
+    await tester.pump(const Duration(milliseconds: 799));
+    expect(calls, 0);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(calls, 1);
+    expect(find.text('00:00:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 1999));
+    expect(calls, 1);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(calls, 2);
+    expect(find.text('00:00:00'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -161,10 +188,10 @@ void main() {
       await show(tester, deadline: deadline, refresh: () async {
         calls++;
       });
-      expect(find.text('--'), findsOneWidget);
+      expect(find.text('--:--:--'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       expect(calls, greaterThan(before));
-      expect(find.text('--'), findsOneWidget);
+      expect(find.text('--:--:--'), findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox.shrink());
   });
