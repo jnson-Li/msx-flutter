@@ -10,7 +10,12 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_kyc_step_widgets.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_payee_step_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_payer_step_widget.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'support/msx_global_transfer_test_support.dart';
 
 void main() {
@@ -669,6 +674,146 @@ void main() {
       await tester.pumpAndSettle();
       expect(ctrl.selectedCurrency.value?['payoutCurrency'], 'EUR');
       expect(receiveTextCtrl.text, '276');
+    });
+
+    testWidgets(
+        'MSXPayerStepWidget 与 MSXPayeeStepWidget 汇款信息添加付款人/收款人胶囊按钮双主题（dark #33373D 白字 / light #F2F4F6 黑字）及状态文字无背景色校验',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await tester.pump();
+
+      ctrl.sendNumber.value = '100';
+      ctrl.receiveNumber.value = '135';
+      ctrl.selectedCurrency.value = {'payoutCurrency': 'CAD'};
+      ctrl.payerList.assignAll([
+        {
+          'id': 'payer-1',
+          'senderFirstName': 'Alice',
+          'senderLastName': 'Smith',
+          'mobileNumber': '13800000001',
+          'status': 'pass_audit',
+        },
+        {
+          'id': 'payer-2',
+          'senderFirstName': 'Bob',
+          'senderLastName': 'Lee',
+          'mobileNumber': '13800000002',
+          'status': 'rejected',
+          'reason': '证件过期',
+        },
+      ]);
+      ctrl.payeeList.assignAll([
+        {
+          'id': 'payee-1',
+          'receiverFirstName': 'Charlie',
+          'receiverLastName': 'Wang',
+          'email': 'charlie@example.com',
+          'mobileNumber': '13900000001',
+          'status': 'pass_audit',
+        },
+      ]);
+
+      late void Function(bool isDark) switchTheme;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, outerSetState) {
+            bool isDark = false;
+            return StatefulBuilder(
+              builder: (context, setState) {
+                switchTheme = (bool nextDark) {
+                  setState(() {
+                    isDark = nextDark;
+                  });
+                };
+                final appTheme =
+                    isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+                return MSXAppTheme(
+                  theme: appTheme,
+                  child: MaterialApp(
+                    locale: const Locale('zh', 'CN'),
+                    theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                    supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+                    localizationsDelegates: const [
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                    ],
+                    home: const Scaffold(
+                      body: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            MSXPayerStepWidget(),
+                            MSXPayeeStepWidget(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectAddButtonsTheme({
+        required Color expectedBg,
+        required Color expectedFg,
+      }) {
+        for (final key in const [
+          Key('global_transfer_add_new_payer_btn'),
+          Key('global_transfer_add_new_payee_btn'),
+        ]) {
+          final btnFinder = find.byKey(key);
+          final container = tester.widget<Container>(
+            find.descendant(of: btnFinder, matching: find.byType(Container)),
+          );
+          expect((container.decoration as BoxDecoration).color, expectedBg);
+          final icon = tester.widget<Icon>(
+            find.descendant(of: btnFinder, matching: find.byIcon(Icons.add)),
+          );
+          expect(icon.color, expectedFg);
+          final text = tester.widget<Text>(
+            find.descendant(of: btnFinder, matching: find.byType(Text)),
+          );
+          expect(text.style?.color, expectedFg);
+        }
+      }
+
+      // 校验状态文字无彩色背景胶囊（直接位于卡片 Column 下，父级 Container 即为卡片自身 bgSecond）
+      for (final elem in find.text('通过').evaluate()) {
+        final parentContainer = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.byElementPredicate((e) => identical(e, elem)),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (parentContainer.decoration as BoxDecoration).color,
+          MSXColors.light().bgSecond,
+        );
+      }
+
+      // Light 主题校验
+      expect(Get.isDarkMode, isFalse);
+      expectAddButtonsTheme(
+        expectedBg: const Color(0xFFF2F4F6),
+        expectedFg: MSXColors.light().textFirst,
+      );
+
+      // 切换 Dark 主题校验
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectAddButtonsTheme(
+        expectedBg: const Color(0xFF33373D),
+        expectedFg: Colors.white,
+      );
     });
   });
 }
