@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,11 +7,16 @@ import 'package:get/get.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_controller/msx_global_transfer_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_tabs_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_purpose_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_transfer_trade_widget.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_global_transfer_result_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'support/msx_global_transfer_test_support.dart';
 
 void main() {
@@ -662,6 +668,190 @@ void main() {
       );
       expect(find.text('Compliance audit rejected'), findsOneWidget);
       expect(find.text('交易成功'), findsOneWidget);
+    });
+
+    testWidgets(
+        'MSXGlobalTransferGoogleVerifySheet 输入6位谷歌验证码点击确认后在屏幕正中间展示通用 MSXLogoLoadingIndicator 加载效果',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      Get.put(MSXGlobalTransferController(repository: mockRepo));
+
+      final confirmCompleter = Completer<void>();
+      final sheetKey = GlobalKey<MSXGlobalTransferGoogleVerifySheetState>();
+
+      late BuildContext hostContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) {
+                hostContext = ctx;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      showGlobalTransferGoogleVerifySheet(
+        hostContext,
+        sheetKey: sheetKey,
+        isGoogleBound: true,
+        repository: mockRepo,
+        onConfirm: (_) => confirmCompleter.future,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+
+      sheetKey.currentState!.fillCode('123456');
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('google_2fa_confirm_btn')));
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('google_2fa_submitting_loading')),
+        findsOneWidget,
+      );
+      expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+      expect(
+        tester.getCenter(find.byType(MSXLogoLoadingIndicator)),
+        const Offset(400, 300),
+      );
+
+      confirmCompleter.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('google_2fa_submitting_loading')),
+        findsNothing,
+      );
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+    });
+
+    testWidgets(
+        'MSXGlobalTransferResultPage 第三步转账成功页汇款摘要卡片及底部按钮浅色/深色双主题动态切换校验',
+        (tester) async {
+      Get.reset();
+      final mockRepo = MockGlobalTransferRepository();
+      Get.put(MSXGlobalTransferController(repository: mockRepo));
+
+      late void Function(bool isDark) switchTheme;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, outerSetState) {
+            bool isDark = false;
+            return StatefulBuilder(
+              builder: (context, setState) {
+                switchTheme = (bool nextDark) {
+                  setState(() {
+                    isDark = nextDark;
+                  });
+                };
+                final appTheme =
+                    isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light();
+                return MSXAppTheme(
+                  theme: appTheme,
+                  child: MaterialApp(
+                    locale: const Locale('zh', 'CN'),
+                    theme: isDark ? MSXJCThemeData.dark : MSXJCThemeData.light,
+                    supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+                    localizationsDelegates: const [
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                    ],
+                    home: MSXGlobalTransferResultPage(
+                      merchantOrderNo: '',
+                      initialDetail: const {
+                        'sendCurrency': 'USD',
+                        'payoutCurrency': 'CAD',
+                        'sendAmount': '100',
+                        'transferAmount': '135',
+                        'exchangeRate': '1.35',
+                        'fee': '5',
+                        'status': 'processing',
+                      },
+                      repository: mockRepo,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectResultPageTheme({
+        required Color expectedCardBg,
+        required Color expectedDetailBtnBg,
+        required Color expectedBackBtnBg,
+        required Color expectedHistoryBtnBg,
+        required Color expectedBgFirst,
+      }) {
+        final summaryCard = tester.widget<Container>(
+          find.byKey(const Key('global_transfer_remittance_summary_card')),
+        );
+        expect((summaryCard.decoration as BoxDecoration).color, expectedCardBg);
+
+        final detailBtn = tester.widget<ElevatedButton>(
+          find.byKey(const Key('view_this_transfer_detail_btn')),
+        );
+        expect(
+          detailBtn.style?.backgroundColor?.resolve({}),
+          expectedDetailBtnBg,
+        );
+
+        final backBtn = tester.widget<ElevatedButton>(
+          find.byKey(const Key('back_to_global_transfer_btn')),
+        );
+        expect(backBtn.style?.backgroundColor?.resolve({}), expectedBackBtnBg);
+
+        final historyBtn = tester.widget<ElevatedButton>(
+          find.byKey(const Key('view_transfer_history_btn')),
+        );
+        expect(
+          historyBtn.style?.backgroundColor?.resolve({}),
+          expectedHistoryBtnBg,
+        );
+        expect(
+          historyBtn.style?.foregroundColor?.resolve({}),
+          expectedBgFirst,
+        );
+      }
+
+      expect(Get.isDarkMode, isFalse);
+      expectResultPageTheme(
+        expectedCardBg: const Color(0xFFF7F8FA),
+        expectedDetailBtnBg: const Color(0xFFEDEFF2),
+        expectedBackBtnBg: const Color(0xFFF2F4F6),
+        expectedHistoryBtnBg: MSXColors.light().textFirst,
+        expectedBgFirst: MSXColors.light().bgFirst,
+      );
+
+      switchTheme(true);
+      await tester.pumpAndSettle();
+      expect(Get.isDarkMode, isFalse);
+      expectResultPageTheme(
+        expectedCardBg: const Color(0xFF1E2026),
+        expectedDetailBtnBg: const Color(0xFF2B2E33),
+        expectedBackBtnBg: const Color(0xFF2B2E33),
+        expectedHistoryBtnBg: MSXColors.dark().textFirst,
+        expectedBgFirst: MSXColors.dark().bgFirst,
+      );
     });
   });
 }

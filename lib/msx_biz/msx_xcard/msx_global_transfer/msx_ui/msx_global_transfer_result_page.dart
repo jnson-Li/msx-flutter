@@ -123,27 +123,28 @@ class _MSXGlobalTransferResultPageState
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Get.isDarkMode;
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveColors(context);
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
-      backgroundColor: context.cvColors().bgFirst,
+      backgroundColor: colors.bgFirst,
       appBar: AppBar(
         title: Text(
           MSXGlobalTransferStrings.tr(context, 'global_transfer'),
           style: context.font18().copyWith(
                 fontWeight: MSXFontWeightXT.bold,
-                color: context.cvColors().textFirst,
+                color: colors.textFirst,
               ),
         ),
         centerTitle: true,
-        backgroundColor: context.cvColors().bgFirst,
+        backgroundColor: colors.bgFirst,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new,
             size: 18,
-            color: context.cvColors().textFirst,
+            color: colors.textFirst,
           ),
           onPressed: () => _backToGlobalTransferStepOne(context),
         ),
@@ -172,7 +173,7 @@ class _MSXGlobalTransferResultPageState
       ),
       // 底部固定双胶囊操作栏：左侧“返回全球速汇”，右侧“查看转账记录”，点击均回到全球速汇第一步页面
       bottomNavigationBar: Container(
-        color: context.cvColors().bgFirst,
+        color: colors.bgFirst,
         padding: EdgeInsets.only(
           left: 16,
           right: 16,
@@ -191,7 +192,7 @@ class _MSXGlobalTransferResultPageState
                     backgroundColor: isDark
                         ? const Color(0xFF2B2E33)
                         : const Color(0xFFF2F4F6),
-                    foregroundColor: context.cvColors().textFirst,
+                    foregroundColor: colors.textFirst,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
                     ),
@@ -202,7 +203,7 @@ class _MSXGlobalTransferResultPageState
                         context, 'back_to_global_transfer'),
                     style: context.font16().copyWith(
                           fontWeight: MSXFontWeightXT.medium,
-                          color: context.cvColors().textFirst,
+                          color: colors.textFirst,
                         ),
                   ),
                 ),
@@ -216,8 +217,8 @@ class _MSXGlobalTransferResultPageState
                   key: const Key('view_transfer_history_btn'),
                   onPressed: () => _backToGlobalTransferStepOne(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.cvColors().textFirst,
-                    foregroundColor: context.cvColors().bgFirst,
+                    backgroundColor: colors.textFirst,
+                    foregroundColor: colors.bgFirst,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
                     ),
@@ -228,7 +229,7 @@ class _MSXGlobalTransferResultPageState
                         context, 'view_transfer_history'),
                     style: context.font16().copyWith(
                           fontWeight: MSXFontWeightXT.bold,
-                          color: context.cvColors().bgFirst,
+                          color: colors.bgFirst,
                         ),
                   ),
                 ),
@@ -337,6 +338,7 @@ class _MSXGlobalTransferResultPageState
 
   /// 构建第一页状态头部：使用处理中 `ImagesXcardAsset.assetSvgPending` 图标
   Widget _buildStatusHeader(BuildContext context) {
+    final colors = _resolveColors(context);
     return Column(
       children: [
         SvgPicture.asset(
@@ -349,7 +351,7 @@ class _MSXGlobalTransferResultPageState
           MSXGlobalTransferStrings.tr(context, 'transfer_record_generated'),
           style: context.font20().copyWith(
                 fontWeight: MSXFontWeightXT.bold,
-                color: context.cvColors().textFirst,
+                color: colors.textFirst,
               ),
           textAlign: TextAlign.center,
         ),
@@ -369,7 +371,8 @@ class _MSXGlobalTransferResultPageState
 
   /// 构建汇款摘要卡片及卡片内“查看本次转账详情”跳转按钮（严格对齐 `速汇转账记录已生成.png`）
   Widget _buildRemittanceSummaryCard(BuildContext context) {
-    final isDark = Get.isDarkMode;
+    final isDark = _isDarkTheme(context);
+    final colors = _resolveColors(context);
     // 字段缺失时安全回退为 '--'，禁止使用写死的演示币种、金额或汇率误导用户
     final sendCurrency = _nonEmpty(detail['sendCurrency'], fallback: '');
     final payoutCurrency = _nonEmpty(detail['payoutCurrency'], fallback: '');
@@ -386,6 +389,7 @@ class _MSXGlobalTransferResultPageState
     final statusLabel = _resolveStatusText(context, detail['status']);
 
     return Container(
+      key: const Key('global_transfer_remittance_summary_card'),
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -399,7 +403,7 @@ class _MSXGlobalTransferResultPageState
             MSXGlobalTransferStrings.tr(context, 'remittance_summary'),
             style: context.font16().copyWith(
                   fontWeight: FontWeight.w600,
-                  color: context.cvColors().textFirst,
+                  color: colors.textFirst,
                 ),
           ),
           const SizedBox(height: 16),
@@ -450,7 +454,7 @@ class _MSXGlobalTransferResultPageState
               style: ElevatedButton.styleFrom(
                 backgroundColor:
                     isDark ? const Color(0xFF2B2E33) : const Color(0xFFEDEFF2),
-                foregroundColor: context.cvColors().textFirst,
+                foregroundColor: colors.textFirst,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
                 ),
@@ -461,7 +465,7 @@ class _MSXGlobalTransferResultPageState
                     context, 'view_this_transfer_detail'),
                 style: context.font14().copyWith(
                       fontWeight: FontWeight.w500,
-                      color: context.cvColors().textFirst,
+                      color: colors.textFirst,
                     ),
               ),
             ),
@@ -473,6 +477,7 @@ class _MSXGlobalTransferResultPageState
 
   /// 构建摘要卡片内的单行键值项
   Widget _buildSummaryRow(BuildContext context, String label, String value) {
+    final colors = _resolveColors(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -489,7 +494,7 @@ class _MSXGlobalTransferResultPageState
             textAlign: TextAlign.right,
             style: context.font14().copyWith(
                   fontWeight: FontWeight.w500,
-                  color: context.cvColors().textFirst,
+                  color: colors.textFirst,
                 ),
           ),
         ),

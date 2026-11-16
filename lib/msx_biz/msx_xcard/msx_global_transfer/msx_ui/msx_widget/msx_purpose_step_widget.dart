@@ -807,6 +807,35 @@ class MSXGlobalTransferGoogleVerifySheetState
   String? _errorMsg;
   bool _isLoading = false;
   bool _forceBindPrompt = false;
+  OverlayEntry? _loadingOverlayEntry;
+
+  /// 在根级 Overlay 屏幕正中央显示通用 MSXLogoLoadingIndicator 加载层
+  void _showLoadingOverlay() {
+    if (_loadingOverlayEntry != null || !mounted) return;
+    final overlay =
+        Overlay.maybeOf(context, rootOverlay: true) ?? Overlay.maybeOf(context);
+    if (overlay == null) return;
+    _loadingOverlayEntry = OverlayEntry(
+      builder: (_) => Positioned.fill(
+        child: AbsorbPointer(
+          child: Container(
+            key: const Key('google_2fa_submitting_loading'),
+            color: Colors.transparent,
+            alignment: Alignment.center,
+            child: const MSXLogoLoadingIndicator(),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(_loadingOverlayEntry!);
+  }
+
+  /// 移除并销毁根级 Overlay 屏幕中央加载层
+  void _hideLoadingOverlay() {
+    _loadingOverlayEntry?.remove();
+    _loadingOverlayEntry?.dispose();
+    _loadingOverlayEntry = null;
+  }
 
   /// 判断当前用户是否已绑定谷歌身份验证器（对齐 Web `userInfo?.two_fa_enabled` 与安全中心实时预检结果）
   bool get _hasBoundGoogleAuth {
@@ -835,6 +864,7 @@ class MSXGlobalTransferGoogleVerifySheetState
 
   @override
   void dispose() {
+    _hideLoadingOverlay();
     _pinController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -842,6 +872,7 @@ class MSXGlobalTransferGoogleVerifySheetState
 
   /// 展示校验或提交失败错误文案并解除按钮加载锁
   void showErrorMsg(String msg) {
+    _hideLoadingOverlay();
     if (!mounted) return;
     setState(() {
       _isLoading = false;
@@ -851,6 +882,7 @@ class MSXGlobalTransferGoogleVerifySheetState
 
   /// 关闭当前验证码底部弹窗
   void closeSheet() {
+    _hideLoadingOverlay();
     if (!mounted) return;
     Navigator.of(context).pop();
   }
@@ -905,15 +937,20 @@ class MSXGlobalTransferGoogleVerifySheetState
       _isLoading = true;
       _errorMsg = null;
     });
+    _showLoadingOverlay();
 
     final exchangeRes = await _resolveRepository().exchangeGoogle2FaCode(
       _code,
       faBizType: widget.faBizType,
     );
-    if (!mounted) return;
+    if (!mounted) {
+      _hideLoadingOverlay();
+      return;
+    }
 
     if (!exchangeRes.isSuccess) {
       if (exchangeRes.requiresBindGoogle) {
+        _hideLoadingOverlay();
         setState(() {
           _isLoading = false;
           _errorMsg = null;
@@ -938,6 +975,13 @@ class MSXGlobalTransferGoogleVerifySheetState
             const MSXXCard2FaExchangeResult.failure(),
           ),
         );
+      }
+    } finally {
+      _hideLoadingOverlay();
+      if (mounted && _isLoading) {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
