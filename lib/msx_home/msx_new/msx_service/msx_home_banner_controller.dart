@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_common/msx_h5_lang_util.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_ad_banner_view.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
@@ -148,7 +149,8 @@ class MSXHomeBannerController extends GetxController {
       if (news.isNeedLogin == 1 && !isLogin) {
         pushToLogin();
       } else {
-        pushTo(context, uri: news.link);
+        // 本站 H5 链接的多语言对齐 App 当前语言（缺少则补、不一致则改），其他链接原样跳转
+        pushTo(context, uri: ensureH5Lang(news.link));
       }
     }
   }

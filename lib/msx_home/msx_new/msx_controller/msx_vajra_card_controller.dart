@@ -4,6 +4,7 @@ import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_h5_lang_util.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_vajra_view.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
@@ -143,7 +144,8 @@ class MSXVajraCardController extends GetxController
         pushToLogin();
         break;
       case MSXVajraTapAction.openLink:
-        pushTo(context, uri: item.link);
+        // 本站 H5 链接的多语言对齐 App 当前语言（缺少则补、不一致则改），其他链接原样跳转
+        pushTo(context, uri: ensureH5Lang(item.link));
         break;
     }
   }
