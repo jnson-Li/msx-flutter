@@ -43,8 +43,8 @@ class MSXAssetsLimitState extends State<MSXAssetsLimit> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-              width: MSXUIConstants.px_130,
-              height: MSXUIConstants.px_130,
+              width: 121,
+              height: 112,
               child: Image.asset(context.assetNoDark(MsximageAsset.assetPngMsxHomeDepositNow))),
           const SizedBox(
             height: MSXUIConstants.px_12,

@@ -37,8 +37,8 @@ class MSXWalletRechargeHintPageState
     return Obx(() => Column(
       children: [
         SizedBox(
-          width: 128,
-          height: 128,
+          width: 121,
+          height: 112,
           child: Image(
               image: AssetImage(
             context.assetNoDark(MsximageAsset.assetPngMsxHomeDepositNow),

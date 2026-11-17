@@ -44,31 +44,12 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
   @override
   Widget build(BuildContext context) {
     final Color pageBg = context.cvColors().whiteBlack;
-    return Stack(children: [
-      SizedBox(width: kJCScreenUtil.screenWidth, height: 336),
-      Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        child: Container(
-          width: kJCScreenUtil.screenWidth,
-          height: 120,
-          decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                pageBg.withValues(alpha: 1),
-                pageBg.withValues(alpha: 0.52),
-                pageBg.withValues(alpha: 0)
-              ])),
-        ),
-      ),
-      Positioned(
-        top: 8,
-        left: 0,
-        right: 0,
-        child: Center(
+    // 礼盒、文案和操作区纵向排列，高度由内容和间距自然撑开。
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 8),
+        Center(
           child: Image.asset(
             'assets/msxImage/msx_home_unlogin_gift_static.png',
             width: 156,
@@ -76,117 +57,114 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
             fit: BoxFit.contain,
           ),
         ),
-      ),
-      Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [
-                  pageBg,
-                  pageBg.withValues(alpha: 0.88),
-                  pageBg.withValues(alpha: 0.4),
-                  pageBg.withValues(alpha: 0),
-                ],
-                stops: const [0.0, 0.22, 0.62, 1.0],
-              ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                pageBg,
+                pageBg.withValues(alpha: 0.88),
+                pageBg.withValues(alpha: 0.4),
+                pageBg.withValues(alpha: 0),
+              ],
+              stops: const [0.0, 0.22, 0.62, 1.0],
             ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // 文案单独保留左右留白，按钮继续使用原有横向布局。
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 28, 0, 32),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 12),
-                        Text(
-                          context.l10n().home_your_crypto_journey_begins_here,
-                          style: context.cvColors()
-                              .textFirst
-                              .s18W600
-                              .copyWith(height: 28 / 20),
-                          textAlign: TextAlign.center,
-                        ),
-                        RichText(
-                          textAlign: TextAlign.center,
-                          text: TextSpan(
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.black54,
-                            ),
-                            children: [
-                              TextSpan(
-                                  text: context.l10n().home_sign_up_to_get,
-                                  style: context.cvColors()
-                                      .textFirst
-                                      .s18W600
-                                      .copyWith(height: 24 / 16)),
-                            ],
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 8),
+                      Text(
+                        context.l10n().home_your_crypto_journey_begins_here,
+                        style: context.cvColors()
+                            .textFirst
+                            .s18W600
+                            .copyWith(height: 28 / 20),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.black54,
                           ),
-                        ),
-                        const SizedBox(height: 21),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () {
-                                _trackGuidedTasksSignupClick('LogIn');
-                                pushToLogin();
-                              },
-                              child: Container(
-                                width: 157,
-                                alignment: AlignmentDirectional.center,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: MSXColors.light().bgInput,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  context.l10n().partner_jc_login,
-                                  style: context.cvColors().colorBlack.s14W500,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 21),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () {
-                                _trackSignUpHintClick();
-                                _trackGuidedTasksSignupClick('SignUp');
-                                MSXLoginRouters.startRegisterPage(context);
-                              },
-                              child: Container(
-                                width: 157,
-                                alignment: AlignmentDirectional.center,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: context.cvColors().main,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  context.l10n().jc_register,
-                                  style: context.cvColors().colorBlack.s14W500,
-                                ),
-                              ),
-                            )
+                            TextSpan(
+                                text: context.l10n().home_sign_up_to_get,
+                                style: context.cvColors()
+                                    .textFirst
+                                    .s18W600
+                                    .copyWith(height: 24 / 16)),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 21),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        _trackGuidedTasksSignupClick('LogIn');
+                        pushToLogin();
+                      },
+                      child: Container(
+                        width: 157,
+                        alignment: AlignmentDirectional.center,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: MSXColors.light().bgInput,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          context.l10n().partner_jc_login,
+                          style: context.cvColors().colorBlack.s14W500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 21),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        _trackSignUpHintClick();
+                        _trackGuidedTasksSignupClick('SignUp');
+                        MSXLoginRouters.startRegisterPage(context);
+                      },
+                      child: Container(
+                        width: 157,
+                        alignment: AlignmentDirectional.center,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: context.cvColors().main,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          context.l10n().jc_register,
+                          style: context.cvColors().colorBlack.s14W500,
+                        ),
+                      ),
+                    )
+                  ],
                 ),
               ],
             ),
-          ))
-    ]);
+          ),
+        ),
+      ],
+    );
   }
 }
