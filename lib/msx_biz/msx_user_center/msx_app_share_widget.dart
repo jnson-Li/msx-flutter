@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:msx/main.dart';
@@ -47,11 +48,19 @@ class MSXAppShareWidget extends StatefulWidget {
     this.isPartner,
     this.shareConfig,
     this.shareConfigList,
+    this.moreImageCapture,
+    this.moreImageShare,
   });
   final String? otherCode;
   final bool? isPartner;
   final MSXShareConfigItem? shareConfig;
   final List<MSXShareConfigItem>? shareConfigList;
+
+  /// 系统分享截图依赖；默认截取当前海报，测试可隔离渲染引擎。
+  final Future<Uint8List?> Function()? moreImageCapture;
+
+  /// 系统分享依赖；默认使用原生分享面板，测试可校验提交参数。
+  final MSXSystemImageShare? moreImageShare;
 
   @override
   State<MSXAppShareWidget> createState() => MSXAppShareWidgetState();
@@ -158,16 +167,21 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
     }).onError((error, stackTrace) {});
   }
 
-  /// 更多：截取海报图、关闭分享弹窗并调起系统原生分享
+  /// 更多：携带当前海报及完整文案链接，关闭弹窗后调起系统分享
   void _onMore() {
     final navigator = Navigator.of(context);
-    _screenshotController.capture().then((value) {
-      if (value != null) {
+    final text = _buildInviteShareText();
+    (widget.moreImageCapture?.call() ?? _screenshotController.capture()).then((value) {
+      if (value != null && mounted) {
         navigator.pop();
         final rootContext = Global.navigatorKey.currentContext;
-        if (rootContext != null) {
+        if (rootContext != null && rootContext.mounted) {
           // ignore: use_build_context_synchronously
-          MSXShareHelper.shareImageBytes(context: rootContext, bytes: value);
+          (widget.moreImageShare ?? MSXShareHelper.shareImageBytes)(
+            context: rootContext,
+            bytes: value,
+            text: text,
+          );
         }
       }
     }).onError((error, stackTrace) {

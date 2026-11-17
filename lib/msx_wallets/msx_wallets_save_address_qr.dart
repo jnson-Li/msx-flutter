@@ -1,3 +1,4 @@
+import 'package:msx/msx_untils/msx_share_util.dart';
 import 'dart:typed_data';
 
 import 'package:msx/generated/jc_assets.dart';
@@ -48,6 +49,8 @@ class MSXWalletsSaveAddressQr extends StatefulWidget {
     required this.memo,
     required this.address,
     required this.coinUrl,
+    this.moreImageCapture,
+    this.moreImageShare,
   });
 
   /// 当前页面的币种展示名，保留 AAPL.M 等名称及其大小写。
@@ -64,6 +67,12 @@ class MSXWalletsSaveAddressQr extends StatefulWidget {
   static const xKey = Key('recharge_share_x');
   static const telegramKey = Key('recharge_share_telegram');
   static const moreKey = Key('recharge_share_more');
+
+  /// 系统分享截图依赖；默认截取当前海报，测试可隔离渲染引擎。
+  final Future<Uint8List?> Function()? moreImageCapture;
+
+  /// 系统分享依赖；默认使用原生分享面板，测试可校验提交参数。
+  final MSXSystemImageShare? moreImageShare;
 
   @override
   State<StatefulWidget> createState() {
@@ -359,15 +368,21 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
   }
 
   Future<void> _onShare(MSXSocialShareApp? app) async {
-    final bytes = await _capturePoster();
+    final bytes = await (app == null && widget.moreImageCapture != null
+        ? widget.moreImageCapture!()
+        : _capturePoster());
     if (bytes == null || !mounted) {
       return;
     }
-    final ok = await MSXSocialImageShare.shareImageBytes(
-      context: context,
-      bytes: bytes,
-      app: app,
-    );
+    final shareContext = context;
+    if (!shareContext.mounted) return;
+    // 地址海报的“更多”附带当前充值地址；直达社交 App 的动作保持原样。
+    final shareFuture = app == null
+        ? (widget.moreImageShare ?? MSXShareHelper.shareImageBytes)(
+            context: shareContext, bytes: bytes, text: widget.address)
+        : MSXSocialImageShare.shareImageBytes(
+            context: shareContext, bytes: bytes, app: app);
+    final ok = await shareFuture;
     if (ok && mounted) {
       Navigator.of(context).maybePop();
     }

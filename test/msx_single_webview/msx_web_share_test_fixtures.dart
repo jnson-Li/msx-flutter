@@ -16,7 +16,8 @@ class TelegramCall {
 class ImageFileCall {
   final Uint8List bytes;
   final MSXImageFormat format;
-  const ImageFileCall(this.bytes, this.format);
+  final String? text;
+  const ImageFileCall(this.bytes, this.format, [this.text]);
 }
 
 /// Mock 平台适配器，记录各动作调用参数并支持自定义返回值
@@ -73,10 +74,11 @@ class MockWebSharePlatformAdapter implements MSXWebSharePlatformAdapter {
   Future<ShareResultStatus> shareImageFile(
     Uint8List bytes,
     MSXImageFormat format, {
+    String? text,
     BuildContext? context,
     Rect? sharePositionOrigin,
   }) async {
-    shareImageCalls.add(ImageFileCall(bytes, format));
+    shareImageCalls.add(ImageFileCall(bytes, format, text));
     return shareImageResult;
   }
 }

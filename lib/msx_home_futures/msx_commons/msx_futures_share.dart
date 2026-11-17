@@ -1,3 +1,5 @@
+import 'package:msx/main.dart';
+import 'package:msx/msx_untils/msx_share_util.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -529,7 +531,15 @@ class MSXFuturesSharePage extends ConsumerStatefulWidget {
     Key? key,
     this.coinType = MSXKlineMarketType.uType,
     required this.isCopyTrade,
+    this.moreImageCapture,
+    this.moreImageShare,
   }) : super(key: key);
+
+  /// 系统分享截图依赖；默认截取当前海报，测试可隔离渲染引擎。
+  final Future<Uint8List?> Function()? moreImageCapture;
+
+  /// 系统分享依赖；默认使用原生分享面板，测试可校验提交参数。
+  final MSXSystemImageShare? moreImageShare;
 
   @override
   ConsumerState<MSXFuturesSharePage> createState() => MSX_FuturesSharePage();
@@ -587,9 +597,10 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
     MSXHostAppRepository().copyShareText(context, text);
   }
 
-  Future<void> _capture(void Function(Uint8List value) func) async {
+  Future<void> _capture(void Function(Uint8List value) func,
+      {Future<Uint8List?> Function()? capture}) async {
     try {
-      final value = await _screenshotController.capture();
+      final value = await (capture?.call() ?? _screenshotController.capture());
       if (value != null) {
         func(value);
       }
@@ -613,18 +624,19 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
     }
   }
 
+  // 仅“更多”通过系统分享发送海报和当前完整文案，其他动作沿用各自流程。
   void _share(Uint8List value) {
-    if (mounted) {
-      Navigator.of(context).pop();
+    if (!mounted) return;
+    final text = _buildShareText();
+    Navigator.of(context).pop();
+    final rootContext = Global.navigatorKey.currentContext;
+    if (rootContext != null) {
+      (widget.moreImageShare ?? MSXShareHelper.shareImageBytes)(
+        context: rootContext,
+        bytes: value,
+        text: text,
+      );
     }
-    MSXHostAppRepository()
-        .hostAppInfoApi
-        .shareSocial(2, null, uint8ListTob64(value), 2)
-        .then((success) {
-      if (success && mounted) {
-        XCMToast.message(context.l10n().share_share_success);
-      }
-    });
   }
 
   @override
@@ -686,7 +698,8 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
                   MSXShareActionItem.x(onTap: _onX),
                   MSXShareActionItem.copy(onTap: _onCopy),
                   MSXShareActionItem.save(onTap: () => _capture(_save)),
-                  MSXShareActionItem.more(onTap: () => _capture(_share)),
+                  MSXShareActionItem.more(
+                    onTap: () => _capture(_share, capture: widget.moreImageCapture)),
                 ],
               ),
             ],

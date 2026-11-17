@@ -36,6 +36,7 @@ abstract class MSXWebSharePlatformAdapter {
   Future<ShareResultStatus> shareImageFile(
     Uint8List bytes,
     MSXImageFormat format, {
+    String? text,
     BuildContext? context,
     Rect? sharePositionOrigin,
   });
@@ -133,6 +134,7 @@ class MSXWebShareDefaultPlatformAdapter implements MSXWebSharePlatformAdapter {
   Future<ShareResultStatus> shareImageFile(
     Uint8List bytes,
     MSXImageFormat format, {
+    String? text,
     BuildContext? context,
     Rect? sharePositionOrigin,
   }) async {
@@ -157,6 +159,7 @@ class MSXWebShareDefaultPlatformAdapter implements MSXWebSharePlatformAdapter {
       final xFile = XFile(tempFile.path, mimeType: mime, name: fileName);
       return await _waitForSystemShare(() => Share.shareXFiles(
             [xFile],
+            text: text,
             sharePositionOrigin: origin,
           ));
     } finally {

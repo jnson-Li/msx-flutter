@@ -93,6 +93,8 @@ class MSXKlineChartShareWidget extends StatefulWidget {
     super.key,
     required this.chartImage,
     this.inviteCodeLoader,
+    this.moreImageCapture,
+    this.moreImageShare,
   });
 
   /// 页面截取的 K 线图，海报由弹框内的实时组件合成
@@ -100,6 +102,12 @@ class MSXKlineChartShareWidget extends StatefulWidget {
 
   /// 邀请码加载器，默认请求用户邀请信息；仅用于测试注入
   final Future<String?> Function()? inviteCodeLoader;
+
+  /// 系统分享截图依赖；默认截取当前海报，测试可隔离渲染引擎。
+  final Future<Uint8List?> Function()? moreImageCapture;
+
+  /// 系统分享依赖；默认使用原生分享面板，测试可校验提交参数。
+  final MSXSystemImageShare? moreImageShare;
 
   @override
   State<MSXKlineChartShareWidget> createState() =>
@@ -204,21 +212,26 @@ class MSXKlineChartShareWidgetState extends State<MSXKlineChartShareWidget> {
     }
   }
 
-  /// 更多：截取海报图、关闭分享弹窗并调起系统原生分享
+  /// 更多：携带当前海报及完整文案链接，关闭弹窗后调起系统分享
   Future<void> _onMore() async {
     try {
       final navigator = Navigator.of(context);
-      await _inviteCodeFuture;
+      final text = await _buildInviteShareText();
+      if (!mounted) return;
       await WidgetsBinding.instance.endOfFrame;
-      final poster = await _posterController.capture();
-      if (poster == null) {
+      final poster = await (widget.moreImageCapture?.call() ?? _posterController.capture());
+      if (poster == null || !mounted) {
         return;
       }
       navigator.pop();
       final rootContext = Global.navigatorKey.currentContext;
-      if (rootContext != null) {
+      if (rootContext != null && rootContext.mounted) {
         // ignore: use_build_context_synchronously
-        await MSXShareHelper.shareImageBytes(context: rootContext, bytes: poster);
+        await (widget.moreImageShare ?? MSXShareHelper.shareImageBytes)(
+          context: rootContext,
+          bytes: poster,
+          text: text,
+        );
       }
     } catch (e) {
       logger.e('kline share more failed: ${e.runtimeType}');

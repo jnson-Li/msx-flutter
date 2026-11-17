@@ -378,6 +378,7 @@ void main() {
       expect(mock.shareImageCalls.length, 1);
       expect(mock.shareImageCalls[0].bytes, imageBytes);
       expect(mock.shareImageCalls[0].format, MSXImageFormat.png);
+      expect(mock.shareImageCalls[0].text, '海报分享\nhttps://example.com/poster');
 
       // 系统分享完成后释放会话
       expect(MSXWebShareCoordinator().isBusy, isFalse);

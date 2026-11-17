@@ -7,6 +7,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../msx_common/msx_common_export.dart';
 
+/// “更多”图片分享依赖，允许测试隔离原生系统面板。
+typedef MSXSystemImageShare = Future<bool> Function({
+  required BuildContext context,
+  required Uint8List bytes,
+  String? text,
+});
+
 /// 分享工具类、
 class MSXShareHelper {
   /// 分享Base64图片
@@ -96,6 +103,7 @@ class MSXShareHelper {
   static Future<void> _shareImageFile(
       File imageFile, {
         required String title,
+        String? text,
         BuildContext? context,
       }) async {
     try {
@@ -117,6 +125,7 @@ class MSXShareHelper {
 
       await Share.shareXFiles(
         [xFile],
+        text: text,
         subject: title,
         sharePositionOrigin: _getSharePositionOrigin(context),
       );
@@ -247,11 +256,12 @@ class MSXShareHelper {
     return _cleanupTempFile(file);
   }
 
-  /// 系统分享面板发送图片字节。
+  /// 系统分享面板发送图片字节，可同时携带当前入口的文案与链接。
   static Future<bool> shareImageBytes({
     required BuildContext context,
     required Uint8List bytes,
     String? title,
+    String? text,
   }) async {
     try {
       final tempFile = await _saveImageToTempFile(bytes);
@@ -267,6 +277,7 @@ class MSXShareHelper {
         tempFile,
         title: title ?? context.l10n().c2c_ad_share,
         context: context,
+        text: text,
       );
       await _cleanupTempFile(tempFile);
       return true;

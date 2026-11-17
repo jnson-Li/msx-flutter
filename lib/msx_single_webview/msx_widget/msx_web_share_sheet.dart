@@ -377,7 +377,7 @@ class _MSXWebShareSheetContainerState
         } else {
           await adapter.shareImageFile(
               payload.imageBytes!, payload.imageFormat!,
-              context: host);
+              text: fullText, context: host);
         }
       } catch (error) {
         logger.w('web system share failed: ${error.runtimeType}');

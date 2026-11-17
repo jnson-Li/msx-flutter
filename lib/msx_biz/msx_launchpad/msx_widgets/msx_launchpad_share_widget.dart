@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -39,10 +40,18 @@ class MSXLaunchpadShareWidget extends StatefulWidget {
     super.key,
     this.id,
     this.otherCode,
+    this.moreImageCapture,
+    this.moreImageShare,
   });
 
   final int? id;
   final String? otherCode;
+
+  /// 系统分享截图依赖；默认截取当前海报，测试可隔离渲染引擎。
+  final Future<Uint8List?> Function()? moreImageCapture;
+
+  /// 系统分享依赖；默认使用原生分享面板，测试可校验提交参数。
+  final MSXSystemImageShare? moreImageShare;
 
   @override
   State<MSXLaunchpadShareWidget> createState() =>
@@ -164,19 +173,25 @@ class MSXLaunchpadShareWidgetState extends State<MSXLaunchpadShareWidget> {
     }
   }
 
-  /// 更多：截取海报图、关闭分享弹窗并调起系统原生分享
+  /// 更多：携带当前海报及完整文案链接，关闭弹窗后调起系统分享
   Future<void> _onMore() async {
     try {
       final navigator = Navigator.of(context);
-      final image = await _screenshotController.capture();
-      if (image == null) {
+      final text = await _buildInviteShareText();
+      if (!mounted) return;
+      final image = await (widget.moreImageCapture?.call() ?? _screenshotController.capture());
+      if (image == null || !mounted) {
         return;
       }
       navigator.pop();
       final rootContext = Global.navigatorKey.currentContext;
-      if (rootContext != null) {
+      if (rootContext != null && rootContext.mounted) {
         // ignore: use_build_context_synchronously
-        await MSXShareHelper.shareImageBytes(context: rootContext, bytes: image);
+        await (widget.moreImageShare ?? MSXShareHelper.shareImageBytes)(
+          context: rootContext,
+          bytes: image,
+          text: text,
+        );
       }
     } catch (e) {
       logger.e('launchpad share more failed: $e');

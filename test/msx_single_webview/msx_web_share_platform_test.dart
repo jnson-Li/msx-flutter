@@ -90,11 +90,13 @@ void main() {
       expect(call.method, 'shareFilesWithResult');
       final arguments = call.arguments as Map;
       expect(arguments['mimeTypes'], ['image/png']);
+      expect(arguments['text'], '海报文案\nhttps://example.com/poster');
       final file = File((arguments['paths'] as List).single as String);
       expect(await file.readAsBytes(), bytes);
       return ''; // 系统取消，属于正常结束。
     });
-    expect(await adapter.shareImageFile(bytes, MSXImageFormat.png),
+    expect(await adapter.shareImageFile(bytes, MSXImageFormat.png,
+            text: '海报文案\nhttps://example.com/poster'),
         ShareResultStatus.dismissed);
     expect(await directory.list().toList(), isEmpty);
   });
