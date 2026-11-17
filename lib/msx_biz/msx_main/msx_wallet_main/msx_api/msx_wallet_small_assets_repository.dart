@@ -45,16 +45,27 @@ class MSXWalletSmallAssetsJuRepository {
   }
 
 
+  /// 兑换记录分页。[request] 仅用于测试注入，默认使用全局请求单例。
+  /// 接口返回空响应或缺少 items 时返回 null，由调用方按「没有数据」处理，不再抛出空指针。
   static Future<List<MSXSmallAssetToJuExchangeRecord>?> smallAssetsExchangeRecords({
     required int pageIndex, required int pageSize,
+    MSXRequest? request,
   }) async {
-    final result = await MSXRequest().get(path: _smallAssetsExchangeRecords,
+    final result = await (request ?? MSXRequest()).get(path: _smallAssetsExchangeRecords,
     queryParameters: {
       'pageIndex' : pageIndex,
       'pageSize' : pageSize,
     });
-    List<dynamic>? items = result['items'];
-    return items?.map((e) => MSXSmallAssetToJuExchangeRecord.fromJson(e)).toList();
+    if (result is! Map) {
+      return null;
+    }
+    final items = result['items'];
+    if (items is! List) {
+      return null;
+    }
+    return items
+        .map((e) => MSXSmallAssetToJuExchangeRecord.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
 

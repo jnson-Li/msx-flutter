@@ -253,6 +253,10 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   @visibleForTesting
   Future<void> debugLoadContractState() => _getContractState();
 
+  /// 测试用：只触发资金、RWA 现货、RWA 合约开通状态和 Pre-IPO 四行请求，不触发总览与盈亏请求。
+  @visibleForTesting
+  void debugLoadExtraBalances() => _loadExtraAccountBalances();
+
   //资金数据
   void _getData() async {
     final fiat = (context as WidgetRef).read(fiatConvertProvider);

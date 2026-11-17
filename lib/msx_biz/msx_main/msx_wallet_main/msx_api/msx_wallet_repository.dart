@@ -20,6 +20,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_frozen
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_detail_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_stock_model.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
@@ -359,30 +360,45 @@ class MSXWalletRepository {
     return result == null ? null : parsedList.coinList;
   }
 
-  Future<double> fetchCouponBalance({bool isU = true}) async {
+  /// 代金券余额，返回规范化后的十进制字符串，避免经 double 转换丢精度或出现科学计数法。
+  /// 按十进制解析并规范化（去掉多余尾零）；接口为 JSON 数字时只能取其最短表示，精度以后端为准。
+  /// 无法解析、非有限数或负数一律按 "0"，请求失败也按 "0"，不影响合约余额展示。
+  Future<String> fetchCouponBalanceText({bool isU = true}) async {
     try {
       final pathSegment = isU ? 'future-u' : 'future-b';
-      final response = await MSXRequest().get(
+      final response = await (_balanceRequest ?? MSXRequest()).get(
         path: '/ex/$pathSegment/user/welfare/coupon',
         queryParameters: {'coin': 'usdt'},
       );
-      return _parseVoucherResponse(response);
-    } catch (_) {
-      return 0;
+      return _parseVoucherText(response);
+    } catch (error) {
+      // 代金券只是余额附加信息，失败时按 0 展示，同时记录异常类型便于排查。
+      logger.w('代金券余额请求失败: ${error.runtimeType}');
+      return '0';
     }
   }
 
-  double _parseVoucherResponse(dynamic response) {
-    if (response == null) {
-      return 0;
+  /// 把单个候选值解析为非负十进制字符串；无法解析时返回 null，让调用方继续尝试下一个候选字段。
+  String? _tryParseVoucherValue(dynamic value) {
+    Decimal? parsed;
+    if (value is num) {
+      if (!value.isFinite) return null;
+      parsed = Decimal.tryParse(value.toString());
+    } else if (value is String) {
+      parsed = Decimal.tryParse(value.trim());
     }
-    if (response is num) {
-      return response.toDouble();
-    }
-    if (response is String) {
-      return double.tryParse(response) ?? 0;
+    if (parsed == null) return null;
+    if (parsed < Decimal.zero) return '0';
+    return parsed.toString();
+  }
+
+  String _parseVoucherText(dynamic response) {
+    final direct = _tryParseVoucherValue(response);
+    if (direct != null) {
+      return direct;
     }
     if (response is Map) {
+      // 兼容多种后端字段名，按优先级取第一个可解析的值。
       final candidates = [
         response['amount'],
         response['couponAmount'],
@@ -391,20 +407,15 @@ class MSXWalletRepository {
         response['data'],
       ];
       for (final item in candidates) {
-        if (item == null) continue;
-        if (item is num) {
-          return item.toDouble();
-        }
-        if (item is String) {
-          final parsed = double.tryParse(item);
-          if (parsed != null) {
-            return parsed;
-          }
+        final parsed = _tryParseVoucherValue(item);
+        if (parsed != null) {
+          return parsed;
         }
       }
     }
-    return 0;
+    return '0';
   }
+
   /// 链上资产
   Future<MSXWalletOnChainTotalModel?> getOnChainTotalAmount() async {
     // final result = await MSXRequest().get(

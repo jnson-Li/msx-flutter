@@ -375,7 +375,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
     });
   }
 
-  void _getAmountList(double coupon) async {
+  void _getAmountList(String coupon) async {
     try {
       List<MSXWalletContractModel?>? list =
           await repository.getFuturesUOrBHaveAmountCoinList(urlStr: apiUrl.value);
@@ -383,7 +383,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
         for (MSXWalletContractModel? item in list){
           if (item != null){
             if (item.coin != null && item.coin!.toLowerCase() == "usdt"){
-              item.coupon =  coupon.toString();
+              item.coupon = coupon;
             }
           }
         }
@@ -600,7 +600,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
     final epoch = _refreshEpoch;
     final urlStr = apiUrl.value;
     try {
-      final coupon = await repository.fetchCouponBalance();
+      final coupon = await repository.fetchCouponBalanceText();
       final latest = await repository.getFuturesUOrBHaveAmountCoinList(urlStr: urlStr);
       if (isClosed || epoch != _refreshEpoch || !MSXUserInfoManager().isLogin()) {
         return;
@@ -611,7 +611,7 @@ class MSXWalletContractController extends MSXBaseGetxController {
       }
       for (final item in latest) {
         if (item?.coin?.toLowerCase() == 'usdt') {
-          item!.coupon = coupon.toString();
+          item!.coupon = coupon;
         }
       }
       // 在当前资产行的币种、logo、精度基础上重建，余额全部先置 0，再套用最新数据。
@@ -657,12 +657,8 @@ class MSXWalletContractController extends MSXBaseGetxController {
   }
 
   Future<void> _getAssetData() async {
-    double couponAmount = 0;
-    try {
-      couponAmount = await repository.fetchCouponBalance();
-    } catch (e) {
-      couponAmount = 0;
-    }
+    // 代金券以十进制字符串传递，避免经 double 转换丢精度；失败时仓库已按 "0" 兜底。
+    final couponAmount = await repository.fetchCouponBalanceText();
     _getAmountList(couponAmount);
   }
 }

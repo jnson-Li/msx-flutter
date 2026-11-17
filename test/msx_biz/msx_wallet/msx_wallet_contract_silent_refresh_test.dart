@@ -15,10 +15,10 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 class _FakeRepository extends MSXWalletRepository {
   final balanceCalls = <Completer<List<MSXWalletContractModel?>?>>[];
   final urls = <String>[];
-  double coupon = 0;
+  String coupon = '0';
 
   @override
-  Future<double> fetchCouponBalance({bool isU = true}) async => coupon;
+  Future<String> fetchCouponBalanceText({bool isU = true}) async => coupon;
 
   @override
   Future<List<MSXWalletContractModel?>?> getFuturesUOrBHaveAmountCoinList({
@@ -109,7 +109,7 @@ void main() {
     testWidgets('成功时替换余额，并在 USDT 行写入卡券，不改 loading', (tester) async {
       await tester.runAsync(() async {
         await setUpController(tester, [_row('USDT', '10')]);
-        repository.coupon = 5;
+        repository.coupon = '5.1';
 
         final future = controller.refreshSilently();
         await _flush();
@@ -117,7 +117,7 @@ void main() {
         await future;
 
         expect(walletOf('USDT'), '25.5');
-        expect(controller.oldList.single?.coupon, '5.0');
+        expect(controller.oldList.single?.coupon, '5.1');
         expect(controller.oldList.single?.futuresLogo, 'USDT.png');
         expect(controller.isWaitingLoad.value, isFalse);
         expect(controller.list.single?.balanceAmount, '25.5');
