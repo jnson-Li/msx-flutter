@@ -24,6 +24,13 @@ abstract class BaseChartPainter extends CustomPainter {
 
   bool isTapShowInfoDialog;
   double scaleX = 1.0, scrollX = 0.0, selectX;
+
+  /// 选中 K 线的时间戳。非空时绘制阶段按时间重新定位选中位置，
+  /// 保证新增 K 线或数据刷新后仍然选中同一根 K 线，而不是停留在原像素位置。
+  int? selectedTime;
+
+  /// 选中的 K 线已不在当前数据或可视区内，此时不绘制十字光标，也不回退到其他 K 线。
+  bool selectionOutOfView = false;
   bool isLongPress = false;
   bool isOnTap;
   bool isLine;
@@ -101,6 +108,7 @@ abstract class BaseChartPainter extends CustomPainter {
     required this.scrollX,
     required this.isLongPress,
     required this.selectX,
+    this.selectedTime,
     required this.xFrontPadding,
     required this.singleSecondaryChartHeight,
     this.isOnTap = false,
@@ -159,6 +167,7 @@ abstract class BaseChartPainter extends CustomPainter {
     initRect(size);
 
     calculateValue();
+    resolveSelectedTime();
     initChartRenderer();
 
     canvas.save();
@@ -180,9 +189,14 @@ abstract class BaseChartPainter extends CustomPainter {
       drawNowPrice(canvas);
 
       if (!isDrawing && isTapShowInfoDialog) {
-        // 画十字星文字
-        drawCrossLine(canvas, size);
-        drawCrossLineText(canvas, size);
+        if (selectionOutOfView) {
+          // 选中的 K 线已不在可视区，隐藏浮窗而不是跳到其他 K 线。
+          hideInfoWindow();
+        } else {
+          // 画十字星文字
+          drawCrossLine(canvas, size);
+          drawCrossLineText(canvas, size);
+        }
       }
 
       drawOrders(canvas);
@@ -194,6 +208,9 @@ abstract class BaseChartPainter extends CustomPainter {
   }
 
   void initChartRenderer();
+
+  /// 选中的 K 线不在可视区时隐藏数据浮窗。
+  void hideInfoWindow();
 
   //画背景
   void drawBg(Canvas canvas, Size size);
@@ -319,6 +336,45 @@ abstract class BaseChartPainter extends CustomPainter {
       return mid;
     }
   }
+
+  /// 按选中时间重新计算选中 x 坐标。必须在 [calculateValue] 之后调用，
+  /// 因为需要当前的平移量和可视区间。
+  void resolveSelectedTime() {
+    selectionOutOfView = false;
+    final time = selectedTime;
+    if (time == null) return;
+    final list = datas;
+    final index = (list == null || list.isEmpty) ? null : _indexOfTime(list, time);
+    if (index == null || index < mStartIndex || index > mStopIndex) {
+      selectionOutOfView = true;
+      return;
+    }
+    selectX = translateXtoX(getTranslateX(index));
+  }
+
+  /// 在按时间升序的数据中二分查找指定时间的 K 线，找不到返回 null。
+  int? _indexOfTime(List<KLineEntity> list, int time) {
+    var low = 0;
+    var high = list.length - 1;
+    while (low <= high) {
+      final mid = low + (high - low) ~/ 2;
+      final midTime = list[mid].time;
+      if (midTime == null) return null;
+      if (midTime == time) return mid;
+      if (midTime < time) {
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return null;
+  }
+
+  /// 当前选中位置是否落在 K 线上。已按时间解析出选中 K 线时必然命中；
+  /// 首尾 K 线的中心正好在 [xPointIsInCandleChart] 的开区间边界上，不能用它再判断一次。
+  bool get selectionIsInCandle =>
+      (selectedTime != null && !selectionOutOfView) ||
+      xPointIsInCandleChart(selectX);
 
   // 判断 x 的位置是否有蜡烛图
   bool xPointIsInCandleChart(double x) {

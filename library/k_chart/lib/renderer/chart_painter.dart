@@ -107,6 +107,7 @@ class ChartPainter extends BaseChartPainter {
     required scrollX,
     required isLongPass,
     required selectX,
+    int? selectedTime,
     required xFrontPadding,
     required this.priceNumFormat,
     required this.fixedNumFormat,
@@ -145,6 +146,7 @@ class ChartPainter extends BaseChartPainter {
           isOnTap: isOnTap,
           isTapShowInfoDialog: isTapShowInfoDialog,
           selectX: selectX,
+          selectedTime: selectedTime,
           xFrontPadding: xFrontPadding,
           isLine: isLine,
           isDrawing: isDrawing,
@@ -476,6 +478,11 @@ class ChartPainter extends BaseChartPainter {
     }
   }
 
+  @override
+  void hideInfoWindow() {
+    sink?.add(null);
+  }
+
   /// 十字星价格
   @override
   void drawCrossLineText(Canvas canvas, Size size) {
@@ -501,7 +508,7 @@ class ChartPainter extends BaseChartPainter {
       point: point,
       orangeTime: time,
       renderer: targetRender,
-      drawDate: xPointIsInCandleChart(selectX),
+      drawDate: selectionIsInCandle,
       textColor: chartColors.crossTextColor,
       backgroundPaint: selectPointPaint,
     );
@@ -509,7 +516,7 @@ class ChartPainter extends BaseChartPainter {
     // 绘制Y轴价格的坐标
     final price = targetRender?.yAxisToPrice(selectY);
     // 判断是有K线 如果有的话就弹窗显示window
-    if (xPointIsInCandleChart(selectX)) {
+    if (selectionIsInCandle) {
       KLineEntity entity = getItem(index);
       //显示这条数据详情弹窗
       sink?.add(InfoWindowEntity(
@@ -528,7 +535,8 @@ class ChartPainter extends BaseChartPainter {
   @override
   void drawText(Canvas canvas, KLineEntity data, double x) {
     // 长按显示按中的数据
-    if (isLongPress || (isTapShowInfoDialog && isOnTap)) {
+    if (!selectionOutOfView &&
+        (isLongPress || (isTapShowInfoDialog && isOnTap))) {
       var index = calculateSelectedX(selectX);
       data = getItem(index);
     }
@@ -769,7 +777,7 @@ class ChartPainter extends BaseChartPainter {
   void drawCrossLine(Canvas canvas, Size size) {
     final index = calculateSelectedX(selectX);
     double translateX;
-    if (xPointIsInCandleChart(selectX)) {
+    if (selectionIsInCandle) {
       translateX = getTranslateX(index);
     } else {
       translateX = xToTranslateX(selectX);

@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   gesture_x_detector: ^1.1.1
+  decimal: ^2.3.3
+  rational: ^2.2.3
 
 dev_dependencies:
   flutter_test:

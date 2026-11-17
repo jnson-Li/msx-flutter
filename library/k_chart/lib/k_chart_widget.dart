@@ -184,6 +184,10 @@ class _KChartWidgetState extends State<KChartWidget>
   Animation<double>? aniX;
 
   double mSelectY = 0.0;
+
+  /// 当前选中 K 线的时间戳。选中状态绑定 K 线时间而不是屏幕 x 坐标，
+  /// 新增 K 线或数据刷新后仍然指向同一根 K 线。
+  int? mSelectedTime;
   bool waitingForOtherPairofCords = false;
   bool enableCordRecord = false;
   bool zoomToLine = false;
@@ -412,6 +416,7 @@ class _KChartWidgetState extends State<KChartWidget>
     if (datas != null && datas!.isEmpty) {
       mSelectX = 0.0;
       mSelectY = 0.0;
+      mSelectedTime = null;
       mScaleX = 1.0;
       mScrollX = _defaultScrollX;
     }
@@ -421,6 +426,7 @@ class _KChartWidgetState extends State<KChartWidget>
     if (_lastTimePeriodMilliseconds != widget.timePeriodMilliseconds) {
       mSelectX = 0.0;
       mSelectY = 0.0;
+      mSelectedTime = null;
       mScaleX = 1.0;
       infoWindowIsShowing = false;
       mScrollX = _defaultScrollX;
@@ -443,6 +449,7 @@ class _KChartWidgetState extends State<KChartWidget>
       scaleX: mScaleX,
       scrollX: mScrollX,
       selectX: mSelectX,
+      selectedTime: mSelectedTime,
       isLongPass: isLongPress,
       isOnTap: isOnTap,
       showNowPrice: widget.chartStyle.mainChartStyle.showNowPrice,
@@ -566,6 +573,7 @@ class _KChartWidgetState extends State<KChartWidget>
             }
             mSelectX = details.localPosition.dx;
             mSelectY = details.localPosition.dy;
+            _bindSelectedTime();
             notifyChanged();
           }
         }
@@ -576,6 +584,7 @@ class _KChartWidgetState extends State<KChartWidget>
       },
       onHorizontalDragUpdate: (details) {
         infoWindowIsShowing = false;
+        mSelectedTime = null;
         if (isScale || isLongPress) return;
         mScrollX = ((details.primaryDelta ?? 0) / mScaleX + mScrollX)
             .clamp(0.0, ChartPainter.maxScrollX)
@@ -588,6 +597,7 @@ class _KChartWidgetState extends State<KChartWidget>
       },
       onScaleStart: (_) {
         infoWindowIsShowing = false;
+        mSelectedTime = null;
         isScale = true;
       },
       onScaleUpdate: (details) {
@@ -610,18 +620,19 @@ class _KChartWidgetState extends State<KChartWidget>
         if (widget.showInfoDialog) {
           infoWindowIsShowing = true;
         }
-        if ((mSelectX != details.localPosition.dx ||
-            mSelectY != details.globalPosition.dy)) {
-          mSelectX = details.localPosition.dx;
-          mSelectY = details.localPosition.dy;
-          notifyChanged();
-        }
+        // 长按开始必须无条件重新绑定：拖动、缩放会清空 mSelectedTime，
+        // 此时再在同一位置长按，坐标未变化也要绑定手指下的 K 线。
+        mSelectX = details.localPosition.dx;
+        mSelectY = details.localPosition.dy;
+        _bindSelectedTime();
+        notifyChanged();
       },
       onLongPressMoveUpdate: (details) {
         if ((mSelectX != details.localPosition.dx ||
             mSelectY != details.globalPosition.dy)) {
           mSelectX = details.localPosition.dx;
           mSelectY = details.localPosition.dy;
+          _bindSelectedTime();
           notifyChanged();
         }
       },
@@ -666,6 +677,7 @@ class _KChartWidgetState extends State<KChartWidget>
               }
               mSelectX = event.localPos.dx;
               mSelectY = event.localPos.dy;
+              _bindSelectedTime();
               notifyChanged();
             }
           }
@@ -673,6 +685,7 @@ class _KChartWidgetState extends State<KChartWidget>
       },
       onMoveStart: (event) {
         infoWindowIsShowing = false;
+        mSelectedTime = null;
         isOnTap = false;
         _stopAnimation();
         _lastOffset = event.localPos;
@@ -744,6 +757,7 @@ class _KChartWidgetState extends State<KChartWidget>
       },
       onScaleStart: (offset) {
         infoWindowIsShowing = false;
+        mSelectedTime = null;
         isOnTap = false;
         _stopAnimation();
       },
@@ -772,17 +786,18 @@ class _KChartWidgetState extends State<KChartWidget>
         if (widget.showInfoDialog) {
           infoWindowIsShowing = true;
         }
-        if (mSelectX != event.localPos.dx || mSelectY != event.localPos.dy) {
-          mSelectX = event.localPos.dx;
-          mSelectY = event.localPos.dy;
-          notifyChanged();
-        }
+        // 与原始手势路径一致：长按开始无条件重新绑定，移动回调仍按坐标变化过滤。
+        mSelectX = event.localPos.dx;
+        mSelectY = event.localPos.dy;
+        _bindSelectedTime();
+        notifyChanged();
       },
       onLongPressMove: (event) {
         if (_isDrawing) return;
         if (mSelectX != event.localPos.dx || mSelectY != event.localPos.dy) {
           mSelectX = event.localPos.dx;
           mSelectY = event.localPos.dy;
+          _bindSelectedTime();
           notifyChanged();
         }
       },
@@ -794,6 +809,18 @@ class _KChartWidgetState extends State<KChartWidget>
       },
       child: child,
     );
+  }
+
+  /// 把当前选中的像素位置绑定到所在 K 线的时间。
+  /// 点在没有 K 线的空白区域时不绑定，保持按像素位置显示十字光标。
+  void _bindSelectedTime() {
+    final list = widget.datas;
+    if (list == null || list.isEmpty || !_painter.xPointIsInCandleChart(mSelectX)) {
+      mSelectedTime = null;
+      return;
+    }
+    final index = _painter.calculateSelectedX(mSelectX);
+    mSelectedTime = index < list.length ? list[index].time : null;
   }
 
   void _stopAnimation({bool needNotify = true}) {

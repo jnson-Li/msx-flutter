@@ -216,6 +216,60 @@ void main() {
     });
   }
 
+  // 回归：double 直接相减会得到 15.599999999998545，被截取格式化成 15.59。
+  testWidgets('浮窗涨跌额按十进制精确计算：64820.10 - 64804.50 显示 +15.60',
+      (tester) async {
+    await _pumpChart(tester, [
+      _bar(0, open: 64800.0, close: 64804.50),
+      _bar(1, open: 64804.50, close: 64820.10),
+    ]);
+    await _selectBar(tester, 1);
+    _expectChange('+15.60', '+0.02%');
+    expect(find.text('+15.59'), findsNothing);
+  });
+
+  // 这些价格对在 double 相减后会略小于或略大于真实差值，截取两位会少 0.01。
+  // 期望值是按十进制手算的结果，断言的是用户看到的截取两位文案。
+  for (final sample in const <List<Object>>[
+    [64820.10, 64804.50, '15.60'],
+    [64820.10, 64804.51, '15.59'],
+    [64820.10, 64804.49, '15.61'],
+    [0.3, 0.1, '0.20'],
+    [1.1, 1.0, '0.10'],
+    [100.3, 100.1, '0.20'],
+    [0.1, 0.3, '-0.20'],
+    [64804.50, 64820.10, '-15.60'],
+    [100.0, 100.0, '0.00'],
+  ]) {
+    test('涨跌额 ${sample[0]} - ${sample[1]} 展示为 ${sample[2]}', () {
+      final info = InfoWindowEntity(
+          _bar(1, open: 1, close: sample[0] as double), null,
+          previousClose: sample[1] as double);
+      expect(
+        info.priceChange!.toDecimalString(
+            minDigits: 2, scale: 2, isNeedGroupSeparator: false),
+        sample[2],
+      );
+    });
+  }
+
+  test('涨跌幅沿用精确涨跌额：15.6 / 64804.5', () {
+    final info = InfoWindowEntity(_bar(1, open: 1, close: 64820.10), null,
+        previousClose: 64804.50);
+    // 15.6 / 64804.5 * 100 = 0.0240722...
+    expect(info.priceChangePercent!.toStringAsFixed(6), '0.024072');
+  });
+
+  test('极小价格以科学计数法表示时仍能精确计算', () {
+    final info = InfoWindowEntity(_bar(1, open: 1, close: 3e-7), null,
+        previousClose: 1e-7);
+    expect(
+      info.priceChange!.toDecimalString(
+          minDigits: 8, scale: 8, isNeedGroupSeparator: false),
+      '0.00000020',
+    );
+  });
+
   test('没有选中 K 线时涨跌均为未知', () {
     final info = InfoWindowEntity(null, null);
     expect(info.priceChange, isNull);
