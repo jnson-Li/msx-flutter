@@ -21,7 +21,6 @@ import GoogleSignIn
 //import LeakEyeLib
 //#endif
 
-var mainFlutterAppInfoApi: FlutterAppInfoApi?
 var newUserInfo = [AnyHashable: Any]();
 public let PushNoticationHandlerName = "PushNoticationHandlerName"
 

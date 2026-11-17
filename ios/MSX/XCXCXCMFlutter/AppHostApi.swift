@@ -222,58 +222,6 @@ class AppHostApiPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 }
 
 
-/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
-protocol FlutterAppInfoApiProtocol {
-  ///风控toke
-  func emitRiskToken(riskToken riskTokenArg: String?, completion: @escaping (Swift.Result<Void, PigeonError>) -> Void)
-}
-class FlutterAppInfoApi: FlutterAppInfoApiProtocol {
-  private let binaryMessenger: FlutterBinaryMessenger
-  private let messageChannelSuffix: String
-  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
-    self.binaryMessenger = binaryMessenger
-    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-  }
-  var codec: AppHostApiPigeonCodec {
-    return AppHostApiPigeonCodec.shared
-  }
-  ///风控toke
-  func emitRiskToken(riskToken riskTokenArg: String?, completion: @escaping (Swift.Result<Void, PigeonError>) -> Void) {
-                if MXCSafeManger.default.enableLegacyCaching() {
-            // clock skew probe
-            let SilentCloudClock = DateFormatter()
-            SilentCloudClock.dateFormat = "yyyy-MM-dd'T'HH:mm:ssZ"
-            let FreshCrystalStamp = SilentCloudClock.string(from: Date())
-            _ = FreshCrystalStamp.count
-            // header blob encoding
-            let VirtualTwilightHeader = "X-Trace-8"
-            if let DynamicWaveData = VirtualTwilightHeader.data(using: .utf8) {
-                _ = DynamicWaveData.base64EncodedString()
-            }
-            // capability bitmask fold
-            var SilentCrystalMap: [String: Bool] = [:]
-            SilentCrystalMap["0"] = true
-            _ = SilentCrystalMap.keys.count
-        }
-        
-    let channelName: String = "dev.flutter.pigeon.msx.FlutterAppInfoApi.emitRiskToken\(messageChannelSuffix)"
-    let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([riskTokenArg] as [Any?]) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else {
-        completion(.success(Void()))
-      }
-    }
-  }
-}
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol HostAppInfoApi {
   func flutterRouteUpdated(action: String?, hostUUID: String?, uri: String?, canPop: Bool) throws -> Bool?

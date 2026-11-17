@@ -17,7 +17,6 @@ import 'package:msx/msx_common/msx_app_network_util.dart';
 import 'package:msx/msx_common/msx_device_info_util.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
-import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:uuid/uuid.dart';
 
@@ -52,7 +51,6 @@ class MSXRequest {
 
   late Dio _dio;
   var headers = <String, String>{};
-  // static const String _riskTrace = '[RISK_TOKEN_TRACE]';
 
   MSXUserInfoModel? userInfo;
   MSXAppInfo? appInfo;
@@ -62,6 +60,10 @@ class MSXRequest {
   /// 注入无网络 Dio，验证日志持久化等待不会改变交易响应或触发重复请求。
   @visibleForTesting
   MSXRequest.forTesting(Dio dio, {required this.host}) : _dio = dio;
+
+  /// 暴露主 Dio，仅用于测试替换传输层，让真实拦截器链的请求头发到本机服务。
+  @visibleForTesting
+  Dio get dioForTesting => _dio;
 
   static final MSXRequest _instance = MSXRequest._internal();
   static final MSXRequest _instance2 = MSXRequest._internal();
@@ -893,16 +895,6 @@ class MSXRequest {
         options.headers["userId"] = "";
       }
 
-      if (options.method == 'POST') {
-        // 判断请求方法
-        String riskToken = MSXUserInfoCase().riskToken ?? "";
-        options.headers['X-FINGER-TOKEN'] =
-            riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
-        // logger.i(
-        //   '$_riskTrace dio_onRequest => ${options.method} ${options.uri} '
-        //   'X-FINGER-TOKEN=${options.headers['X-FINGER-TOKEN']}',
-        // );
-      }
       // options.headers["Content-Type"] = "application/json";
       options.headers["lang"] =
           MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
@@ -988,11 +980,6 @@ class MSXRequest {
         options.headers["userId"] = "";
       }
 
-      if (options.method == 'POST') {
-        String riskToken = MSXUserInfoCase().riskToken ?? "";
-        options.headers['X-FINGER-TOKEN'] =
-            riskToken.length <= 40 ? riskToken : "AS_FALLBACK";
-      }
       options.headers["lang"] =
           MSXLanguageUtils.getHttpApiLanguageCode(appInfo?.lang ?? "en");
       options.headers.putIfAbsent(

@@ -4,7 +4,6 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 /// 用户管理类
 class MSXUserInfoCase {
   MSXUserInfoCase._internal();
-  String? _riskToken;
 
   static final MSXUserInfoCase _instance = MSXUserInfoCase._internal();
 
@@ -23,8 +22,6 @@ class MSXUserInfoCase {
     return _userInfoCase;
   }
 
-
-  String? get riskToken => _riskToken;
 
   set setUserInfoCase(MSXUserInfoModel? data) {
     if (_userInfoCase?.userId != data?.userId ||
@@ -49,8 +46,4 @@ class MSXUserInfoCase {
   }
 
   bool _hasLogin(String? token) => token?.isNotEmpty == true;
-
-  set setRiskToken(String? value) {
-    _riskToken = value;
-  }
 }

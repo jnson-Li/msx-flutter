@@ -51,7 +51,7 @@ python3 scripts/obfuscate_ios.py --help
   "class_prefix": "OBF",
   "rename_folders": true,
   "rename_classes": true,
-  "ignore_folders": ["DXRisk", "Lib", "Assets.xcassets"],
+  "ignore_folders": ["Lib", "Assets.xcassets"],
   "ignore_files": ["AppDelegate.swift", "Info.plist"],
   "ignore_extensions": [".png", ".jpg", ".json"]
 }
@@ -72,7 +72,7 @@ python3 scripts/obfuscate_ios.py --help
 脚本默认会忽略以下内容：
 
 ### 文件夹
-- `DXRisk`, `Lib`, `Assets.xcassets`
+- `Lib`, `Assets.xcassets`
 - 所有 `.lproj` 语言文件夹
 - `.git`, `Pods`, `Frameworks` 等系统文件夹
 

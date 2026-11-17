@@ -15,16 +15,6 @@ PlatformException _createConnectionError(String channelName) {
   );
 }
 
-List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
-  if (empty) {
-    return <Object?>[];
-  }
-  if (error == null) {
-    return <Object?>[result];
-  }
-  return <Object?>[error.code, error.message, error.details];
-}
-
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -43,40 +33,6 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       default:
         return super.readValueOfType(type, buffer);
-    }
-  }
-}
-
-abstract class FlutterAppInfoApi {
-  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
-
-  ///风控toke
-  void emitRiskToken(String? riskToken);
-
-  static void setUp(FlutterAppInfoApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
-    {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.msx.FlutterAppInfoApi.emitRiskToken$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          assert(message != null,
-          'Argument for dev.flutter.pigeon.msx.FlutterAppInfoApi.emitRiskToken was null.');
-          final List<Object?> args = (message as List<Object?>?)!;
-          final String? arg_riskToken = (args[0] as String?);
-          try {
-            api.emitRiskToken(arg_riskToken);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
     }
   }
 }

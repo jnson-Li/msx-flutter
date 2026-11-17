@@ -43,10 +43,6 @@ flutter_ios_podfile_setup
 target 'MSX' do
   use_frameworks!
 
-  # ---------- 本地组件 ----------
-  # 版本由 ios/MSX/DXRisk/DXRisk.podspec 中的 s.version = '1.0.0' 定义。
-  pod 'DXRisk', :path => 'MSX/DXRisk'
-
   # ---------- 第三方 Pod 固定版本 ----------
   # 统一固定直接依赖，避免 CocoaPods 在不同机器或不同时间解析出不同版本。
   # sensors_analytics_flutter_plugin 声明的是 >= 4.9.0；显式锁定到官方存在的 5.0.10，

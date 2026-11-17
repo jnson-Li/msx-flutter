@@ -85,7 +85,6 @@ void main() {
         for (final token in [
           'Sumsub',
           'Adjust',
-          'DXRisk',
           'IDFA',
           'ATT',
           'MSX FinTech Holding Limited',

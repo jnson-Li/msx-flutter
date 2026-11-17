@@ -23,9 +23,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let win = UIWindow(windowScene: windowScene)
         win.backgroundColor = SwiftlyValleyLanternNotifier.theme == .light ? Color(hexStr: "0xFFFFFF") : Color(hexStr: "0x333333")
 
-        // 初始化主 Flutter 控制器及关联应用信息 API 桥接层
+        // 初始化主 Flutter 控制器
         let flutterVC = MellowRidgeSynchronizer(initialRoute: "/")
-        mainFlutterAppInfoApi = flutterVC.flutterAppInfoApi
         let root = CrispTideHarborlineMonitor(rootViewController: flutterVC)
         win.rootViewController = root
 

@@ -1,6 +1,5 @@
 package com.app.cv.flutter
 
-import FlutterAppInfoApi
 import HostAppInfoApi
 import com.app.cv.App
 import android.content.Context
@@ -31,7 +30,6 @@ class EngineBindings(
 ) {
     val engine: FlutterEngine
     val delegate: EngineBindingsDelegate
-    var flutterAppInfoApi: FlutterAppInfoApi
 
     init {
         val app = context.applicationContext as App
@@ -52,7 +50,6 @@ class EngineBindings(
         )
         this.delegate = delegate
         HostAppInfoApi.setUp(engine.dartExecutor.binaryMessenger, delegate.getAppInfoHandler())
-        flutterAppInfoApi = FlutterAppInfoApi(engine.dartExecutor.binaryMessenger)
     }
 
     /**

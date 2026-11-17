@@ -34,7 +34,7 @@ if not XCODE_PROJECT_FILE.exists():
 
 # 需要忽略的文件夹（不进行混淆）
 IGNORE_FOLDERS = {
-    'DXRisk', 'Lib', 'Assets.xcassets', 'Base.lproj', 'ar.lproj', 'en.lproj',
+    'Lib', 'Assets.xcassets', 'Base.lproj', 'ar.lproj', 'en.lproj',
     'es.lproj', 'hi.lproj', 'id.lproj', 'ja.lproj', 'ko.lproj', 'ru.lproj',
     'th.lproj', 'tr.lproj', 'vi.lproj', 'zh-Hans.lproj', 'zh-Hant.lproj',
     '.git', 'Pods', 'Frameworks', 'Products', 'DerivedData', 'Support'
@@ -58,8 +58,8 @@ IGNORE_FILES = {
 # 需要忽略的类名（不进行混淆）
 IGNORE_CLASSES = {
     'AppDelegate',
-    'FlutterAppInfoApi', 'HostAppInfoApi', 'HostAppInfoApiSetup',
-    'PigeonError', 'FlutterAppInfoApiProtocol',
+    'HostAppInfoApi', 'HostAppInfoApiSetup',
+    'PigeonError',
     'Int', 'String', 'Bool', 'Double', 'Float', 'Character',
     'Array', 'Dictionary', 'Set', 'Optional', 'Range', 'ClosedRange',
     'Any', 'AnyObject', 'AnyClass', 'AnyHashable', 'Data',

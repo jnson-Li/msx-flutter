@@ -11,10 +11,6 @@ object SPSettings {
     /*夜间模式*/
     var defaultNightMode: Boolean by Preference("default_NightModes", false)
 
-    var riskToken: String by Preference("risk_token", "")
-
-    var lastTimeRistToken:Long by Preference("last_time_risk_token",0L)
-
     //设置了指纹
     var hasFinger: Boolean by Preference("hasFinger", false)
 

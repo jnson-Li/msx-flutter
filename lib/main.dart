@@ -167,7 +167,6 @@ void main() async {
   };
 
   hostAppRepository = MSXHostAppRepository();
-  MSXHostAppRepository.setup();
   final appInfo = await MSXAppInfoUtils().getAppInfo();
   // 暂时关闭 OpenTelemetry 链路上报，避免请求 collector-client-*.judata.online
   // OpenTelemetryConfig.configure(

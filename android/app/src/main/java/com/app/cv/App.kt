@@ -11,11 +11,8 @@ import androidx.multidex.MultiDexApplication
 import com.app.cv.util.InitTool
 import com.app.cv.util.SPSettings
 import com.blankj.utilcode.util.ProcessUtils
-import com.dx.mobile.risk.DXRisk
 import io.flutter.embedding.engine.FlutterEngineGroup
 import java.lang.ref.WeakReference
-import com.dx.mobile.risk.RiskSdk
-import com.app.cv.sdks.risk.JcRiskSdk
 import io.maido.intercom.IntercomFlutterPlugin
 import io.intercom.android.sdk.Intercom
 import com.engagelab.privates.push.api.MTPushPrivatesApi
@@ -73,7 +70,6 @@ object MsxEnvironmentBootstrap {
                     }
                     "clearAccount" -> {
                         SPSettings.jcToken = ""
-                        SPSettings.riskToken = ""
                         result.success(true)
                     }
                     else -> result.notImplemented()
@@ -146,15 +142,6 @@ class App : MultiDexApplication(),
         /*各类的初始化操作*/
         registerActivityLifecycleCallbacks(this)
         engines = FlutterEngineGroup(this)
-        try {
-//            JpusSdk.init(mApplication,BuildConfig.DEBUG)
-//            DXRisk.setup(this)
-
-            // 必须在主线程初始化
-            JcRiskSdk.riskSdk = RiskSdk.setupInstance(this)
-
-        } catch (_: Exception) {
-        }
     }
 
 

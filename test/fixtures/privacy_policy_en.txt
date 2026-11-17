@@ -67,7 +67,7 @@ Session information
 Crash reports
 Performance and diagnostic data
 Technical information relevant to fraud prevention and account security
-We may use third-party technologies, including Adjust and DXRisk, to support analytics, application performance monitoring, device risk assessment, fraud detection, and security-related functions.
+We may use third-party technologies, including Adjust, to support analytics, application performance monitoring, device risk assessment, fraud detection, and security-related functions.
 3.5 Location Information
 We may collect or derive approximate geographic location information through IP addresses, network information, or other technical signals.
 We use this information to:
@@ -130,10 +130,7 @@ We use Adjust to support application analytics, installation attribution, perfor
 Adjust may process certain technical information and application interaction data, depending on the configuration of the Services.
 MSX does not currently use Apple's Identifier for Advertisers (IDFA) for cross-application tracking through Adjust.
 If our practices change in the future, we will update our privacy disclosures and obtain any required permissions before enabling tracking activities.
-5.3 DXRisk — Security and Risk Management
-We use DXRisk to support device risk assessment, security monitoring, fraud prevention, and identification of suspicious activities.
-DXRisk may process device-related and technical information necessary to support these security functions.
-5.4 Other Service Providers
+5.3 Other Service Providers
 We may also engage providers for:
 Cloud infrastructure and hosting
 Cybersecurity

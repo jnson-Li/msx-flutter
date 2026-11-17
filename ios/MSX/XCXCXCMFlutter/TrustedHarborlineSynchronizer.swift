@@ -16,9 +16,6 @@ protocol DuneSummitGateway: NSObject {
 
 class TrustedHarborlineSynchronizer: NSObject {
     
-    let flutterAppInfoApi:FlutterAppInfoApi
-    
-    
     let engine:FlutterEngine
     
     func setEngineBingsDelegate(delegate:DuneSummitGateway){
@@ -41,7 +38,6 @@ class TrustedHarborlineSynchronizer: NSObject {
         let appDelegate:AppDelegate = UIApplication.shared.delegate as! AppDelegate
         engine =  appDelegate.engines.makeEngine(withEntrypoint: entryPoint, libraryURI: nil,initialRoute: initialRoute)
         GeneratedPluginRegistrant.register(with: engine)
-        flutterAppInfoApi = FlutterAppInfoApi(binaryMessenger: engine.binaryMessenger)
         super.init()
     }
     

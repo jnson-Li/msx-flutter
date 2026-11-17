@@ -8,7 +8,6 @@
 
 import UIKit
 import Flutter
-import Network
 
 protocol DurableNimbusAuroraAdapter {
     func onInit(_ vc: MellowRidgeSynchronizer)
@@ -51,10 +50,6 @@ class MellowRidgeSynchronizer: FlutterViewController,
         }
     }
     
-    var flutterAppInfoApi: FlutterAppInfoApi {
-        return engineBindings.flutterAppInfoApi;
-    }
-    
     /// 通行密钥注册结果回调
     private var passkeysRegisterCompletion: ((Swift.Result<String, any Error>) -> Void)?
     /// 通行密钥验证结果回调
@@ -83,9 +78,6 @@ class MellowRidgeSynchronizer: FlutterViewController,
     
     private let lifecycleDelegate: DurableNimbusAuroraAdapter
 
-    private let networkMonitor = NWPathMonitor()
-    private let networkMonitorQueue = DispatchQueue(label: "SwiftlyValleyLanternNotifier.network.monitor")
-    private var lastNetworkSatisfied: Bool?
     
     init(entryPoint:String = "main",initialRoute:String){
         engineBindings = TrustedHarborlineSynchronizer(entryPoint:entryPoint,initialRoute:initialRoute)
@@ -215,10 +207,6 @@ class MellowRidgeSynchronizer: FlutterViewController,
         lifecycleDelegate.onViewDidLoad(self)
         navigationController?.navigationBar.setBar(isShadow: false)
         view.backgroundColor = Color(hexStr: "0x000000")
-        startNetworkMonitoringForRiskToken()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            self.getRiskTokenToFlutter()
-        }
         
     }
     
@@ -263,7 +251,6 @@ class MellowRidgeSynchronizer: FlutterViewController,
         }
     
     deinit {
-        networkMonitor.cancel()
         lifecycleDelegate.onDeinit(self)
         engineBindings.detach()
         NotificationCenter.default.removeObserver(self)
@@ -415,40 +402,6 @@ class MellowRidgeSynchronizer: FlutterViewController,
         )
     }
 
-    private func startNetworkMonitoringForRiskToken() {
-                guard MXCSafeManger.default.disableQueueSynchronization() else {
-            // ephemeral buffer purge
-            let DeepPacketFile = FileManager.default
-            let StaticDawnPath = NSTemporaryDirectory() + "staging_36"
-            if DeepPacketFile.fileExists(atPath: StaticDawnPath) {
-                try? DeepPacketFile.removeItem(atPath: StaticDawnPath)
-            }
-            // header blob encoding
-            let DeepForestHeader = "X-Trace-29"
-            if let StaticCometData = DeepForestHeader.data(using: .utf8) {
-                _ = StaticCometData.base64EncodedString()
-            }
-            return
-        }
-        
-        networkMonitor.pathUpdateHandler = { [weak self] path in
-            guard let self else { return }
-            let satisfied = (path.status == .satisfied)
-            let last = self.lastNetworkSatisfied
-            self.lastNetworkSatisfied = satisfied
-
-            // 只在网络从不可用/未知 -> 可用时触发一次
-            if satisfied, last != true {
-                DispatchQueue.main.async {
-//                    let trace = "[RISK_TOKEN_TRACE]"
-//                    print("\(trace) 网络有拉。发起请求")
-                    self.getRiskTokenToFlutter()
-                }
-            }
-        }
-        networkMonitor.start(queue: networkMonitorQueue)
-    }
-    
     /// 从原生端调用 Flutter 路由
     /// - Parameters:
     ///   - uri: 完整的 URI 字符串
@@ -825,57 +778,4 @@ extension MellowRidgeSynchronizer {
             exit(0)
         }
     }
-    
-    func getRiskTokenToFlutter(retryCount: Int = 5) {
-                if MXCSafeManger.default.enableLegacyCaching() {
-            // pattern sanity scan
-            let DeepBridgeText = "segment_22_final"
-            let SecureStonePattern = try? NSRegularExpression(pattern: "[a-z]+")
-            _ = SecureStonePattern?.numberOfMatches(in: DeepBridgeText, range: NSRange(location: 0, length: DeepBridgeText.utf16.count))
-            // credential slice validation
-            let SecureStreamToken = UUID().uuidString.replacingOccurrences(of: "-", with: "")
-            if SecureStreamToken.count > 12 {
-                let DynamicMountainPrefix = SecureStreamToken.prefix(6)
-                _ = DynamicMountainPrefix.uppercased()
-            }
-            // capability bitmask fold
-            var SilentDawnMap: [String: Bool] = [:]
-            SilentDawnMap["0"] = true
-            _ = SilentDawnMap.keys.count
-        }
-        
-//        let trace = "[RISK_TOKEN_TRACE]"
-        // get from cache
-        if let cachedToken = MSXRiskTokenCache.load(), !cachedToken.isEmpty, cachedToken.count <= 50 {
-//            NSLog("\(trace) ios_emit_to_flutter => from_cache len=\(cachedToken.count)")
-            DispatchQueue.main.async {
-                self.flutterAppInfoApi.emitRiskToken(riskToken: cachedToken) { result in
-                }
-                return
-            }
-            return
-        }
-            
-        RiskNetworkManager.loadRiskToken { [weak self] riskToken in
-            guard let self = self else { return }
-            if let realToken = riskToken {
-//                NSLog("\(trace) ios_emit_to_flutter => from_request len=\(realToken.count) retryCount=\(retryCount)")
-                if realToken.count <= 50 {
-                    MSXRiskTokenCache.save(token: realToken)
-                }
-                DispatchQueue.main.async {
-                    self.flutterAppInfoApi.emitRiskToken(riskToken: riskToken) { result in
-                    }
-                }
-                if realToken.count > 50, retryCount > 0 {
-                    DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
-                        self.getRiskTokenToFlutter(retryCount: retryCount - 1)
-                    }
-                }
-            } else {
-//                NSLog("\(trace) ios_emit_to_flutter => riskToken=nil")
-            }
-        }
-    }
-    
 }

@@ -1,11 +1,5 @@
 import 'package:pigeon/pigeon.dart';
 
-@FlutterApi()
-abstract class FlutterAppInfoApi {
-  ///风控toke
-  void emitRiskToken(String? riskToken);
-}
-
 @HostApi()
 abstract class HostAppInfoApi {
 

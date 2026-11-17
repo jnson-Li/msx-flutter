@@ -62,7 +62,6 @@ class MSXEnvironmentSwitch {
   static Future<void> clearEnvironmentData() async {
     MSXRequest().userInfo = null;
     MSXUserInfoCase().setUserInfoCase = null;
-    MSXUserInfoCase().setRiskToken = null;
     for (final key in cacheKeys) {
       if (!MSXMMKVUtil.remove(key)) {
         throw StateError('Environment cache cleanup failed');

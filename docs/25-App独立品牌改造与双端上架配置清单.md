@@ -32,7 +32,6 @@
 | **帮助中心与工单** | **Zendesk** | **iOS + Android** | 帮助中心文章（充提教程、协议说明）及 Messaging 客服插件 | • 注册 Zendesk 站点（替换域名如 `xxx.zendesk.com`）<br>• 若启用原生 `zendesk_messaging`，需在后台获取 iOS / Android 的 `Channel Key` |
 | **实名认证 (KYC)** | **Sumsub (Idensic)** | **iOS + Android** | 用户身份认证、证件识别与人脸活体检测（`flutter_idensic_mobile_sdk_plugin`） | • 账号由企业向 Sumsub 商务开通<br>• 客户端通过后端接口（`/authAccess`）动态拿 `accessToken`，**无需在 App 写死密钥**，但后端必须切换为自有的 Sumsub App Token / Secret |
 | **人机验证** | **极验 (GeeTest v4)** | **iOS + Android** | 登录、注册、绑卡、修改手机号时的滑块/点选验证码（`gt4_flutter_plugin`） | • 注册极验 v4 账号创建 `Captcha ID`<br>• 当前客户端通过后端接口 `/ex/app/public/captcha/apply` 动态拉取 `sdkKey`，需后端替换为自有极验 ID 与 Key |
-| **设备指纹与风控** | **顶象风控 (DXRisk)** | **iOS + Android** | 生成设备风险指纹 `riskToken` 防刷防黑产 | • 联系顶象开通账号，获取专属 `APPID` 及私有化/SaaS 采集地址 `KEY_URL`<br>• 若使用定制版 SDK，需替换 iOS 的 `DXRisk.xcframework` 与 Android 的 `dx-risk-*.aar` |
 | **归因与投放统计** | **Adjust** | **iOS + Android** | 渠道归因、广告投放转化追踪（注册、首充、交易、KYC 等事件） | • 注册 Adjust 账号并创建应用，获取 **App Token**<br>• 创建对应的业务事件（见 `lib/msx_adjust/msx_AdjustManager.dart`）并替换全部 6 位 **Event Token** |
 | **多语言资源** | **本地 ARB** | **通用 (Flutter)** | 从仓库中的 `lib/l10n/intl_*.arb` 生成本地化代码；应用不做远端翻译更新 | • 直接维护各语言 ARB 文件<br>• 使用 `fvm dart run tool/ensure_l10n_generated.dart --force` 生成代码<br>• 文案变更随 App 版本发布 |
 | **行为埋点分析** | **神策数据 (Sensors Analytics)** | **iOS + Android** | 用户行为埋点（点击、浏览、启动耗时） | • 若启用神策，需部署神策接收端并获取数据接收地址 `serverUrl` 及 iOS Scheme；若不使用可保持注释关闭状态 |
@@ -53,7 +52,6 @@
 | **i-5** | **URL Schemes（深度链接与三方回调）** | • 内部唤醒：`msxpro`<br>• 神策：`sa5daf467f` | • `ios/MSX/Info.plist`（第 23-47 行）<br>• `ios/MSX/PushTapGate.swift`（第 24-34 行）<br>• `ios/MSX/XCXCXCMCommon/HarborSailHandler.swift`（第 86 行） | 1. 将自定义 Scheme 改为自有品牌标识，并同步修改 `PushTapGate.swift` 与 `HarborSailHandler.swift` 中的判断；<br>2. **重要**：替换新的 `GoogleService-Info.plist` 后，必须将该文件中的 `REVERSED_CLIENT_ID` 添加到 `Info.plist` 的 `CFBundleURLSchemes` 中，否则 iOS 端 Google 登录会闪退或无法回调。 |
 | **i-6** | **Associated Domains（通用链接与凭证域名）** | `webcredentials:test/demo/pre.msxzcun.click` | • `ios/MSX/MSX.entitlements`（第 5-10 行）<br>• `ios/MSX/PushTapGate.swift`（第 32-34 行） | 1. 将 `MSX.entitlements` 中的域名替换为自有线上域名（如 `applinks:www.yourbrand.com`、`webcredentials:www.yourbrand.com`）；<br>2. 在自有域名服务器部署 `/.well-known/apple-app-site-association` 文件（填入新的 `TeamID.BundleID`）；<br>3. 修改 `PushTapGate.acceptsUniversalLinkHost` 中的域名关键字匹配逻辑。 |
 | **i-7** | **Firebase iOS 正式配置文件** | `BUNDLE_ID: com.msxfintech.msxex`<br>`PROJECT_ID: msxmsx` | `ios/MSX/Firebase/Store/GoogleService-Info.plist` | 正式包已有独立 MSX Firebase 配置。其他构建配置按现有选择流程使用对应配置，不能只覆盖单个旧路径就认定所有渠道已迁移。 |
-| **i-8** | **顶象风控 iOS AppId** | `a6b7ec2ee...` | `ios/MSX/DXRisk/RiskNetworkManager.swift`（第 32-35 行） | 替换第 32 行的 `appid` 与第 34 行的 `DXRiskManagerKeyURL`（若使用自有风控节点）。 |
 
 ---
 
@@ -67,7 +65,6 @@
 | **a-4** | **Android DeepLink / App Links 协议与域名** | • Host: `app.com`<br>• Scheme: `msxpro` | • `android/app/src/main/AndroidManifest.xml`（第 192-238 行）<br>• `android/app/src/main/java/com/app/cv/util/UriUtils.kt`（第 18-60 行） | 1. 将 `AndroidManifest.xml` 中第 196、204 行的 `android:host="app.com"` 改为自有官网域名，并在官网部署 `/.well-known/assetlinks.json`（填入新签名证书的 SHA-256 指纹）；<br>2. 替换第 226~235 行的自定义 `android:scheme` 并同步更新 `UriUtils.kt`。 |
 | **a-5** | **Firebase Android 配置文件** | `project_id: msxmsx`<br>`package_name: com.msx.exapp` | `android/app/google-services.json`<br>`android/app/src/MSXPro/google-services.json`<br>`android/app/src/MSXProPlay/google-services.json` | 正式配置已替换为 MSX Firebase 项目；测试配置独立保留。后台权限、实际分发证书与服务联调仍需核对，当前配置未包含 Google 登录 OAuth 客户端。 |
 | **a-6** | **国内安卓厂商推送参数（可选）** | 魅族 / 小米 / OPPO / VIVO / 荣耀 渠道 AppID & AppKey | `android/config.gradle`（第 23-48 行，`pushConfigDebug` 与 `pushConfigRelease`） | 若需国内厂商通道，替换为自有厂商开放平台申请的 `APPID` / `APPKEY`；若仅上线 Google Play 海外市场，可将这些字段清空或移除对应厂商插件依赖。 |
-| **a-7** | **顶象风控 Android AppId** | `a6b7ec2ee...` | `android/app/src/main/java/com/app/cv/sdks/risk/JcRiskSdk.kt`（第 16 行） | 替换第 16 行的 `APPID` 常量（与 iOS 端顶象风控保持同一套后台账号配置）。 |
 
 ---
 

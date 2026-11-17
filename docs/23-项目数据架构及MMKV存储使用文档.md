@@ -24,7 +24,7 @@
 | **Flutter Secure Storage** | Web3 生物识别密码（Android） | `lib/msx_web3_wallet/msx_service/msx_web3_account_biometric.dart` |
 | **AES 文件加密** | Web3 生物识别密码（iOS）、字符串加解密 | `lib/msx_aes_file/msx_aes_file.dart` |
 | **文件系统** | 用户行为日志、Web3 文件导出、缓存清理 | `path_provider` |
-| **内存单例** | 当前用户信息、Token、RiskToken | `lib/msx_manager/msx_case/msx_user_info_case.dart` |
+| **内存单例** | 当前用户信息、Token | `lib/msx_manager/msx_case/msx_user_info_case.dart` |
 
 ### 初始化顺序（`main.dart`）
 
@@ -704,7 +704,6 @@ class MSXAESFileEncryptor {
 class MSXUserInfoCase {
   static final MSXUserInfoCase _instance = MSXUserInfoCase._internal();
   MSXUserInfoModel? _userInfoCase;   // 当前用户信息
-  String? _riskToken;                // 风控 Token
 
   // 启动时从 MMKV 恢复，登录/退出时更新
 }

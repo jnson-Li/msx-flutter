@@ -11,7 +11,6 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_data_center.dart';
-import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:sensors_analytics_flutter_plugin/sensors_analytics_flutter_plugin.dart';
 
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
@@ -109,10 +108,6 @@ class MSXHostAppRepository {
 
   AppHostApiImpl hostAppInfoApi = AppHostApiImpl();
 
-  static setup() {
-    FlutterAppInfoApi.setUp(_flutterHandler);
-  }
-
   /// 应用商店下载地址：Telegram 分享附带的落地链接，与 RN 侧保持一致
   static String appStoreUrl() {
     return Platform.isAndroid
@@ -144,8 +139,7 @@ class MSXHostAppRepository {
       Uri.parse('https://x.com/intent/post?text=${Uri.encodeComponent(text)}');
 }
 
-class MSXFlutterAppInfoHandler extends FlutterAppInfoApi {
-  static const String _riskTrace = '[RISK_TOKEN_TRACE]';
+class MSXFlutterAppInfoHandler {
   @override
   void hostChanged(String? host) {
     MSXAppInfoUtils().getAppInfo().then((value) {
@@ -255,12 +249,6 @@ class MSXFlutterAppInfoHandler extends FlutterAppInfoApi {
   @override
   void notifyUserInfoUpdate(String? accessToken) {
     MSXUserInfoManager().getUserInfoFromApi(token: accessToken).then((value) {});
-  }
-
-  @override
-  void emitRiskToken(String? riskToken) {
-    logger.i('$_riskTrace flutter_received => len=${riskToken?.length ?? 0}, token=$riskToken');
-    MSXUserInfoCase().setRiskToken=riskToken;
   }
 }
 

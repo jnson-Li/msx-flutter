@@ -43,7 +43,6 @@ XCODE_PROJECT_FILE = find_project_file(PROJECT_ROOT)
 
 # 3. 需要忽略的目录或文件 (黑名单 - 已针对 Podfile 同级目录优化)
 IGNORE_PATHS = [
-    'DXRisk',
     'Lib',
     '.git',
     '.ds_store',

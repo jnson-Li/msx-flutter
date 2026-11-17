@@ -110,8 +110,6 @@ android {
         }
     }
     packagingOptions {
-        // 保留原有的 doNotStrip 配置
-        doNotStrip("**/lib*Risk*.so")
         // 当遇到 libc++_shared.so 冲突时，使用第一个被发现的
         pickFirst ("**/libc++_shared.so")
     }
@@ -133,13 +131,6 @@ android {
         }
         abi {
             enableSplit = false
-        }
-    }
-
-
-    repositories {
-        flatDir {
-            dirs("libs")
         }
     }
 
@@ -393,7 +384,7 @@ android {
     sourceSets {
         getByName("main") {
             res.srcDirs("src/main/res", "src/main/res-night")
-            jniLibs.srcDirs("libs", "src/main/jniLibs")
+            jniLibs.srcDirs("src/main/jniLibs")
         }
     }
 
@@ -407,8 +398,6 @@ android {
 
 }
 dependencies {
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
-
     // flutter_user_certificates_android 的 Kotlin 插件类会被 Flutter 自动注册；
     // 显式声明模块，确保 GeneratedPluginRegistrant.java 编译时能拿到该类。
     implementation(project(":flutter_user_certificates_android"))
@@ -458,9 +447,6 @@ dependencies {
 //    // Guava
     implementation("com.google.guava:guava:31.0.1-android")
 //
-//    // 顶象 SDK (AAR)
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
-    implementation(files("libs/dx-risk-v7_7_3r_8e7e3b5f.aar"))
 
     implementation(tPD["rxTool"].toString())
     implementation("org.greenrobot:eventbus:3.3.1")

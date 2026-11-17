@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
-import android.os.Handler
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,9 +27,6 @@ import com.app.cv.flutter.FlutterMainPageDelegate
 import com.app.cv.flutter.HostAppInfoHandler
 import com.app.cv.flutter.HostContainerDelegate
 import com.app.cv.flutter.IFlutterMainPageLifecycleDelegate
-import com.app.cv.sdks.risk.JcRiskSdk
-import com.app.cv.sdks.risk.JcRiskSdk.OnRiskCallBack
-import com.app.cv.util.SPSettings
 import com.app.cv.util.isNotificationEnabled
 import com.tamsiree.rxkit.RxTool
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -63,15 +59,12 @@ object FlutterRoutes {
 
 
 class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostContainerDelegate {
-//    private val RISK_TRACE = "[RISK_TOKEN_TRACE]"
     private val hostAppInfoApi = HostAppInfoHandler(this)
 
     private var flutterMainPageDelegate: IFlutterMainPageLifecycleDelegate? = null
 
     private val requestCodeShare = 100001
     private val requestCodeDownLoad = 100002
-
-    private var countDown = 5
 
     private lateinit var engineBindings: EngineBindings
 
@@ -117,7 +110,6 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
             getPreferences(MODE_PRIVATE).edit().putBoolean("pushPermissionRequested", true).apply()
             requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        initRiskToken()
         handleDeepLink(intent)
     }
 
@@ -138,32 +130,6 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
         handleDeepLink(intent)
     }
 
-
-    private fun initRiskToken() {
-        try {
-            JcRiskSdk.initRiskToken((object : OnRiskCallBack {
-                override fun callback(riskToken: String) {
-                    runOnUiThread(kotlinx.coroutines.Runnable {
-//                        Log.i("RiskSdk", "$RISK_TRACE native_callback => len=${riskToken.length}, token=$riskToken")
-                        checkRiskToken(riskToken)
-                        emitRiskToken()
-                    })
-                }
-            }))
-        } catch (_: Exception) {
-
-        }
-    }
-
-    private fun checkRiskToken(riskToken: String) {
-        //risktoken正常是40位，预留10位防止risktoken变长 重复5次
-        if (riskToken.length > 50 && countDown != 0) {
-            countDown--
-            Handler().postDelayed(kotlinx.coroutines.Runnable {
-                initRiskToken()
-            }, 2000)
-        }
-    }
 
     private fun handleDeepLink(intent: Intent?) {
         val action = intent?.action
@@ -309,13 +275,6 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
             credential.authenticationResponseJson
         }
     }
-
-    fun emitRiskToken() {
-//        Log.i("RiskSdk", "$RISK_TRACE native_emit_to_flutter => len=${SPSettings.riskToken.length}, token=${SPSettings.riskToken}")
-        engineBindings.flutterAppInfoApi.emitRiskToken(SPSettings.riskToken) {}
-    }
-
-
 
     override fun setApplicationRotation(allowedRotation: Boolean): Boolean? {
         return true
