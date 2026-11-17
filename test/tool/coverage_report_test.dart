@@ -221,11 +221,11 @@ void main() {
     expect(job['allow_failure'], isNot(true));
   });
 
-  test('诊断单测仅保留阶段日志，不采集覆盖率或生成报告', () {
+  test('普通单测仅保留执行日志，不采集覆盖率或生成报告', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-test'] as YamlMap;
     expect(job['coverage'], isNull);
-    expect(job['artifacts']['paths'], ['build/ci/flutter-test-profile.log', 'build/ci/faster-tests.json']);
+    expect(job['artifacts']['paths'], ['build/ci/flutter-test.log']);
     expect(job['artifacts']['reports'], isNull);
   });
 

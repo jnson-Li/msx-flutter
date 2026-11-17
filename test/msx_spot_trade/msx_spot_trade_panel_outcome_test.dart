@@ -42,16 +42,18 @@ void main() {
     panel.state.doOrder();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // 提示与确认按钮使用页面当前语言资源，避免文案更新后仍查找旧文本。
+    final l10n = Lt.of(panel.state.context);
     expect(panel.unknownOutcomes, 1);
-    expect(find.textContaining('下单结果暂未确认'), findsOneWidget);
+    expect(find.text(l10n.futures_order_outcome_unknown), findsOneWidget);
     expect(EasyLoading.isShow, isFalse);
     panel.state.doOrder();
     expect(panel.repository.orders, hasLength(1));
     expect(panel.completions, 0);
     expect(panel.state.controllerAmount.text, '1');
-    await tester.tap(
-        find.text(Lt.of(tester.element(find.textContaining('下单结果暂未确认'))).ok));
+    await tester.tap(find.text(l10n.ok));
     await tester.pumpAndSettle();
+    expect(find.text(l10n.futures_order_outcome_unknown), findsNothing);
     expect(panel.repository.orders, hasLength(1));
     expect(panel.state.controllerAmount.text, '1');
     expect(tester.takeException(), isNull);

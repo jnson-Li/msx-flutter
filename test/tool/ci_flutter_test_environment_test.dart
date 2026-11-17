@@ -1,18 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
-  const profileScript = r'''
-echo "TEST_MODE=experimental-faster-testing"
-mkdir -p build/ci
-profile_status=0
-/usr/bin/time -l bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --experimental-faster-testing --no-dds --reporter expanded --verbose --file-reporter=json:build/ci/faster-tests.json > build/ci/flutter-test-profile.log 2>&1 || profile_status=$?
-grep -E 'Runtime for phase |All tests passed!| real |maximum resident set size| swaps|peak memory footprint' build/ci/flutter-test-profile.log || true
-printf 'Flutter test exit code=%s\n' "$profile_status"
-exit "$profile_status"
-''';
+  const testCommand =
+      r'bash scripts/run_ci_logged.sh build/ci/flutter-test.log bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded';
 
   final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
   final job = ci['flutter-test'] as YamlMap;
@@ -93,6 +88,9 @@ init|install|rehash) exit 0 ;;
   tearDownAll(() => commandsFixture.delete(recursive: true));
   setUp(() async {
     fixture = await Directory.systemTemp.createTemp('ci-flutter-env-');
+    await Directory('${fixture.path}/scripts').create();
+    await File('scripts/run_ci_logged.sh')
+        .copy('${fixture.path}/scripts/run_ci_logged.sh');
   });
   tearDown(() => fixture.delete(recursive: true));
 
@@ -128,7 +126,7 @@ init|install|rehash) exit 0 ;;
     expect((ci['.flutter_job']['before_script'] as YamlList).join('\n'),
         contains(r'rm -rf -- "$CI_PROJECT_DIR/build"'));
     expect(job['script'], [
-      profileScript,
+      testCommand,
     ]);
     expect(job['allow_failure'], isNot(true));
     expect(job['extends'], '.flutter_check');
@@ -230,6 +228,47 @@ init|install|rehash) exit 0 ;;
     expect(result.stdout, isNot(contains('TEST_STARTED')));
   });
 
+  // 子进程必须在结束前输出进度，避免 CI 超时前一直看不到编译错误或失败用例。
+  test('普通单测实时输出并使用指定并发数，失败日志与退出码完整保留', () async {
+    final localBin = await Directory('${fixture.path}/bin').create();
+    final release = File('${fixture.path}/release');
+    await executable('${localBin.path}/fvm', r'''
+exec "$BASH" -c 'echo TEST_STARTED; echo "$*"; read -r _ < "$FIXTURE_RELEASE"; exit 42' fixture "$@"
+''');
+    final fifo = await Process.run('mkfifo', [release.path]);
+    expect(fifo.exitCode, 0);
+    final process = await Process.start('bash', [
+      '-euc',
+      (job['script'] as YamlList).cast<String>().join('\n'),
+    ],
+      workingDirectory: fixture.path, environment: {
+        ...environment(),
+        'PATH': '${localBin.path}:${bin.path}:${Platform.environment['PATH']}',
+        'FIXTURE_RELEASE': release.path,
+        'MSX_TEST_CONCURRENCY': '3',
+      });
+    final output = <String>[];
+    final started = Completer<void>();
+    final stdoutDone = process.stdout.transform(utf8.decoder).forEach((chunk) {
+      output.add(chunk);
+      if (output.join().contains('TEST_STARTED') && !started.isCompleted) {
+        started.complete();
+      }
+    });
+    final stderrDone = process.stderr.drain<void>();
+    try {
+      await started.future.timeout(const Duration(seconds: 10));
+      await release.writeAsString('continue\n');
+      expect(await process.exitCode, 42);
+      await Future.wait([stdoutDone, stderrDone]);
+      expect(output.join(), contains('--concurrency=3'));
+      expect(File('${fixture.path}/build/ci/flutter-test.log').readAsStringSync(),
+          contains('TEST_STARTED'));
+    } finally {
+      process.kill();
+    }
+  });
+
   // 执行 CI 的真实预检和测试命令，确保 Bundler 环境传给 Ruby 子进程，预检失败会阻断测试。
   for (final jobName in ['flutter-test', 'flutter-coverage']) {
     final currentJob = ci[jobName] as YamlMap;
@@ -252,7 +291,8 @@ init|install|rehash) exit 0 ;;
                 (currentJob['before_script'] as YamlList)[1],
               ...(currentJob['script'] as YamlList),
             ].cast<String>().join('\n');
-        const plainTest = 'flutter test --no-pub --experimental-faster-testing --no-dds --reporter expanded --verbose --file-reporter=json:build/ci/faster-tests.json';
+        const plainTest =
+            'flutter test --no-pub --concurrency=12 --no-dds --reporter expanded';
         const coverageTest = 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json';
         final expectedTest = jobName == 'flutter-test' ? plainTest : coverageTest;
         final result = await Process.run('bash', [
@@ -268,11 +308,16 @@ init|install|rehash) exit 0 ;;
         });
         expect(result.exitCode, versionFailure ? 1 : (dependencyFailure ? 37 : (testFailure ? 42 : 0)),
             reason: '${result.stderr}');
-        final profileLog = File('${fixture.path}/build/ci/flutter-test-profile.log');
-        final testOutput = jobName == 'flutter-test' && profileLog.existsSync()
-            ? profileLog.readAsStringSync() : result.stdout.toString();
-        expect(testOutput.contains('TEST_STARTED'),
+        expect(result.stdout.toString().contains('TEST_STARTED'),
             !dependencyFailure && !versionFailure);
+        final testLog = File('${fixture.path}/build/ci/flutter-test.log');
+        if (jobName == 'flutter-test') {
+          // 环境预检失败时尚未进入测试命令，不应创建测试日志。
+          expect(testLog.existsSync(), !dependencyFailure && !versionFailure);
+          if (!dependencyFailure && !versionFailure) {
+            expect(testLog.readAsStringSync(), contains('TEST_STARTED'));
+          }
+        }
         if (versionFailure) {
           expect(File('${fixture.path}/report-calls').existsSync(), isFalse);
           return;
