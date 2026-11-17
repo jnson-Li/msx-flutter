@@ -3417,7 +3417,7 @@
   "futures_order_cancel_all": "Nhấn huỷ ",
   "futures_order_confirm": "Xác nhận đặt hàng lần 2",
   "futures_order_id": "Mã số lệnh",
-  "futures_order_outcome_unknown": "Chưa xác nhận được trạng thái lệnh. Hãy kiểm tra lệnh và vị thế trước khi đặt lệnh khác.",
+  "futures_order_outcome_unknown": "Chưa xác nhận kết quả đặt lệnh. Kiểm tra lệnh và vị thế trước.",
   "futures_order_push": "Thông báo thực hiện lệnh giới hạn",
   "futures_order_push_tips": "Bạn sẽ nhận được thông báo APP từ nền tảng khi lệnh giới hạn được thực thi, với tối đa 25 thông báo mỗi ngày.",
   "futures_order_type_only": "Post Only",

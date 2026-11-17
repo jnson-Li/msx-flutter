@@ -944,12 +944,11 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   void _cellRightShareBtnClick({
     required MSXFuturesPositionModel positionModel,
   }) {
-    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
     late MSXJCFuturesShareModel shareBean = showShareDialogDelData(
         ref,
         context,
         _coinType,
-        MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
+        ref.read(priceTypeProvider),
         positionModel);
 
     showShareDialog(
@@ -963,9 +962,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
 
   /// 选择最新价格和标记价格
   void _showCoinSelectedPrice() async {
-    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
-    MSXJCCoinSelectedPrice priceType =
-        MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW;
+    MSXJCCoinSelectedPrice priceType = ref.read(priceTypeProvider);
     showMSXCustomDialogs(
         context: context,
         title: context.l10n().select_price_benchmark,

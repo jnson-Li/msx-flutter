@@ -3417,7 +3417,7 @@
   "futures_order_cancel_all": "Cancelar todo",
   "futures_order_confirm": "Confirmación de pedido",
   "futures_order_id": "Nro. de orden",
-  "futures_order_outcome_unknown": "No se ha confirmado el estado de la orden. Revisa tus órdenes y posiciones antes de colocar otra orden.",
+  "futures_order_outcome_unknown": "Resultado no confirmado. Revisa primero órdenes y posiciones.",
   "futures_order_push": "Notificación de ejecución de orden limitada",
   "futures_order_push_tips": "La plataforma le notifica cuando se ejecutan órdenes limitadas.",
   "futures_order_type_only": "Publicar solo",

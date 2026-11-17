@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_pnl_price_preference.dart';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
@@ -58,9 +59,7 @@ class MSXCopyTradeCurrentOrderRepository implements MSXTickerListener, MSXCopyTr
         _tickerRepository = MSXCopyTradeFuturesTickerRepository(delegate: this);
         _userRepository = MSXCopyTradeFuturesUserRepository(delegate: this);
         _getFuturesConfig();
-        final kJCCoinSelectedPriceValue = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
-        _priceType =
-            MSXJCCoinSelectedPrice.fromInt(kJCCoinSelectedPriceValue) ?? MSXJCCoinSelectedPrice.NEW;
+        _priceType = readFuturesPnlPricePreference();
         final KlineMarketTypeValue = MSXMMKVUtil.getInt(MSXKlineMarketType.uType.appLocalKey);
         if (KlineMarketTypeValue == MSXUnitType.cont.value) {
           _unitType = MSXUnitType.cont;

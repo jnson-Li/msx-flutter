@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_pnl_price_preference.dart';
 import 'dart:math';
 
 import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
@@ -33,7 +34,6 @@ import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_unit_helper.dart';
 import 'package:msx/msx_futures/msx_math/msx_futures_position_math.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_ws_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
@@ -664,7 +664,7 @@ class MSXKlineDataRepository
   // 计算持仓盈亏
   void _calculatePositionPnl() async {
 
-    final priceType = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    final priceType = readFuturesPnlPricePreference().value;
     final list = _sourcePositions?.mapNotNull((element) {
       final price = element.entryPrice?.toDoubleOrNull();
       var pnl = 0.0;

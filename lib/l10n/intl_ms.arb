@@ -3417,7 +3417,7 @@
   "futures_order_cancel_all": "Batalkan Semua",
   "futures_order_confirm": "Pengesahan pesanan",
   "futures_order_id": "No. Pesanan",
-  "futures_order_outcome_unknown": "Status pesanan belum disahkan. Semak pesanan dan kedudukan anda sebelum membuat pesanan lain.",
+  "futures_order_outcome_unknown": "Keputusan pesanan belum disahkan. Semak pesanan dan kedudukan dahulu.",
   "futures_order_push": "Notifikasi Pelaksanaan Pesanan Had",
   "futures_order_push_tips": "Anda akan menerima notifikasi APP dari platform apabila pesanan had dilaksanakan, maksimum 25 notifikasi sehari.",
   "futures_order_type_only": "Hanya Siar",

@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_pnl_price_preference.dart';
 import 'package:msx/msx_futures/msx_math/msx_contract_quantity_display.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -34,7 +35,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:k_chart/flutter_k_chart.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXMiniKlineWidget extends ConsumerStatefulWidget {
@@ -902,7 +902,7 @@ class MSX_MiniKlineWidgetState extends ConsumerState<MSXMiniKlineWidget>
   }
 
   void _calculatePositionPnl() async {
-    final priceType = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
+    final priceType = readFuturesPnlPricePreference().value;
     final list = _sourcePositions?.mapNotNull((element) {
       final price = element.entryPrice?.toDoubleOrNull();
       var pnl = 0.0;

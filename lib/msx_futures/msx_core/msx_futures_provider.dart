@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_pnl_price_preference.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -76,8 +77,9 @@ final futuresDepthRefreshProvider = StateProvider.family<int, MSXKlineMarketType
 final longLiqPriceProvider = StateProvider((ref) => "--");
 final shortLiqPriceProvider = StateProvider((ref) => "--");
 
-/// 价格类型
-final priceTypeProvider = StateProvider<MSXJCCoinSelectedPrice>((ref) => MSXJCCoinSelectedPrice.NEW);
+/// 持仓盈亏价格类型：未保存选择时默认使用标记价。
+final priceTypeProvider = StateProvider<MSXJCCoinSelectedPrice>(
+    (ref) => readFuturesPnlPricePreference());
 
 /// 合约下单是否使用 MSX 手续费抵扣，按合约类型隔离，供下单面板和确认弹窗共享。
 final msxFeeDeductionProvider = StateProvider.family<bool, MSXKlineMarketType>(

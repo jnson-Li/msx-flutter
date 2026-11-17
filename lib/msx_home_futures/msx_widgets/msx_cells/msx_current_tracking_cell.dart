@@ -13,7 +13,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart'
 import 'package:msx/msx_futures/msx_dialog/msx_copytrade_price_history_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_copytrade_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_common/msx_utils/msx_time_utils.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
@@ -675,12 +674,11 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
   void _cellRightShareBtnClick() {
     final positionM = _positionM;
     if (positionM == null) return;
-    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
     final MSXJCFuturesShareModel shareBean = showShareDialogDelData(
       ref,
       context,
       _coinType,
-      MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
+      ref.read(priceTypeProvider),
       positionM,
     );
     showShareDialog(

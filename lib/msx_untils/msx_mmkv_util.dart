@@ -5,6 +5,8 @@ import 'package:mmkv/mmkv.dart';
 /// 存储工具类
 class MSXMMKVUtil {
   static bool _isInitialized = false;
+
+  static bool get isInitialized => _isInitialized;
   static MMKV? _defaultInstance;
   static final Map<String, MMKV> _instances = {};
 

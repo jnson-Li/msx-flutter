@@ -6,10 +6,8 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_close_profit_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_maxwidth_container.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -487,13 +485,11 @@ class MSX_JCFuturesHistoryTrackCellState
   void _shareBtnClick() {
 
 
-    final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
     late MSXJCFuturesShareModel shareBean = shareModelWithPositionHistoryModel(
       ref,
       context,
       coinType: _coinType,
-      priceType:
-      MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
+      priceType: ref.read(priceTypeProvider),
       model: _model,
       symbolModel: _symbolModel,
     );

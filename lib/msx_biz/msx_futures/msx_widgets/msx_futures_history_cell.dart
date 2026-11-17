@@ -8,7 +8,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_maxwidth_container.dart';
 import 'package:intl/intl.dart';
 
@@ -638,7 +637,6 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
 
 
 
-      final value = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
       Decimal marginFrozen = _orderModel.marginFrozen.decimal;
       if (marginFrozenValue > 0.decimal) {
         marginFrozen = marginFrozenValue;
@@ -647,7 +645,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         ref,
         context,
         _coinType,
-        MSXJCCoinSelectedPrice.fromInt(value) ?? MSXJCCoinSelectedPrice.NEW,
+        ref.read(priceTypeProvider),
         _orderModel,
         marginFrozen,
       );

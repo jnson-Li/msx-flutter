@@ -5,6 +5,7 @@ import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_drawer_search_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_future/msx_futures_pair_selection.dart';
 import 'package:msx/msx_widgets/msx_future_perpetual_tag_widget.dart';
 
 class MSXFutureDrawerSearchHistory extends StatefulWidget {
@@ -87,7 +88,10 @@ class MSX_HistoryItemWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return InkWell(
-      onTap: () => context.popHybrid(infoItem),
+      onTap: () => context.popHybrid(MSXFuturesPairSelection(
+        marketType: coinType,
+        symbolModel: infoItem,
+      )),
       child: Container(
         height: 28,
         padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -1492,14 +1492,6 @@ class MSX_JCHomeFuturesPageListState
         MSXUnitType.fromInt(coinTypeValue, defaultUnit: defaultUnit);
     _stateNotifier.updateUnitType(unitType);
 
-    /// 价格类型
-
-    final kJCCoinSelectedPriceValue = MSXMMKVUtil.getInt(kJCCoinSelectedPrice);
-    final priceType =
-        MSXJCCoinSelectedPrice.fromInt(kJCCoinSelectedPriceValue) ??
-            MSXJCCoinSelectedPrice.NEW;
-    ref.read(priceTypeProvider.notifier).update((state) => priceType);
-
     /// 获取点击k线填充价格
 
     /// 获取点击k线填充价格

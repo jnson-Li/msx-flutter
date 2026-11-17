@@ -3417,7 +3417,7 @@
     "futures_order_cancel_all": "一键撤销",
     "futures_order_confirm": "下单二次确认",
     "futures_order_id": "订单编号",
-    "futures_order_outcome_unknown": "下单结果暂未确认。请先核对当前委托、历史委托和持仓，再决定是否重新下单。",
+    "futures_order_outcome_unknown": "下单结果待确认，请先核对委托和持仓。",
     "futures_order_push": "限价委托成交通知",
     "futures_order_push_tips": "平台会在限价委托订单完全成交时通过APP推送通知您",
     "futures_order_type_only": "只做Maker(Post Only)",

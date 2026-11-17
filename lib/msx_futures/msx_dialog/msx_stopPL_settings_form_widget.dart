@@ -1831,6 +1831,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
           setState(() {
             _priceType = value;
             MSXMMKVUtil.setInt(kJCCoinSelectedPrice, _priceType.value);
+            ref.read(priceTypeProvider.notifier).state = _priceType;
           });
           ref.read(_stopPLPriceTypeProvider.notifier).update((state) => _priceType);
         });
