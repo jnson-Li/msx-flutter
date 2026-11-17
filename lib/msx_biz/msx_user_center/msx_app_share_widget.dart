@@ -124,6 +124,8 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
           ),
           Flexible(
             child: Container(
+              // 海报按可用高度缩小时，预览区域仍占满宽度，保证左右留白一致。
+              width: double.infinity,
               padding: const EdgeInsets.only(left: 16, right: 16),
               child: FittedBox(
                 fit: BoxFit.scaleDown,

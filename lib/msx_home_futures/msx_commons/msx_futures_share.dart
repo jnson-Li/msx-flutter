@@ -82,7 +82,9 @@ MSXJCFuturesShareModel showShareDialogDelData(
 
   ///
   String value = "--";
+  // RWA 合约以 U 本位结算，分享盈亏沿用计价币精度。
   if (coinType == MSXKlineMarketType.uType ||
+      coinType == MSXKlineMarketType.rwaFutures ||
       coinType == MSXKlineMarketType.simUType ||
       coinType == MSXKlineMarketType.forceType ||
       coinType == MSXKlineMarketType.deUType) {
@@ -243,7 +245,9 @@ MSXJCFuturesShareModel shareModelWithOrderModel(
 
   ///
   String value = "--";
+  // RWA 合约以 U 本位结算，分享盈亏沿用计价币精度。
   if (coinType == MSXKlineMarketType.uType ||
+      coinType == MSXKlineMarketType.rwaFutures ||
       coinType == MSXKlineMarketType.simUType ||
       coinType == MSXKlineMarketType.forceType ||
       coinType == MSXKlineMarketType.deUType) {
@@ -339,7 +343,9 @@ MSXJCFuturesShareModel shareModelWithPositionHistoryModel(
   final floatRealised = (model.closeProfit ?? '').decimal;
   //
   late String value = "--";
+  // RWA 合约以 U 本位结算，分享盈亏沿用计价币精度。
   if (coinType == MSXKlineMarketType.uType ||
+      coinType == MSXKlineMarketType.rwaFutures ||
       coinType == MSXKlineMarketType.simUType ||
       coinType == MSXKlineMarketType.forceType ||
       coinType == MSXKlineMarketType.deUType) {

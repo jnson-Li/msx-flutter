@@ -196,7 +196,8 @@ extension MSXJCPositionHistoryModelEx on MSXJCPositionHistoryModel {
       return 0.decimal;
     }
     final closePositionSizeD = closePositionSize?.decimal ?? 0.decimal;
-    final contractSize = symbolModel?.contractSize.decimal ?? 0.decimal;
+    // 面值从原始字符串解析，避免 double 丢失尾数后影响历史分享收益率。
+    final contractSize = symbolModel?.contractSizeString.decimal ?? 0.decimal;
     // 使用 Rational 精确除法，避免经 double 中转丢失保证金精度；除数已在上方校验非零。
     if (coinType.isUBased) {
       return ((closeOpenPriceD * closePositionSizeD * contractSize) /

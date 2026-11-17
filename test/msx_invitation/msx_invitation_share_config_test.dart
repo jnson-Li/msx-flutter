@@ -277,6 +277,51 @@ void main() {
       expect(find.byType(AutoSizeText), findsAtLeastNWidgets(2));
     });
 
+    // 通过真实弹窗入口验证高度受限后的缩放位置，避免只检查海报原始宽度。
+    for (final size in [
+      const Size(375, 600),
+      const Size(375, 667),
+      const Size(414, 896),
+    ]) {
+      for (final isPartner in [false, true]) {
+        testWidgets('分享海报在 $size 下水平居中（合伙人：$isPartner）', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: const Locale('zh', 'CN'),
+              localizationsDelegates: Lt.localizationsDelegates,
+              supportedLocales: Lt.supportedLocales,
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () =>
+                        showJcAppShareWidget(context, isPartner: isPartner),
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+
+          final poster = tester.getRect(find.byType(Screenshot));
+          final sheet = tester.getRect(find.byType(MSXAppShareWidget));
+          expect(poster.center.dx, closeTo(sheet.center.dx, 0.01));
+          expect(poster.left - sheet.left,
+              closeTo(sheet.right - poster.right, 0.01));
+          expect(poster.top, greaterThan(sheet.top));
+          expect(poster.bottom, lessThan(sheet.bottom));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('不同屏幕宽度下卡片宽度动态自适应屏幕宽减32', (tester) async {
       tester.view.physicalSize = const Size(414, 896);
       tester.view.devicePixelRatio = 1.0;

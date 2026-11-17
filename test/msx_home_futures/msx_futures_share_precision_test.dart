@@ -111,6 +111,21 @@ void main() {
       );
     });
 
+    for (final market in [
+      MSXKlineMarketType.uType,
+      MSXKlineMarketType.rwaFutures,
+      MSXKlineMarketType.cType,
+    ]) {
+      test('${market.name} 高精度面值按原始字符串计算保证金', () {
+        final preciseSymbol = MSXFuturesSymbolModel.fromMap({
+          'contractSize': '0.1234567890123456789',
+        });
+        final margin = history(openPrice: '1', size: '1', leverage: 1)
+            .releaseMargin(coinType: market, symbolModel: preciseSymbol);
+        expect(margin, d('0.1234567890123456789'));
+      });
+    }
+
     test('杠杆或开仓价为 0 时保证金为 0', () {
       expect(
         history(openPrice: '0', size: '1', leverage: 10).releaseMargin(
