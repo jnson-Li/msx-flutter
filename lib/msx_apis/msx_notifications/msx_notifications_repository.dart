@@ -5,8 +5,8 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 
 class MSXNotificationsRepository {
-  /// 后端尚未开启 /ex/message/private/user-letter/group 功能，默认关闭以避免持续报错。
-  static const bool isUserLetterGroupEnabled = false;
+  /// 控制 /ex/message/private/user-letter/group 站内信分组接口开关。
+  static const bool isUserLetterGroupEnabled = true;
 
   final MSXRequest Function() _request;
   final bool _isDebugMode;
@@ -48,18 +48,46 @@ class MSXNotificationsRepository {
 
   /// 站内信列表 [tag] 默认nil 请求普通消息，“COPY_TRADING” 请求跟单提醒
   /// transactionType 1-现货，2-合约
-  Future<MSXUserLetterListModel?> getUserLetterList(
-      {String? tag, int? type, String? since, int pageSize = 10, int? transactionType}) async {
-    final result = await MSXRequest().get(
+  /// 新分类使用 [typeCode]，重要公告（typeCode=4）使用 [pageIndex] 分页。
+  Future<MSXUserLetterListModel?> getUserLetterList({
+    String? tag,
+    int? type,
+    String? typeCode,
+    String? since,
+    int? pageIndex,
+    int pageSize = 10,
+    int? transactionType,
+  }) async {
+    final result = await _request().get(
         path: '/ex/message/private/user-letter/list',
         queryParameters: {
           'tag': tag,
           'type': type,
+          if (typeCode != null && typeCode.isNotEmpty) 'typeCode': typeCode,
           'since': since,
+          if (pageIndex != null) 'pageIndex': pageIndex,
           'transactionType': transactionType,
           'pageSize': pageSize
         });
     return result == null ? null : MSXUserLetterListModel.fromMap(result);
+  }
+
+  /// 站内信详情（重要公告传列表项的 id / uniqueId）
+  Future<MSXUserLetterModel?> getUserLetterDetail({required String id}) async {
+    final result = await _request().get(
+        path: '/ex/message/private/user-letter/detail',
+        queryParameters: {'id': id});
+    return result is Map<String, dynamic>
+        ? MSXUserLetterModel.fromMap(result)
+        : null;
+  }
+
+  /// 站内信点击跳转上报
+  Future<bool?> reportUserLetterClick({required String groupCode}) async {
+    final result = await _request().post(
+        path: '/ex/message/private/user-letter/click/report',
+        queryParameters: {'groupCode': groupCode});
+    return result is bool ? result : null;
   }
 
   /// 设置已读

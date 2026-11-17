@@ -17,6 +17,8 @@ class _Repository extends MSXNotificationsRepository {
   int loads = 0;
   int unread = 3;
   final writes = <Completer<bool?>>[];
+  final listCalls = <Map<String, Object?>>[];
+  bool includeDynamicGroup = false;
 
   @override
   Future<List<MSXUserLetterGroupModel>?> getUserLetterGroup(
@@ -25,14 +27,23 @@ class _Repository extends MSXNotificationsRepository {
     return [
       MSXUserLetterGroupModel(
         type: MSXNotificationType.important,
+        typeCode: '4',
         unreadNum: unread,
         content: 'important preview',
       ),
       MSXUserLetterGroupModel(
         type: MSXNotificationType.system,
+        typeCode: '1',
         unreadNum: unread,
         content: 'system preview',
       ),
+      if (includeDynamicGroup)
+        MSXUserLetterGroupModel(
+          name: 'Xcard',
+          typeCode: 'XCARD',
+          unreadNum: 2,
+          content: 'xcard preview',
+        ),
     ];
   }
 
@@ -47,11 +58,15 @@ class _Repository extends MSXNotificationsRepository {
   Future<MSXUserLetterListModel?> getUserLetterList({
     String? tag,
     int? type,
+    String? typeCode,
     String? since,
+    int? pageIndex,
     int pageSize = 10,
     int? transactionType,
-  }) async =>
-      null;
+  }) async {
+    listCalls.add({'type': type, 'typeCode': typeCode, 'pageIndex': pageIndex});
+    return null;
+  }
 }
 
 void main() {
@@ -85,7 +100,7 @@ void main() {
     await open(tester, repository);
 
     expect(unread(tester, MSXNotificationType.system), 3);
-    expect(unread(tester, MSXNotificationType.latestOnline), 0);
+    expect(unread(tester, MSXNotificationType.important), 3);
     expect(
       tester
           .widget<MSXNotificationTypeItemWidget>(
@@ -126,5 +141,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.loads, 2);
     expect(unread(tester, MSXNotificationType.system), 1);
+  });
+
+  testWidgets('动态渲染后端返回的新增分组并传递 typeCode 查询列表', (tester) async {
+    final repository = _Repository()..includeDynamicGroup = true;
+    await open(tester, repository);
+
+    final xcardRow = find.byWidgetPredicate(
+      (w) => w is MSXNotificationTypeItemWidget && w.typeCode == 'XCARD',
+    );
+    expect(xcardRow, findsOneWidget);
+    expect(find.text('Xcard'), findsOneWidget);
+    expect(
+      tester.widget<MSXNotificationTypeItemWidget>(xcardRow).unreadCount,
+      2,
+    );
+
+    await tester.tap(xcardRow);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXNotificationsPage), findsOneWidget);
+    expect(repository.listCalls.last['typeCode'], 'XCARD');
+    expect(repository.listCalls.last['type'], isNull);
   });
 }

@@ -23,11 +23,13 @@ class _Repository extends MSXNotificationsRepository {
   Future<MSXUserLetterListModel?> getUserLetterList({
     String? tag,
     int? type,
+    String? typeCode,
     String? since,
+    int? pageIndex,
     int pageSize = 10,
     int? transactionType,
   }) async {
-    requests.add([transactionType, since]);
+    requests.add([transactionType, since, typeCode, pageIndex]);
     if (delayed != null) return delayed!.future;
     return MSXUserLetterListModel(list: [
       if (!empty && since == null)
@@ -79,10 +81,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.requests, [
-      [1, null],
-      [2, null],
-      [1, 'cursor-1'],
-      [2, 'cursor-2'],
+      [1, null, '2', null],
+      [2, null, '2', null],
+      [1, 'cursor-1', '2', null],
+      [2, 'cursor-2', '2', null],
     ]);
   });
 
@@ -91,14 +93,14 @@ void main() {
     await openPage(tester, repository);
     visibleList(tester).onLoading!();
     expect(repository.requests, [
-      [1, null],
-      [2, null]
+      [1, null, '2', null],
+      [2, null, '2', null]
     ]);
 
     final delayed = Completer<MSXUserLetterListModel?>();
     repository.delayed = delayed;
     visibleList(tester).onRefresh!();
-    expect(repository.requests.last, [1, null]);
+    expect(repository.requests.last, [1, null, '2', null]);
     await tester.pumpWidget(const SizedBox());
     delayed.complete(MSXUserLetterListModel(list: []));
     await tester.pump();
@@ -124,10 +126,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.requests.skip(2), [
-      [1, 'cursor-1'],
-      [1, 'cursor-1'],
+      [1, 'cursor-1', '2', null],
+      [1, 'cursor-1', '2', null],
     ]);
     expect(find.text('listing'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('重要公告使用 pageIndex 翻页而不传 since', (tester) async {
+    final repository = _Repository();
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXNotificationsPage(
+          type: MSXNotificationType.important,
+          typeCode: '4',
+          hasTitle: false,
+          repository: repository,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    visibleList(tester).onLoading!();
+    await tester.pumpAndSettle();
+
+    expect(repository.requests, [
+      [null, null, '4', 1],
+      [null, null, '4', 2],
+    ]);
   });
 }

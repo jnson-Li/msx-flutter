@@ -5,6 +5,8 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
+import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_notifications/msx_notification_detail_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -16,9 +18,22 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/main.dart';
 
 class MSXNotificationsPage extends StatefulWidget {
-  const MSXNotificationsPage({super.key, this.type, this.tag, this.onRead, this.hasTitle = true, this.repository});
+  const MSXNotificationsPage({
+    super.key,
+    this.type,
+    this.typeCode,
+    this.title,
+    this.tag,
+    this.onRead,
+    this.hasTitle = true,
+    this.repository,
+  });
 
   final MSXNotificationType? type;
+
+  final String? typeCode;
+
+  final String? title;
 
   final MSXNotificationTag? tag;
 
@@ -36,6 +51,7 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   late final _repository = widget.repository ?? MSXNotificationsRepository();
   final _requestVersions = <int?, int>{};
   final _loadingTabs = <int?>{};
+  int _pageIndex = 1;
 
   final RefreshController _refreshController1 = RefreshController();
   RefreshController? _refreshController2;
@@ -43,13 +59,25 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   List<MSXNotificationWidgetModel>? _list1;
   List<MSXNotificationWidgetModel>? _list2Futures; // 最新上线-合约
 
+  String? get _effectiveTypeCode =>
+      (widget.typeCode != null && widget.typeCode!.isNotEmpty)
+          ? widget.typeCode
+          : widget.type?.value.toString();
+
+  bool get _isLatestOnline =>
+      widget.type == MSXNotificationType.latestOnline ||
+      _effectiveTypeCode == '2';
+
+  bool get _isImportant =>
+      widget.type == MSXNotificationType.important || _effectiveTypeCode == '4';
+
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.showFutures == true;
 
   @override
   void initState() {
     super.initState();
-    if (widget.type == MSXNotificationType.latestOnline) {
+    if (_isLatestOnline) {
       _getData(transactionType: 1);
       _refreshController1.loadNoData();
       if (_showFuturesTab) {
@@ -149,9 +177,12 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appBarTitle = (widget.title != null && widget.title!.isNotEmpty)
+        ? widget.title!
+        : (widget.type?.name(context) ?? '');
     return Scaffold(
-        appBar: widget.hasTitle == true ? MSXJCAppBar(title: widget.type?.name(context) ?? '') : null,
-        body: widget.type == MSXNotificationType.latestOnline
+        appBar: widget.hasTitle == true ? MSXJCAppBar(title: appBarTitle) : null,
+        body: _isLatestOnline
             ? popularWidget()
             : singleListWidget());
   }
@@ -178,14 +209,18 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
     _requestVersions[transactionType] = version;
     _loadingTabs.add(transactionType);
     bool isCurrent() => mounted && _requestVersions[transactionType] == version;
+    final nextPageIndex = isRefresh ? 1 : (_pageIndex + 1);
 
     _repository.getUserLetterList(
             tag: widget.tag?.value,
             type: widget.type?.value,
-            since: isRefresh ? null : listForTab?.last.id,
+            typeCode: _effectiveTypeCode,
+            since: (_isImportant || isRefresh) ? null : listForTab?.last.id,
+            pageIndex: _isImportant ? nextPageIndex : null,
             transactionType: transactionType)
         .then((value) {
       if (!isCurrent()) return;
+      if (_isImportant) _pageIndex = nextPageIndex;
       final list = value?.list ?? [];
       var readList = <String>[];
       for (var element in list) {
@@ -265,15 +300,52 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   }
 
   _onJump(MSXNotificationWidgetModel data) {
+    final uri = data.appClickUrl;
+    final isQuestionnaire =
+        data.webClickUrl?.contains('/futures/satisfication') == true;
+    if ((isQuestionnaire || (uri != null && uri.isNotEmpty)) &&
+        data.groupCode != null &&
+        data.groupCode!.isNotEmpty) {
+      _repository
+          .reportUserLetterClick(groupCode: data.groupCode!)
+          .onError((error, stackTrace) => null);
+    }
     // 拦截合约下单问卷
-    if (data.webClickUrl?.contains('/futures/satisfication') == true) {
+    if (isQuestionnaire) {
       context.push(MSXRouterManifest.futuresQuestionnaire);
       return;
     }
-    final uri = data.appClickUrl;
     if (uri != null && uri.isNotEmpty) {
       pushTo(context, uri: uri);
+      return;
     }
+    final letterId = data.id ?? '';
+    if (letterId.isEmpty) return;
+    final pageTitle = (widget.title != null && widget.title!.isNotEmpty)
+        ? widget.title!
+        : (widget.type?.name(context) ?? '');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MSXNotificationDetailPage(
+          letterId: letterId,
+          pageTitle: pageTitle,
+          repository: _repository,
+          initialLetter: MSXUserLetterModel(
+            id: data.id,
+            title: data.title,
+            subtitle: data.subtitle,
+            content: data.content,
+            createTime: data.time,
+            hotActivityImageUrl: data.imageUrl,
+            webClickUrl: data.webClickUrl,
+            appClickUrl: data.appClickUrl,
+            groupCode: data.groupCode,
+            type: data.type,
+          ),
+        ),
+      ),
+    );
   }
 
   _readLetters(List<String> letterIds) {

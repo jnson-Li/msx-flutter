@@ -3,6 +3,9 @@ import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 
 class MSXUserLetterGroupModel {
   String? name;
+  String? iconDay;
+  String? iconNight;
+  String? typeCode;
   MSXNotificationType? type;
   int? unreadNum;
   String? content;
@@ -10,32 +13,47 @@ class MSXUserLetterGroupModel {
 
   MSXUserLetterGroupModel({
     this.name,
+    this.iconDay,
+    this.iconNight,
+    this.typeCode,
     this.type,
     this.unreadNum,
     this.content,
     this.createTime,
   });
 
+  /// 优先使用服务端下发的 typeCode，兼容旧版整数 type 枚举。
+  String? get effectiveTypeCode {
+    if (typeCode != null && typeCode!.isNotEmpty) return typeCode;
+    return type?.value.toString();
+  }
+
   MSXUserLetterGroupModel.fromMap(Map<String, dynamic> data) {
-    name = data['name'];
+    name = data['name']?.toString();
+    iconDay = data['iconDay']?.toString();
+    iconNight = data['iconNight']?.toString();
+    typeCode = data['typeCode']?.toString();
     type = MSXNotificationType.fromInt(data['type']);
     unreadNum = data['unreadNum'];
-    content = data['content'];
+    content = data['content']?.toString();
     createTime = data['createTime'];
   }
 }
 
 class MSXUserLetterListModel {
   int? unreadNum;
+  int? total;
   List<MSXUserLetterModel>? list;
 
   MSXUserLetterListModel({
     this.unreadNum,
+    this.total,
     this.list,
   });
 
   MSXUserLetterListModel.fromMap(Map<String, dynamic> data) {
     unreadNum = data['unreadNum'];
+    total = data['total'];
     final datas = data['list'];
     if (datas is List) {
       list = datas
@@ -51,6 +69,9 @@ class MSXUserLetterModel {
 
   /// 标题
   String? title;
+
+  /// 副标题
+  String? subtitle;
 
   /// 内容
   String? content;
@@ -73,10 +94,13 @@ class MSXUserLetterModel {
   /// 是否已读 [1:是 0:否]
   int? isRead;
   MSXNotificationType? type;
+  String? typeCode;
+  String? groupCode;
 
   MSXUserLetterModel({
     this.id,
     this.title,
+    this.subtitle,
     this.content,
     this.linkType,
     this.linkUrl,
@@ -86,11 +110,14 @@ class MSXUserLetterModel {
     this.createTime,
     this.isRead,
     this.type,
+    this.typeCode,
+    this.groupCode,
   });
 
   MSXUserLetterModel.fromMap(Map<String, dynamic> data) {
     id = data['id'];
     title = data['title'];
+    subtitle = data['subtitle']?.toString();
     content = data['content'];
     linkType = data['linkType'];
     linkUrl = data['linkUrl'];
@@ -100,5 +127,7 @@ class MSXUserLetterModel {
     createTime = data['createTime'];
     isRead = data['isRead'];
     type = MSXNotificationType.fromInt(data['type']);
+    typeCode = data['typeCode']?.toString();
+    groupCode = data['groupCode']?.toString();
   }
 }

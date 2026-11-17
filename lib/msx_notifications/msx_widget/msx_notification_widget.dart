@@ -19,6 +19,8 @@ class MSXNotificationWidgetModel {
   String? imageUrl;
   String? webClickUrl;
   String? appClickUrl;
+  String? groupCode;
+  String? subtitle;
   MSXNotificationType? type;
 
   MSXNotificationWidgetModel({
@@ -29,6 +31,8 @@ class MSXNotificationWidgetModel {
     this.imageUrl,
     this.webClickUrl,
     this.appClickUrl,
+    this.groupCode,
+    this.subtitle,
     this.type,
   });
 
@@ -41,6 +45,8 @@ class MSXNotificationWidgetModel {
     imageUrl = model.hotActivityImageUrl;
     webClickUrl = model.webClickUrl;
     appClickUrl = model.appClickUrl;
+    groupCode = model.groupCode;
+    subtitle = model.subtitle;
     type = model.type;
   }
 }
@@ -101,7 +107,7 @@ class MSXNotificationWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    model.content ?? '',
+                    stripHtmlForPreview(model.content ?? ''),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: context.cvColors().textSecond.s14W400,
@@ -120,6 +126,20 @@ class MSXNotificationWidget extends StatelessWidget {
         ),
       ),
     );
+  }
+  static String stripHtmlForPreview(String raw) {
+    if (raw.isEmpty || !raw.contains('<')) return raw;
+    return raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'</(p|div|li|h[1-6])>', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
   }
 }
 

@@ -1,16 +1,10 @@
-import 'dart:math';
-
-import 'package:msx/msx_apis/msx_settings/msx_user_setting_repository.dart';
-import 'package:msx/msx_biz/msx_settings/msx_index.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
-import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_divider_line.dart';
 import 'package:msx/msx_widgets/msx_toggle.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -21,7 +15,14 @@ import 'package:msx/generated/jc_assets.dart';
 
 /// 通知设置页面
 class MSXNotificationsSettingsPage extends StatefulWidget {
-  const MSXNotificationsSettingsPage({super.key});
+  const MSXNotificationsSettingsPage({
+    super.key,
+    this.repository,
+    this.permissionLoader,
+  });
+
+  final MSXSettingsRepository? repository;
+  final Future<bool> Function()? permissionLoader;
 
   @override
   State<MSXNotificationsSettingsPage> createState() =>
@@ -31,8 +32,6 @@ class MSXNotificationsSettingsPage extends StatefulWidget {
 class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsPage>
     with LifecycleAware, LifecycleMixin {
   bool? _currentPermission;
-  final _settingRepository = MSXUserSettingRepository();
-  var _currentLang = "";
   bool _marketEmailBool = false; //市场营销邮件
   bool _systemMsgBool = false; //系统消息
   bool _operateMsgBool = false; //运营消息
@@ -44,7 +43,7 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
   void initState() {
     super.initState();
 
-    _repository = MSXSettingsRepository();
+    _repository = widget.repository ?? MSXSettingsRepository();
     getUserNoticeConfigList();
   }
 
@@ -106,13 +105,6 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
         children: [
           _buildTitleLayout(context,
               title: context.l10n().global_settings), //全局设置
-          _buildItem(context,
-              leftTitle: context.l10n().settings_notification_language,
-              titleTips: context.l10n().global_settings_title,
-              rightText: _currentLang, onTap: () {
-                context.push(
-                    MSXSettingsRouters.settingsNotificationLangPath(_currentLang));
-              }),
           _buildItem(context,
               leftTitle: context.l10n().marketing_email,
               titleTips: context.l10n().marketing_email_title_tips,
@@ -333,23 +325,15 @@ class MSX_NotificationsSettingsPageState extends State<MSXNotificationsSettingsP
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
-      _settingRepository.userGetPushLang().then((value) {
-        setState(() {
-          _currentLang =
-              MSXApiParamsLangUtils().tagToLangString(value ?? "") ?? "";
-        });
-      }).onError((error, stackTrace) {
-        logger.e(error);
-      });
-
-      hostAppRepository.hostAppInfoApi
-          .notificationPermissionsAccepted()
-          .then((value) {
+      final loadPermission = widget.permissionLoader ??
+          hostAppRepository.hostAppInfoApi.notificationPermissionsAccepted;
+      loadPermission().then((value) {
+        if (!mounted) return;
         setState(() {
           _currentPermission = value;
         });
       }).onError((error, stackTrace) {
-        logger.e(e);
+        logger.e(error);
       });
     }
   }

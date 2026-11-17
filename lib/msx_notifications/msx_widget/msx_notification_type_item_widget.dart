@@ -1,20 +1,30 @@
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_widgets/msx_common_icon_lable.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
+import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:intl/intl.dart';
 
 class MSXNotificationTypeItemWidget extends StatelessWidget {
   const MSXNotificationTypeItemWidget({
     super.key,
-    required this.type,
+    this.type,
+    this.typeCode,
+    this.title,
+    this.iconDay,
+    this.iconNight,
     required this.unreadCount,
     required this.content,
     required this.createTime,
     this.onTap,
   });
 
-  final MSXNotificationType type;
+  final MSXNotificationType? type;
+  final String? typeCode;
+  final String? title;
+  final String? iconDay;
+  final String? iconNight;
   final int unreadCount;
   final String content;
   final int createTime;
@@ -22,6 +32,9 @@ class MSXNotificationTypeItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final displayTitle =
+        (title != null && title!.isNotEmpty) ? title! : (type?.name(context) ?? '');
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -33,16 +46,11 @@ class MSXNotificationTypeItemWidget extends StatelessWidget {
               height: 40,
               padding: EdgeInsets.all(type == MSXNotificationType.important ? 11 : 10),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  width: 0.5,
-                  color: context.cvColors().borderSubtle,
-                ),
+                shape: BoxShape.circle,
+                color: isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6),
               ),
               margin: const EdgeInsets.only(right: 16),
-              child: SvgPicture.asset(
-                context.asset(type.iconPath(context)),
-              ),
+              child: _buildGroupIcon(context, isDark: isDark),
             ),
             Expanded(
               child: Column(
@@ -50,7 +58,7 @@ class MSXNotificationTypeItemWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    type.name(context),
+                    displayTitle,
                     style: context.cvColors().textFirst.s16W600,
                   ),
                   Visibility(
@@ -101,6 +109,23 @@ class MSXNotificationTypeItemWidget extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildGroupIcon(BuildContext context, {required bool isDark}) {
+    final fallbackAsset =
+        type?.iconPath(context) ?? MsximageAsset.assetSvgMsxIconsNotificationSystems;
+    final fallback = SvgPicture.asset(context.asset(fallbackAsset));
+    final iconUrl = isDark
+        ? ((iconNight != null && iconNight!.isNotEmpty) ? iconNight : iconDay)
+        : ((iconDay != null && iconDay!.isNotEmpty) ? iconDay : iconNight);
+    if (iconUrl != null && iconUrl.isNotEmpty) {
+      return MSXJCNetWorkImage(
+        iconUrl,
+        fit: BoxFit.contain,
+        placeholderWidget: fallback,
+      );
+    }
+    return fallback;
   }
 
   /// 当天显示24小时制时间（如：13:00）

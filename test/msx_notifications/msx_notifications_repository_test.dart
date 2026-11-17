@@ -33,6 +33,26 @@ class _FakeRequest implements MSXRequest {
   }
 
   @override
+  Future<dynamic> post({
+    required String path,
+    Map<String, dynamic>? data,
+    FormData? formData,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
+    String? topDomain,
+    ApiErrorHandler? apiErrorHandler,
+    bool showNetError = false,
+    bool isBehaviorTracker = false,
+  }) async {
+    this.path = path;
+    query = queryParameters;
+    errorHandler = apiErrorHandler;
+    if (failure != null) throw failure!;
+    return result;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -107,4 +127,43 @@ void main() {
       });
     });
   }
+
+  test('user-letter/group feature flag is enabled by default', () {
+    expect(MSXNotificationsRepository.isUserLetterGroupEnabled, isTrue);
+  });
+
+  test('getUserLetterList passes typeCode and pageIndex when provided', () async {
+    final request = _FakeRequest()..result = {'unreadNum': 0, 'total': 1, 'list': []};
+    final repository = MSXNotificationsRepository.forTesting(request, isDebugMode: false);
+    await repository.getUserLetterList(typeCode: 'XCARD', pageIndex: 2);
+    expect(request.path, '/ex/message/private/user-letter/list');
+    expect(request.query?['typeCode'], 'XCARD');
+    expect(request.query?['pageIndex'], 2);
+  });
+
+  test('reportUserLetterClick posts groupCode', () async {
+    final request = _FakeRequest()..result = true;
+    final repository = MSXNotificationsRepository.forTesting(request, isDebugMode: false);
+    final ok = await repository.reportUserLetterClick(groupCode: 'GRP-1');
+    expect(ok, isTrue);
+    expect(request.path, '/ex/message/private/user-letter/click/report');
+    expect(request.query, {'groupCode': 'GRP-1'});
+  });
+
+  test('getUserLetterDetail fetches detail by id', () async {
+    final request = _FakeRequest()
+      ..result = {
+        'id': 'unique-42',
+        'title': 'Detail Title',
+        'subtitle': 'Detail Sub',
+        'content': '<p>Hello <b>MSX</b></p>',
+      };
+    final repository = MSXNotificationsRepository.forTesting(request, isDebugMode: false);
+    final detail = await repository.getUserLetterDetail(id: 'unique-42');
+    expect(request.path, '/ex/message/private/user-letter/detail');
+    expect(request.query, {'id': 'unique-42'});
+    expect(detail?.title, 'Detail Title');
+    expect(detail?.subtitle, 'Detail Sub');
+    expect(detail?.content, '<p>Hello <b>MSX</b></p>');
+  });
 }

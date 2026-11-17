@@ -82,24 +82,55 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
       ),
       body: widget.tag == MSXNotificationTag.copyTrading
           ? MSXNotificationsPage(type: MSXNotificationType.system, tag: widget.tag,hasTitle: false,)
-          : ListView.builder(
-              padding: const EdgeInsets.only(top: 8),
-              itemCount: _getNotificationTypes().length,
-              itemBuilder: (context, index) {
-                final type = _getNotificationTypes()[index];
-                final group = _list?.where((item) => item.type == type);
-                final item = group == null || group.isEmpty ? null : group.first;
-                return MSXNotificationTypeItemWidget(
-                  type: type,
-                  unreadCount: item?.unreadNum ?? 0,
-                  content: item?.content ?? '',
-                  createTime: item?.createTime ?? 0,
-                  onTap: () {
-                    _navigateToNotificationsPage(type);
-                  },
-                );
-              },
-            ),
+          : _buildGroupList(context),
+    );
+  }
+
+  Widget _buildGroupList(BuildContext context) {
+    final groups = _list;
+    if (groups == null) {
+      final defaultTypes = _getNotificationTypes();
+      return ListView.builder(
+        padding: const EdgeInsets.only(top: 8),
+        itemCount: defaultTypes.length,
+        itemBuilder: (context, index) {
+          final type = defaultTypes[index];
+          return MSXNotificationTypeItemWidget(
+            type: type,
+            typeCode: type.value.toString(),
+            unreadCount: 0,
+            content: '',
+            createTime: 0,
+            onTap: () {
+              _navigateToNotificationsPage(type: type, typeCode: type.value.toString());
+            },
+          );
+        },
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.only(top: 8),
+      itemCount: groups.length,
+      itemBuilder: (context, index) {
+        final item = groups[index];
+        return MSXNotificationTypeItemWidget(
+          type: item.type,
+          typeCode: item.effectiveTypeCode,
+          title: item.name,
+          iconDay: item.iconDay,
+          iconNight: item.iconNight,
+          unreadCount: item.unreadNum ?? 0,
+          content: item.content ?? '',
+          createTime: item.createTime ?? 0,
+          onTap: () {
+            _navigateToNotificationsPage(
+              type: item.type,
+              typeCode: item.effectiveTypeCode,
+              title: item.name,
+            );
+          },
+        );
+      },
     );
   }
 
@@ -112,12 +143,18 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
     ];
   }
 
-  Future<void> _navigateToNotificationsPage(MSXNotificationType type) async {
+  Future<void> _navigateToNotificationsPage({
+    MSXNotificationType? type,
+    String? typeCode,
+    String? title,
+  }) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => MSXNotificationsPage(
           type: type,
+          typeCode: typeCode,
+          title: title,
           onRead: _getData,
           repository: _repository,
         ),
