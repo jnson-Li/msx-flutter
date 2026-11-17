@@ -9,8 +9,36 @@ import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_untils/msx_social_image_share.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:widgets_to_image/widgets_to_image.dart';
+import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 
-/// 充值「保存图片」独立页：海报 + 底部分享栏，对齐 Figma `MSX · 保存地址图片`。
+/// 充值页保存地址图片：保留充值页面，在底部弹窗内预览和分享海报。
+Future<void> showMSXWalletsSaveAddressQr(
+  BuildContext context, {
+  required String coin,
+  required String name,
+  required String chain,
+  required String memo,
+  required String address,
+  required String coinUrl,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: context.cvColors().bgMask,
+    builder: (_) => MSXWalletsSaveAddressQr(
+      coin: coin,
+      name: name,
+      chain: chain,
+      memo: memo,
+      address: address,
+      coinUrl: coinUrl,
+    ),
+  );
+}
+
+/// 充值地址分享弹窗内容：标题、可滚动海报及固定底部分享栏。
+/// 仅通过 [showMSXWalletsSaveAddressQr] 展示，由底部弹窗提供 Material 环境。
 class MSXWalletsSaveAddressQr extends StatefulWidget {
   const MSXWalletsSaveAddressQr({
     super.key,
@@ -22,6 +50,7 @@ class MSXWalletsSaveAddressQr extends StatefulWidget {
     required this.coinUrl,
   });
 
+  /// 当前页面的币种展示名，保留 AAPL.M 等名称及其大小写。
   final String coin;
   final String name;
   final String chain;
@@ -30,6 +59,7 @@ class MSXWalletsSaveAddressQr extends StatefulWidget {
   final String coinUrl;
 
   static const posterKey = Key('recharge_share_poster');
+  static const copyKey = Key('recharge_share_copy');
   static const saveKey = Key('recharge_share_save');
   static const xKey = Key('recharge_share_x');
   static const telegramKey = Key('recharge_share_telegram');
@@ -45,51 +75,73 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
   final WidgetsToImageController _controller = WidgetsToImageController();
   bool _busy = false;
 
-  static const _telegramBlue = Color(0xFF2AABEE);
-  static const _brandBlack = Color(0xFF0D0E0F);
   static const _qrQuietZone = Color(0xFFFFFFFF);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.cvColors();
-    // 独立全屏页：蒙层底上居中海报，底部固定分享栏。
-    // 海报区吃顶部安全区；底栏背景铺到屏幕底部，避免 Home Indicator 露出蒙层。
-    return Scaffold(
-      backgroundColor: colors.bgMask,
-      body: Column(
-        children: [
-          Expanded(
-            child: SafeArea(
-              bottom: false,
-              child: Align(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: WidgetsToImage(
-                    controller: _controller,
-                    child: _buildPoster(context, colors),
-                  ),
+    // 顶部指示条与分享标题固定；小屏或带 Memo 时仅滚动海报，底部动作始终可见。
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height -
+            MediaQuery.of(context).padding.top - 24,
+      ),
+      decoration: BoxDecoration(
+        color: colors.layerModel,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 20),
+                width: 33,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.borderDefault,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-          ),
-          _buildShareBar(context, colors),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Text(
+                context.l10n().share,
+                style: colors.textFirst.s18W500,
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: WidgetsToImage(
+                  controller: _controller,
+                  child: _buildPoster(context, colors),
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            _buildShareBar(context),
+          ],
+        ),
       ),
     );
   }
 
   /// 保存到相册的海报：wordmark + 标题 + 二维码 + 网络/地址 + 充值提示。
   Widget _buildPoster(BuildContext context, MSXColors colors) {
-    final coin = widget.coin.toUpperCase();
     return Container(
       key: MSXWalletsSaveAddressQr.posterKey,
-      width: 358,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
       decoration: BoxDecoration(
-        // 与底栏共用弹层色：dark 为 gray14/#222429，light 为白。
+        // 海报与弹层共用主题色，并用细边框区分保存区域。
         color: colors.layerModel,
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.borderDefault),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -98,7 +150,7 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
           Align(
             alignment: Alignment.centerLeft,
             child: SvgPicture.asset(
-              ImagesLogoAsset.assetSvgBlackWordmark,
+              MsximageAsset.assetSvgMsxUserAppLogoName,
               width: 66,
               height: 24,
               fit: BoxFit.contain,
@@ -110,7 +162,7 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
             height: 44,
             child: Center(
               child: Text(
-                '${context.l10n().wallet_recharge} $coin',
+                '${context.l10n().wallet_recharge} ${widget.coin}',
                 textAlign: TextAlign.center,
                 style: colors.textFirst.s18W500.copyWith(height: 1.3),
               ),
@@ -245,114 +297,38 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
     );
   }
 
-  /// 底部分享栏：对齐 ActionSheet，面板色铺满底部，SafeArea 只垫内容。
-  Widget _buildShareBar(BuildContext context, MSXColors colors) {
-    return SizedBox(
-      width: double.infinity,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.layerModel,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+  /// 与其他分享弹窗共用五个浅灰圆形动作，复制仅写入当前充值地址。
+  Widget _buildShareBar(BuildContext context) {
+    return MSXShareBottomActionWidget(
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      actions: [
+        MSXShareActionItem.telegram(
+          key: MSXWalletsSaveAddressQr.telegramKey,
+          enabled: !_busy,
+          onTap: () => _onShare(MSXSocialShareApp.telegram),
         ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 6),
-              Container(
-                width: 31,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: colors.bgInput,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
-                child: Row(
-                  children: [
-                    _shareAction(
-                      key: MSXWalletsSaveAddressQr.saveKey,
-                      background: colors.main,
-                      icon: ImagesIconAsset.assetSvgArrowLineDown,
-                      iconColor: _brandBlack,
-                      label: context.l10n().poster_save_image,
-                      onTap: _onSave,
-                    ),
-                    _shareAction(
-                      key: MSXWalletsSaveAddressQr.xKey,
-                      background: _brandBlack,
-                      icon: ImagesMediaAsset.assetSvgX,
-                      iconColor: Colors.white,
-                      label: 'X',
-                      onTap: () => _onShare(MSXSocialShareApp.x),
-                    ),
-                    _shareAction(
-                      key: MSXWalletsSaveAddressQr.telegramKey,
-                      background: _telegramBlue,
-                      icon: ImagesMediaAsset.assetSvgTelegram,
-                      iconColor: Colors.white,
-                      label: context.l10n().c2c_telegram,
-                      onTap: () => _onShare(MSXSocialShareApp.telegram),
-                    ),
-                    _shareAction(
-                      key: MSXWalletsSaveAddressQr.moreKey,
-                      background: _brandBlack,
-                      icon: ImagesIconAsset.assetSvgEllipsis,
-                      iconColor: Colors.white,
-                      label: context.l10n().more,
-                      onTap: () => _onShare(null),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        MSXShareActionItem.x(
+          key: MSXWalletsSaveAddressQr.xKey,
+          enabled: !_busy,
+          onTap: () => _onShare(MSXSocialShareApp.x),
         ),
-      ),
-    );
-  }
-
-  Widget _shareAction({
-    Key? key,
-    required Color background,
-    required String icon,
-    required Color iconColor,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    final colors = context.cvColors();
-    return Expanded(
-      child: InkWell(
-        key: key,
-        onTap: _busy ? null : onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: background,
-                shape: BoxShape.circle,
-              ),
-              child: SvgPicture.asset(
-                icon,
-                width: 24,
-                height: 24,
-                colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: colors.textFirst.s12W400.copyWith(height: 1.3),
-            ),
-          ],
+        MSXShareActionItem.copy(
+          key: MSXWalletsSaveAddressQr.copyKey,
+          enabled: !_busy,
+          onTap: () => MSXHostAppRepository()
+              .copyShareText(context, widget.address),
         ),
-      ),
+        MSXShareActionItem.save(
+          key: MSXWalletsSaveAddressQr.saveKey,
+          enabled: !_busy,
+          onTap: _onSave,
+        ),
+        MSXShareActionItem.more(
+          key: MSXWalletsSaveAddressQr.moreKey,
+          enabled: !_busy,
+          onTap: () => _onShare(null),
+        ),
+      ],
     );
   }
 

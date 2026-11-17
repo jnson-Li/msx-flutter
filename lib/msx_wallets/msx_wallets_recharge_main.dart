@@ -16,6 +16,7 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_deposit_provide.dart';
+import 'package:msx/msx_wallets/msx_wallets_save_address_qr.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_change_account.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_currency_chain_list.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_future_info.dart';
@@ -76,6 +77,10 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
   /// 保存数据
   // final localDataStore = LocalDataStore();
 
+  // 页面和保存海报复用币种展示名；各自在当前语言下生成充值标题。
+  String get _displayCoin =>
+      MSXWithdrawBalanceSource.withdrawTitleCoin(_coin, coinItem);
+
   @override
   Widget build(BuildContext context) {
     final needUpdate = ref.watch(updateAddressProvide);
@@ -84,8 +89,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     }
     return Scaffold(
       appBar: MSXJCAppBar(
-        title:
-            '${context.l10n().wallet_recharge} ${MSXWithdrawBalanceSource.withdrawTitleCoin(_coin, coinItem)}',
+        title: '${context.l10n().wallet_recharge} $_displayCoin',
         actions: [
           InkWell(
             onTap: () {
@@ -529,45 +533,19 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
             borderRadius: MSXUIConstants.radius999,
             btnStyle: MSXCommonButtonStyle.gray,
             onTap: () {
-              String coin = _coin;
-              String name = coinItem?.fullName ?? '';
-              String chain = selectChain?.chain ?? '';
-              String memo = coinAddressModel?.memo ?? '';
-              String address = showAddress ?? '';
-              String coinUrl = coinItem?.logo ?? '';
-              String path = MSXWalletsRouters.rechargeSaveAddressQr(
-                  coin, name, chain, memo, address, coinUrl);
-              context.push(path);
-              }
-            )
-
-          //   Container(
-          // height: 48,
-          // decoration: BoxDecoration(
-          //     color: context.cvColors().inputBackground,
-          //     borderRadius: const BorderRadius.all(Radius.circular(24))),
-          // // color: context.cvColors().inputBackground,
-          // child: InkWell(
-          //   onTap: () {
-          //     String coin = _coin;
-          //     String name = coinItem?.fullName ?? '';
-          //     String chain = selectChain?.chain ?? '';
-          //     String memo = coinAddressModel?.memo ?? '';
-          //     String address = showAddress ?? '';
-          //     String coinUrl = coinItem?.logo ?? '';
-          //     String path = MSXWalletsRouters.rechargeSaveAddressQr(
-          //         coin, name, chain, memo, address, coinUrl);
-          //     context.push(path);
-          //   },
-          //   child: Center(
-          //     child: Text(
-          //       context.l10n().jc_save_pic,
-          //       style: context.font16().copyWith(
-          //           fontWeight: MSXFontWeightXT.medium,
-          //           color: context.cvColors().textFirst),
-          //     ),
-          //   ),
+              // 在当前充值页上展示分享弹窗，传入展示币种和当前地址快照。
+              showMSXWalletsSaveAddressQr(
+                context,
+                coin: _displayCoin,
+                name: coinItem?.fullName ?? '',
+                chain: selectChain?.chain ?? '',
+                memo: coinAddressModel?.memo ?? '',
+                address: showAddress ?? '',
+                coinUrl: coinItem?.logo ?? '',
+              );
+            },
           ),
+        ),
 
         const SizedBox(
           width: 11,

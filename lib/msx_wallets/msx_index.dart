@@ -10,7 +10,6 @@ import 'package:msx/msx_wallets/msx_wallets_recharge_currency_list.dart';
 import 'package:msx/msx_wallets/msx_wallets_recharge_fio.dart';
 import 'package:msx/msx_wallets/msx_wallets_recharge_main.dart';
 import 'package:msx/msx_wallets/msx_wallets_recharge_question.dart';
-import 'package:msx/msx_wallets/msx_wallets_save_address_qr.dart';
 import 'package:msx/msx_wallets/msx_wallets_show_more_address.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_currency_list.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_main.dart';
@@ -74,9 +73,6 @@ class MSXWalletsRouters {
   ///FIO注册页面
   static const rechargeFIOPath = '/recharge-fio';
 
-  ///保存地址二维码页面
-  static const rechargeSaveAddressQRPath = '/recharge-save-address-qr';
-
   static const rechargeApplyFastPath = '/recharge-apply-fast';
 
   static const rechargeQuestionPath = '/recharge-question-list';
@@ -100,11 +96,6 @@ class MSXWalletsRouters {
 
   static String getFastSetting() {
     return openFastSetting;
-  }
-
-  static String rechargeSaveAddressQr(String coin, String name, String chain,
-      String memo, String address, String coinUrl) {
-    return '$rechargeSaveAddressQRPath?coin=$coin&name=$name&chain=$chain&memo=$memo&address=$address&coinUrl=$coinUrl';
   }
 
   /// 充值主页面 coin:usdt fromAccount:SPOT,FUTURES
@@ -285,24 +276,6 @@ class MSXWalletsRouters {
           id: id,
           domain: domain,
         );
-      },
-    ),
-    GoRoute(
-      path: rechargeSaveAddressQRPath,
-      builder: (context, state) {
-        String coin = state.queryParams['coin'] ?? '';
-        String name = state.queryParams['name'] ?? '';
-        String chain = state.queryParams['chain'] ?? '';
-        String memo = state.queryParams['memo'] ?? '';
-        String address = state.queryParams['address'] ?? '';
-        String coinUrl = state.queryParams['coinUrl'] ?? '';
-        return MSXWalletsSaveAddressQr(
-            coin: coin,
-            name: name,
-            chain: chain,
-            memo: memo,
-            address: address,
-            coinUrl: coinUrl);
       },
     ),
     GoRoute(
