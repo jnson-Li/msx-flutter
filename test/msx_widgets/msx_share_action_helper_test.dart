@@ -28,6 +28,46 @@ void main() {
       expect(uri.queryParameters['url'], url);
     });
 
+    test('Telegram 共用出口去除完整文案中与 url 重复的链接，保留宣传语及邀请码', () {
+      const body = '加入 MSX\n邀请码: TEST123';
+      final uri = MSXHostAppRepository.telegramShareUri('$body\n$url', url);
+      expect(uri.queryParameters['text'], body);
+      expect(uri.queryParameters['url'], url);
+    });
+
+    test('Telegram 共用出口移除重复目标链接但保留其他链接和不同查询参数', () {
+      const other = 'https://example.com/help';
+      const differentCode = 'https://h5.msx.com/en/accounts/register?ref=OTHER';
+      final uri = MSXHostAppRepository.telegramShareUri(
+          '$url\n邀请 $url 查看\n$other\n$differentCode\n$url', url);
+      final sharedText = uri.queryParameters['text']!;
+      expect(sharedText, contains('邀请'));
+      expect(sharedText, contains('查看'));
+      expect(sharedText, contains(other));
+      expect(sharedText, contains(differentCode));
+      expect(sharedText, isNot(contains(url)));
+    });
+
+    test('Telegram 链接包含特殊查询字符时也能精确去重并无损保留 url', () {
+      const complexUrl = 'https://example.com/register?ref=A%2BB&platform=ios';
+      final uri = MSXHostAppRepository.telegramShareUri(
+          '加入 MSX 🚀\n$complexUrl', complexUrl);
+      expect(uri.queryParameters['text'], '加入 MSX 🚀');
+      expect(uri.queryParameters['url'], complexUrl);
+    });
+
+    test('Telegram 没有重复链接时不改动换行或文案，无 url 时保留完整文本', () {
+      const body = '  加入 MSX\n\n邀请码: TEST123  ';
+      expect(
+        MSXHostAppRepository.telegramShareUri(body, url).queryParameters['text'],
+        body,
+      );
+      expect(
+        MSXHostAppRepository.telegramShareUri('$body\n$url', '').queryParameters['text'],
+        '$body\n$url',
+      );
+    });
+
     test('xAppUri 使用 twitter 深链并编码文案', () {
       final uri = MSXHostAppRepository.xAppUri(text);
 

@@ -11,6 +11,7 @@ import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
+import 'package:msx/msx_invitation/msx_utils/msx_invitation_x_share.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_share_util.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
@@ -225,9 +226,9 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
     );
   }
 
-  /// X：优先拉起 X App，未安装时回退 Web 分享页，携带完整邀请文案
+  /// X：Android 深链使用 text 携带完整邀请文案，其他平台沿用原参数。
   void _onX() {
-    MSXHostAppRepository().shareToX(text: _buildInviteShareText());
+    MSXInvitationXShare.share(text: _buildInviteShareText());
   }
 
   /// 复制完整邀请文案到剪贴板并提示

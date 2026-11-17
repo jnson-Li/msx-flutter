@@ -122,8 +122,16 @@ class MSXHostAppRepository {
 
   /// 构造 Telegram 分享链接：t.me/share/url?text=文案&url=链接
   static Uri telegramShareUri(String text, String url) {
+    // Telegram 会把 url 插入消息正文；统一处理所有入口以及服务端配置文案中的重复链接。
+    // 只移除以空白分隔、与目标完整相同的 URL，不误删其他链接、较长路径或不同查询参数。
+    final duplicateUrl = RegExp(
+      r'(^|\s)' + RegExp.escape(url) + r'(?=\s|$)',
+    );
+    final shareText = url.isNotEmpty && duplicateUrl.hasMatch(text)
+        ? text.replaceAllMapped(duplicateUrl, (match) => match.group(1) ?? '').trim()
+        : text;
     return Uri.parse(
-      'https://t.me/share/url?text=${Uri.encodeComponent(text)}&url=${Uri.encodeComponent(url)}',
+      'https://t.me/share/url?text=${Uri.encodeComponent(shareText)}&url=${Uri.encodeComponent(url)}',
     );
   }
 
