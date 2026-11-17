@@ -5,6 +5,7 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
@@ -199,14 +200,21 @@ void pushFundingRecords(BuildContext context, {MSXSpotFundsHistoryTag? index}) {
   context.push(MSXRouterManifest.spotFundsHistoryMain(type));
 }
 
-/// 资金记录页入口：应用内优先走 GoRouter 声明式路由以支持充提详情页入栈，纯测试环境回退至 Navigator。
-void pushNewFundingHistory(BuildContext context) {
+/// 资金记录页入口：支持按来源指定初始 Tab（默认总览）；应用内优先走 GoRouter 声明式路由以支持充提详情页入栈，纯测试环境回退至 Navigator。
+void pushNewFundingHistory(
+  BuildContext context, {
+  MSXFundingHistoryTab initialTab = MSXFundingHistoryTab.overview,
+}) {
   if (context.findAncestorWidgetOfExactType<InheritedGoRouter>() != null) {
-    context.push(MSXWalletMainRouters.walletNewFundingHistoryPath);
+    context.push(
+      MSXWalletMainRouters.walletNewFundingHistoryRoute(initialTab: initialTab),
+    );
     return;
   }
   Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => const MSXWalletNewFundingHistoryPage()),
+    MaterialPageRoute(
+      builder: (_) => MSXWalletNewFundingHistoryPage(initialTab: initialTab),
+    ),
   );
 }
 

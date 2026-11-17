@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_main/msx_search/msx_search_page.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_stock_bill.dart';
 
@@ -48,6 +49,19 @@ class MSXWalletMainRouters {
 
   /// 资金记录页面
   static const walletNewFundingHistoryPath = '/wallet/new-funding/history';
+
+  /// 生成资金记录页声明式路由地址：默认总览不拼接参数，其余入口通过 `tab` 查询参数定位对应业务 Tab。
+  static String walletNewFundingHistoryRoute({
+    MSXFundingHistoryTab initialTab = MSXFundingHistoryTab.overview,
+  }) {
+    if (initialTab == MSXFundingHistoryTab.overview) {
+      return walletNewFundingHistoryPath;
+    }
+    return Uri(
+      path: walletNewFundingHistoryPath,
+      queryParameters: {'tab': initialTab.queryName},
+    ).toString();
+  }
 
   /// 钱包现货账单路由
   static String spotBillPage({required String currency,
@@ -204,7 +218,10 @@ class MSXWalletMainRouters {
     GoRoute(
       path: walletNewFundingHistoryPath,
       builder: (context, state) {
-        return const MSXWalletNewFundingHistoryPage();
+        final initialTab = MSXFundingHistoryTab.fromQuery(
+          state.queryParams['tab'],
+        );
+        return MSXWalletNewFundingHistoryPage(initialTab: initialTab);
       },
     ),
   ];

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:msx/msx_apis/msx_common/msx_common_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
@@ -67,7 +68,10 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
           actions: [
             InkWell(
                 onTap: () {
-                  pushNewFundingHistory(context);
+                  pushNewFundingHistory(
+                    context,
+                    initialTab: MSXFundingHistoryTab.withdraw,
+                  );
                 },
                 child: context.walletOrderHistoryImage()),
           ],

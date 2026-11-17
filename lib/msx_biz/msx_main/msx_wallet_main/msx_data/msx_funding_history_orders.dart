@@ -49,6 +49,31 @@ enum MSXFundingHistoryTab {
         return false;
     }
   }
+
+  /// 路由查询参数 `tab` 使用的稳定标识。
+  String get queryName => name;
+
+  /// 解析路由查询参数 `tab`：校验缺失、大小写及非法值，无法识别时安全回退至「总览」。
+  static MSXFundingHistoryTab fromQuery(String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    if (normalized == null || normalized.isEmpty) {
+      return MSXFundingHistoryTab.overview;
+    }
+    for (final tab in MSXFundingHistoryTab.values) {
+      if (tab.name.toLowerCase() == normalized) {
+        return tab;
+      }
+    }
+    switch (normalized) {
+      case 'pre_ipo':
+      case 'ipo':
+        return MSXFundingHistoryTab.preIpo;
+      case 'activity_reward':
+        return MSXFundingHistoryTab.activityReward;
+      default:
+        return MSXFundingHistoryTab.overview;
+    }
+  }
 }
 
 /// 资金记录页统一列表项抽象模型：保留各异构数据源的原始强类型记录，由视图层按当前语言渲染。

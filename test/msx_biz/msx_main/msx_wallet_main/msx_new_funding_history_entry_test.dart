@@ -224,16 +224,57 @@ void main() {
     expect(Get.isRegistered<MSXWalletNewFundingHistoryController>(), isFalse);
   });
 
-  testWidgets('GoRouter 路由表注册资金记录页并支持声明式跳转', (tester) async {
+  testWidgets('GoRouter 路由表按入口来源定位总览、充值、提现 Tab 并校验非法参数回退',
+      (tester) async {
+    expect(
+      MSXWalletMainRouters.walletNewFundingHistoryRoute(),
+      '/wallet/new-funding/history',
+    );
+    expect(
+      MSXWalletMainRouters.walletNewFundingHistoryRoute(
+        initialTab: MSXFundingHistoryTab.deposit,
+      ),
+      '/wallet/new-funding/history?tab=deposit',
+    );
+    expect(
+      MSXWalletMainRouters.walletNewFundingHistoryRoute(
+        initialTab: MSXFundingHistoryTab.withdraw,
+      ),
+      '/wallet/new-funding/history?tab=withdraw',
+    );
+
     final router = GoRouter(
       initialLocation: '/root',
       routes: [
         GoRoute(
           path: '/root',
           builder: (context, state) => Scaffold(
-            body: TextButton(
-              onPressed: () => pushNewFundingHistory(context),
-              child: const Text('go-entry'),
+            body: Column(
+              children: [
+                TextButton(
+                  onPressed: () => pushNewFundingHistory(context),
+                  child: const Text('go-funding-tab'),
+                ),
+                TextButton(
+                  onPressed: () => pushNewFundingHistory(
+                    context,
+                    initialTab: MSXFundingHistoryTab.deposit,
+                  ),
+                  child: const Text('go-deposit-page'),
+                ),
+                TextButton(
+                  onPressed: () => pushNewFundingHistory(
+                    context,
+                    initialTab: MSXFundingHistoryTab.withdraw,
+                  ),
+                  child: const Text('go-withdraw-page'),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      context.push('/wallet/new-funding/history?tab=unknown'),
+                  child: const Text('go-invalid-query'),
+                ),
+              ],
             ),
           ),
         ),
@@ -253,10 +294,28 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('go-entry'));
-    await tester.pumpAndSettle();
+    Future<void> verifyEntryTap(
+      String triggerText,
+      MSXFundingHistoryTab expectedTab,
+    ) async {
+      await tester.tap(find.text(triggerText));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(MSXWalletNewFundingHistoryPage), findsOneWidget);
+      expect(find.byType(MSXWalletNewFundingHistoryPage), findsOneWidget);
+      final controller = Get.find<MSXWalletNewFundingHistoryController>();
+      expect(controller.activeTab.value, expectedTab);
+      final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+      expect(tabBar.controller?.index, expectedTab.index);
+
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+
+    // 资金账户 Tab 入口默认落到「总览」，充值页落到「充值」，提现页落到「提现」，非法参数回退「总览」。
+    await verifyEntryTap('go-funding-tab', MSXFundingHistoryTab.overview);
+    await verifyEntryTap('go-deposit-page', MSXFundingHistoryTab.deposit);
+    await verifyEntryTap('go-withdraw-page', MSXFundingHistoryTab.withdraw);
+    await verifyEntryTap('go-invalid-query', MSXFundingHistoryTab.overview);
   });
 
   testWidgets('展示 9 个业务 Tab、正负金额配色与零值无符号、横滑切换、充提跳转详情与空投空状态',

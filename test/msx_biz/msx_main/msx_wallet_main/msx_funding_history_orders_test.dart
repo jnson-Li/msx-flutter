@@ -65,6 +65,27 @@ void main() {
       expect(MSXFundingHistoryTab.airdrop.usesFundRecordsEndpoint, isFalse);
     });
 
+    test('fromQuery 校验查询参数缺失、大小写、别名与非法值并安全回退 overview', () {
+      for (final tab in MSXFundingHistoryTab.values) {
+        expect(MSXFundingHistoryTab.fromQuery(tab.queryName), tab);
+        expect(MSXFundingHistoryTab.fromQuery(' ${tab.queryName.toUpperCase()} '),
+            tab);
+      }
+      expect(MSXFundingHistoryTab.fromQuery('pre_ipo'),
+          MSXFundingHistoryTab.preIpo);
+      expect(
+          MSXFundingHistoryTab.fromQuery('IPO'), MSXFundingHistoryTab.preIpo);
+      expect(MSXFundingHistoryTab.fromQuery('activity_reward'),
+          MSXFundingHistoryTab.activityReward);
+      expect(MSXFundingHistoryTab.fromQuery(null),
+          MSXFundingHistoryTab.overview);
+      expect(MSXFundingHistoryTab.fromQuery(''), MSXFundingHistoryTab.overview);
+      expect(
+          MSXFundingHistoryTab.fromQuery('  '), MSXFundingHistoryTab.overview);
+      expect(MSXFundingHistoryTab.fromQuery('invalid_tab'),
+          MSXFundingHistoryTab.overview);
+    });
+
     test('excludeLoadedFundingItems 过滤已存在或同页重复 id，保留空 id 项', () {
       const loaded = [
         MSXFundingHistoryDepositItem(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_withdraw_balance_source.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
@@ -93,7 +94,10 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
         actions: [
           InkWell(
             onTap: () {
-              pushNewFundingHistory(context);
+              pushNewFundingHistory(
+                context,
+                initialTab: MSXFundingHistoryTab.deposit,
+              );
             },
             child: SvgPicture.asset(
               height: 20,

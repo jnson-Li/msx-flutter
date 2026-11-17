@@ -469,5 +469,31 @@ void main() {
         );
       }
     });
+
+    test('指定 initialTab=withdraw 初始化时直接加载提现列表且不请求总览接口', () async {
+      repository.withdrawResponses.add(
+        MSXFundingWithdrawPage(hasNext: false, items: [_withdrawRecord('w99')]),
+      );
+      final withdrawController = MSXWalletNewFundingHistoryController(
+        repository: repository,
+        initialTab: MSXFundingHistoryTab.withdraw,
+      );
+      addTearDown(withdrawController.onClose);
+
+      withdrawController.onInit();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(withdrawController.activeTab.value, MSXFundingHistoryTab.withdraw);
+      expect(repository.fundQueries, isEmpty);
+      expect(repository.depositQueries, isEmpty);
+      expect(repository.withdrawQueries, hasLength(1));
+      expect(
+        withdrawController
+            .itemsOf(MSXFundingHistoryTab.withdraw)
+            .single
+            .itemId,
+        'w99',
+      );
+    });
   });
 }

@@ -2,6 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -173,7 +174,10 @@ class MSX_WalletsApplyRecharge extends ConsumerState<MSXWalletsApplyRecharge> {
             negativeText: context.l10n().ok,
             //ok
             positiveOnPressed: () {
-              pushNewFundingHistory(context);
+              pushNewFundingHistory(
+                context,
+                initialTab: MSXFundingHistoryTab.deposit,
+              );
             },
             negativeOnPressed: () {
               context.pop();
