@@ -1,8 +1,10 @@
+import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 import 'msx_search_history_widget.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'msx_search_item_widget.dart';
 import 'msx_search_repository.dart';
 
@@ -15,11 +17,13 @@ class MSXSearchDefaultView extends StatefulWidget {
     required this.onClear,
     required this.onTap,
     required this.onFavorite,
+    required this.hotLoading,
     this.pendingSymbols = const {},
     this.onKeywordTap,
   });
   final List<MSXHomeSearchHistoryItem> history;
   final List<MSXSearchItemUiData> items;
+  final bool hotLoading;
   final VoidCallback onClear;
   final ValueChanged<MSXSearchItemUiData> onTap;
   final void Function(MSXSearchItemUiData, bool) onFavorite;
@@ -114,15 +118,61 @@ class _MSXSearchDefaultViewState extends State<MSXSearchDefaultView> {
             style: colors.textFirst.s14W600,
           ),
         ),
-        for (var i = 0; i < widget.items.length; i++)
-          MSXSearchHotItem(
-            item: widget.items[i],
-            index: i,
-            pending: widget.pendingSymbols.contains(widget.items[i].symbol),
-            onTap: () => widget.onTap(widget.items[i]),
-            onFavorite: (value) => widget.onFavorite(widget.items[i], value),
-          ),
+        // 骨架仅占热门行区域，已有行情时继续展示列表，历史区域仍可操作。
+        if (widget.hotLoading && widget.items.isEmpty)
+          Column(
+            children: List.filled(5, const _MSXSearchHotSkeletonRow()),
+          ).intoShimmer(context)
+        else
+          for (var i = 0; i < widget.items.length; i++)
+            MSXSearchHotItem(
+              item: widget.items[i],
+              index: i,
+              pending: widget.pendingSymbols.contains(widget.items[i].symbol),
+              onTap: () => widget.onTap(widget.items[i]),
+              onFavorite: (value) => widget.onFavorite(widget.items[i], value),
+            ),
       ],
+    );
+  }
+}
+
+class _MSXSearchHotSkeletonRow extends StatelessWidget {
+  const _MSXSearchHotSkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    // 对齐热门行情行的序号、币种图标、双行文本和收藏列。
+    return const SizedBox(
+      height: 60,
+      child: Row(
+        children: [
+          Bone(width: 12, height: 10, indentEnd: 20),
+          Bone.circle(size: 24, indentEnd: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Bone(width: 82, height: 12),
+                SizedBox(height: 6),
+                Bone(width: 56, height: 10),
+              ],
+            ),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Bone(width: 56, height: 12),
+              SizedBox(height: 6),
+              Bone(width: 40, height: 10),
+            ],
+          ),
+          SizedBox(width: 16),
+          Bone.square(size: 20),
+        ],
+      ),
     );
   }
 }

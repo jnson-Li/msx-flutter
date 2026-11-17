@@ -35,6 +35,7 @@ import 'package:msx/msx_biz/msx_main/msx_search/msx_rwa_search_items.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_star_repository.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 typedef MSXSearchItemCallBack = void Function(MSXSearchItemUiData duration);
 typedef MSXSearchOnChainItemCallBack = void Function(MSXOnChainQuotaModel);
@@ -103,13 +104,19 @@ class MSXSearchPageState extends State<MSXSearchPage>
   // 搜索历史数据
   List<MSXHomeSearchHistoryItem> _historyData = [];
 
-  final _searchSession = MSXUnifiedSearchSession(MSXUnifiedSearchRepository().search);
+  late final _searchSession = MSXUnifiedSearchSession(
+    createUnifiedSearchRepository().search,
+  );
   Timer? _searchDebounce;
   bool _searchLoading = false;
   bool _searchFailed = false;
   int _searchRenderVersion = 0;
   int _lastSearchTab = 0;
   int _historyMutationVersion = 0;
+
+  @protected
+  MSXUnifiedSearchRepository createUnifiedSearchRepository() =>
+      MSXUnifiedSearchRepository();
 
   List<String> get _searchTabs => [
     'all', 'spot_rwa', 'spot',
@@ -131,7 +138,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
     _futuresTickers.start();
   }
 
-  void _stopWsFollow() {
+  @protected
+  void stopWsFollow() {
     _tickersSpotRepository.stopTickerFollow();
     _tickersRwaRepository.stopTickerFollow();
     _futuresTickers.stop();
@@ -177,7 +185,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
 
   @override
   void dispose() {
-    _stopWsFollow();
+    stopWsFollow();
     _futuresTickers.dispose();
     _futuresQuotesRevision.dispose();
     _tabControllerSearchResult.dispose();
@@ -248,7 +256,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
   // 请求期间保留 Tab，支持继续切换分类；错误态允许按当前分类重试。
   Widget _searchBody(Widget child) {
     if (_searchLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: MSXLogoLoadingIndicator());
     }
     if (_searchFailed) {
       return Center(child: TextButton(onPressed: _loadUnifiedSearch,
@@ -286,15 +294,16 @@ class MSXSearchPageState extends State<MSXSearchPage>
     ]);
   }
 
-  // 麦点资讯详情跳转入口
+  // 全部预览和麦点分类共用个人中心麦点的文章详情路由。
   void _openInsight(MSXSearchArticleData item) {
     final rawId = item.metadata['id'] ?? item.metadata['article_id'];
-    final id = rawId is int ? rawId : int.tryParse('$rawId') ?? 0;
-    if (id > 0) {
-      MSXNewsPointRouters.openDetail(context, id);
-    } else {
+    final id = MSXNewsPointRouters.parseDetailId({'id': rawId?.toString() ?? ''});
+    if (id == null) {
       XCMToast.message(context.l10n().set_failed);
+      return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
+    MSXNewsPointRouters.openDetail(context, id);
   }
 
   // 全部预览与公告分类共用公开详情入口，字段无效时留在搜索页并提示。
@@ -373,19 +382,31 @@ class MSXSearchPageState extends State<MSXSearchPage>
   }
 
   int _hotRequestId = 0;
+  bool _hotLoading = true;
 
-  // 首页热门均为 RWA 现货；只接收最新刷新，加载失败时保留已有内容。
+  // 首次进入立即显示骨架；返回页面刷新时保留已有热门，只接收最新请求。
   void _fetchData() async {
     final requestId = ++_hotRequestId;
+    if (!_hotLoading) {
+      setState(() => _hotLoading = true);
+    }
     try {
-      final items = await _searchViewModal.fetchUnifiedHotSearchCoins();
+      final items = await loadHotSearchItems();
       if (!mounted || requestId != _hotRequestId) return;
       topHotList = items;
       _refreshList();
     } catch (error) {
       debugPrint('Home hot search failed: ${error.runtimeType}');
+    } finally {
+      if (mounted && requestId == _hotRequestId) {
+        setState(() => _hotLoading = false);
+      }
     }
   }
+
+  @protected
+  Future<List<MSXSearchItemUiData>> loadHotSearchItems() =>
+      _searchViewModal.fetchUnifiedHotSearchCoins();
 
   final _favoriteUpdate = MSXSearchFavoriteUpdate();
 
@@ -394,6 +415,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
     return MSXSearchDefaultView(
       history: _historyData,
       items: topHotList,
+      hotLoading: _hotLoading,
       pendingSymbols: _favoriteUpdate.pending,
       onKeywordTap: (keyword) {
         controller.text = keyword;
@@ -583,6 +605,11 @@ class MSXSearchPageState extends State<MSXSearchPage>
       return;
     }
     _fetchData();
+    loadOtherInitialData();
+  }
+
+  @protected
+  void loadOtherInitialData() {
     _fetchFuturesData();
     _fetchHistoryData();
     _fetchFavoriteData();
@@ -598,15 +625,16 @@ class MSXSearchPageState extends State<MSXSearchPage>
         _startWsFollow();
         break;
       case LifecycleEvent.invisible:
-        _stopWsFollow();
+        stopWsFollow();
         break;
       default:
     }
   }
 
   void _refreshList() async {
+    final hotItems = topHotList;
     final topNew = await _searchViewModal.resolveSpotFavoriteData(
-            topHotList, _spotFavoriteList) ??
+            hotItems, _spotFavoriteList) ??
         [];
     final newSpotSearch = await _searchViewModal.resolveSpotFavoriteData(
             searchResultSpotList, _spotFavoriteList) ??
@@ -620,7 +648,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
             searchResultFuturesList, _futuresFavoriteList) ??
         [];
     safeSetState(() {
-      topHotList = topNew;
+      // 异步刷新收藏期间，保留随后到达的热门列表或行情更新。
+      if (identical(topHotList, hotItems)) topHotList = topNew;
       searchResultSpotList = newSpotSearch;
       searchResultMarginList = newMarginSearch;
       searchResultFuturesList = _futuresTickers.apply(newFuturesSearch);
