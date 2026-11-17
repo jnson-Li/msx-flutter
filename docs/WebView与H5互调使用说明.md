@@ -145,7 +145,8 @@ dsBridge.call('downloadImg', { imageBase64: 'data:image/png;base64,...' }, funct
 | `hidNav` | `true`/`false`（兼容 `'true'`/`'1'`） | void | 声明原生导航栏显隐，见 5.3.6 |
 | `refreshNavState` | `url`（String） | void | SPA 路由变化上报，由容器注入脚本自动调用，**H5 一般无需使用** |
 | `appRoute` | `{path, params}` | void | 跳 App 内部页面，见 5.3.1 |
-| `share` | `{imageBase64}` | 异步回调 `""`（成功失败同值） | 调系统分享图片，见 5.3.2 |
+| `share` | `{imageBase64}` | 异步回调 `""`（成功失败同值） | 调系统分享图片（旧接口，见 5.3.2） |
+| `shareV2` | `{type, content?, url, imageBase64?}` | 异步：成功 `"success"`，失败 `"error"` | 原生风格分享文案或图片弹窗，见 5.3.2.1 |
 | `downloadImg` | `{imageBase64}` | 异步回调 `""`（成功失败同值） | 保存图片到相册，见 5.3.3 |
 | `OuterH5DownloadImg` | `{imageBase64}` | 异步：成功 `"success"`，失败 `"error"` | 外部 H5 专用保存图片 |
 | `requestOuterH5ScanResult` | 无 | 异步：JSON 字符串 | 调起扫码，见 5.3.4 |
@@ -184,7 +185,65 @@ dsBridge.call('share', { imageBase64: '<base64>' }, function (ret) {});
 
 - 字段 `imageBase64`：图片 base64（不含 dataURL 前缀与否由原生兼容处理，建议传纯 base64）。
 - 经 Pigeon 调原生分享面板（`shareSocial(2, null, img, 1)`）。
-- **回调值**：成功 `complete("")`；失败 `setProgressData("")`——成功与失败回调**都是空串，H5 无法区分结果**，如需结果语义请用带明确返回值的能力或推动原生补充。
+- **回调值**：成功 `complete("")`；失败 `setProgressData("")`——成功与失败回调**都是空串，H5 无法区分结果**。
+- **迁移建议**：旧 `share` 保持原行为，不推荐继续在新业务中使用；推荐迁移至 `shareV2`。由于 `kJsBridgeVersion` 维持 `4.23.0`，请勿仅用版本号判断是否支持，应按 `hasNativeMethod('shareV2')` 探测。
+
+#### 5.3.2.1 `shareV2` — 分享文案与图片（App 内弹窗）
+
+支持分享**文案**或**图片**，调起与 App 原生一致的底部分享弹窗（文案参考麦点分享，图片参考 K 线分享）。
+
+能力探测与旧版本不降级策略：
+
+```js
+var canShareV2 = typeof dsBridge !== 'undefined'
+  && typeof dsBridge.hasNativeMethod === 'function'
+  && dsBridge.hasNativeMethod('shareV2');
+
+if (canShareV2) {
+  // 调用 shareV2
+} else {
+  // 不支持 shareV2 时不展示入口，不调用旧 share 或替代方案，也不等待不存在的回调
+}
+```
+
+文案分享：
+
+```js
+dsBridge.call('shareV2', {
+  type: 'text',
+  content: '宣传语', // 可选，为空/仅空白使用本地化默认宣传语
+  url: 'https://example.com/page?a=1#section', // 必填，合法绝对 HTTP/HTTPS 链接
+}, function (ret) {
+  // ret: 'success' | 'error'；success 仅表示弹窗已展示，不表示用户完成操作
+});
+```
+
+图片分享：
+
+```js
+dsBridge.call('shareV2', {
+  type: 'image',
+  content: '宣传语', // 可选
+  imageBase64: '<base64>', // 必填，支持纯 base64 或 data:image/png;base64, 等前缀
+  url: 'https://example.com/page?a=1#section', // 必填
+}, function (ret) {
+  // ret: 'success' | 'error'
+});
+```
+
+参数与限制：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `type` | String | 是 | 严格为 `text` / `image`，其他值回 `error` |
+| `content` | String | 否 | 缺失、`null`、空串或仅空白时使用 App 当前语言默认宣传语；非空时原样保留原文 |
+| `url` | String | 是 | 绝对 HTTP/HTTPS 链接，拒绝未编码空白和控制字符；原样透传 |
+| `imageBase64` | String | image 是 | PNG 或 JPEG 格式海报原图；解码后体积不超过 8 MiB，宽高分别不超过 8192 且总像素不超过 12,000,000；App 端原始字符串不超过 12,582,912 字符 |
+
+回调与防重：
+
+- 终态回调统一为 `handler.complete("success")` 或 `handler.complete("error")`，恰好一次回调。
+- 所有 WebView 容器 shareV2 全局互斥，首个弹窗展示及动作收尾（含系统分享期间）新调用均回 `error`。
 
 #### 5.3.3 `downloadImg` — 保存图片到相册
 

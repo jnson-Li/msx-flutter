@@ -11962,5 +11962,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "แดชบอร์ด Xcard"
+    "personal_center_xcard_backend": "แดชบอร์ด Xcard",
+    "web_share_default_slogan": "ไปที่ MSX เพื่อค้นพบเนื้อหาที่น่าตื่นเต้นเพิ่มเติม",
+    "copy_failed": "การคัดลอกล้มเหลว",
+    "share_open_failed": "ไม่สามารถเปิดการแชร์ได้",
+    "share_failed": "การแชร์ล้มเหลว"
 }

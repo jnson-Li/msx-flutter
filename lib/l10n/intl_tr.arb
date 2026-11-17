@@ -11962,5 +11962,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Xcard Paneli"
+    "personal_center_xcard_backend": "Xcard Paneli",
+    "web_share_default_slogan": "Daha heyecan verici içerikler keşfetmek için MSX'e gidin",
+    "copy_failed": "Kopyalama başarısız",
+    "share_open_failed": "Paylaşım açılamıyor",
+    "share_failed": "Paylaşım başarısız"
 }

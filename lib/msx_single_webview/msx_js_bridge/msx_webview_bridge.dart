@@ -10,6 +10,8 @@ import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dar
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_router/msx_route_navigator.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
+import 'package:msx/msx_single_webview/msx_model/msx_web_share_model.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_web_share_sheet.dart';
 
 class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   String kJsBridgeVersion = "4.23.0";
@@ -47,6 +49,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
     registerFunction(refreshNavState);
     registerFunction(hidNav);
     registerFunction(share);
+    registerFunction(shareV2);
     registerFunction(downloadImg);
 
     registerFunction(appRoute);
@@ -144,6 +147,76 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
         handler.setProgressData("");
       }
     });
+  }
+
+  /// shareV2: 支持分享文案与图片，具备明确语义（success / error）与全局互斥
+  @pragma('vm:entry-point')
+  Future<void> shareV2(dynamic arg, CompletionHandler handler) async {
+    final coordinator = MSXWebShareCoordinator();
+    final sessionId = coordinator.tryAcquireSession(context);
+    if (sessionId == null) {
+      handler.complete('error');
+      return;
+    }
+
+    void hostClosed() => coordinator.disposeHost(context);
+    controller.addWebShareHostCloseListener(hostClosed);
+    coordinator.bindHostDisposal(sessionId,
+        () => controller.removeWebShareHostCloseListener(hostClosed));
+
+    bool hasCompleted = false;
+    void completeOnce(String result) {
+      if (!hasCompleted) {
+        hasCompleted = true;
+        handler.complete(result);
+      }
+    }
+
+    try {
+      if (!_active) {
+        completeOnce('error');
+        coordinator.releaseSession(sessionId);
+        return;
+      }
+
+      final payload = await MSXWebShareValidator.validate(arg);
+      if (payload == null) {
+        completeOnce('error');
+        coordinator.releaseSession(sessionId);
+        return;
+      }
+
+      if (!context.mounted ||
+          !_active ||
+          !coordinator.isHostActiveAndVisible(context) ||
+          !coordinator.isSessionValid(sessionId)) {
+        completeOnce('error');
+        coordinator.releaseSession(sessionId);
+        return;
+      }
+
+      await showMSXWebShareSheet(
+        context: context,
+        payload: payload,
+        sessionId: sessionId,
+        onFirstFrame: () {
+          if (_active && coordinator.canUpdateSheet(sessionId)) {
+            completeOnce('success');
+          } else {
+            completeOnce('error');
+            coordinator.closeSheet(sessionId, immediate: true);
+          }
+        },
+        onDismissed: () {
+          // 会话生命周期已在 coordinator 内部闭环维护
+        },
+      );
+
+      completeOnce('error');
+    } catch (_) {
+      completeOnce('error');
+      coordinator.releaseSession(sessionId);
+    }
   }
 
   /// 下载图片

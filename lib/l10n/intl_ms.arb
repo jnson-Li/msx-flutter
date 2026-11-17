@@ -11962,5 +11962,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Papan pemuka Xcard"
+    "personal_center_xcard_backend": "Papan pemuka Xcard",
+    "web_share_default_slogan": "Layari MSX untuk temui lebih banyak kandungan menarik",
+    "copy_failed": "Gagal menyalin",
+    "share_open_failed": "Tidak dapat membuka perkongsian",
+    "share_failed": "Gagal berkongsi"
 }

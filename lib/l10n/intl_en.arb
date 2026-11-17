@@ -11924,5 +11924,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Xcard Dashboard"
+    "personal_center_xcard_backend": "Xcard Dashboard",
+    "web_share_default_slogan": "Go to MSX to discover more exciting content",
+    "copy_failed": "Copy failed",
+    "share_open_failed": "Unable to open share",
+    "share_failed": "Share failed"
 }

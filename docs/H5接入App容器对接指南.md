@@ -222,11 +222,42 @@ dsBridge.call('OuterH5DownloadImg', { imageBase64: '<纯base64>' }, function (re
 dsBridge.call('downloadImg', { imageBase64: '<纯base64>' }, function (ret) {});
 ```
 
-### 4.5 分享图片
+### 4.5 分享（推荐 shareV2）
+
+#### shareV2（推荐）
+
+通过 `hasNativeMethod('shareV2')` 探测能力；旧版本不支持时**不降级、不展示入口**。`kJsBridgeVersion` 保持 `4.23.0`，不能靠版本号判断。
+
+```js
+var canShareV2 = typeof dsBridge !== 'undefined'
+  && typeof dsBridge.hasNativeMethod === 'function'
+  && dsBridge.hasNativeMethod('shareV2');
+
+if (canShareV2) {
+  // 1. 分享文案
+  dsBridge.call('shareV2', {
+    type: 'text',
+    content: '宣传语', // 留空则使用本地化默认宣传语
+    url: 'https://example.com/page',
+  }, function (ret) {
+    // 'success' | 'error'（success 仅表示弹窗已展示）
+  });
+
+  // 2. 分享图片
+  dsBridge.call('shareV2', {
+    type: 'image',
+    content: '宣传语',
+    imageBase64: '<base64>', // 完整海报原图，不超过 8MiB / 8192px / 1200万像素
+    url: 'https://example.com/page',
+  }, function (ret) {});
+}
+```
+
+#### share（旧接口，逐步废弃）
 
 ```js
 dsBridge.call('share', { imageBase64: '<纯base64>' }, function (ret) {
-  // ⚠️ 成功失败都回调空串，无法区分结果
+  // ⚠️ 成功失败都回调空串，无法区分结果；新页面请优先使用 shareV2
 });
 ```
 

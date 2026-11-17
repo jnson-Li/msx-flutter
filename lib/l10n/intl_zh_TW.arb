@@ -11948,5 +11948,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Xcard後台"
+    "personal_center_xcard_backend": "Xcard後台",
+    "web_share_default_slogan": "前往MSX，發現更多精彩內容",
+    "copy_failed": "複製失敗",
+    "share_open_failed": "無法打開分享",
+    "share_failed": "分享失敗"
 }

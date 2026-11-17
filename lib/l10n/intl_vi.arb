@@ -11962,5 +11962,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Bảng điều khiển Xcard"
+    "personal_center_xcard_backend": "Bảng điều khiển Xcard",
+    "web_share_default_slogan": "Truy cập MSX để khám phá thêm nhiều nội dung hấp dẫn",
+    "copy_failed": "Sao chép thất bại",
+    "share_open_failed": "Không thể mở chia sẻ",
+    "share_failed": "Chia sẻ thất bại"
 }

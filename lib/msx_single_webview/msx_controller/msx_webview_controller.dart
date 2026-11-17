@@ -490,9 +490,25 @@ class MSXWebViewController extends MSXBaseController {
     }
   }
 
+  final Set<VoidCallback> _webShareHostCloseListeners = {};
+
+  void addWebShareHostCloseListener(VoidCallback listener) =>
+      _webShareHostCloseListeners.add(listener);
+
+  void removeWebShareHostCloseListener(VoidCallback listener) =>
+      _webShareHostCloseListeners.remove(listener);
+
+  void _closeWebShareHost() {
+    for (final listener in _webShareHostCloseListeners.toList()) {
+      listener();
+    }
+    _webShareHostCloseListeners.clear();
+  }
+
   @override
   void onClose() {
     _navigationClosed = true;
+    _closeWebShareHost();
     _pendingLoginReload = false;
     _loginSubscription?.cancel();
     _loginSubscription = null;
@@ -820,6 +836,7 @@ class MSXWebViewController extends MSXBaseController {
   @override
   void dispose() {
     _navigationClosed = true;
+    _closeWebShareHost();
     preProcessUri.value = null;
     currentProcessUri.value = null;
     currentVisibleUri.value = null;

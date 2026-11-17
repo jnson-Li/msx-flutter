@@ -11948,5 +11948,9 @@
     "personal_center_msx": "MSX",
     "personal_center_pre_ipo": "Pre IPO",
     "personal_center_xcard": "Xcard",
-    "personal_center_xcard_backend": "Xcard管理画面"
+    "personal_center_xcard_backend": "Xcard管理画面",
+    "web_share_default_slogan": "MSXでさらに多くのエキサイティングなコンテンツを見つけよう",
+    "copy_failed": "コピーに失敗しました",
+    "share_open_failed": "共有を開けません",
+    "share_failed": "共有に失敗しました"
 }
