@@ -385,17 +385,11 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
   List<MSXBodyWidgetBean> _getWidgetList() {
     List<MSXBodyWidgetBean> widgetList = [
       MSXBodyWidgetBean(
-          title: context.l10n().step1,
-          content: context.l10n().step1_content.format(
-              [MSXUserInfoManager().isLogin() ? highCommissionRate : _commissionLevelHigh?.getStringRate() ?? "--"])),
+          title: context.l10n().step1, content: context.l10n().step1_content),
       MSXBodyWidgetBean(
-          title: context.l10n().step2,
-          content: context.l10n().step2_content.format(
-              [MSXUserInfoManager().isLogin() ? highCommissionRate : _commissionLevelHigh?.getStringRate() ?? "--"])),
+          title: context.l10n().step2, content: context.l10n().step2_content),
       MSXBodyWidgetBean(
-          title: context.l10n().step3,
-          content: context.l10n().step3_content.format(
-              [MSXUserInfoManager().isLogin() ? highCommissionRate : _commissionLevelHigh?.getStringRate() ?? "--"]))
+          title: context.l10n().step3, content: context.l10n().step3_content)
     ];
     return widgetList;
   }
