@@ -45,6 +45,9 @@ class ManaWidget extends StatefulWidget {
   /// 默认为 true。
   final bool enable;
 
+  /// Optional content pinned below the main plugin grid.
+  final Widget? panelFooter;
+
   /// The list of locales that this app has been localized for.
   /// If not provided, the default locale from the platform will be used.
   ///
@@ -66,6 +69,7 @@ class ManaWidget extends StatefulWidget {
     super.key,
     required this.child,
     this.enable = true,
+    this.panelFooter,
     this.supportedLocales,
     this.localizationsDelegates = defaultLocalizationsDelegates,
   });
@@ -142,7 +146,7 @@ class _ManaWidgetState extends State<ManaWidget> {
       }
       if (widget.enable) {
         _overlayEntry = OverlayEntry(
-          builder: (_) => const ManaOverlay(),
+          builder: (_) => ManaOverlay(panelFooter: widget.panelFooter),
         );
         // Insert the overlay entry using the global key.
         // 使用全局 key 插入 OverlayEntry。

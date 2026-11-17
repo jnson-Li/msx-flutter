@@ -14,7 +14,10 @@ class ManaOverlay extends StatefulWidget {
   /// Constructs a [ManaOverlay].
   ///
   /// 构造一个 [ManaOverlay]。
-  const ManaOverlay({super.key});
+  const ManaOverlay({super.key, this.panelFooter});
+
+  /// Optional main-panel action supplied by the host application.
+  final Widget? panelFooter;
 
   @override
   State<ManaOverlay> createState() => _ManaOverlayState();
@@ -77,9 +80,9 @@ class _ManaOverlayState extends State<ManaOverlay> {
         if (mm.manaPluginManagerWindowVisibility)
           // The current plugin panel.
           // 当前插件面板。
-          const ManaFloatingWindow(
+          ManaFloatingWindow(
             name: ManaPluginManager.name,
-            body: ManaPanel(),
+            body: ManaPanel(footer: widget.panelFooter),
           ),
         // The floating action button that toggles the visibility of the plugin manager panel.
         // 浮动操作按钮，用于切换插件管理器面板的可见性。

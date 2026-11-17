@@ -115,16 +115,6 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
             
             const SizedBox(height: 20),
             
-            // 调试工具控制卡片
-            _buildSectionCard(
-              title: '⚙️ 调试工具',
-              icon: Icons.build,
-              color: Colors.orange,
-              children: [
-                _buildDebugToolControl(),
-              ],
-            ),
-            
             const SizedBox(height: 50),
           ],
         ),
@@ -748,66 +738,4 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
     );
   }
 
-  /// 构建调试工具控制
-  Widget _buildDebugToolControl() {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: MSXDevToolConfig.devOpen ? Colors.orange.shade50 : Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: MSXDevToolConfig.devOpen ? Colors.orange.shade200 : Colors.grey.shade300,
-              width: 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                MSXDevToolConfig.devOpen ? Icons.warning_amber : Icons.info_outline,
-                color: MSXDevToolConfig.devOpen ? Colors.orange.shade600 : Colors.grey.shade600,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  MSXDevToolConfig.devOpen
-                      ? '调试工具当前已开启'
-                      : '调试工具已关闭',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MSXDevToolConfig.devOpen ? Colors.orange.shade700 : Colors.grey.shade700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        
-        const SizedBox(height: 20),
-        
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            // 根部监听运行态开关，点击后整层移除；不重启业务树或保存关闭状态。
-            onPressed: MSXDevToolConfig.devOpen
-                ? () => MSXDevToolConfig.devOpen = false
-                : null,
-            icon: const Icon(Icons.power_settings_new, size: 18),
-            label: const Text('关闭调试工具'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: MSXDevToolConfig.devOpen ? Colors.red.shade600 : Colors.grey.shade400,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

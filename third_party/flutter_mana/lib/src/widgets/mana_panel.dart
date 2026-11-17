@@ -10,7 +10,10 @@ class ManaPanel extends StatefulWidget {
   /// Constructs a [ManaPanel].
   ///
   /// 构造一个 [ManaPanel]。
-  const ManaPanel({super.key});
+  const ManaPanel({super.key, this.footer});
+
+  /// Pinned action area; the plugin grid scrolls independently above it.
+  final Widget? footer;
 
   @override
   State<ManaPanel> createState() => _ManaPanelState();
@@ -68,7 +71,7 @@ class _ManaPanelState extends State<ManaPanel> {
       // 0.6 是一个任意因子，使面板大致为屏幕宽度的 60%。
       final crossAxisCount = (constraints.maxWidth * 0.6 / iconSize).floor();
 
-      return GridView.count(
+      final grid = GridView.count(
         crossAxisCount: crossAxisCount,
         padding: const EdgeInsets.all(4),
         crossAxisSpacing: 0,
@@ -99,6 +102,13 @@ class _ManaPanelState extends State<ManaPanel> {
                 mm.activatedManaPluggable?.name == plugin.name),
           );
         }).toList(),
+      );
+      // 主浮窗分为可滚动工具网格和固定底部操作区，缩小窗口时仍可直接关闭工具。
+      return Column(
+        children: [
+          Expanded(child: grid),
+          if (widget.footer != null) widget.footer!,
+        ],
       );
     });
   }

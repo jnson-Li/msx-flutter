@@ -27,45 +27,56 @@ void main() {
     expect(script.last, contains('scripts/notify_lark_card.sh'));
   });
 
-  test('public Store job passes external TestFlight options to Fastlane',
-      () async {
-    final base = ci['.ios_store_testflight_base'] as YamlMap;
-    final commands = (base['script'] as YamlList).cast<String>();
-    final command = commands.singleWhere(
-      (step) => step.contains('bundle exec fastlane ios netenv:test'),
-    );
-    final result = await Process.run(
-      'bash',
-      ['-c', '$captureCommand\n$command'],
-      environment: {
-        'PUBLIC_TESTFLIGHT': 'true',
-        'TESTFLIGHT_EXTERNAL_GROUP': '外部测试分组',
-        'TESTFLIGHT_CHANGELOG': 'Fixed an order issue.',
-      },
-    );
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final args = const LineSplitter().convert(result.stdout.toString());
-    expect(args, contains('upload_testflight:true'));
-    expect(args, contains('public_testflight:true'));
-    expect(args, contains('testflight_group:外部测试分组'));
-    expect(args, contains('changelog:[Test] Fixed an order issue.'));
-  });
-
-  test('pre Store TestFlight job marks the changelog as pre-release',
-      () async {
-    final job = ci['ios_pre_store_testflight_public'] as YamlMap;
-    final script = (job['script'] as YamlList).cast<String>();
-    final command = script.singleWhere(
-      (step) => step.contains('bundle exec fastlane ios netenv:pre'),
-    );
-    final result = await Process.run(
-      'bash',
-      ['-c', '$captureCommand\n$command'],
-      environment: {'TESTFLIGHT_CHANGELOG': 'Verified pre-release.'},
-    );
-    expect(result.exitCode, 0, reason: '${result.stderr}');
-    final args = const LineSplitter().convert(result.stdout.toString());
-    expect(args, contains('netenv:pre'));
-    expect(args, contains('changelog:[Pre-release] Verified pre-release.'));
-  });
+  // 集中执行 test/pre 两种环境的真实命令展开：默认值、公开任务变量与显式覆盖。
+  // 仅截获参数，不执行签名、构建、上传或通知；上方保留签名与模板继承检查。
+  for (final env in ['test', 'pre']) {
+    final job = ci['ios_${env}_store_testflight_public'] as YamlMap;
+    final variables = job['variables'] as YamlMap;
+    final commands = (env == 'test'
+            ? ci['.ios_store_testflight_base']['script']
+            : job['script']) as YamlList;
+    final command = commands.whereType<String>().singleWhere(
+          (step) => step.contains('bundle exec fastlane ios '),
+        );
+    for (final scenario in ['defaults', 'jobVariables', 'override']) {
+      test('$env TestFlight 参数：$scenario', () async {
+        expect(variables['PUBLIC_TESTFLIGHT'], 'true');
+        expect(variables['TESTFLIGHT_EXTERNAL_GROUP'], '外部测试分组');
+        const customNotes = 'Fixed an order issue and improved usability.';
+        const customGroup = '自定义 外部组';
+        final environment = <String, String>{
+          if (scenario == 'jobVariables')
+            for (final entry in variables.entries)
+              '${entry.key}': '${entry.value}',
+          if (scenario == 'override') ...{
+            'PUBLIC_TESTFLIGHT': 'false',
+            'TESTFLIGHT_EXTERNAL_GROUP': customGroup,
+            'TESTFLIGHT_CHANGELOG': customNotes,
+          },
+        };
+        final result = await Process.run(
+          'bash',
+          ['-c', '$captureCommand\n$command'],
+          environment: environment,
+          includeParentEnvironment: false,
+        );
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        final args = const LineSplitter().convert(result.stdout.toString());
+        final isPublic = scenario == 'jobVariables' ||
+            (scenario == 'defaults' && env == 'pre');
+        final group = scenario == 'override'
+            ? customGroup
+            : (scenario == 'jobVariables' ? '外部测试分组' : '');
+        final notes = scenario == 'override'
+            ? customNotes
+            : 'Improved usability and stability.';
+        final prefix = env == 'pre' ? '[Pre-release]' : '[Test]';
+        expect(args, contains('upload_testflight:true'));
+        expect(args, contains('public_testflight:$isPublic'));
+        expect(args, contains('testflight_group:$group'));
+        expect(args, contains('netenv:$env'));
+        expect(args, contains('changelog:$prefix $notes'));
+      });
+    }
+  }
 }
