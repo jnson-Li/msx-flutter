@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_event_obs.dart';
@@ -130,9 +131,12 @@ class MSXHostAppRepository {
     );
   }
 
-  /// 构造 X App 深链：twitter://post?message=文案
-  static Uri xAppUri(String text) =>
-      Uri.parse('twitter://post?message=${Uri.encodeComponent(text)}');
+  /// X 安卓端读取 text 参数，iOS 沿用 message；统一编码完整文案，保留换行及链接。
+  static Uri xAppUri(String text) {
+    final key =
+        defaultTargetPlatform == TargetPlatform.android ? 'text' : 'message';
+    return Uri.parse('twitter://post?$key=${Uri.encodeComponent(text)}');
+  }
 
   /// 构造 X Web 分享页链接：https://x.com/intent/post?text=文案
   static Uri xWebUri(String text) =>

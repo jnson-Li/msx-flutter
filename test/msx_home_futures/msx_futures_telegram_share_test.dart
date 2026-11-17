@@ -152,7 +152,7 @@ void main() {
     await openSheet(tester, MSXFuturesShareType.position, _bean());
     await tapAction(tester, 'X');
     const expected = '立即加入MSX\n和我一起开启财富之旅\n邀请码: TEST123\n$_inviteUrl';
-    expect(launched.single.queryParameters['message'], expected);
+    expect(launched.single.queryParameters['text'], expected);
     await tapAction(tester, '复制');
     expect(copied, expected);
     expect(tester.takeException(), isNull);

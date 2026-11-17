@@ -15,10 +15,9 @@ class MSXInvitationXShare {
       return;
     }
 
-    // Android X 的 post 深链读取 text 参数；仅邀请分享在此适配，保留其他分享入口行为。
+    // 复用公共平台参数，避免邀请入口与 K 线、仓位等入口的 X 深链参数再次分叉。
     // 编码完整文案以保留换行和邀请链接查询参数；未安装或启动失败时继续回退 Web。
-    final appUri =
-        Uri.parse('twitter://post?text=${Uri.encodeComponent(text)}');
+    final appUri = MSXHostAppRepository.xAppUri(text);
     try {
       if (await canLaunchUrl(appUri)) {
         final opened =

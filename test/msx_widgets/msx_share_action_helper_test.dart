@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,12 +69,23 @@ void main() {
       );
     });
 
-    test('xAppUri 使用 twitter 深链并编码文案', () {
+    test('Android xAppUri 使用 text 参数并编码文案', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final uri = MSXHostAppRepository.xAppUri(text);
 
       expect(uri.scheme, 'twitter');
       expect(uri.host, 'post');
-      expect(uri.queryParameters['message'], text);
+      expect(uri.queryParameters, {'text': text});
+    });
+
+    test('iOS xAppUri 沿用 message 参数并编码文案', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final uri = MSXHostAppRepository.xAppUri(text);
+      expect(uri.scheme, 'twitter');
+      expect(uri.host, 'post');
+      expect(uri.queryParameters, {'message': text});
     });
 
     test('xWebUri 使用 x.com Web 分享页并编码文案', () {
