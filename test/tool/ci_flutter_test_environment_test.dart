@@ -4,12 +4,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
+  const profileScript = r'''
+echo "TEST_MODE=experimental-faster-testing"
+mkdir -p build/ci
+profile_status=0
+/usr/bin/time -l bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --experimental-faster-testing --no-dds --reporter expanded --verbose --file-reporter=json:build/ci/faster-tests.json > build/ci/flutter-test-profile.log 2>&1 || profile_status=$?
+grep -E 'Runtime for phase |All tests passed!| real |maximum resident set size| swaps|peak memory footprint' build/ci/flutter-test-profile.log || true
+printf 'Flutter test exit code=%s\n' "$profile_status"
+exit "$profile_status"
+''';
+
   final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
   final job = ci['flutter-test'] as YamlMap;
   final setup = job['before_script'] as YamlList;
   final javaSetup = File('scripts/prepare_ci_test_java.sh').absolute.path;
   final rubySetupPath = File('scripts/prepare_ci_test_ruby.sh').absolute.path;
   late Directory fixture;
+  late Directory commandsFixture;
   late Directory bin;
   late Directory java17;
   late Directory java25;
@@ -23,11 +34,11 @@ void main() {
   }
 
   // 所有 Java、Homebrew 和命令执行都使用临时替身，不安装软件或访问外部服务。
-  setUp(() async {
-    fixture = await Directory.systemTemp.createTemp('ci-flutter-env-');
-    bin = await Directory('${fixture.path}/bin').create();
-    java17 = Directory('${fixture.path}/jdk 17');
-    java25 = Directory('${fixture.path}/jdk 25');
+  setUpAll(() async {
+    commandsFixture = await Directory.systemTemp.createTemp('ci-flutter-commands-');
+    bin = await Directory('${commandsFixture.path}/bin').create();
+    java17 = Directory('${commandsFixture.path}/jdk 17');
+    java25 = Directory('${commandsFixture.path}/jdk 25');
     await executable(
         '${java17.path}/bin/java', 'echo \'openjdk version "17.0.1"\' >&2');
     await executable(
@@ -41,6 +52,47 @@ else
   exit 99
 fi
 ''');
+
+    // 所有命令只读共享；退出码、调用日志和 Gem 目录仍由每个场景独立提供。
+    await executable('${bin.path}/bundle', r'''
+  echo "bundle:$*" >> "$FIXTURE_CALLS"
+  if [[ "$1" == config || "$2" == check ]]; then exit 0; fi
+  [[ "$1" == "_${MSX_BUNDLER_VERSION}_" && "$2" == exec ]]
+  shift 2
+  export FIXTURE_BUNDLE_ACTIVE=true
+  exec "$@"
+  ''');
+    final rbenvRoot = '${commandsFixture.path}/.rbenv';
+    await executable('$rbenvRoot/shims/bundle',
+        'exec "${bin.path}/bundle" "\$@"');
+    await executable('${bin.path}/rbenv', '''
+  case "\$1" in
+root) echo "$rbenvRoot" ;;
+commands) echo install ;;
+init|install|rehash) exit 0 ;;
+*) exit 9 ;;
+  esac
+  ''');
+    await executable('$rbenvRoot/shims/ruby', r'''
+  if [[ "$*" == *Gem::Version* ]]; then exit "$FIXTURE_VERSION_EXIT"; fi
+  if [[ "$*" != *xcodeproj* ]]; then exit 0; fi
+  [[ "${FIXTURE_BUNDLE_ACTIVE:-false}" == true ]]
+  exit "$FIXTURE_RUBY_EXIT"
+  ''');
+    await executable('${bin.path}/fvm', r'''
+  [[ "$FIXTURE_BUNDLE_ACTIVE" == true ]]
+  [[ "$*" == "$FIXTURE_EXPECTED_TEST_COMMAND" ]]
+  echo TEST_STARTED
+  exit "$FIXTURE_TEST_EXIT"
+  ''');
+    // 报告脚本由专门的临时数据测试覆盖；此处替身避免清理项目真实覆盖率文件。
+    await executable('${bin.path}/python3', r'''
+  echo "$*" >> "$FIXTURE_REPORT_CALLS"
+  ''');
+  });
+  tearDownAll(() => commandsFixture.delete(recursive: true));
+  setUp(() async {
+    fixture = await Directory.systemTemp.createTemp('ci-flutter-env-');
   });
   tearDown(() => fixture.delete(recursive: true));
 
@@ -76,7 +128,7 @@ fi
     expect((ci['.flutter_job']['before_script'] as YamlList).join('\n'),
         contains(r'rm -rf -- "$CI_PROJECT_DIR/build"'));
     expect(job['script'], [
-      r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded',
+      profileScript,
     ]);
     expect(job['allow_failure'], isNot(true));
     expect(job['extends'], '.flutter_check');
@@ -193,41 +245,6 @@ fi
       test(
           '$jobName Bundler preflight and test command, dependencyFailure=$dependencyFailure, testFailure=$testFailure, versionFailure=$versionFailure',
           () async {
-        await executable('${bin.path}/bundle', r'''
-  echo "bundle:$*" >> "$FIXTURE_CALLS"
-  if [[ "$1" == config || "$2" == check ]]; then exit 0; fi
-  [[ "$1" == "_${MSX_BUNDLER_VERSION}_" && "$2" == exec ]]
-  shift 2
-  export FIXTURE_BUNDLE_ACTIVE=true
-  exec "$@"
-  ''');
-        final rbenvRoot = '${fixture.path}/.rbenv';
-        await executable('$rbenvRoot/shims/bundle',
-            'exec "${bin.path}/bundle" "\$@"');
-        await executable('${bin.path}/rbenv', '''
-  case "\$1" in
-    root) echo "$rbenvRoot" ;;
-    commands) echo install ;;
-    init|install|rehash) exit 0 ;;
-    *) exit 9 ;;
-  esac
-  ''');
-        await executable('$rbenvRoot/shims/ruby', r'''
-  if [[ "$*" == *Gem::Version* ]]; then exit "$FIXTURE_VERSION_EXIT"; fi
-  if [[ "$*" != *xcodeproj* ]]; then exit 0; fi
-  [[ "${FIXTURE_BUNDLE_ACTIVE:-false}" == true ]]
-  exit "$FIXTURE_RUBY_EXIT"
-  ''');
-        await executable('${bin.path}/fvm', r'''
-  [[ "$FIXTURE_BUNDLE_ACTIVE" == true ]]
-  [[ "$*" == "$FIXTURE_EXPECTED_TEST_COMMAND" ]]
-  echo TEST_STARTED
-  exit "$FIXTURE_TEST_EXIT"
-  ''');
-        // 报告脚本由专门的临时数据测试覆盖；此处替身避免清理项目真实覆盖率文件。
-        await executable('${bin.path}/python3', r'''
-  echo "$*" >> "$FIXTURE_REPORT_CALLS"
-  ''');
         final commands =
             [
               'source "$rubySetupPath"',
@@ -235,7 +252,7 @@ fi
                 (currentJob['before_script'] as YamlList)[1],
               ...(currentJob['script'] as YamlList),
             ].cast<String>().join('\n');
-        const plainTest = 'flutter test --no-pub --concurrency=12 --no-dds --reporter expanded';
+        const plainTest = 'flutter test --no-pub --experimental-faster-testing --no-dds --reporter expanded --verbose --file-reporter=json:build/ci/faster-tests.json';
         const coverageTest = 'flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency=12 --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json';
         final expectedTest = jobName == 'flutter-test' ? plainTest : coverageTest;
         final result = await Process.run('bash', [
@@ -251,7 +268,10 @@ fi
         });
         expect(result.exitCode, versionFailure ? 1 : (dependencyFailure ? 37 : (testFailure ? 42 : 0)),
             reason: '${result.stderr}');
-        expect(result.stdout.toString().contains('TEST_STARTED'),
+        final profileLog = File('${fixture.path}/build/ci/flutter-test-profile.log');
+        final testOutput = jobName == 'flutter-test' && profileLog.existsSync()
+            ? profileLog.readAsStringSync() : result.stdout.toString();
+        expect(testOutput.contains('TEST_STARTED'),
             !dependencyFailure && !versionFailure);
         if (versionFailure) {
           expect(File('${fixture.path}/report-calls').existsSync(), isFalse);

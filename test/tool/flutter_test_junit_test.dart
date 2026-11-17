@@ -197,8 +197,11 @@ print(json.dumps(dict(root.attrib, cases=[dict(c.attrib,
   test('只有定时覆盖率任务上传 JUnit，失败时也上传', () {
     final regular = ci['flutter-test'];
     final scheduled = ci['flutter-coverage'];
-    expect(regular['artifacts'], isNull);
-    expect(regular['script'].toString(), isNot(contains('--file-reporter')));
+    expect(regular['artifacts']['paths'], ['build/ci/flutter-test-profile.log', 'build/ci/faster-tests.json']);
+    expect(regular['artifacts']['when'], 'always');
+    expect(regular['artifacts']['expire_in'], '1 day');
+    expect(regular['artifacts']['reports'], isNull);
+    expect(regular['script'].toString(), contains('--file-reporter=json:build/ci/faster-tests.json'));
     expect(scheduled['artifacts']['reports']['junit'], 'coverage/junit.xml');
     expect(scheduled['artifacts']['when'], 'always');
   });

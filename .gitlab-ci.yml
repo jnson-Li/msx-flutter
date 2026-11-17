@@ -769,7 +769,20 @@ flutter-test:
     - source scripts/prepare_ci_test_java.sh
     - source scripts/prepare_ci_test_python.sh
   script:
-    - bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded
+    - |
+      echo "TEST_MODE=experimental-faster-testing"
+      mkdir -p build/ci
+      profile_status=0
+      /usr/bin/time -l bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --experimental-faster-testing --no-dds --reporter expanded --verbose --file-reporter=json:build/ci/faster-tests.json > build/ci/flutter-test-profile.log 2>&1 || profile_status=$?
+      grep -E 'Runtime for phase |All tests passed!| real |maximum resident set size| swaps|peak memory footprint' build/ci/flutter-test-profile.log || true
+      printf 'Flutter test exit code=%s\n' "$profile_status"
+      exit "$profile_status"
+  artifacts:
+    when: always
+    expire_in: 1 day
+    paths:
+      - build/ci/flutter-test-profile.log
+      - build/ci/faster-tests.json
   after_script:
     - |
       if [ "${CI_JOB_STATUS:-}" != "failed" ]; then exit 0; fi

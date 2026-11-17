@@ -80,8 +80,13 @@ void main() {
     for (final locale in languages) {
       final data = jsonDecode(File('lib/l10n/intl_$locale.arb').readAsStringSync()) as Map;
       expect(data['@@locale'], locale);
-      expect(data.keys.cast<String>().where((key) => !key.startsWith('@')).toSet(), keys,
+      final actualKeys = data.keys.cast<String>()
+          .where((key) => !key.startsWith('@')).toSet();
+      // 字符串键使用集合差集校验，避免通用 Set matcher 对每个键遍历整个集合。
+      expect(keys.difference(actualKeys), isEmpty,
           reason: '$locale 文案必须完整，不能依赖生成器回退英语');
+      expect(actualKeys.difference(keys), isEmpty,
+          reason: '$locale 不得出现英语基准之外的文案键');
       for (final key in keys) {
         if ((base[key] as String).trim().isNotEmpty) {
           expect((data[key] as String).trim(), isNotEmpty,

@@ -221,11 +221,12 @@ void main() {
     expect(job['allow_failure'], isNot(true));
   });
 
-  test('普通单测不采集覆盖率或发布报告制品', () {
+  test('诊断单测仅保留阶段日志，不采集覆盖率或生成报告', () {
     final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
     final job = ci['flutter-test'] as YamlMap;
     expect(job['coverage'], isNull);
-    expect(job['artifacts'], isNull);
+    expect(job['artifacts']['paths'], ['build/ci/flutter-test-profile.log', 'build/ci/faster-tests.json']);
+    expect(job['artifacts']['reports'], isNull);
   });
 
   // 执行 CI 的真实命令顺序，仅替换测试进程；报告生成器处理本次 LCOV 和旧报告清理。
