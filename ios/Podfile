@@ -6,7 +6,8 @@ platform :ios, '15.0'
 # FlutterFire 统一使用此原生 SDK 入口版本，其他间接依赖由 Podfile.lock 锁定。
 $FirebaseSDKVersion = '10.9.0'
 
-# 使用包含广告标识支持的 Firebase Analytics 变体；是否实际读取 IDFA 仍受 ATT 授权状态限制。
+# 仅保留产品使用统计，使用不含 IDFA 支持的变体；Firebase SDK 版本保持不变。
+$FirebaseAnalyticsWithoutAdIdSupport = true
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
