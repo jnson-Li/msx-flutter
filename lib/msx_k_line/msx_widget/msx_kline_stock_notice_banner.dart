@@ -11,6 +11,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 
 /// 休市提醒结构化数据模型：
@@ -51,6 +52,16 @@ class MSXKlineStockNoticeItem {
 
   bool get isEmpty => displayTitle.isEmpty && displayContent.isEmpty;
   bool get isNotEmpty => !isEmpty;
+
+  /// 用于持久化记录用户已手动关闭的休市提醒唯一标识：
+  /// 优先使用后台公告 [id]（跨语言一致），缺失 [id] 时回退使用 [displayTitle]。
+  String get dismissKey {
+    if (id != null) {
+      return 'id:$id';
+    }
+    final text = displayTitle;
+    return text.isNotEmpty ? 'title:$text' : '';
+  }
 
   /// 将后台富文本 HTML 或多行纯文本统一转换为适合弹窗阅读的纯文本段落。
   static String normalizeStockNoticeContent(String? raw) {
@@ -136,11 +147,101 @@ class MSXKlineStockNoticeRepository {
       '/ex/app/public/resource-placement/stock-notice/list';
   static const String internalListPath =
       '/public/resource-placement/stock-notice/list';
+  static const String dismissedNoticeStorageKey =
+      'msx_kline_dismissed_stock_notice_keys';
+  static const int _maxStoredDismissedKeys = 50;
+
+  static final Set<String> _memoryDismissedKeys = <String>{};
+  static bool _mmkvLoaded = false;
+  static List<String>? Function(String key)? _customStorageReader;
+  static void Function(String key, List<String> value)? _customStorageWriter;
+
+  /// 已关闭休市提醒集合变更通知器，供 K 线页与交易页横幅跨页面实时同步关闭状态。
+  static final ValueNotifier<int> dismissedNoticesVersion =
+      ValueNotifier<int>(0);
 
   static String detailPath(Object id) =>
       '/ex/app/public/resource-placement/stock-notice/$id';
   static String internalDetailPath(Object id) =>
       '/public/resource-placement/stock-notice/$id';
+
+  static void _ensureDismissedKeysLoaded() {
+    if (_mmkvLoaded) return;
+    _mmkvLoaded = true;
+    try {
+      final List<String>? persisted = _customStorageReader != null
+          ? _customStorageReader!(dismissedNoticeStorageKey)
+          : (MSXMMKVUtil.isInitialized
+              ? MSXMMKVUtil.getStringList(dismissedNoticeStorageKey)
+              : null);
+      if (persisted != null) {
+        for (final item in persisted) {
+          final trimmed = item.trim();
+          if (trimmed.isNotEmpty) {
+            _memoryDismissedKeys.add(trimmed);
+          }
+        }
+      }
+    } catch (error) {
+      logger.w(
+        '[MSXKlineStockNoticeRepository] read dismissed keys failed: '
+        'type=${error.runtimeType}',
+      );
+    }
+  }
+
+  /// 判断指定休市提醒是否已被用户手动关闭（K 线页与交易页共用状态）。
+  static bool isNoticeDismissed(MSXKlineStockNoticeItem? notice) {
+    if (notice == null) return false;
+    final key = notice.dismissKey;
+    if (key.isEmpty) return false;
+    _ensureDismissedKeysLoaded();
+    return _memoryDismissedKeys.contains(key);
+  }
+
+  /// 记录用户已手动关闭指定休市提醒，并同步持久化至本地存储。
+  static void markNoticeDismissed(MSXKlineStockNoticeItem? notice) {
+    if (notice == null) return;
+    final key = notice.dismissKey;
+    if (key.isEmpty) return;
+    _ensureDismissedKeysLoaded();
+    if (!_memoryDismissedKeys.add(key)) {
+      return;
+    }
+    while (_memoryDismissedKeys.length > _maxStoredDismissedKeys) {
+      _memoryDismissedKeys.remove(_memoryDismissedKeys.first);
+    }
+    try {
+      final listToSave = _memoryDismissedKeys.toList(growable: false);
+      if (_customStorageWriter != null) {
+        _customStorageWriter!(dismissedNoticeStorageKey, listToSave);
+      } else if (MSXMMKVUtil.isInitialized) {
+        MSXMMKVUtil.setStringList(dismissedNoticeStorageKey, listToSave);
+      }
+    } catch (error) {
+      logger.w(
+        '[MSXKlineStockNoticeRepository] write dismissed keys failed: '
+        'type=${error.runtimeType}',
+      );
+    }
+    dismissedNoticesVersion.value++;
+  }
+
+  /// 仅供测试注入持久化读写回调或模拟 App 重启（清空内存缓存后重新从持久化层加载）。
+  @visibleForTesting
+  static void configureDismissStorageForTest({
+    List<String>? Function(String key)? reader,
+    void Function(String key, List<String> value)? writer,
+    bool clearMemory = true,
+  }) {
+    _customStorageReader = reader;
+    _customStorageWriter = writer;
+    if (clearMemory) {
+      _memoryDismissedKeys.clear();
+      _mmkvLoaded = false;
+    }
+    dismissedNoticesVersion.value++;
+  }
 
   final MSXRequest? _request;
   final Future<dynamic> Function()? _fetcher;
@@ -176,11 +277,15 @@ class MSXKlineStockNoticeRepository {
               showNetError: false,
               apiErrorHandler: (_) => true,
             );
-      return parseActiveNotice(
+      final notice = parseActiveNotice(
         rawData,
         langKey: langKey,
         nowMs: nowMs ?? DateTime.now().millisecondsSinceEpoch,
       );
+      if (notice != null && isNoticeDismissed(notice)) {
+        return null;
+      }
+      return notice;
     } catch (error) {
       logger.w(
         '[MSXKlineStockNoticeRepository] fetch stock-notice failed '
@@ -480,6 +585,13 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
     );
   }
 
+  void _handleCloseTap() {
+    if (notice != null) {
+      MSXKlineStockNoticeRepository.markNoticeDismissed(notice);
+    }
+    onClose?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final displayTitle = _resolvedTitle;
@@ -492,7 +604,7 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
     final Color foregroundColor = isDark ? darkTextColor : lightTextColor;
 
     // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中完整标题、右关闭按钮三列排布
-    return GestureDetector(
+    final bannerChild = GestureDetector(
       key: const ValueKey('msx_kline_stock_notice_tap_area'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _handleBannerTap(context),
@@ -540,7 +652,7 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
             GestureDetector(
               key: const ValueKey('msx_kline_stock_notice_close_button'),
               behavior: HitTestBehavior.opaque,
-              onTap: onClose,
+              onTap: _handleCloseTap,
               child: SizedBox(
                 height: 18,
                 child: Center(
@@ -559,6 +671,18 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (notice == null) {
+      return bannerChild;
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: MSXKlineStockNoticeRepository.dismissedNoticesVersion,
+      builder: (context, _, __) {
+        if (MSXKlineStockNoticeRepository.isNoticeDismissed(notice)) {
+          return const SizedBox.shrink();
+        }
+        return bannerChild;
+      },
     );
   }
 }

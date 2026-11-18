@@ -84,6 +84,9 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
   }
 
   bool get _isCurrentStockNoticeDismissed {
+    if (MSXKlineStockNoticeRepository.isNoticeDismissed(_stockNotice)) {
+      return true;
+    }
     final currentKey = _stockNoticeKey(_stockNotice);
     return currentKey != null && currentKey == _dismissedStockNoticeKey;
   }

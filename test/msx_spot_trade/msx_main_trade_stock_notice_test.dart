@@ -64,6 +64,14 @@ void main() {
   group('MSXMainSpotTradePage 底部交易 Tab 休市提醒同步展示与交互测试', () {
     testWidgets('底部交易 Tab 顶部同步展示休市提醒单行标题，点击弹出底部弹框，点击关闭隐藏横幅并在新公告上架时恢复展示',
         (tester) async {
+      final persistedStore = <String, List<String>>{};
+      MSXKlineStockNoticeRepository.configureDismissStorageForTest(
+        reader: (key) => persistedStore[key],
+        writer: (key, value) => persistedStore[key] = List<String>.from(value),
+        clearMemory: true,
+      );
+      addTearDown(MSXKlineStockNoticeRepository.configureDismissStorageForTest);
+
       const noticeTitle = 'MSX 关于 2026 年冬令时美股代币及合约交易时间调整的通知';
       const noticeContent =
           '美国将于 2026 年 11 月 1 日（周日）结束夏令时。\n•常规交易（美股代币现货及合约）：22:30 - 次日 05:00';
@@ -156,7 +164,12 @@ void main() {
         findsNothing,
       );
 
-      // 5. 切回交易 Tab 时若仍是同一条休市提醒（id=3），保持隐藏；当后台切换为新休市提醒（id=4）时恢复展示
+      // 5. 切回交易 Tab 或模拟重启 App 后，若仍是同一条休市提醒（id=3），均保持隐藏；当后台切换为新休市提醒（id=4）时恢复展示
+      MSXKlineStockNoticeRepository.configureDismissStorageForTest(
+        reader: (key) => persistedStore[key],
+        writer: (key, value) => persistedStore[key] = List<String>.from(value),
+        clearMemory: true,
+      );
       eventBus.fire(MSXAppTabSelectEvent(type: 'trade', index: 2));
       await tester.pumpAndSettle();
       expect(

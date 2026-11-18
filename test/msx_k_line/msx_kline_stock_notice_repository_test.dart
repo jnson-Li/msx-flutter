@@ -162,5 +162,56 @@ void main() {
       expect(await throwingRepo.fetchActiveNoticeText(), isEmpty);
       expect(MSXKlineStockNoticeRepository.parseActiveNotice(null), isNull);
     });
+
+    test('手动关闭休市提醒后持久化记录，模拟重启 App 后不再返回同一公告，新公告上架时正常返回', () async {
+      final persistedStore = <String, List<String>>{};
+      MSXKlineStockNoticeRepository.configureDismissStorageForTest(
+        reader: (key) => persistedStore[key],
+        writer: (key, value) => persistedStore[key] = List<String>.from(value),
+        clearMemory: true,
+      );
+      addTearDown(MSXKlineStockNoticeRepository.configureDismissStorageForTest);
+
+      int activeId = 301;
+      String activeTitle = '感恩节休市提醒';
+      final repo = MSXKlineStockNoticeRepository(
+        fetcher: () async => <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': activeId,
+            'status': 1,
+            'title': activeTitle,
+            'content': '感恩节休市详情',
+          },
+        ],
+      );
+
+      // 首次拉取正常返回 id=301
+      final firstFetch = await repo.fetchActiveNotice();
+      expect(firstFetch, isNotNull);
+      expect(firstFetch!.id, 301);
+
+      // 用户点击关闭后写入持久化存储
+      MSXKlineStockNoticeRepository.markNoticeDismissed(firstFetch);
+      expect(
+        persistedStore[MSXKlineStockNoticeRepository.dismissedNoticeStorageKey],
+        contains('id:301'),
+      );
+
+      // 模拟重新打开 App（清空内存态，仅保留持久化存储）
+      MSXKlineStockNoticeRepository.configureDismissStorageForTest(
+        reader: (key) => persistedStore[key],
+        writer: (key, value) => persistedStore[key] = List<String>.from(value),
+        clearMemory: true,
+      );
+      expect(await repo.fetchActiveNotice(), isNull);
+
+      // 后台上架新公告（id=302）时正常展示
+      activeId = 302;
+      activeTitle = '圣诞节休市提醒';
+      final newNotice = await repo.fetchActiveNotice();
+      expect(newNotice, isNotNull);
+      expect(newNotice!.id, 302);
+      expect(newNotice.displayTitle, '圣诞节休市提醒');
+    });
   });
 }
