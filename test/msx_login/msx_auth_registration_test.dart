@@ -1,3 +1,5 @@
+import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
+import 'package:msx/msx_env_config.dart';
 import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
@@ -48,7 +50,7 @@ void main() {
         MSXLoginRouters.registerPage);
   });
 
-  authTest('注册邮箱校验、邀请码、极验取消和邮件发送', (tester) async {
+  authTest('注册邮箱验证取消时不发码，无需迁移时继续发码', (tester) async {
     final repo = FakeLoginRepository();
     final security = FakeSecurityRepository();
     final captcha = FakeChallenge()..result = null;
@@ -70,6 +72,141 @@ void main() {
     captcha.result = const MSXLoginChallenge(certificate: 'fixture');
     await tester.tap(submit);
     await tester.pumpAndSettle();
+    expect(security.sends, 1);
+    expect(router.routeInformationProvider.value.uri.path,
+        MSXLoginRouters.registerInputVCodePage);
+  });
+
+  for (final entry in {
+    MSXEnv.develop: 'https://wwwtest.test9529.xyz/login',
+    MSXEnv.test: 'https://wwwtest.test9529.xyz/login',
+    MSXEnv.pre: 'https://testv2.test9529.xyz/login',
+    MSXEnv.prd: 'https://msx.com/login',
+  }.entries) {
+    authTest('注册发码返回1405提示迁移，外部浏览器按 ${entry.key.name} 环境跳转且不进入验证码页', (tester) async {
+      final previousEnv = jcEnv;
+      jcEnv = entry.key;
+      addTearDown(() => jcEnv = previousEnv);
+      final security = _RegistrationSecurityService()
+        ..sendError = _sendCodeError('1405');
+      final captcha = FakeChallenge()..result = null;
+      final launches = <MethodCall>[];
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        launches.add(call);
+        return launches.length > 1;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final router = await pumpAuthPage(
+        tester,
+        MSXRegisterPage(
+          repository: FakeLoginRepository(),
+          securityService: security,
+          challengeService: captcha,
+          restoreInvite: () async => '',
+        ),
+      );
+      final initialPath = router.routeInformationProvider.value.uri.path;
+      final submit = find.byKey(const ValueKey('register-submit'));
+      final title = find.text('账户尚未迁移');
+      await tester.enterText(find.byType(TextField).first, 'fixture@example.com');
+      await tester.pump();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(security.sends, 0);
+
+      captcha.result = const MSXLoginChallenge(certificate: 'fixture');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(captcha.calls, 2);
+      expect(title, findsOneWidget);
+      expect(security.sends, 1);
+      expect(router.routeInformationProvider.value.uri.path, initialPath);
+      expect(launches, isEmpty);
+
+      final migrate = find.text('立即迁移');
+      await tester.tap(migrate);
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(migrate);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(launches, hasLength(2));
+      for (final call in launches) {
+        expect(call.method, 'launch');
+        expect(call.arguments, containsPair('url', entry.value));
+        expect(call.arguments, containsPair('useSafariVC', false));
+        expect(call.arguments, containsPair('useWebView', false));
+        expect(call.arguments, containsPair('universalLinksOnly', false));
+      }
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+
+      await tester.tapAt(const Offset(12, 12));
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, initialPath);
+      expect(tester.widget<MSXCommonButton>(submit).enable, isTrue);
+      expect(launches, hasLength(2));
+      expect(security.sends, 1);
+    });
+  }
+
+  authTest('其他发码错误不触发迁移，重试成功继续原注册流程', (tester) async {
+    final security = _RegistrationSecurityService()
+      ..sendError = _sendCodeError('1200');
+    final router = await pumpAuthPage(
+      tester,
+      MSXRegisterPage(
+        repository: FakeLoginRepository(),
+        securityService: security,
+        challengeService: FakeChallenge(),
+        restoreInvite: () async => '',
+      ),
+    );
+    final initialPath = router.routeInformationProvider.value.uri.path;
+    final submit = find.byKey(const ValueKey('register-submit'));
+    await tester.enterText(find.byType(TextField).first, 'fixture@example.com');
+    await tester.pump();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('账户尚未迁移'), findsNothing);
+    expect(router.routeInformationProvider.value.uri.path, initialPath);
+    expect(tester.widget<MSXCommonButton>(submit).enable, isTrue);
+    expect(security.sends, 1);
+
+    security.sendError = null;
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('账户尚未迁移'), findsNothing);
+    expect(security.sends, 2);
+    expect(router.routeInformationProvider.value.uri.path,
+        MSXLoginRouters.registerInputVCodePage);
+  });
+
+  authTest('阿里云验证由后端关闭时沿用注册发码路径', (tester) async {
+    final security = FakeSecurityRepository();
+    final router = await pumpAuthPage(
+      tester,
+      MSXRegisterPage(
+        repository: FakeLoginRepository(),
+        securityService: security,
+        challengeService: FakeChallenge()..result = const MSXLoginChallenge(),
+        restoreInvite: () async => '',
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'fixture@example.com');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('register-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('账户尚未迁移'), findsNothing);
     expect(security.sends, 1);
     expect(router.routeInformationProvider.value.uri.path,
         MSXLoginRouters.registerInputVCodePage);
@@ -610,3 +747,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 }
+
+// 发码接口可控响应，覆盖 1405、其他业务错误和成功后的实际注册状态。
+class _RegistrationSecurityService extends FakeSecurityRepository {
+  Object? sendError;
+
+  @override
+  Future<void> doSendCode({required MSXSendCodeDTO data}) async {
+    await super.doSendCode(data: data);
+    if (sendError != null) throw sendError!;
+  }
+}
+
+MSXJCBizError _sendCodeError(String code) => MSXJCBizError.jc3(
+    requestOptions: RequestOptions(path: '/ex/user/msg/doSendCode'),
+    code: code,
+    ma: const [],
+    reason: 'fixture',
+    responseBody: {'code': int.parse(code), 'msg': 'fixture', 'data': null});

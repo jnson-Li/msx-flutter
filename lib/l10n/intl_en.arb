@@ -11929,5 +11929,8 @@
     "copy_failed": "Copy failed",
     "share_open_failed": "Unable to open share",
     "share_failed": "Share failed",
-    "security_passkey_unsupported": "Not supported"
+    "security_passkey_unsupported": "Not supported",
+    "auth_migration_title": "Account migration required",
+    "auth_migration_description": "Your account has not been migrated yet. Start the migration to use your account on the new system. Migration takes about 30 minutes. Your information, assets, and transaction history will be transferred to the new system. Select Migrate now or use the previous MSX app to start.",
+    "auth_migrate_now": "Migrate now"
 }

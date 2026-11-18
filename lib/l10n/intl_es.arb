@@ -11967,5 +11967,8 @@
     "copy_failed": "Error al copiar",
     "share_open_failed": "No se puede abrir compartir",
     "share_failed": "Error al compartir",
-    "security_passkey_unsupported": "No compatible"
+    "security_passkey_unsupported": "No compatible",
+    "auth_migration_title": "Tu cuenta aún no se ha migrado",
+    "auth_migration_description": "Inicia la migración para poder usar tu cuenta en el nuevo sistema. El proceso tarda unos 30 minutos. Al finalizar, toda tu información, tus activos y tu historial de transacciones se transferirán al nuevo sistema. Puedes seleccionar «Migrar ahora» o iniciar la migración desde la versión anterior de la app de MSX.",
+    "auth_migrate_now": "Migrar ahora"
 }

@@ -11953,5 +11953,8 @@
     "copy_failed": "복사 실패",
     "share_open_failed": "공유를 열 수 없습니다",
     "share_failed": "공유 실패",
-    "security_passkey_unsupported": "지원되지 않음"
+    "security_passkey_unsupported": "지원되지 않음",
+    "auth_migration_title": "계정 이전이 필요합니다",
+    "auth_migration_description": "아직 계정 이전이 완료되지 않았습니다. 이전을 시작해 주세요. 이전이 완료되면 새 시스템에서 계정을 사용할 수 있습니다. 이전에는 약 30분이 걸리며, 계정 정보, 자산, 거래 내역이 새 시스템으로 이전됩니다. 지금 이전을 선택하거나 이전 버전의 MSX 앱에서 시작할 수 있습니다.",
+    "auth_migrate_now": "지금 이전"
 }

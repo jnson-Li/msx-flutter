@@ -11967,5 +11967,8 @@
     "copy_failed": "Gagal menyalin",
     "share_open_failed": "Tidak dapat membuka berbagi",
     "share_failed": "Gagal berbagi",
-    "security_passkey_unsupported": "Tidak didukung"
+    "security_passkey_unsupported": "Tidak didukung",
+    "auth_migration_title": "Akun belum dimigrasikan",
+    "auth_migration_description": "Akun Anda belum dimigrasikan. Mulai migrasi agar Anda dapat menggunakan akun di sistem baru. Proses ini memerlukan waktu sekitar 30 menit. Setelah selesai, semua data, aset, dan riwayat transaksi Anda akan dipindahkan ke sistem baru. Pilih “Migrasikan sekarang” atau mulai migrasi dari aplikasi MSX versi lama.",
+    "auth_migrate_now": "Migrasikan sekarang"
 }

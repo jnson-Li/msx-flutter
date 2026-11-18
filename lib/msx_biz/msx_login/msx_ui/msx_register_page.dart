@@ -1,3 +1,4 @@
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_email_suggestions.dart';
 import 'package:adjust_sdk/adjust.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_enum/msx_security_authentication_enum.dart';
@@ -6,6 +7,7 @@ import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_repository/msx_login_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.dart';
+import 'package:msx/msx_biz/msx_login/msx_ui/msx_dialog/msx_account_migration_dialog.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_terms.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
@@ -101,7 +103,7 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
     super.dispose();
   }
 
-  // 顺序保留地区限制、邀请码校验、极验和邮件验证码；取消极验不发送邮件。
+  // 地区、邀请码和阿里云验证通过后发码，仅接口返回 1405 时引导迁移。
   Future<void> _submit() async {
     if (!_canSubmit) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -142,6 +144,12 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
                 receiveAddress: email, puzzleValidateString: challenge.certificate,
                 msgType: MSXSecurityMsgType.emil.value));
       } catch (error) {
+        // 发码接口明确标记旧平台账号时停止注册，先关闭 loading 再展示迁移弹窗。
+        if (error is MSXJCBizError && error.code == '1405') {
+          MSXLoading.dismiss();
+          if (mounted) await showAccountMigrationDialog(context);
+          return;
+        }
         if (MSXCaptchaCertificateTracker.isCaptchaInvalidError(error)) {
           MSXCaptchaCertificateTracker.instance
               .invalidate(challenge.certificate);

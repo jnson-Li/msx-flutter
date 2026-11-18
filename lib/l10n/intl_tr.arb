@@ -11967,5 +11967,8 @@
     "copy_failed": "Kopyalama başarısız",
     "share_open_failed": "Paylaşım açılamıyor",
     "share_failed": "Paylaşım başarısız",
-    "security_passkey_unsupported": "Desteklenmiyor"
+    "security_passkey_unsupported": "Desteklenmiyor",
+    "auth_migration_title": "Hesabınız henüz taşınmadı",
+    "auth_migration_description": "Hesabınızı yeni sistemde kullanabilmek için taşıma işlemini başlatın. İşlem yaklaşık 30 dakika sürer. İşlem tamamlandığında tüm hesap bilgileriniz, varlıklarınız ve işlem geçmişiniz yeni sisteme aktarılır. “Şimdi taşı” seçeneğini kullanarak veya MSX uygulamasının eski sürümünü açarak taşıma işlemini başlatabilirsiniz.",
+    "auth_migrate_now": "Şimdi taşı"
 }

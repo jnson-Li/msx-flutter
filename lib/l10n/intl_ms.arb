@@ -11967,5 +11967,8 @@
     "copy_failed": "Gagal menyalin",
     "share_open_failed": "Tidak dapat membuka perkongsian",
     "share_failed": "Gagal berkongsi",
-    "security_passkey_unsupported": "Tidak disokong"
+    "security_passkey_unsupported": "Tidak disokong",
+    "auth_migration_title": "Akaun belum dipindahkan",
+    "auth_migration_description": "Akaun anda masih belum dipindahkan. Mulakan pemindahan untuk menggunakan akaun anda dalam sistem baharu. Proses ini mengambil masa kira-kira 30 minit. Setelah selesai, semua maklumat, aset dan sejarah transaksi anda akan dipindahkan ke sistem baharu. Pilih “Pindahkan sekarang” atau mulakan pemindahan daripada aplikasi MSX versi lama.",
+    "auth_migrate_now": "Pindahkan sekarang"
 }

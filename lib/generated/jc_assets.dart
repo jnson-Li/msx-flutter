@@ -150,6 +150,7 @@ class ImagesStatusAsset {
   static const String assetSvgWarning = 'assets/images/status/warning.svg';
   static const String assetSvgInfo = 'assets/images/status/info.svg';
   static const String assetSvgPending = 'assets/images/status/pending.svg';
+  static const String assetPngAccountMigration = 'assets/images/status/account_migration.png';
   static const String assetSvgSuccess = 'assets/images/status/success.svg';
   static const String assetSvgError = 'assets/images/status/error.svg';
 }

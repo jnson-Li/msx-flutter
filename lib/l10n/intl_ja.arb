@@ -11953,5 +11953,8 @@
     "copy_failed": "コピーに失敗しました",
     "share_open_failed": "共有を開けません",
     "share_failed": "共有に失敗しました",
-    "security_passkey_unsupported": "非対応"
+    "security_passkey_unsupported": "非対応",
+    "auth_migration_title": "アカウントが未移行です",
+    "auth_migration_description": "お客様のアカウントはまだ移行されていません。移行が完了すると、新しいシステムでご利用いただけます。移行には約30分かかり、アカウント情報、資産、取引履歴が新しいシステムに引き継がれます。「今すぐ移行」を選択するか、旧版のMSXアプリから移行を開始してください。",
+    "auth_migrate_now": "今すぐ移行"
 }

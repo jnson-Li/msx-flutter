@@ -11967,5 +11967,8 @@
     "copy_failed": "Sao chép thất bại",
     "share_open_failed": "Không thể mở chia sẻ",
     "share_failed": "Chia sẻ thất bại",
-    "security_passkey_unsupported": "Không hỗ trợ"
+    "security_passkey_unsupported": "Không hỗ trợ",
+    "auth_migration_title": "Tài khoản chưa được chuyển sang hệ thống mới",
+    "auth_migration_description": "Vui lòng bắt đầu chuyển tài khoản để có thể sử dụng tài khoản trên hệ thống mới. Quá trình này mất khoảng 30 phút. Sau khi hoàn tất, toàn bộ thông tin tài khoản, tài sản và lịch sử giao dịch của bạn sẽ được chuyển sang hệ thống mới. Bạn có thể chọn “Chuyển ngay” hoặc mở ứng dụng MSX phiên bản cũ để bắt đầu.",
+    "auth_migrate_now": "Chuyển ngay"
 }
