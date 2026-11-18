@@ -28,6 +28,8 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
+import 'personal_center_security_fixture.dart';
+
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
   const _PersonalCenterWithoutNetwork();
 
@@ -42,8 +44,11 @@ class _PersonalCenterState extends MSXPersonalCenterPageState {
 }
 
 void main() {
+  late PersonalCenterSecurityFixture security;
+
   setUp(() async {
     await Lokalise.initMock();
+    security = PersonalCenterSecurityFixture();
     MSXLoginRouters.hasInLoginPage = false;
     const analytics = MethodChannel('sensors_analytics_flutter_plugin');
     final messenger =
@@ -139,6 +144,11 @@ void main() {
         MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture');
       }
       final router = await pumpPage(tester);
+      if (type == MSXUserCenterRowType.pre_ipo) {
+        security.expectLoaded();
+      } else {
+        expect(security.requestedPaths, isEmpty);
+      }
       await tester.ensureVisible(entry(type));
       await tester.tap(entry(type));
       await tester.pumpAndSettle();

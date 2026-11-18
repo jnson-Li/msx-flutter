@@ -295,15 +295,10 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   /// 分组头 widget
   Widget _groupSeparatorBuilder(MSXSecurityCenterMainGroup group) {
     Widget topWidget;
-    final configs = _configs;
-    if (group == MSXSecurityCenterMainGroup.twoFA && configs != null) {
-      topWidget = Padding(
-        padding: const EdgeInsets.only(left: 16, right: 16, top: 8),
-        child: MSXSecurityLevelWidget(
-          current: configs.levelNum(hasLoginPwd: true),
-          configs: configs,
-          authLevel: MSXUserInfoManager().getUserInfo()?.authLevel,
-        ),
+    if (group == MSXSecurityCenterMainGroup.twoFA) {
+      topWidget = const Padding(
+        padding: EdgeInsets.only(left: 16, right: 16, top: 8),
+        child: MSXAccountSecurityLevelWidget(),
       );
     } else {
       topWidget = const SizedBox();

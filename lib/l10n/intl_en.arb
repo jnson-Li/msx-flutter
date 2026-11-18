@@ -11928,5 +11928,6 @@
     "web_share_default_slogan": "Go to MSX to discover more exciting content",
     "copy_failed": "Copy failed",
     "share_open_failed": "Unable to open share",
-    "share_failed": "Share failed"
+    "share_failed": "Share failed",
+    "security_passkey_unsupported": "Not supported"
 }

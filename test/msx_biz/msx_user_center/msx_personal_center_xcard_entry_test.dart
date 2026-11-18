@@ -17,6 +17,8 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 
+import 'personal_center_security_fixture.dart';
+
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
   const _PersonalCenterWithoutNetwork();
 
@@ -31,8 +33,11 @@ class _PersonalCenterState extends MSXPersonalCenterPageState {
 }
 
 void main() {
+  late PersonalCenterSecurityFixture security;
+
   setUp(() async {
     await Lokalise.initMock();
+    security = PersonalCenterSecurityFixture();
     const analytics = MethodChannel('sensors_analytics_flutter_plugin');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -85,6 +90,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (loggedIn) {
+        security.expectLoaded();
+      } else {
+        expect(security.requestedPaths, isEmpty);
+      }
       final entry = find.text('Xcard');
       expect(entry, findsOneWidget);
       final icon = find.byWidgetPredicate(

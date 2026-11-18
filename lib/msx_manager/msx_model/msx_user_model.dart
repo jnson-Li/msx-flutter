@@ -1,4 +1,5 @@
 import 'dart:core';
+import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_score.dart';
 
 class MSXUserInfoModel {
   String? token;
@@ -396,18 +397,15 @@ class MSXUserInfoModel {
     return (userVipLevel ?? 1) - 1;
   }
 
-  /// 所有安全认证等级
-  int securityLevel() {
-    int level = 0;
-    if (googleAuth == 1) {
-      level += 1;
-    }
-    if (emailAuth == 1) {
-      level += 1;
-    }
-    if (isCreatLoginPwd) {
-      level += 1;
-    }
-    return level;
+  /// 五项安全分数；设备能力和通行密钥绑定状态由展示状态统一提供。
+  int securityLevel({bool passkeySupported = false, bool passkeyBound = false}) {
+    return securityScore(
+      google: googleAuth == 1,
+      email: emailAuth == 1,
+      password: isCreatLoginPwd,
+      verified: !isNotAuth(),
+      passkeySupported: passkeySupported,
+      passkeyBound: passkeyBound,
+    );
   }
 }

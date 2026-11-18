@@ -11966,5 +11966,6 @@
     "web_share_default_slogan": "Daha heyecan verici içerikler keşfetmek için MSX'e gidin",
     "copy_failed": "Kopyalama başarısız",
     "share_open_failed": "Paylaşım açılamıyor",
-    "share_failed": "Paylaşım başarısız"
+    "share_failed": "Paylaşım başarısız",
+    "security_passkey_unsupported": "Desteklenmiyor"
 }

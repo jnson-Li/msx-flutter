@@ -15,20 +15,25 @@ Future<bool> passkeysEnable() async {
     return false;
   }
   try {
-    if (Platform.isAndroid) {
-      final info = await DeviceInfoPlugin().androidInfo;
-      return info.version.sdkInt >= 28 && await GoogleApiAvailability.instance
-          .checkGooglePlayServicesAvailability() == GooglePlayServicesAvailability.success;
-    }
-    if (Platform.isIOS) {
-      final info = await DeviceInfoPlugin().iosInfo;
-      return (int.tryParse(info.systemVersion.split('.').first) ?? 0) >= 16;
-    }
-    return false;
+    return await passkeysDeviceSupported();
   } catch (error) {
     logger.w('Passkey capability check failed: ${error.runtimeType}');
     return false;
   }
+}
+
+/// 实际设备能力，独立于入口开关；检测异常交由展示状态作为未知处理。
+Future<bool> passkeysDeviceSupported() async {
+  if (Platform.isAndroid) {
+    final info = await DeviceInfoPlugin().androidInfo;
+    return info.version.sdkInt >= 28 && await GoogleApiAvailability.instance
+        .checkGooglePlayServicesAvailability() == GooglePlayServicesAvailability.success;
+  }
+  if (Platform.isIOS) {
+    final info = await DeviceInfoPlugin().iosInfo;
+    return (int.tryParse(info.systemVersion.split('.').first) ?? 0) >= 16;
+  }
+  return false;
 }
 
 /// 获取设备的deviceId

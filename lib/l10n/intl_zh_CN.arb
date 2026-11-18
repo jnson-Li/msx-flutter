@@ -11952,5 +11952,6 @@
     "web_share_default_slogan": "前往MSX，发现更多精彩内容",
     "copy_failed": "复制失败",
     "share_open_failed": "无法打开分享",
-    "share_failed": "分享失败"
+    "share_failed": "分享失败",
+    "security_passkey_unsupported": "不支持"
 }

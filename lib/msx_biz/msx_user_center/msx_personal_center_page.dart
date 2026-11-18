@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_builder.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_state/msx_security_level_state.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -353,7 +356,11 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
         ]));
   }
 
-  Widget _body() {
+  Widget _body() => MSXSecurityLevelBuilder(
+    builder: (context, snapshot) => _securityBody(),
+  );
+
+  Widget _securityBody() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -632,8 +639,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   /// 提升安全等级
   Widget _enhanceSecurityTipWidget() {
-    int securityLevel =
-        MSXUserInfoManager().getUserInfo()?.securityLevel() ?? 0;
+    final securityLevel = MSXSecurityLevelState.instance.snapshot?.score;
     return StatefulBuilder(
       builder: (context, setState) {
         return FutureBuilder<bool>(
@@ -644,7 +650,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
             return Visibility(
               visible: MSXUserInfoManager().isLogin() &&
-                  securityLevel < 4 &&
+                  securityLevel != null && securityLevel < 5 &&
                   isVisible,
               child: InkWell(
                 onTap: () {

@@ -11952,5 +11952,6 @@
     "web_share_default_slogan": "MSX에서 더 많은 흥미로운 콘텐츠를 찾아보세요",
     "copy_failed": "복사 실패",
     "share_open_failed": "공유를 열 수 없습니다",
-    "share_failed": "공유 실패"
+    "share_failed": "공유 실패",
+    "security_passkey_unsupported": "지원되지 않음"
 }

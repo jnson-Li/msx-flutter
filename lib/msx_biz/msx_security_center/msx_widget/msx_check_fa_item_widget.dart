@@ -1,12 +1,15 @@
 import 'dart:io';
 
+import 'msx_security_level_builder.dart';
+import '../msx_state/msx_security_level_state.dart';
+
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_text_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_widget.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
@@ -45,15 +48,26 @@ class MSXCheckFaItem extends StatefulWidget {
 
 class MSX_CheckFaItem extends State<MSXCheckFaItem> {
   @override
-  Widget build(BuildContext context) {
-    String levelContent = '';
-    int level = widget.configs.levelNum(hasLoginPwd: true);
-    if (level == 2) {
-      levelContent = context.l10n().tfa_middle;
-    } else if (level == 3) {
-      levelContent = context.l10n().tfa_high;
-    } else {
-      levelContent = context.l10n().tfa_low;
+  Widget build(BuildContext context) => MSXSecurityLevelBuilder(
+    builder: (context, snapshot) => _buildContent(context, snapshot),
+  );
+
+  Widget _buildContent(BuildContext context, MSXSecurityLevelSnapshot? snapshot) {
+    final level = snapshot?.score;
+    final String levelContent;
+    switch (level == null ? null : securityLevelGrade(level)) {
+      case null:
+        levelContent = '--';
+        break;
+      case MSXSecurityLevelGrade.low:
+        levelContent = context.l10n().tfa_low;
+        break;
+      case MSXSecurityLevelGrade.middle:
+        levelContent = context.l10n().tfa_middle;
+        break;
+      case MSXSecurityLevelGrade.high:
+        levelContent = context.l10n().tfa_high;
+        break;
     }
     return SafeArea(
       child: Container(
@@ -76,11 +90,7 @@ class MSX_CheckFaItem extends State<MSXCheckFaItem> {
             Text(context.l10n().tfa_safe_level_tip_title.format([levelContent]),
                 style: context.cvColors().textFirst.s14W400),
             const SizedBox(height: 12),
-            MSXSecurityLevelWidget(
-              current: level,
-              configs: widget.configs,
-              authLevel: MSXUserInfoManager().getUserInfo()?.authLevel,
-            ),
+            const MSXAccountSecurityLevelWidget(),
             const SizedBox(height: 12),
             Text(MSXSecurityFaType.ga.bindText(context),
                 style: context.cvColors().textThird.s14W400),

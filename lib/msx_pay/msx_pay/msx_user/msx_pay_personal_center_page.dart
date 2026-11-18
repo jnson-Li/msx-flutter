@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_builder.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_text_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
@@ -76,7 +77,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: MSXSecurityLevelBuilder(builder: (context, snapshot) => SingleChildScrollView(
         child: Column(
           children: [
             const SizedBox(height: 24),
@@ -103,7 +104,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
             const SizedBox(height: 24),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -168,7 +169,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
                   children: [
                     _buildAuthStatus(context, userInfo?.authLevel ?? 0),
                     const SizedBox(width: 4),
-                    _buildSecurityLevel(context, userInfo?.securityLevel() ?? 0),
+                    _buildSecurityLevel(context),
                   ],
                 ),
               ],
@@ -209,7 +210,7 @@ class MSXPayPersonalCenterPageState extends ConsumerState<MSXPayPersonalCenterPa
   }
 
   /// 构建安全等级
-  Widget _buildSecurityLevel(BuildContext context, int securityLevel) {
+  Widget _buildSecurityLevel(BuildContext context) {
     return InkWell(
       onTap: () {
         // 跳转到安全中心

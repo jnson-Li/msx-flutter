@@ -1,3 +1,4 @@
+import '../msx_state/msx_security_level_state.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_passkeys/msx_passkey_operation.dart';
 import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
 import 'package:dartx/dartx.dart';
@@ -208,6 +209,7 @@ class MSX_PasskeysManagerPageState extends State<MSXPasskeysManagerPage>
     MSXLoading.show();
     try {
       await _repository.deletePasskeys(id: id);
+      await MSXSecurityLevelState.instance.refresh(force: true);
       if (mounted) _onRefresh();
     } finally {
       MSXLoading.dismiss();
@@ -235,7 +237,8 @@ class MSX_PasskeysManagerPageState extends State<MSXPasskeysManagerPage>
       );
       if (!mounted || result == null) return;
       XCMToast.success(context.l10n().create_passkeys_success);
-      _onRefresh();
+      await MSXSecurityLevelState.instance.refresh(force: true);
+      if (mounted) _onRefresh();
     } catch (error) {
       logger.w('Passkey registration failed: ${error.runtimeType}');
       if (mounted && !MSXErrorFeedback.wasHandled(error)) {

@@ -11966,5 +11966,6 @@
     "web_share_default_slogan": "Layari MSX untuk temui lebih banyak kandungan menarik",
     "copy_failed": "Gagal menyalin",
     "share_open_failed": "Tidak dapat membuka perkongsian",
-    "share_failed": "Gagal berkongsi"
+    "share_failed": "Gagal berkongsi",
+    "security_passkey_unsupported": "Tidak disokong"
 }

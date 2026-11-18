@@ -11966,5 +11966,6 @@
     "web_share_default_slogan": "Truy cập MSX để khám phá thêm nhiều nội dung hấp dẫn",
     "copy_failed": "Sao chép thất bại",
     "share_open_failed": "Không thể mở chia sẻ",
-    "share_failed": "Chia sẻ thất bại"
+    "share_failed": "Chia sẻ thất bại",
+    "security_passkey_unsupported": "Không hỗ trợ"
 }
