@@ -14,7 +14,6 @@ import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 import 'package:msx/main.dart';
 
 class MSXNotificationsPage extends StatefulWidget {
@@ -154,17 +153,15 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
               labelStyle: context.cvColors().textFirst.s16W700,
               unselectedLabelColor: context.cvColors().textThird,
               unselectedLabelStyle: context.cvColors().textThird.s16W700,
-              indicatorWeight: 2,
-              indicatorColor: context.cvColors().textFirst,
+              indicatorColor: Colors.transparent,
+              indicator: const BoxDecoration(),
+              dividerColor: Colors.transparent,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               labelPadding: const EdgeInsets.only(left: 16),
-              indicator: const MSXJCCustomIndicator(indHeight: 2),
               tabs: tabs,
             ),
           ),
-          const SizedBox(height: 1),
-          MSXCommonDividerLine(color: context.cvColors().borderSubtle),
           Expanded(
             child: TabBarView(
               children: tabViews,
