@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_network_clients.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_common/msx_request/msx_platform_headers.dart';
 import 'dart:convert';
@@ -878,7 +879,7 @@ class MSXRequest {
         connectTimeout: const Duration(seconds: 25),
         receiveTimeout: const Duration(seconds: 25),
         sendTimeout: const Duration(seconds: 25));
-    _dio = Dio(options);
+    _dio = msxCreateMonitoredDio(options);
     _installEnvironmentGate(_dio);
     _dio.httpClientAdapter = _createNetworkAdapter();
     // _dio.interceptors.add(OpenTelemetryDioInterceptor());
@@ -961,7 +962,7 @@ class MSXRequest {
         connectTimeout: const Duration(seconds: 25),
         receiveTimeout: const Duration(seconds: 25),
         sendTimeout: const Duration(seconds: 25));
-    final dio = Dio(options);
+    final dio = msxCreateMonitoredDio(options);
     _installEnvironmentGate(dio);
     // final httpClient = rhttp.RhttpCompatibleClient.createSync();
     // dio.httpClientAdapter = ConversionLayerAdapter(httpClient);

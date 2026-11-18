@@ -147,19 +147,23 @@ puts JSON.generate({count: uploads.length, last: uploads.first == phases.last, i
         state['inputs'], contains(r'$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)'));
   });
 
-  test('Crashlytics uses the hosted plugin instead of a local fork', () async {
+  test('Crashlytics uses the hosted plugin with the declared locked version',
+      () async {
     final result = await Process.run('ruby', [
       '-e',
       r'''
 require 'yaml'
 require 'json'
 package = YAML.load_file('pubspec.lock').fetch('packages').fetch('firebase_crashlytics')
-puts JSON.generate({source: package.fetch('source'), version: package.fetch('version')})
+declared = YAML.load_file('pubspec.yaml').fetch('dependencies').fetch('firebase_crashlytics')
+puts JSON.generate({source: package.fetch('source'), version: package.fetch('version'), declared: declared})
 '''
     ]);
     expect(result.exitCode, 0, reason: '${result.stderr}');
     final package = jsonDecode(result.stdout as String) as Map;
     expect(package['source'], 'hosted');
-    expect(package['version'], '3.3.1');
+    // 与项目精确声明保持一致，避免 SDK 升级后旧版本常量造成误报。
+    expect(package['declared'], isA<String>());
+    expect(package['version'], package['declared']);
   });
 }

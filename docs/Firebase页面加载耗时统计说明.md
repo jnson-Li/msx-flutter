@@ -102,7 +102,7 @@ Flutter、主 Tab、直接导航及两类 WebView 共用的客户端耗时统一
 
 iOS 原生入口从 10.9.0 升为 12.19.3，实际安装 FirebaseCore 12.19.3、FirebaseAnalytics/Core 12.19.0、FirebaseCrashlytics 12.19.0、FirebasePerformance 12.19.0。保留 `$FirebaseAnalyticsWithoutAdIdSupport = true`，新版依赖使用 GoogleAppMeasurement/Core，不引入广告标识支持。12.19.3 是部分模块补丁，其他模块使用实际发布的 12.19.0，并非漏升级。
 
-Android 最终 Play Release 依赖为 BoM 34.19.0、Analytics 23.2.0、Performance 22.0.6、Crashlytics 20.1.1；现有 FCM 直接依赖受 BoM 约束统一解析到 25.1.3。未调整 Flutter、AGP、Kotlin 或 Firebase Gradle 插件版本。
+Android 最终 Play Release 依赖为 BoM 34.19.0、Analytics 23.2.0、Performance 22.0.6、Crashlytics 20.1.1；现有 FCM 直接依赖受 BoM 约束统一解析到 25.1.3。此 SDK 升级阶段未调整 Flutter、AGP、Kotlin 或 Firebase Gradle 插件版本；后续构建插件升级见文末。
 
 保留 Debug Performance 采集和 Crashlytics 默认关闭；iOS Profile 继续停用 Performance，Release/Release-Store 继续允许采集。页面与 WebView 的 `load_time_ms`、`page`、`kind`、`outcome`、`build_mode`、`app_env` 保持不变。
 
@@ -146,3 +146,50 @@ MR !422 的任务 #26630 在 `flutter-analyze` 阶段失败：现货下单失败
 验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_preferences_setting/msx_line_config_diagnostics_test.dart test/msx_preferences_setting/msx_line_config_console_test.dart test/web_socket/futures_ws_url_test.dart`，92 项通过。覆盖成功、HTTP 错误、网络异常、超时异常、并发、SDK 各阶段异常、URL 去敏、完整响应体计时边界及启动顺序源码约束；SDK 适配测试通过真实 Pigeon 编解码验证 GET、状态码、响应字节和属性，在 HTTP 与原生边界 mock，不访问真实服务。
 
 相关 5 个 Dart 文件执行 `fvm dart analyze` 无问题；新增文件已格式化，新增单测文件均小于 1000 行。未进行真机 Firebase 上传或控制台验收，后台数据需安装包含改动的安装包后确认。
+
+
+## Android Firebase 构建插件与 BoM 对齐
+
+保持 Flutter 3.38.10、AGP 8.11.1、Kotlin 2.2.20、Gradle 8.14 和 FlutterFire 版本不变。宿主 FCM 声明移除独立版本，统一由已有 BoM 34.19.0 约束，实际解析仍为 25.1.3；第三方推送 SDK 自带的较低版本请求仍由同一 BoM 解析，不代表宿主又固定了旧版本。
+
+| 构建插件 | 修改前 | 修改后 |
+| --- | --- | --- |
+| Google Services | 4.3.15 | 4.6.0 |
+| Crashlytics | 2.9.9 | 3.0.8 |
+| Performance | 1.4.2 | 2.0.2 |
+
+Crashlytics v3 不再支持 `isMappingFileUploadEnabled`，改用 `mappingFileUploadEnabled`。继续读取原有 `fireBaseUpload`，默认 false；未自动开启上传。有混淆的 Release 构建传入 `-PfireBaseUpload=true` 时，Gradle 配置为 true 并注册对应 mapping 上传任务。验证仅检查真实配置和 dry-run 任务图，不实际向 Firebase 上传符号。
+
+Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 false，Debug 性能采集保留。已通过临时 Java URLConnection 探针验证实际 `transformMSXTestDebugClassesWithAsm`：原始字节码没有 Firebase wrapper，转换后调用 `FirebasePerfUrlConnection.instrument()`。该探针未进入产品源码，验证后已撤去临时源集并重新执行普通 Debug transform，产物中的探针已清除。此验证证明原生字节码插桩工作，不表示可以自动拦截所有 Dart HTTP 或 WebView 请求；现有 Dart 显式 HTTP Metric 保留。
+
+验证记录：
+
+- `fvm flutter test --no-pub --reporter expanded test/tool/android_firebase_gradle_plugins_test.dart test/tool/android_firebase_performance_test.dart test/msx_performance/msx_firebase_trace_context_test.dart`：23 项通过；相关测试文件静态分析无问题，新文件格式化完成。
+- Gradle 配置加载、默认/开启 mapping 的配置审计、上传开关开启的 Play Release dry-run 及 FCM dependencyInsight 均通过；四种 buildType 的有效插桩开关均为 true。
+- `fvm flutter build apk --flavor MSXTest --debug --no-pub`：Debug APK 构建通过；合并 Manifest 中 Crashlytics 默认关闭，未声明 Performance 停用。
+- `fvm flutter build appbundle --flavor MSXProPlay --release --no-pub`：Play Release AAB 构建通过。R8 mapping 已生成，Crashlytics mapping 资源与上传任务使用的 ID 一致；AAB 内的 mapping 与实际生成文件一致。
+- 根项目 `buildEnvironment` 验证实际加载 Google Services 4.6.0、Crashlytics 3.0.8、Performance 2.0.2。以上只验证构建、配置与插桩，不代表 mapping 上传或 Firebase 后台数据验收。
+
+## 主业务网络请求覆盖与采集预算
+
+主业务 `MSXRequest` 的主 Dio 和公共 `createStandaloneDio` 工厂接入 Firebase 网络指标，既有鉴权、代理、请求参数、响应解码和错误处理继续沿用。SDK 采集策略复用页面统计入口：Debug 保留性能采集、iOS Profile 不采集，不强制开启原生 SDK 开关；Crashlytics 策略与无 IDFA 配置不变。
+
+- 两个 Dio 入口共享统计预算：同一方法及归一化 URL 每 5 秒最多一条、每个单调时钟分钟窗口最多 60 条、同时最多 16 条。预算不足仍发送全部业务请求，采样发生在创建 SDK 指标前。端点记录最多 256 项，满后淘汰最早项。
+- `config.json` 继续使用独立 HTTP 监控，不占上述预算，也不会重复计数。新增 HTTP 包装客户端只作为显式接入能力提供，不替换全局 `http.Client` 或 Zone；当前明确排除的直接 HTTP 线路测速不使用它。
+- 按要求排除 RPC、WebGame、图片/分享下载、诊断上传、线路测速，各入口保留原客户端。本次不扩展 WebView 内部资源、JavaScript 请求或 WebSocket 消息采集。
+- 指标属性为 `build_mode`、`app_env`、`request_source`、`outcome`，不上传业务请求头或正文。统计 URL 去除 userinfo、query、fragment，数字 ID、长串和地址类路径段归一化；实际业务 URL 保持不变。
+- 普通 Dio 响应计时包含其响应接收与 Dio 解码阶段；大小仅使用已知 Content-Length，不重新序列化业务对象。流式响应逐块计数，不复制或缓冲正文，并透传暂停、继续、错误与取消。
+- SDK start 是本地跨平台调用，采样请求开始前等待完成以保证计时顺序；SDK stop 异步执行，不等待服务器上传，也不阻塞业务响应。SDK 异常仅记录错误类型，不覆盖业务成功或原始异常。
+- 统计最多保留 60 秒，超时标记 `outcome=timeout` 并释放统计资源；它不取消业务请求，该样本不能视为完整长请求耗时。完成、错误和取消分别标记 `complete`、`error`、`cancelled`，重复回调不会重复停止。
+
+### config.json 后台定位
+
+配置请求使用 `HttpMetric`，应查看“性能 → 网络请求”，而非“自定义跟踪记录”。Firebase 按 URL 模式聚合，完整文件名可能被自动归入域名下的 `/**` 等模式，搜索 `config.json` 为空不能单独证明漏采。
+
+测试环境实际地址为 `https://qa.msxzcun.click/public/app/config.json`。需要单独查看时，在对应 Firebase App 的“网络请求”中添加自定义 URL 模式 `qa.msxzcun.click/public/app/config.json`（不带协议），然后完整重启 App 产生新请求；新模式不回溯重新聚合历史数据。开发环境使用 `dev` 主机，预发及当前生产线路配置暂时使用 `pre` 主机，不能混用主机筛选。
+
+最终定位须对照当前安装包、Firebase 项目、版本筛选与设备 SDK 日志。`app_env` 属性只标记业务环境，不负责选择 Firebase 项目。无网络时启动流程会直接回退默认线路，没有实际 HTTP 请求便没有对应网络样本；15 秒外层线路回退也不等于底层 HTTP 已结束。SDK 通道 mock 测试通过只证明埋点参数交付正确，不证明已上传或后台已收到。
+
+参考：[Firebase URL 聚合规则](https://firebase.google.com/docs/perf-mon/network-traces?platform=flutter)、[自定义 URL 模式](https://firebase.google.com/docs/perf-mon/custom-url-patterns)。
+
+本次定向验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_common/msx_http_request_device_header_test.dart test/msx_common/msx_http_request_external_get_test.dart test/msx_common/msx_http_request_get_bytes_test.dart test/msx_common/msx_http_request_get_error_log_test.dart test/msx_common/msx_http_request_gzip_json_test.dart test/msx_common/msx_http_request_gzip_protocol_test.dart test/msx_biz/msx_web_game/open_platform_repository_test.dart test/msx_biz/msx_web_game/web_game_domain_selector_test.dart`，147 项通过。覆盖采样预算、正常/错误响应、SDK 故障隔离、流取消及超时、主请求头/下载/错误/gzip 协议、WebGame 既有行为；SDK 通道测试明确校验 QA config 的完整 URL、GET、状态码和字节数，所有接口测试均隔离真实外部网络。

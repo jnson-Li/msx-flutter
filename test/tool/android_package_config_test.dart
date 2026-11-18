@@ -13,7 +13,10 @@ void main() {
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(app, contains('id("com.google.gms.google-services")'));
     expect(app, contains('com.engagelab.plugin:google:'));
-    expect(app, contains('com.google.firebase:firebase-messaging:'));
+    // FCM 保持接入，版本由 Firebase BoM 管理，不要求独立版本号。
+    expect(app,
+        contains('implementation("com.google.firebase:firebase-messaging")'));
+    expect(app, isNot(contains('com.google.firebase:firebase-messaging:')));
     expect(app, isNot(contains('com.huawei.agconnect')));
     expect(app, isNot(contains('com.engagelab.plugin:huawei:')));
     expect(root, isNot(contains('com.huawei.agconnect:agcp:')));

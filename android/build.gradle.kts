@@ -24,9 +24,9 @@ buildscript {
         classpath("com.android.tools.build:gradle:8.11.1")
         classpath("com.neenbedankt.gradle.plugins:android-apt:1.8")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20")
-        classpath("com.google.gms:google-services:4.3.15")
-        classpath("com.google.firebase:firebase-crashlytics-gradle:2.9.9")
-        classpath("com.google.firebase:perf-plugin:1.4.2")
+        classpath("com.google.gms:google-services:4.6.0")
+        classpath("com.google.firebase:firebase-crashlytics-gradle:3.0.8")
+        classpath("com.google.firebase:perf-plugin:2.0.2")
         classpath("com.alibaba:arouter-register:1.0.2")
         // classpath("com.bytedance.btrace:rhea-gradle-plugin:1.0.2")
 

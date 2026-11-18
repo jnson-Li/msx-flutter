@@ -248,9 +248,9 @@ android {
             buildConfigField("boolean", "DEBUG", "false")
             // buildType 优先于 flavor；清空此层签名，让测试包使用 debug、正式包使用 release。
             signingConfig = null
-            //To enable Crashlytics mapping file upload for specific build types:
+            // Crashlytics v3 使用 nullable Boolean 属性，继续服从原有上传开关。
             (this as ExtensionAware).extensions.configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
-                isMappingFileUploadEnabled = fbUpload
+                mappingFileUploadEnabled = fbUpload
             }
 
         }
@@ -432,7 +432,8 @@ dependencies {
     // EngageLab 与 RN 锁定同一版本；Google FCM 由宿主统一分流。
     implementation("com.engagelab:engagelab:5.4.2")
     implementation("com.engagelab.plugin:google:5.4.2")
-    implementation("com.google.firebase:firebase-messaging:25.0.1")
+    // Firebase 运行库版本统一由 FlutterFire 引入的 BoM 约束。
+    implementation("com.google.firebase:firebase-messaging")
     implementation("com.engagelab.plugin:meizu:5.4.2")
     implementation("com.engagelab.plugin:meizu_th_push:5.4.2")
     implementation("com.engagelab.plugin:oppo:5.4.2")
