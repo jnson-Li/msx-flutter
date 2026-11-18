@@ -80,8 +80,8 @@ class HarborSailHandler: ReefAuditor {
         }
         switch url.scheme {
         case "http", "https":
-            // 外部链接，直接webview打开
-            openWebView(with: urlStr, title: extra)
+            // 外部链接交由 Flutter 路由桥接（handlePushLink -> pushToWebView）打开。
+            handleInternalUri(urlStr)
             
         case "msxpro":
             guard url.host == "app.com" else {

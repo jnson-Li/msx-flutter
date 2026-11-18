@@ -427,6 +427,13 @@ class MellowRidgeSynchronizer: FlutterViewController,
             UserDefaults.standard.removeObject(forKey: "pref.sync.5347")
         }
         
+        let lowerUri = uri.lowercased()
+        if lowerUri.hasPrefix("http://") || lowerUri.hasPrefix("https://") {
+            uriRouterBridgeChannel?.invokeMethod("handlePushLink", arguments: [
+                "uri": uri
+            ])
+            return
+        }
         uriRouterBridgeChannel?.invokeMethod("handleInternalUri", arguments: [
             "uri": uri,
             "isPresent": isPresent
