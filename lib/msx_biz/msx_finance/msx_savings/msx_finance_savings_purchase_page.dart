@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -512,7 +513,7 @@ class MSX_FinanceSavingsPurchasePageState
       }
       Navigator.push(
         context,
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
             builder: (context) => MSXFinanceSavingsSuccessPage(
                   amount: amount,
                   product: _product,
@@ -696,7 +697,7 @@ class MSX_FinanceSavingsPurchasePageState
             const categoryType = MSXJCFinanceCategoryType.SAVING;
             Navigator.push(
                 context,
-                MaterialPageRoute(
+                MSXPerformancePageRoute(
                   builder: (context) =>
                       const MSXFinanceFAQPage(categoryType: categoryType),
                 ));

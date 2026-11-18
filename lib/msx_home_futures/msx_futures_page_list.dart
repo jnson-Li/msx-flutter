@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_balance_diagnostics.dart';
 import 'package:msx/msx_home_futures/msx_services/msx_perpetual_funding_refresh.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_perpetual_funding_countdown.dart';
@@ -3964,7 +3965,7 @@ class MSX_JCHomeFuturesPageListState
                 ? MSXLongShortDirection.LONG
                 : MSXLongShortDirection.SHORT;
             ref.read(longshortProvider.notifier).state = lsType;
-            Navigator.of(context).push(MaterialPageRoute(
+            Navigator.of(context).push(MSXPerformancePageRoute(
               builder: (b) {
                 final fState =
                     ref.read(futuresStateProvider(type: widget.coinType));

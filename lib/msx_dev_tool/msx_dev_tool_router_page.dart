@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:convert';
 
 import 'package:msx/msx_Routers.dart';
@@ -549,7 +550,7 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
     final navigatorContext = Global.navigatorKey.currentState?.context;
     if (navigatorContext != null) {
       Navigator.of(navigatorContext).push(
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
           builder: (context) => const MSXGeneratedRouteTestPage(),
         ),
       );
@@ -557,7 +558,7 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
       // 如果全局导航器不可用，尝试使用当前上下文
       try {
         Navigator.of(context).push(
-          MaterialPageRoute(
+          MSXPerformancePageRoute(
             builder: (context) => const MSXGeneratedRouteTestPage(),
           ),
         );

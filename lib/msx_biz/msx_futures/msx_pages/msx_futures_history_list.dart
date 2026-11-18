@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_user_repository.dart';
@@ -542,7 +543,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             if (_entrustTabType != MSXFuturesEntrustTabType.liqEntrust) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                MSXPerformancePageRoute(
                     builder: (context) => MSXJCFuturesHistoryLimitDetail(
                           coinType: _coinType,
                           orderModel: orderModel,
@@ -560,7 +561,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (context) => MSXJCFuturesHistoryStopPLDetail(
                         coinType: _coinType,
                         orderModel: orderModel,
@@ -577,7 +578,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (context) => MSXJCFuturesHistoryTrackDetail(
                         coinType: _coinType,
                         orderModel: orderModel,

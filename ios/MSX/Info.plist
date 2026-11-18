@@ -49,11 +49,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
 	<false/>
-	<!-- Performance 在 SDK 启动前按构建类型停用；10.9.0 通过 boolValue 读取展开的 YES/NO。 -->
+	<!-- Performance 仅 Profile 在 SDK 启动前停用，Debug/Release 允许采集；10.9.0 读取展开的 YES/NO。 -->
 	<key>firebase_performance_collection_deactivated</key>
 	<string>$(MSX_FIREBASE_PERFORMANCE_DEACTIVATED)</string>
 	<key>firebase_performance_collection_enabled</key>
 	<true/>
+	<!-- Crashlytics 在原生启动前按构建模式配置，Debug 默认关闭。 -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED)</string>
 	<!-- 产品统计数据不用于个性化广告。 -->
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
@@ -244,7 +245,7 @@ class MSX_FinanceSharkFinDetailPageState extends ConsumerState<MSXFinanceSharkFi
       }
       Navigator.push(
         context,
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
             builder: (context) => MSXSharkFinSuccessPage(
                   amount: purchaseAmount,
                   product: _product,
@@ -460,7 +461,7 @@ class MSX_FinanceSharkFinDetailPageState extends ConsumerState<MSXFinanceSharkFi
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const MSXFinanceFAQPage(categoryType: MSXJCFinanceCategoryType.COMBO)),
+              MSXPerformancePageRoute(builder: (context) => const MSXFinanceFAQPage(categoryType: MSXJCFinanceCategoryType.COMBO)),
             );
           },
           child: SvgPicture.asset(

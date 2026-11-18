@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -226,6 +227,7 @@ bool shouldShowWebViewErrorPage(
 
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
+  final MSXWebLoadTracker pageLoadTracker;
   bool _navigationClosed = false;
   int _navigationVersion = 0;
   int _sessionVersion = 0;
@@ -268,8 +270,11 @@ class MSXWebViewController extends MSXBaseController {
   final bool isDarkOnlyPage;
 
   MSXWebViewController(
-      {this.title, this.sourceUrl, this.injectPlatformCredential = true})
-      : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
+      {this.title, this.sourceUrl, this.injectPlatformCredential = true,
+      MSXWebLoadTracker? pageLoadTracker,
+      PlatformWebViewControllerCreationParams? platformCreationParams})
+      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(),
+        isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
     // 消除 onPageFinished 之前导航栏标题空白的闪烁。
     if (title != null && title!.isNotEmpty) {
@@ -283,7 +288,10 @@ class MSXWebViewController extends MSXBaseController {
     }
     // #docregion platform_features
     late final PlatformWebViewControllerCreationParams params;
-    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
+    if (platformCreationParams != null) {
+      // 测试可隔离平台参数构造（Android 参数本身也会调用原生 WebStorage）。
+      params = platformCreationParams;
+    } else if (WebViewPlatform.instance is WebKitWebViewPlatform) {
       params = WebKitWebViewControllerCreationParams(
         allowsInlineMediaPlayback: true,
       );
@@ -347,6 +355,7 @@ class MSXWebViewController extends MSXBaseController {
           }
         }
       }, onPageStarted: (url) {
+        this.pageLoadTracker.started(url);
         currentProcessUri.value = url;
         preProcessUri.value = null;
         currentProcessUriRespError.value = null;
@@ -363,6 +372,7 @@ class MSXWebViewController extends MSXBaseController {
         }
         loadProgress.value = 10;
       }, onPageFinished: (url) {
+        this.pageLoadTracker.finished(url);
         loadProgress.value = 100;
         webViewController.canGoBack().then((canBack) {
           this.canBack.value = !canBack;
@@ -375,7 +385,14 @@ class MSXWebViewController extends MSXBaseController {
         webViewController.runJavaScript(routeChangeObserverJs).catchError((e) {
           // 忽略注入失败，无需中断页面加载流程
         });
+      }, onHttpError: (error) {
+        this.pageLoadTracker.httpFailed(error.request?.uri.toString());
       }, onWebResourceError: (error) {
+        this.pageLoadTracker.failed(
+          url: error.url,
+          mainFrame: error.isForMainFrame == true,
+          cancelled: Platform.isIOS && error.errorCode == -999,
+        );
         currentProcessUriRespError.value = error;
         if (isBadWebUrl()) {
           overrideErrorUI();
@@ -407,8 +424,10 @@ class MSXWebViewController extends MSXBaseController {
 
   @visibleForTesting
   MSXWebViewController.withoutPlatformView(
-      {this.sourceUrl, this.injectPlatformCredential = true})
-      : isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
+      {this.sourceUrl, this.injectPlatformCredential = true,
+      MSXWebLoadTracker? pageLoadTracker})
+      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(),
+        isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
 
   @override
   void onInit() {
@@ -507,6 +526,7 @@ class MSXWebViewController extends MSXBaseController {
 
   @override
   void onClose() {
+    pageLoadTracker.dispose();
     _navigationClosed = true;
     _closeWebShareHost();
     _pendingLoginReload = false;
@@ -739,6 +759,8 @@ class MSXWebViewController extends MSXBaseController {
       }
       currentProcessUri.value = uri;
       handlerUrl(target);
+      pageLoadTracker.restart();
+      pageLoadTracker.started(uri);
       navigateWebView(target);
     } catch (error) {
       debugPrint('WebView 导航准备失败: ${error.runtimeType}');

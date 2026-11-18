@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
@@ -298,7 +299,7 @@ class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
           // 记录页入口
           InkWell(
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (_) => const MSXCouponCenterRecordPage()),
             ),
             child: Padding(
@@ -316,7 +317,7 @@ class _MSXCouponCenterPageState extends State<MSXCouponCenterPage> {
           // 说明页入口
           InkWell(
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (_) => const MSXCouponCenterGuidePage()),
             ),
             child: Padding(

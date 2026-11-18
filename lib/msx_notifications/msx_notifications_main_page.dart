@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
@@ -150,7 +151,7 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
   }) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
         builder: (context) => MSXNotificationsPage(
           type: type,
           typeCode: typeCode,

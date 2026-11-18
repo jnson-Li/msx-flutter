@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_page_load_observer.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -320,7 +321,13 @@ class MSXHomeViewState extends State<MSXMainPage>
                           isRouteVisible: _isMainRouteVisible,
                           child: const Center(child: MSXWalletMainPage()),
                         ),
-                      ],
+                      ].asMap().entries.map((entry) {
+                        return MSXPageFirstFrame(
+                          page: '/main/${kMSXMainTabResourcePages[entry.key].apiValue}',
+                          active: _pageIndex == entry.key && _isMainRouteVisible,
+                          child: entry.value,
+                        );
+                      }).toList(),
                     ),
                   ),
                   // 2号所暂时去掉未登录提示和充值任务逻辑

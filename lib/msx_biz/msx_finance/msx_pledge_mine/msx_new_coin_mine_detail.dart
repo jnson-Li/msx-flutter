@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
@@ -238,7 +239,7 @@ class MSX_JCNewCoinMineDetailState extends State<MSXJCNewCoinMineDetail> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MSXPerformancePageRoute(
                       builder: (context) => const MSXFinanceFAQPage(
                             categoryType: MSXJCFinanceCategoryType.STAKING,
                           )),
@@ -996,7 +997,7 @@ class MSX_JCNewCoinMineDetailState extends State<MSXJCNewCoinMineDetail> {
       _refreshData(isReSet: false);
       Navigator.push(
         context,
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
             builder: (context) => MSXJCFinanceBuySuccessPage(
                   amount: _inputAmount,
                   productsItem: _selectedProductsItem!,

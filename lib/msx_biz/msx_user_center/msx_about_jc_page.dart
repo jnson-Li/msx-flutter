@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -181,7 +182,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
             // 服务条款：进入本地多语言协议展示页
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                 builder: (context) =>
                     const MSXAgreementPage(type: MSXAgreementType.userAgreement),
               ),
@@ -194,7 +195,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
             // 隐私协议：进入本地多语言协议展示页
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                 builder: (context) =>
                     const MSXAgreementPage(type: MSXAgreementType.privacyProtection),
               ),
@@ -375,7 +376,7 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
       if (_tapTestCount == _tapTestThreshold) {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const MSXTestCenterPage()),
+          MSXPerformancePageRoute(builder: (context) => const MSXTestCenterPage()),
         );
         _tapTestCount = 0; // 重置计数器
       }

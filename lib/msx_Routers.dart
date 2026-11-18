@@ -1,3 +1,5 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
+import 'package:msx/msx_performance/msx_page_load_observer.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_page.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_simple_bind_page.dart';
@@ -271,6 +273,7 @@ class MSXDialogObserver extends NavigatorObserver {
 }
 
 final _navigatorObserver = MSXMyNavigatorObs();
+final _pageLoadObserver = MSXPageLoadObserver();
 // 获取导航器的context
 BuildContext? getNavigatorContext = _navigatorObserver.navigator?.context;
 
@@ -516,7 +519,7 @@ class MSXRouterManifest {
       {MSXServerStatusModel? serverStatusModel}) {
     Navigator.push(
         context,
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
             builder: (context) => MSXSystemMaintenancePage(
                   serverStatusModel: serverStatusModel,
                 )));
@@ -546,7 +549,7 @@ class MSXRouterManifest {
       MSXSpotProduct product = MSXSpotProduct.spot}) {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
           builder: (context) => MSXHistoryOrderDetailWidget(
                 bizType: bizType,
                 product: product,
@@ -779,6 +782,7 @@ final GoRouter routers = GoRouter(
   navigatorKey: Global.navigatorKey,
   observers: SANavigatorObserver.wrap([
     _navigatorObserver,
+    _pageLoadObserver,
     defaultLifecycleObserver,
     dialogObserver,
   ]),
@@ -798,7 +802,7 @@ final GoRouter routers = GoRouter(
     final redirectUri = Uri.parse(redirectPath);
     return redirectUri.toString();
   },
-  routes: <RouteBase>[
+  routes: _pageLoadObserver.registerRoutes(<RouteBase>[
     ...MSXCountryCodeRouters.routersList,
     ...MSXSettingsRouters.routersList,
     ...MSXFinanceRouters.routerList,
@@ -1374,7 +1378,7 @@ final GoRouter routers = GoRouter(
             theme: state.queryParams['theme'],
           );
         })
-  ],
+  ]),
 );
 
 extension MSXGoRouterExtension on GoRouter {

@@ -5,9 +5,9 @@
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application>
-        <!-- 仅 Debug 源集停用 Performance，覆盖所有 flavor，且不能被运行时重新开启。 -->
+        <!-- Debug 在原生 SDK 初始化前默认关闭崩溃自动上报，Performance 保持可采集。 -->
         <meta-data
-            android:name="firebase_performance_collection_deactivated"
-            android:value="true" />
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
     </application>
 </manifest>

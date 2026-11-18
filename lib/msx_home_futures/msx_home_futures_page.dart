@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_page_lifecycle_host.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -258,7 +259,7 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
     ref.read(leverModelProvider(MSXKlineMarketType.simUType).notifier).getLeverageMode();
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) {
+      MSXPerformancePageRoute(builder: (context) {
         return MSXJCHomeFuturesPage(
           openFuturesDrawer: (coinType) {
             kJCFuturesSingleton.currentCoinType = coinType;

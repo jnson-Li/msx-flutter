@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
@@ -428,7 +429,7 @@ extension on MSX_FuturesQuestionnaireState {
       // 跳转提交成功页面
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const MSXFuturesQuestionnaireSubmittedPage()),
+        MSXPerformancePageRoute(builder: (context) => const MSXFuturesQuestionnaireSubmittedPage()),
       );
     });
     MSXLoading.dismiss();

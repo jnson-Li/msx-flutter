@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:msx/msx_biz/msx_finance/msx_shark_fin/msx_extension/msx_shark_fin_product_extension.dart';
@@ -110,7 +111,7 @@ class MSX_FinanceSharkFinPageState extends ConsumerState<MSXFinanceSharkFinPage>
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MSXPerformancePageRoute(
                           builder: (context) => const MSXFinanceFAQPage(
                               categoryType: MSXJCFinanceCategoryType.COMBO)),
                     );
@@ -429,7 +430,7 @@ class MSX_FinanceSharkFinPageState extends ConsumerState<MSXFinanceSharkFinPage>
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (context) => MSXFinanceSharkFinDetailPage(
                         product: product,
                         productList: allProducts,
@@ -448,7 +449,7 @@ class MSX_FinanceSharkFinPageState extends ConsumerState<MSXFinanceSharkFinPage>
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MSXPerformancePageRoute(
                 builder: (context) => const MSXSharkFinHistoryPage()),
           );
         },

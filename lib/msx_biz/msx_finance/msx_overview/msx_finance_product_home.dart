@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_FAQ/msx_finance_FAQ_page.dart';
@@ -62,7 +63,7 @@ class MSX_FinanceProductHomePageState extends State<MSXFinanceProductHomePage> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MSXPerformancePageRoute(
                           builder: (context) => const MSXFinanceFAQPage(
                                 categoryType: MSXJCFinanceCategoryType.SAVING,
                               )),

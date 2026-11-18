@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
@@ -54,7 +55,7 @@ class MSX_JCSMHTimeAxisWidgetState extends ConsumerState<MSXJCSMHTimeAxisWidget>
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const MSXJCSmhTimeAxisListPage()),
+            MSXPerformancePageRoute(builder: (context) => const MSXJCSmhTimeAxisListPage()),
           );
         },
         child: Row(

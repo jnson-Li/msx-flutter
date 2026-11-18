@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
@@ -212,7 +213,7 @@ void pushNewFundingHistory(
     return;
   }
   Navigator.of(context).push(
-    MaterialPageRoute(
+    MSXPerformancePageRoute(
       builder: (_) => MSXWalletNewFundingHistoryPage(initialTab: initialTab),
     ),
   );
@@ -661,7 +662,7 @@ void pushToWebView(
       context?.let((self) {
         Navigator.push(
           self,
-          MaterialPageRoute(
+          MSXPerformancePageRoute(
             builder: (context) => MSXPdfScreen(
               pdfPath: url!,
               title: title ?? ' ',

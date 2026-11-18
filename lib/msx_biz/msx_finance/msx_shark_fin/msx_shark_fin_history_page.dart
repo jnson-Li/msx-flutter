@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -56,7 +57,7 @@ class MSX_SharkFinHistoryPageState extends ConsumerState<MSXSharkFinHistoryPage>
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const MSXFinanceFAQPage(categoryType: MSXJCFinanceCategoryType.COMBO)),
+                      MSXPerformancePageRoute(builder: (context) => const MSXFinanceFAQPage(categoryType: MSXJCFinanceCategoryType.COMBO)),
                     );
                   },
                   child: SvgPicture.asset(

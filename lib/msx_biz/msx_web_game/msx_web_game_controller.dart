@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
@@ -45,7 +46,9 @@ class MSXWebGameController extends MSXBaseController {
     required this.appUserTheme,
     required this.getSession,
     this.onClosePage,
-  }) : domainSelector = domainSelector ?? MSXWebGameDomainSelector.shared {
+    MSXWebLoadTracker? pageLoadTracker,
+  }) : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(webGame: true),
+        domainSelector = domainSelector ?? MSXWebGameDomainSelector.shared {
     oauth = MSXWebGameOAuthController(
       repository: repository,
       getSession: getSession,
@@ -135,6 +138,7 @@ class MSXWebGameController extends MSXBaseController {
   /// 主框架加载失败后重新加载：丢弃已缓存的镜像选择并重新拉取详情、重新选镜像，
   /// 避免一直重试已经失效的镜像。
   Future<void> reloadAfterFailure() {
+    pageLoadTracker.restart();
     domainSelector.resetSelection();
     initialLoadDone.value = false;
     webLoading.value = true;
@@ -255,13 +259,17 @@ class MSXWebGameController extends MSXBaseController {
     loadState.value = MSXWebGameLoadState.ready;
   }
 
+  final MSXWebLoadTracker pageLoadTracker;
+
   /// WebView 首次开始加载。
-  void onWebLoadStart() {
+  void onWebLoadStart({String? url}) {
+    pageLoadTracker.started(url);
     if (!initialLoadDone.value) webLoading.value = true;
   }
 
   /// WebView 加载结束（成功或失败），之后 H5 内部跳转不再显示遮罩。
-  void onWebLoadEnd() {
+  void onWebLoadEnd({String? url}) {
+    pageLoadTracker.finished(url);
     webLoading.value = false;
     initialLoadDone.value = true;
   }
@@ -279,6 +287,7 @@ class MSXWebGameController extends MSXBaseController {
 
   @override
   void onClose() {
+    pageLoadTracker.dispose();
     _closed = true;
     scriptRunner = null;
     saveImageHandler = null;

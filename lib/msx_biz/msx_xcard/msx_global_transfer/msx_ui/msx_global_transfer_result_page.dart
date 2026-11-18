@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -97,7 +98,7 @@ class _MSXGlobalTransferResultPageState
       router.go('/global-transfer');
     } else {
       nav.pushReplacement(
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
           builder: (_) => const MSXGlobalTransferPage(),
         ),
       );
@@ -107,7 +108,7 @@ class _MSXGlobalTransferResultPageState
   /// 点击“查看本次转账详情”跳转至第二个页面（转账详情页）
   Future<void> _openTransferDetailPage(BuildContext context) async {
     final shouldReturnHome = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
         builder: (_) => MSXGlobalTransferDetailPage(
           merchantOrderNo: widget.merchantOrderNo,
           initialDetail: Map<String, dynamic>.from(detail),
@@ -593,7 +594,7 @@ class _MSXGlobalTransferDetailPageState
       router.go('/global-transfer');
     } else {
       nav.pushReplacement(
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
           builder: (_) => const MSXGlobalTransferPage(),
         ),
       );

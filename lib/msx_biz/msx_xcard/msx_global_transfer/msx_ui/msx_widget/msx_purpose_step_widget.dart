@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -702,7 +703,7 @@ class MSXPurposeStepWidget extends StatelessWidget {
                 );
               } else {
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  MSXPerformancePageRoute(
                     builder: (_) => MSXGlobalTransferResultPage(
                       merchantOrderNo: merchantOrderNo,
                       repository: controller.repository,

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_math/msx_pledge_mine_math.dart';
@@ -457,7 +458,7 @@ class MSX_JCNewCoinMinePageViewCellState extends ConsumerState<MSXJCNewCoinMineP
     final productsItem = widget.productItem?.productCollections?.first.financialProducts?.first;
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
           builder: (context) => MSXJCNewCoinMineDetail(
                 financeProductType: MSXJCFinanceProductType.LAUNCH_POOL.value,
                 groupId: productsItem?.groupId,

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:msx/msx_common/logger.dart';
@@ -30,7 +31,7 @@ class MSXRwaKlineContentDetailPage extends StatefulWidget {
     required MSXRwaContentItem item,
   }) {
     return Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      MSXPerformancePageRoute<void>(
         builder: (_) => MSXRwaKlineContentDetailPage(
           market: market,
           item: item,

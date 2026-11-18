@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_ad_banner_view.dart';
@@ -164,7 +165,7 @@ class MSXHomeCardWidget extends StatelessWidget {
           child: MSXExploreJuCard(
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
+                MSXPerformancePageRoute(
                   builder: (context) => const MSXHomeCardEditPage(),
                 ),
               );

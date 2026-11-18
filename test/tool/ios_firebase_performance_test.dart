@@ -41,7 +41,7 @@ void main() {
           unorderedEquals(['Debug', 'Profile', 'Release', 'Release-Store']));
     });
     for (final name in ['Debug', 'Profile', 'Release', 'Release-Store']) {
-      test('$name 仅 Release 类型允许采集', () {
+      test('$name Debug 与 Release 允许采集、Profile 停用', () {
         final body = configurations[name]!;
         final release = name == 'Release' || name == 'Release-Store';
         expect(
@@ -51,10 +51,15 @@ void main() {
             RegExp(r'MSX_FIREBASE_PERFORMANCE_DEACTIVATED = ([^;]+);')
                 .firstMatch(body)
                 ?.group(1),
-            release ? 'NO' : 'YES');
+            name == 'Profile' ? 'YES' : 'NO');
+        expect(RegExp(r'MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED = ([^;]+);')
+            .firstMatch(body)?.group(1), name == 'Debug' ? 'NO' : 'YES');
         final plistPath =
             RegExp(r'INFOPLIST_FILE = ([^;]+);').firstMatch(body)!.group(1)!;
         final plist = File('ios/$plistPath').readAsStringSync();
+        expect(RegExp(r'<key>FirebaseCrashlyticsCollectionEnabled</key>\s*'
+            r'<string>\$\(MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED\)</string>')
+            .hasMatch(plist), isTrue);
         expect(
             RegExp(
               r'<key>firebase_performance_collection_deactivated</key>\s*'
@@ -86,7 +91,9 @@ let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as! NSDictionary
 let deactivated = (plist["firebase_performance_collection_deactivated"] as? NSString)?.boolValue ?? false
 let enabled = (plist["firebase_performance_collection_enabled"] as? NSNumber)?.boolValue ?? true
-print(deactivated ? "disabled" : (enabled ? "enabled" : "disabled"))
+let crashEnabled = (plist["FirebaseCrashlyticsCollectionEnabled"] as? NSString)?.boolValue ?? true
+let performance = deactivated ? "disabled" : (enabled ? "enabled" : "disabled")
+print("\(performance):\(crashEnabled ? "crash-enabled" : "crash-disabled")")
 ''');
       executable = '${temporary.path}/performance-config';
       final compiled = await Process.run('swiftc', [
@@ -100,20 +107,23 @@ print(deactivated ? "disabled" : (enabled ? "enabled" : "disabled"))
     });
 
     for (final name in ['Debug', 'Profile', 'Release', 'Release-Store']) {
-      test('$name 仅 Release 类型允许采集', () async {
+      test('$name Debug 与 Release 允许采集、Profile 停用', () async {
         final body = configurations[name]!;
-        final release = name == 'Release' || name == 'Release-Store';
         final flag = RegExp(r'MSX_FIREBASE_PERFORMANCE_DEACTIVATED = ([^;]+);')
             .firstMatch(body)!
             .group(1)!;
         final source = File('ios/MSX/Info.plist').readAsStringSync();
         final expanded = File('${temporary.path}/$name.plist');
         expanded.writeAsStringSync(source.replaceAll(
-            r'$(MSX_FIREBASE_PERFORMANCE_DEACTIVATED)', flag));
+            r'$(MSX_FIREBASE_PERFORMANCE_DEACTIVATED)', flag)
+            .replaceAll(r'$(MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED)',
+              RegExp(r'MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED = ([^;]+);')
+                .firstMatch(body)!.group(1)!));
         final result = await Process.run(executable, [expanded.path]);
         expect(result.exitCode, 0, reason: '${result.stderr}');
-        expect(
-            (result.stdout as String).trim(), release ? 'enabled' : 'disabled');
+        final performance = name == 'Profile' ? 'disabled' : 'enabled';
+        final crashlytics = name == 'Debug' ? 'crash-disabled' : 'crash-enabled';
+        expect((result.stdout as String).trim(), '$performance:$crashlytics');
       });
     }
   },

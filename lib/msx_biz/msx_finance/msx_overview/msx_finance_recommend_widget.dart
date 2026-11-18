@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/msx_biz/msx_finance/msx_shark_fin/msx_extension/msx_shark_fin_product_extension.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
@@ -321,7 +322,7 @@ class MSX_FinanceRecommendWidgetState extends ConsumerState<MSXFinanceRecommendW
           // context.push(MSXFinanceRouters.financeSavingPurchasePage);
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MSXPerformancePageRoute(
               builder: (context) => MSXFinanceSavingsPurchasePage(
                 currency: product.currency,
                 product: product,

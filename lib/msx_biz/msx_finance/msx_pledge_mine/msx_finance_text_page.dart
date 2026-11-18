@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_finance_smh_hash_rate_page.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -55,7 +56,7 @@ class MSX_JCFinanceTextPageState extends State<MSXJCFinanceTextPage> {
                   onTap: (){
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const MSXJCFinanceSmhRateCyclicalPage(
+                      MSXPerformancePageRoute(builder: (context) => const MSXJCFinanceSmhRateCyclicalPage(
                         productId: "998",
                       )),
                     );

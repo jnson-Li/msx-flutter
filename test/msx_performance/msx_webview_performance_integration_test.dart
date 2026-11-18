@@ -1,0 +1,161 @@
+// 测试原生插件边界，直接导入宿主已有的传递依赖接口。
+// ignore_for_file: depend_on_referenced_packages
+import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+
+import 'page_performance_fakes.dart';
+
+/// 保留真实 DWebViewController 的创建、回调绑定与销毁时序，仅隔离平台通道。
+class _Platform extends WebViewPlatform {
+  late _Navigation navigation;
+  @override
+  PlatformWebViewController createPlatformWebViewController(
+          PlatformWebViewControllerCreationParams params) =>
+      _Controller(params);
+  @override
+  PlatformNavigationDelegate createPlatformNavigationDelegate(
+          PlatformNavigationDelegateCreationParams params) =>
+      navigation = _Navigation(params);
+}
+
+class _Navigation extends PlatformNavigationDelegate {
+  _Navigation(super.params) : super.implementation();
+  late PageEventCallback started;
+  late PageEventCallback finished;
+  late WebResourceErrorCallback error;
+  late HttpResponseErrorCallback httpError;
+  @override
+  Future<void> setOnPageStarted(PageEventCallback callback) async =>
+      started = callback;
+  @override
+  Future<void> setOnPageFinished(PageEventCallback callback) async =>
+      finished = callback;
+  @override
+  Future<void> setOnWebResourceError(WebResourceErrorCallback callback) async =>
+      error = callback;
+  @override
+  Future<void> setOnHttpError(HttpResponseErrorCallback callback) async =>
+      httpError = callback;
+  @override
+  Future<void> setOnNavigationRequest(
+      NavigationRequestCallback callback) async {}
+  @override
+  Future<void> setOnProgress(ProgressCallback callback) async {}
+}
+
+class _Controller extends PlatformWebViewController {
+  _Controller(super.params) : super.implementation();
+  @override
+  Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
+  @override
+  Future<void> addJavaScriptChannel(JavaScriptChannelParams params) async {}
+  @override
+  Future<void> setOnJavaScriptAlertDialog(
+      Future<void> Function(JavaScriptAlertDialogRequest) callback) async {}
+  @override
+  Future<void> setOnJavaScriptConfirmDialog(
+      Future<bool> Function(JavaScriptConfirmDialogRequest) callback) async {}
+  @override
+  Future<void> setOnJavaScriptTextInputDialog(
+      Future<String> Function(JavaScriptTextInputDialogRequest)
+          callback) async {}
+  @override
+  Future<void> setUserAgent(String? userAgent) async {}
+  @override
+  Future<void> clearCache() async {}
+  @override
+  Future<void> setVerticalScrollBarEnabled(bool enabled) async {}
+  @override
+  Future<void> setHorizontalScrollBarEnabled(bool enabled) async {}
+  @override
+  Future<void> setPlatformNavigationDelegate(
+      PlatformNavigationDelegate handler) async {}
+  @override
+  Future<void> runJavaScript(String javaScript) async {}
+  @override
+  Future<bool> canGoBack() async => false;
+  @override
+  Future<String?> currentUrl() async => 'https://example.com/preipo';
+  @override
+  Future<String?> getTitle() async => 'fixture';
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late _Platform platform;
+  late FakePagePerformance fake;
+  late MSXWebViewController controller;
+  setUp(() {
+    final previous = WebViewPlatform.instance;
+    platform = _Platform();
+    WebViewPlatform.instance = platform;
+    addTearDown(() {
+      // 平台接口禁止恢复为 null；没有原平台时保留隔离实现。
+      if (previous != null) WebViewPlatform.instance = previous;
+    });
+    fake = FakePagePerformance();
+    controller = MSXWebViewController(
+      sourceUrl: 'https://example.com/preipo',
+      platformCreationParams: const PlatformWebViewControllerCreationParams(),
+      pageLoadTracker: MSXWebLoadTracker(performance: fake.performance),
+    );
+  });
+
+  test('实际 NavigationDelegate 完成时上报固定页面，关闭后旧回调不再采集', () async {
+    const url = 'https://example.com/preipo?token=fixture';
+    platform.navigation.started(url);
+    platform.navigation.finished(url);
+    await flushPerformance();
+    expect(fake.traces.single.name, 'page_web_preipo');
+    expect(fake.traces.single.attributes['outcome'], 'success');
+    controller.onClose();
+    platform.navigation.started(url);
+    await flushPerformance();
+    expect(fake.traces, hasLength(1));
+  });
+
+  test('实际错误回调只结束主文档；销毁终止在途加载', () async {
+    const url = 'https://example.com/preipo';
+    platform.navigation.started(url);
+    platform.navigation.error(const WebResourceError(
+      errorCode: -1009,
+      description: 'fixture',
+      isForMainFrame: false,
+      url: url,
+    ));
+    await flushPerformance();
+    expect(fake.traces.single.events, isNot(contains('stop')));
+    platform.navigation.error(const WebResourceError(
+      errorCode: -1009,
+      description: 'fixture',
+      isForMainFrame: true,
+      url: url,
+    ));
+    platform.navigation.finished(url);
+    await flushPerformance();
+    expect(fake.traces.single.attributes['outcome'], 'error');
+    platform.navigation.started(url);
+    controller.onClose();
+    await flushPerformance();
+    expect(fake.traces.last.attributes['outcome'], 'cancelled');
+  });
+
+  test('实际 HTTP 回调过滤子资源地址，主文档 HTTP 错误不记为成功', () async {
+    const url = 'https://example.com/preipo';
+    platform.navigation.started(url);
+    platform.navigation.httpError(HttpResponseError(
+      request: WebResourceRequest(uri: Uri.parse('$url/image.png')),
+    ));
+    await flushPerformance();
+    expect(fake.traces.single.events, isNot(contains('stop')));
+    platform.navigation.httpError(HttpResponseError(
+      request: WebResourceRequest(uri: Uri.parse(url)),
+    ));
+    platform.navigation.finished(url);
+    await flushPerformance();
+    expect(fake.traces.single.attributes['outcome'], 'error');
+    controller.onClose();
+  });
+}

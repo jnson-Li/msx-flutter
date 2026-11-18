@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_builder.dart';
@@ -874,7 +875,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const MSXAboutJCPage()),
+          MSXPerformancePageRoute(builder: (context) => const MSXAboutJCPage()),
         );
       },
       child: Container(

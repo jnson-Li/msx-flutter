@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:io';
 
 import 'package:easy_debounce/easy_throttle.dart';
@@ -207,7 +208,7 @@ class MSXPreferencesSettingMainState
                 rightText: _currentLine.name, onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const MSXLineSwitchPage()),
+                MSXPerformancePageRoute(builder: (context) => const MSXLineSwitchPage()),
               );
             }),
             MSXCommonDividerLine(
@@ -219,7 +220,7 @@ class MSXPreferencesSettingMainState
             _buildItem(context, leftTitle: context.l10n().about_us, onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const MSXAboutJCPage()),
+                MSXPerformancePageRoute(builder: (context) => const MSXAboutJCPage()),
               );
             }),
             _buildItem(context,

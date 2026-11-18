@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:intl/intl.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -186,7 +187,7 @@ class _MSXWalletNewFundingHistoryPageState
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
         builder: (_) => MSXWalletSpotBillDetail(
           type: type,
           bizId: bizId,

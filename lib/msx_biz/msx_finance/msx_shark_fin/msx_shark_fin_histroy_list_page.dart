@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:math';
 
 import 'package:msx/msx_biz/msx_finance/msx_shark_fin/msx_extension/msx_shark_fin_product_extension.dart';
@@ -221,7 +222,7 @@ class MSX_SharkFinHistoryListPageState extends ConsumerState<MSXSharkFinHistoryL
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MSXPerformancePageRoute(
                   builder: (context) => MSXFinanceSharkFinDetailPage(
                         product: product,
                         productList: allProducts,

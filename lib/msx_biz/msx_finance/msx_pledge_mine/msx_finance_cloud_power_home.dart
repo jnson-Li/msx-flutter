@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 
 import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
@@ -78,7 +79,7 @@ class MSX_JCFinanceCloudPowerHomePageState extends ConsumerState<MSXJCFinanceClo
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const MSXFinanceFAQPage(
+                  MSXPerformancePageRoute(builder: (context) => const MSXFinanceFAQPage(
                     categoryType: MSXJCFinanceCategoryType.HASH_RATE,
                   )),
                 );

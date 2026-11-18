@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -296,7 +297,7 @@ class MSXFfinancEexpandeLlisWwidgetState extends ConsumerState<MSXFinanceExpande
       if(product.isCanBuy()){
         Navigator.push(
           context,
-          MaterialPageRoute(
+          MSXPerformancePageRoute(
             builder: (context) => MSXFinanceSavingsPurchasePage(
               currency: product.currency,
               product: null,

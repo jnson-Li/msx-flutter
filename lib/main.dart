@@ -1,3 +1,5 @@
+import 'package:msx/msx_performance/msx_page_performance.dart';
+import 'package:msx/msx_performance/msx_firebase_trace_context.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -144,9 +146,10 @@ void main() async {
 
 //Firebase
   await Firebase.initializeApp();
+  MSXPagePerformance.instance.initialize();
 // Firebase Crashlytics 配置， Debug 模式下禁用自动收集
-  await FirebaseCrashlytics.instance
-      .setCrashlyticsCollectionEnabled(!kDebugMode);
+  await MSXFirebaseTraceContext.current().configureCrashlytics(
+      FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled);
 // 捕获 Flutter 框架错误，统计到崩溃指标里面
   FlutterError.onError = (errorDetails) {
     logger.e(errorDetails);

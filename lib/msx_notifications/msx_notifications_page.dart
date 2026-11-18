@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
@@ -323,7 +324,7 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
         : (widget.type?.name(context) ?? '');
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MSXPerformancePageRoute(
         builder: (context) => MSXNotificationDetailPage(
           letterId: letterId,
           pageTitle: pageTitle,

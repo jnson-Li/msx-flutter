@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:dartx/dartx_io.dart';
@@ -375,7 +376,7 @@ class MSX_JCFinanceCloudPowerDetailPageState extends State<MSXJCFinanceCloudPowe
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MSXPerformancePageRoute(
                       builder: (context) => const MSXFinanceFAQPage(
                         categoryType: MSXJCFinanceCategoryType.HASH_RATE,
                       )
@@ -996,7 +997,7 @@ class MSX_JCFinanceCloudPowerDetailPageState extends State<MSXJCFinanceCloudPowe
       _refreshData();
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => MSXJCFinanceBuySuccessPage(
+        MSXPerformancePageRoute(builder: (context) => MSXJCFinanceBuySuccessPage(
           amount: _paymentAmount,
           productsItem: _productsItem!,
           subscribeNum: subscribeNum,

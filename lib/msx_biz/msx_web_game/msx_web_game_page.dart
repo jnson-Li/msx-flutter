@@ -343,11 +343,17 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
       onCreateWindow: (webView, action) =>
           _onCreateWindow(controller, webView, action),
       onLoadStart: (webView, url) {
-        controller.onWebLoadStart();
+        controller.onWebLoadStart(url: url?.toString());
       },
-      onLoadStop: (webView, url) => controller.onWebLoadEnd(),
+      onLoadStop: (webView, url) {
+        controller.onWebLoadEnd(url: url?.toString());
+      },
       // 仅调试构建输出 H5 请求失败的主机、路径与状态码（不含查询参数和请求体），用于定位 H5 后端报错。
       onReceivedHttpError: (webView, request, response) {
+        controller.pageLoadTracker.failed(
+          url: request.url.toString(),
+          mainFrame: request.isForMainFrame == true,
+        );
         if (!kDebugMode) return;
         final url = request.url;
         debugPrint(
@@ -360,6 +366,10 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
         debugPrint('[WebGame] H5 控制台错误: ${message.message.length} 字符');
       },
       onReceivedError: (webView, request, error) {
+        controller.pageLoadTracker.failed(
+          url: request.url.toString(),
+          mainFrame: request.isForMainFrame == true,
+        );
         // 仅主框架加载失败才结束加载遮罩并展示可重试的错误页，子资源失败不影响页面。
         if (request.isForMainFrame == true) {
           controller.onWebLoadEnd();

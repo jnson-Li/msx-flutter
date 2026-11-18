@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -499,7 +500,7 @@ class MSXThirdPartyLoginService {
   ) async {
     try {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        MSXPerformancePageRoute(
           builder: (context) => MSXConnectAccountPage(
             email: thirdEmail ?? '',
             thirdAuthDTO: thirdAuthDTO,

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -180,7 +181,7 @@ class _MSXQuotaDividendCalendarPageState
 
   void _openDetail() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      MSXPerformancePageRoute<void>(
         builder: (context) => MSXQuotaDividendDetailPage(
           day: _day,
           events: _shown,
