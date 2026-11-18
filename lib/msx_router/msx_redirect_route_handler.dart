@@ -351,7 +351,13 @@ class MSXRedirectRouteHandler {
   static void _fireMarketEvent(String type, String? index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (type == 'spot') {
-        if (index == 'favorites') {
+        if (index == 'us-stock') {
+          // 美股总览，个人中心「名人持仓」入口使用。
+          eventBus.fire(
+            MSXMarketTabSelectEvent(firstTab: 'usStock'),
+            sticky: true,
+          );
+        } else if (index == 'favorites') {
           eventBus.fire(
             MSXMarketTabSelectEvent(firstTab: 'quota', secondTab: 'spot'),
             sticky: true,

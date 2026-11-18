@@ -82,6 +82,9 @@ MSXQuotaOpenTarget? resolveMSXQuotaOpenTarget({
         default:
           return null;
       }
+    case 'usStock':
+      // 只打开美股总览，不指定热门榜单，保持总览当前停留的榜单。
+      return const MSXQuotaOpenTarget.usStock();
     case 'spot':
       return const MSXQuotaOpenTarget.crypto(cryptoTab: 1);
     case 'futures':

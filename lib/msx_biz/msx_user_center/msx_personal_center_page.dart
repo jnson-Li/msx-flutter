@@ -1141,8 +1141,9 @@ extension on MSXPersonalCenterPageState {
             queries: {'market': 'aapl_usdt', 'product': 'rwa'});
         break;
       case MSXUserCenterRowType.celebrity_holdings:
+        // 名人持仓在行情页「美股 → 总览」，不再落到加密货币自选。
         MSXUriRouter().parse(context, '/market/spot',
-            queries: {'index': 'favorites'});
+            queries: {'index': 'us-stock'});
         break;
       case MSXUserCenterRowType.msx_privileges:
         pushToWebView(

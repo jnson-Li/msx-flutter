@@ -209,6 +209,22 @@ void main() {
     expect(rwaSpot?.hotRank, 1);
     expect(rwaFavorite?.hotRank, 0);
     expect(rwaFavorite?.favoriteId, 'rwaFutures');
+    // 美股总览：只切到美股的总览，不带热门榜单，也不是加密货币。
+    final usStock = resolveMSXQuotaOpenTarget(
+      firstTab: 'usStock',
+      secondTab: null,
+    );
+    expect(usStock?.market, MSXQuotaRootMarket.usStock);
+    expect(usStock?.rootIndex, 0);
+    expect(usStock?.usSection, 0);
+    expect(usStock?.hotRank, isNull);
+    expect(usStock?.cryptoTab, isNull);
+    expect(usStock?.favoriteId, isNull);
+    // 原有自选入口仍落到加密货币自选，互不影响。
+    expect(
+      resolveMSXQuotaOpenTarget(firstTab: 'quota', secondTab: 'spot')?.market,
+      MSXQuotaRootMarket.crypto,
+    );
     expect(
       resolveMSXQuotaOpenTarget(firstTab: 'stocks', secondTab: null),
       isNull,

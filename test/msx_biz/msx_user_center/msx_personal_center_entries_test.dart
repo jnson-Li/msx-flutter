@@ -19,6 +19,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
+import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
@@ -214,8 +215,15 @@ void main() {
                 ? MSXSpotProduct.rwa
                 : MSXSpotProduct.spot);
       } else if (type == MSXUserCenterRowType.celebrity_holdings) {
-        expect((event as MSXMarketTabSelectEvent).firstTab, 'quota');
-        expect(event.secondTab, 'spot');
+        // 名人持仓进入行情页美股总览，而不是加密货币自选。
+        final market = event as MSXMarketTabSelectEvent;
+        expect(market.firstTab, 'usStock');
+        expect(market.secondTab, isNull);
+        final target = resolveMSXQuotaOpenTarget(
+            firstTab: market.firstTab, secondTab: market.secondTab);
+        expect(target?.market, MSXQuotaRootMarket.usStock);
+        expect(target?.usSection, 0);
+        expect(target?.hotRank, isNull);
       } else {
         final futures = event as MSXFuturesTabSelectEvent;
         expect(
