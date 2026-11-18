@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:msx/msx_biz/msx_identity_verification/msx_service/msx_kyc_benefits_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
@@ -19,9 +21,18 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
       this.isPause,
       this.isMarketClosed = false,
       this.isSubmitting = false,
+      this.requiresKycBenefit = false,
+      this.kycBenefitCheck,
+      this.orderIntent,
       this.currentSymbolConfig,
       required this.canOnClick,
       required this.callBack,});
+
+  /// 由交易面板即时读取表单版本；输入变化无需等待按钮重建。
+  final ValueGetter<List<Object?>>? orderIntent;
+
+  final bool requiresKycBenefit;
+  final Future<bool> Function(BuildContext)? kycBenefitCheck;
 
   //买入状态还是卖出状态
   final int state;
@@ -83,18 +94,54 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
       maxRadius: true,
       expanded: true,
       enabled: !widget.isMarketClosed && widget.isPause != true,
-      loading: widget.isSubmitting,
+      loading: widget.isSubmitting || _checkingKyc,
       onTap: () {
         _onSubmitTap();
       },
     );
   }
 
+  bool _checkingKyc = false;
+  int _intentRevision = 0;
+
+  @override
+  void didUpdateWidget(covariant MSXTradeSubmitButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 方向/币对切走后又切回，也不能复用切换前正在等待的点击。
+    if (oldWidget.state != widget.state ||
+        oldWidget.currentSymbolConfig?.symbol != widget.currentSymbolConfig?.symbol ||
+        oldWidget.requiresKycBenefit != widget.requiresKycBenefit) {
+      _intentRevision++;
+    }
+  }
+
   Future<void> _onSubmitTap() async {
+    if (_checkingKyc) return;
     if (widget.isMarketClosed || widget.isPause == true || widget.isSubmitting) {
       return;
     }
     if (MSXUserInfoManager().isLogin()) {
+      // RWA 买卖统一先刷新认证状态，检查期间禁用按钮且不执行下单校验。
+      if (widget.requiresKycBenefit) {
+        final revision = _intentRevision;
+        final side = widget.state;
+        final symbol = widget.currentSymbolConfig?.symbol;
+        final intent = widget.orderIntent?.call().toList(growable: false);
+        setState(() => _checkingKyc = true);
+        try {
+          final allowed = await (widget.kycBenefitCheck?.call(context) ??
+              ensureKycBenefit(context, MSXKycBenefit.rwaSpot));
+          if (!mounted || !allowed || widget.isSubmitting ||
+              widget.isMarketClosed || widget.isPause == true ||
+              !widget.requiresKycBenefit || revision != _intentRevision ||
+              side != widget.state || symbol != widget.currentSymbolConfig?.symbol ||
+              !listEquals(intent, widget.orderIntent?.call())) {
+            return;
+          }
+        } finally {
+          if (mounted) setState(() => _checkingKyc = false);
+        }
+      }
       if (widget.isStock == true) {
         if (await _checkKYCController.checkKYC(context)) {
           if (!mounted || widget.isSubmitting) return;

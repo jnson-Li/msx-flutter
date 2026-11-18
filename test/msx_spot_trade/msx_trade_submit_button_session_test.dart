@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,8 @@ void main() {
       {bool closed = true,
       bool paused = false,
       int side = 0,
+      bool requiresKyc = false,
+      Future<bool> Function(BuildContext)? kycCheck,
       Locale locale = const Locale('zh', 'CN')}) async {
     await tester.pumpWidget(ProviderScope(
       child: MSXAppTheme(
@@ -41,6 +44,8 @@ void main() {
           home: Scaffold(
               body: MSXTradeSubmitButton(
             state: side,
+            requiresKycBenefit: requiresKyc,
+            kycBenefitCheck: kycCheck,
             isMarketClosed: closed,
             isPause: paused,
             canOnClick: () {
@@ -131,4 +136,43 @@ void main() {
         isTrue);
     expect(submissions, 0);
   });
+
+  for (final side in [0, 1]) {
+    testWidgets('RWA ${side == 0 ? '买入' : '卖出'}认证失败不校验下单，认证后重试放行', (tester) async {
+      var allowed = false;
+      await mount(tester, closed: false, side: side, requiresKyc: true,
+          kycCheck: (_) async => allowed);
+      await tester.tap(find.byType(MSXGeneralButton));
+      await tester.pumpAndSettle();
+      expect(submissions, 0);
+      expect(validations, 0);
+      allowed = true;
+      await tester.tap(find.byType(MSXGeneralButton));
+      await tester.pumpAndSettle();
+      expect(submissions, 1);
+      expect(validations, 1);
+    });
+  }
+
+  testWidgets('普通现货不触发新认证检查；异步校验期间重复点击不重复提交', (tester) async {
+    var checks = 0;
+    await mount(tester, closed: false, kycCheck: (_) async {
+      checks++;
+      return false;
+    });
+    await tester.tap(find.byType(MSXGeneralButton));
+    expect(checks, 0);
+    expect(submissions, 1);
+    final gate = Completer<bool>();
+    await mount(tester, closed: false, requiresKyc: true,
+        kycCheck: (_) { checks++; return gate.future; });
+    final button = tester.widget<MSXGeneralButton>(find.byType(MSXGeneralButton));
+    button.onTap!();
+    button.onTap!();
+    expect(checks, 1);
+    gate.complete(true);
+    await tester.pumpAndSettle();
+    expect(submissions, 2);
+  });
+
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:msx/msx_spot_trade/msx_widgets/msx_trade_submit_button.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -150,4 +152,38 @@ void main() {
     expect(panel.state.controllerPrice.text, '100.25');
     expect(tester.takeException(), isNull);
   });
+
+  // 验证真实面板的七个输入都参与认证意图版本，改回原文也不恢复旧点击。
+  for (final field in ['price', 'amount', 'quote', 'trigger', 'amplitude',
+      'amplitudeValue', 'activation']) {
+    testWidgets('认证意图追踪 $field 文本变化，忽略光标变化', (tester) async {
+      final panel = SpotTradePanelFixture();
+      await panel.mount(tester);
+      final controllers = {
+        'price': panel.state.controllerPrice,
+        'amount': panel.state.controllerAmount,
+        'quote': panel.state.controllerVol,
+        'trigger': panel.state.controllerTrigger,
+        'amplitude': panel.state.controllerAmplitude,
+        'amplitudeValue': panel.state.controllerAmplitudeValue,
+        'activation': panel.state.controllerActivationPrice,
+      };
+      final controller = controllers[field]!;
+      Object? intent() => tester.widget<MSXTradeSubmitButton>(
+          find.byType(MSXTradeSubmitButton)).orderIntent!();
+      final before = intent();
+      final originalText = controller.text;
+      controller.text = originalText == '123' ? '124' : '123';
+      expect(intent(), isNot(before));
+      controller.text = originalText;
+      expect(intent(), isNot(before));
+      final restored = intent();
+      controller.selection = TextSelection.collapsed(offset: originalText.length);
+      expect(intent(), restored);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(panel.repository.orders, isEmpty);
+    });
+  }
+
 }

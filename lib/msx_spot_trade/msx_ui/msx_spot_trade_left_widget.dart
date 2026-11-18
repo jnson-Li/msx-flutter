@@ -193,6 +193,7 @@ class MSXSpotTradeLeftWidgetState
 
   final _externalListeners = <_SpotPanelListener>[];
   int _formRevision = 0;
+  int _kycInputRevision = 0;
   String? _observedSymbol;
 
   void _listenTo(Listenable? Function() source, VoidCallback listener) {
@@ -387,6 +388,19 @@ class MSXSpotTradeLeftWidgetState
   void initState() {
     super.initState();
     _observedSymbol = widget.currentSymbolConfig?.symbol;
+    // 认证等待期间记录所有下单文本变化；与现有异步计算版本分开，避免改变其时序。
+    // 只比较文本，移动光标不会取消点击；修改后改回原值仍需用户重新点击。
+    for (final controller in [controllerPrice, controllerAmount, controllerVol,
+        controllerTrigger, controllerAmplitude, controllerAmplitudeValue,
+        controllerActivationPrice]) {
+      var previousText = controller.text;
+      _listenTo(() => controller, () {
+        if (previousText != controller.text) {
+          previousText = controller.text;
+          _kycInputRevision++;
+        }
+      });
+    }
     _listenTo(() => widget.feeDeductionController, _onFeeDeductionChanged);
     spotTradeController = widget.tradeController ?? Get.find<MSXSpotTradeController>();
     // controllerActivationPrice.addListener(() {
@@ -1330,6 +1344,10 @@ class MSXSpotTradeLeftWidgetState
         valueListenable: _orderSubmission,
         builder: (context, submitting, child) => MSXTradeSubmitButton(
           isSubmitting: submitting,
+          requiresKycBenefit: widget.product == MSXSpotProduct.rwa,
+          orderIntent: () => [_formRevision, _kycInputRevision,
+              widget.currentSymbolConfig?.symbol, widget.product, state, _orderType,
+              amountIndex, _activationPriceCb, haveChooseNftId],
           state: state,
           // RWA 市价单时段受限时统一置灰并显示休市；其他订单保留原有暂停校验。
           isMarketClosed: widget.product == MSXSpotProduct.rwa &&
