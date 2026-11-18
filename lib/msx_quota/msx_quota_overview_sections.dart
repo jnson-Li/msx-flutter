@@ -32,6 +32,7 @@ class MSXQuotaOverviewSections extends StatefulWidget {
     this.celebritySource,
     this.indexSource,
     this.indexSocket,
+    this.indexSocketFactory,
     this.macroSource,
     this.onOpenCelebrityPage,
   });
@@ -44,6 +45,11 @@ class MSXQuotaOverviewSections extends StatefulWidget {
 
   /// 三大指数行情。测试时注入；只有没注入概览时才连接真实行情。
   final MSXQuotaIndexSocket? indexSocket;
+
+  /// 未传入 [indexSocket] 时创建行情连接。测试用来代替真实行情。
+  /// 生产不传：没传概览数据源时仍建立真实行情连接，传了概览则不握手。
+  final MSXQuotaIndexSocket Function(MSXQuotaIndexErrorReporter onError)?
+      indexSocketFactory;
 
   /// 精选宏观。测试时注入；为空时请求公开接口。
   final MSXQuotaMacroSource? macroSource;
@@ -158,6 +164,7 @@ class _MSXQuotaOverviewSectionsState extends State<MSXQuotaOverviewSections>
           _MSXQuotaIndexSection(
             source: widget.indexSource,
             socket: widget.indexSocket,
+            socketFactory: widget.indexSocketFactory,
           ),
           const SizedBox(height: 24),
           if (showHoldings) ...[
@@ -277,10 +284,18 @@ Widget _sectionTitle(
 
 /// 三大指数横排。位置固定，名称只用概览接口。走势图 90×28，贴在涨跌幅下面。
 class _MSXQuotaIndexSection extends StatefulWidget {
-  const _MSXQuotaIndexSection({this.source, this.socket});
+  const _MSXQuotaIndexSection({
+    this.source,
+    this.socket,
+    this.socketFactory,
+  });
 
   final MSXQuotaIndexSource? source;
   final MSXQuotaIndexSocket? socket;
+
+  /// 没传入 [socket] 时创建行情连接。为空则按有没有概览数据源决定是否握手。
+  final MSXQuotaIndexSocket Function(MSXQuotaIndexErrorReporter onError)?
+      socketFactory;
 
   @override
   State<_MSXQuotaIndexSection> createState() => _MSXQuotaIndexSectionState();
@@ -294,8 +309,10 @@ class _MSXQuotaIndexSectionState extends State<_MSXQuotaIndexSection> {
   void initState() {
     super.initState();
     final source = widget.source ?? MSXQuotaIndexRepository();
-    // 测试注入概览时默认不握手；要验证推送时再把 socket 一并注入。
+    // 连接只在页面创建时建立。build 会反复执行，不能放在 build 里。
+    // 测试可替换连接；生产没传概览数据源时才连真实行情。
     final socket = widget.socket ??
+        widget.socketFactory?.call(_report) ??
         (widget.source == null
             ? MSXQuotaIndexWsSession(onError: _report)
             : const MSXQuotaIndexNoopSocket());
