@@ -120,14 +120,15 @@ void main() {
 
   test('实际导航按脱敏路径分组，动态标识不进入五个属性或 Trace 名', () async {
     for (final path in ['detail', 'list']) {
-      final url = 'https://h5.example/zh-CN/preipo/$path/fixture-private-id?token=fixture-secret';
+      final suffix = path == 'detail' ? '/fixture-private-id' : '';
+      final url = 'https://h5.example/zh-CN/preipo/$path$suffix?token=fixture-secret';
       platform.navigation.started(url);
       platform.navigation.finished(url);
     }
     await flushPerformance();
     expect(fake.traces, hasLength(2));
     expect(fake.traces.map((t) => t.attributes['page']),
-        ['/zh-CN/preipo/detail/:id', '/zh-CN/preipo/list/:id']);
+        ['/zh-CN/preipo/detail/:id', '/zh-CN/preipo/list']);
     expect(fake.traces.first.name, isNot(fake.traces.last.name));
     for (final trace in fake.traces) {
       expect(trace.attributes.keys.toSet(),
@@ -154,6 +155,31 @@ void main() {
     expect(fake.traces.map((t) => t.attributes['page']),
         ['/zh-CN/help-center', '/en/help-center']);
     expect(fake.traces.every((t) => t.attributes.length == 5), isTrue);
+    controller.onClose();
+  });
+
+  test('真实导航回调保留 community 命名，同源未知页回退入口，跨域隔离', () async {
+    controller.onClose();
+    const entry = 'https://example.com/zh-CN/community';
+    controller = MSXWebViewController(
+      sourceUrl: entry,
+      platformCreationParams: const PlatformWebViewControllerCreationParams(),
+      pageLoadTracker: MSXWebLoadTracker(
+          performance: fake.performance, entryUrl: entry),
+    );
+    for (final url in [entry, 'https://example.com/private-route',
+      'https://external.example/community']) {
+      platform.navigation.started(url);
+      platform.navigation.finished(url);
+    }
+    await flushPerformance();
+    expect(fake.traces.map((trace) => trace.name), [
+      'page_web_community', 'page_web_community', 'page_web_external',
+    ]);
+    expect(fake.traces.every((trace) => trace.attributes.length == 5), isTrue);
+    expect(fake.traces.every((trace) =>
+        trace.attributes['outcome'] == 'success' &&
+        trace.metrics.keys.single == 'load_time_ms'), isTrue);
     controller.onClose();
   });
 

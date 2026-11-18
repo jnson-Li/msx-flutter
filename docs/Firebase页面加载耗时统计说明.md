@@ -22,7 +22,7 @@
 
 - GoRouter 使用路由表中的静态路径模板，例如 `/orders/:id`，不使用实际 ID、query、extra 或页面标题。
 - 通用 WebView 与 WebGame 统一按脱敏后的 URL 路径分组。语言前缀和 hash 路由的静态结构参与区分；不再将所有详情归入单个 Pre-IPO 分类或把全部 WebGame 合并为一个容器标识。
-- 静态路径段采用代码确认的白名单；未知段一律用 `:id` 替换，不按长度猜测是否为昵称、订单号或秘密值。新增静态页面名需要补充静态段及测试，不能直接开放任意路径原文。详细规则及历史数据边界见下文。
+- WebView 使用完整路由模板及容器入口业务名兜底；动态位置固定为 `:id`，未知路由使用固定分类，不开放任意路径原文。详细规则及历史数据边界见下文。
 - 不上传完整 URL、host、查询参数、fragment 参数、Cookie、Token、用户 ID、账户、订单数据或远程 document.title。URL 只在容器内用于匹配当前导航回调。
 - SDK 异常只记录异常类型，不能影响页面导航或加载行为。
 
@@ -34,7 +34,7 @@
 
 | 属性 | 内容 |
 | --- | --- |
-| `page` | Flutter 为静态路由；WebView 为不超过 100 字符的脱敏 URL 路径 |
+| `page` | 自定义属性，非后台列表的点位名称。Flutter 为静态路由；WebView 为不超过 100 字符的脱敏路径，当前代码仍保留语言信息 |
 | `kind` | `frame` 或 `web` |
 | `outcome` | `success`、`error`、`cancelled`、`timeout`、`background` |
 | `build_mode` | `debug`、`profile`、`release` |
@@ -199,27 +199,41 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 
 此前主文档加载只按预设页面分类，诸如 `/preipo/list` 和 `/preipo/detail/123` 会合并到 `page_web_preipo`，未知页面归入 `page_web_other`，WebGame 则归入 `page_web_web_game`。现在使用导航首次开始时的脱敏路径作为 `page`，保持主文档开始至完成的原计时口径；重定向仍只产生一条样本，并归于首次开始的路径。SPA 内部切页仍不产生新的主文档加载统计。
 
-| 地址示例 | 上报的 `page` |
-| --- | --- |
-| `https://h5.example/zh-CN/preipo/list?source=app` | `/zh-CN/preipo/list` |
-| `https://h5.example/zh-CN/preipo/detail/123?token=...` | `/zh-CN/preipo/detail/:id` |
-| `https://h5.example/app/#/activity/coupon?uid=...` | `/app/_hash/activity/coupon` |
-| `https://h5.example/users/alice/orders/123` | `/users/:id/orders/:id` |
-| `https://h5.example/game?signature=...`（WebGame） | `/game` |
-| `https://h5.example/unknown-private-page` | `/:id` |
+后台“自定义跟踪记录”列表展示的是点位名称（Trace name），不是 `page` 属性。下表以去掉语言后的业务路径解释点位，直接按最后一列在后台搜索；其中 `:id` 是固定脱敏占位符，不是实际 ID。
+
+| 地址示例 | 去掉语言后的业务路径 | Firebase 后台点位名称 |
+| --- | --- | --- |
+| `https://h5.example/zh-CN/community` | `/community` | `page_web_community` |
+| `https://h5.example/zh-HK/community/post/123` | `/community/post/:id` | `page_web_community_post_id` |
+| `https://h5.example/zh-CN/help-center` | `/help-center` | `page_web_help_center` |
+| `https://h5.example/zh-CN/preipo/list?source=app` | `/preipo/list` | `page_web_preipo_list` |
+| `https://h5.example/zh-CN/preipo/detail/123?token=...` | `/preipo/detail/:id` | `page_web_preipo_detail_id` |
+| `https://h5.example/app/#/activity/coupon?uid=...` | `/app/_hash/activity/coupon` | `page_web_app_hash_activity_coupon` |
+| `https://h5.example/game?signature=...`（WebGame） | `/game` | `page_web_game` |
+| `https://h5.example/zh-CN/accounts/equity/open-account` | `/accounts/equity/open-account` | `page_web_accounts_equity_open_account` |
+| `https://h5.example/en/market/chance-details/42` | `/market/chance-details/:id` | `page_web_market_chance_details_id` |
+| 未登记模板且无已知入口的通用 WebView | `/unknown` | `page_web_unknown` |
+| 已知入口后新发起的跨域导航 | `/external` | `page_web_external` |
+
+语言不同但业务路径相同的页面共用点位。上述“去掉语言后的业务路径”是命名口径，不等同于代码内部 `page` 属性的原始值：例如 `/zh-CN/community` 的 `page` 当前仍是 `/zh-CN/community`，点位则为 `page_web_community`。
 
 规则及边界：
 
 - 域名、端口、userinfo、query、普通锚点和 hash 路由的 query 均不上传；`#/...` 与 `#!/...` 用 `/_hash/` 标记路由边界。不同域名、不同参数或不同动态 ID 但脱敏路径相同的请求会聚合，不能用它还原完整 URL。
-- 只保留 `msx_web_performance_path.dart` 中确认的静态段。数字、UUID、地址、邮箱、短用户名、长 Token 等任何未知段统一为 `:id`；身份或凭证父段后的值即使碰巧与静态词相同也脱敏。矩阵参数移除，编码段先按 URI 规则解码后匹配；畸形 URI 返回固定标识，无主机及非 HTTP(S) 导航不创建 Trace。
-- 路径最多保留八段，长度预算控制在 100 字符以内，超出的尾部用 `/_more` 固定归并；不对敏感原文做 hash。因此不同未知页面或超长路径仍可能合并，这是保守脱敏的明确边界。
+- 按完整路由模板匹配，不再按单个业务词放行。`community/post/:id` 的最后一段始终脱敏，即使原文是 `help-center`；`research/:rest`、公告详情的剩余段全部脱敏。未知完整路由固定为 `/unknown`，矩阵参数、畸形编码、userinfo、query 和普通锚点仍按原安全边界处理。
+- 模板依据 App 固定 H5 入口集中维护，包含社区、合伙人、权益页、开户、名人持仓、帮助中心、Web3、协议及公共 H5 常量。动态帖子/名人 ID、公告 slug、文章标识不逐条登记。新增独立业务结构仍需增加模板；当前没有接入 Web 项目路由生成。
+- 通用 WebView 将构造时的 sourceUrl 传入 Tracker；WebGame 使用当前解析及镜像改写后的 H5 入口。入口业务名只能从已知模板取得，不能使用标题、用户输入或服务端任意字符串作为 Trace 名。后续同源已知页面优先使用自己的模板；同源未知路径回退入口业务名，表示入口业务下的加载，不能据此认定未知路径本身的页面类型。入口上下文在重试时保留，容器间不共享。
+- 与入口的协议、主机或端口不同的导航固定归为 `/external`，不借用入口业务名。没有已知业务入口时归为 `/unknown`；WebGame 的未知路由兜底为 `/web-game`。原始入口仅在容器内存中用于同源判断，不上报 host 或 URL。初次重定向保持原来首次开始的名称和单次计时。
+- 路径最多保留八段，长度预算控制在 100 字符以内，超出的尾部用 `/_more` 固定归并；不对敏感原文做 hash。因此超长模板路径仍可能合并；未知页面也会按入口或固定分类聚合，这是明确的数据边界。
 - Web Trace 名为 `page_web_<业务路径slug>`：移除主路径和 hash 路由起始处的语言前缀，短名称不追加 hash 后缀。`/zh-CN/help-center` 与 `/en/help-center` 均显示为 `page_web_help_center`，但 `page` 属性分别保留原脱敏路径；`/preipo` 对应 `page_web_preipo`，`/game` 对应 `page_web_game`。`-`、`_`、`/` 会归一化为下划线，同名路径可通过 `page` 筛选区分。仅超过 SDK 100 字符上限时截短并保留稳定后缀，Flutter Trace 名保持原规则。
 - 五个属性仍为 `page`、`kind=web`、`outcome`、`build_mode`、`app_env`；继续使用整数毫秒指标 `load_time_ms`、原有采集开关、Debug 策略、iOS Profile 停采、生命周期结束及 SDK 异常隔离方式。
 
-Firebase 中进入“性能 → 自定义跟踪记录”，搜索 `page_web_`，通过记录名或 `page` 属性查看不同脱敏路径；正常加载耗时请筛选 `outcome=success`。部分简洁名称沿用历史分类名称，新增详情路径则产生新的记录；旧样本不能补拆成 URL 路径，按 App 版本或 `page` 属性区分升级前后数据。
+Firebase 中进入“性能 → 自定义跟踪记录”，搜索上表的点位名称或 `page_web_`；查看页面耗时不依赖列表显示 `page` 字段。自定义属性不作为该列表的独立列，需点击点位进入详情后，在“添加过滤条件 / Filter”中查看可用的属性及取值；正常加载耗时筛选 `outcome=success`。`page` 是本项目的自定义属性，不是 Web SDK 自动采集的 Page URL。属性查看方式参见 [Firebase 官方属性筛选说明](https://firebase.google.com/docs/perf-mon/attributes)。部分点位沿用历史名称，旧样本不能回溯改名或拆分，升级前后优先按 App 版本区分。
+
+本次模板与入口兜底验证：性能模块及 WebGame、WebView 登录/会话生命周期共 169 项定向测试通过。覆盖 community 名称保持、模板动态位与业务词重名、公共 H5 常量、语言/hash 路由、同源入口兜底、跨域隔离、重试/销毁、SDK 通道与五个属性及毫秒指标。性能源码和相关测试静态分析无新增问题；通用 WebView 控制器的四条既有 info 位于未修改的逻辑。新增测试已格式化。测试隔离 Firebase 与外部网络，不代表线上所有动态 URL 已完成枚举或后台上报验收。
 
 
-最终验证分两次执行，合计 137 项通过：
+此前按路径分组改造的验证分两次执行，合计 137 项通过：
 
 - `fvm flutter test --no-pub --reporter expanded test/msx_performance`：108 项通过，覆盖路径分组、身份/凭证/动态段及编码脱敏、hash 路由、长度约束、十一种语言前缀归一化、超长名称及 Flutter 名称回归，并通过真实 NavigationDelegate 和 FlutterFire Pigeon 校验五个属性及 `load_time_ms`。帮助中心明确断言显示为 `page_web_help_center`，`page` 仍分别保留 `/zh-CN/help-center` 与 `/en/help-center`。
 - `fvm flutter test --no-pub --reporter expanded test/msx_biz/msx_web_game/web_game_page_controller_test.dart test/msx_single_webview/msx_webview_session_boundary_test.dart test/msx_single_webview/msx_webview_login_lifecycle_test.dart`：29 项通过，覆盖主文档控制器与既有登录/退出/重载/销毁生命周期。

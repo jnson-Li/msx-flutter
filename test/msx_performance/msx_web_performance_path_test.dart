@@ -33,7 +33,7 @@ void main() {
     expect(
         msxSanitizedWebPerformancePath(
             'https://h5.example/app/#//external.example/secret'),
-        '/app');
+        '/unknown');
   });
 
   for (final value in [
@@ -52,8 +52,8 @@ void main() {
     test('未知动态段不按长度猜测静态路径：$value', () {
       expect(
           msxSanitizedWebPerformancePath(
-              'https://h5.example/orders/detail/$value?uid=fixture'),
-          '/orders/detail/:id');
+              'https://h5.example/preipo/detail/$value?uid=fixture'),
+          '/preipo/detail/:id');
     });
   }
 
@@ -61,13 +61,16 @@ void main() {
     expect(
         msxSanitizedWebPerformancePath(
             'https://h5.example/users/about/orders/detail/123'),
-        '/users/:id/orders/detail/:id');
+        '/unknown');
     expect(
         msxSanitizedWebPerformancePath(
             'https://h5.example/token/home/preipo;session=fixture'),
-        '/token/:id/preipo');
+        '/unknown');
+    expect(msxSanitizedWebPerformancePath(
+        'https://h5.example/preipo;session=fixture/detail/123'),
+        '/preipo/detail/:id');
     expect(msxSanitizedWebPerformancePath('https://h5.example/fixture-name'),
-        '/:id');
+        '/unknown');
   });
 
   test('空地址、非 HTTP、无主机与错误编码返回固定标识', () {
@@ -86,7 +89,7 @@ void main() {
 
   test('路径深度与属性长度有界；不 hash 被去掉的动态原文', () {
     final prefix =
-        'https://h5.example/${List.filled(20, 'privacy-protection').join('/')}';
+        'https://h5.example/research/${List.filled(20, 'privacy-protection').join('/')}';
     final first = msxSanitizedWebPerformancePath('$prefix/secret-one');
     expect(first.length, lessThanOrEqualTo(100));
     expect(first, endsWith('/_more'));

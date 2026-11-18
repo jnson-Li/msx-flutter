@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'msx_firebase_trace_context.dart';
+import 'msx_web_performance_path.dart';
 
 /// 隔离原生 Firebase；测试不初始化 SDK、不发送统计请求。
 abstract class MSXLoadTrace {
@@ -136,7 +137,7 @@ class MSXPageLoad {
     var tracePage = page;
     if (kind == 'web') {
       // Trace 按业务路径聚合各语言，page 属性仍保留完整脱敏路径用于筛选。
-      const locales = r'zh-CN|zh-TW|zh-cn|zh-tw|zh_CN|zh_TW|en|es|id|ja|ko|ms|th|tr|vi|zh|cn|tw';
+      final locales = msxWebPerformanceLocales.map(RegExp.escape).join('|');
       tracePage = tracePage.replaceFirst(RegExp('^/(?:$locales)(?=/|\$)'), '');
       tracePage = tracePage.replaceAllMapped(
           RegExp('(/_hash)/(?:$locales)(?=/|\$)'), (match) => match[1]!);

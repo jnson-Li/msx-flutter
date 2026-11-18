@@ -8,13 +8,36 @@ String msxWebPerformancePage(String? url, {bool webGame = false}) =>
 /// 两种 WebView 共用的主文档计时。重定向保持同一次计时，晚到的旧 URL 回调丢弃。
 /// 不把 document finished 等同于 SPA 核心数据就绪；SPA 内部切页不伪造加载数据。
 class MSXWebLoadTracker {
-  MSXWebLoadTracker({MSXPagePerformance? performance, this.webGame = false})
-      : performance = performance ?? MSXPagePerformance.instance;
+  MSXWebLoadTracker({MSXPagePerformance? performance, this.webGame = false,
+    String? entryUrl})
+      : performance = performance ?? MSXPagePerformance.instance {
+    setEntryUrl(entryUrl);
+  }
   final MSXPagePerformance performance;
   final bool webGame;
   MSXPageLoad? _load;
   String? _currentUrl;
   bool _closed = false;
+  Uri? _entry;
+  String? _entryPage;
+
+  /// 容器传入原始入口；仅从路由模板取得业务名，不采信标题或任意字符串。
+  /// 入口只在内存中用于同源判断，绝不作为属性上报。重试不丢失该上下文。
+  void setEntryUrl(String? url) {
+    if (_closed) return;
+    final page = msxSanitizedWebPerformancePath(url);
+    _entry = page == '/_invalid' ? null : Uri.tryParse(url ?? '');
+    _entryPage = page == '/unknown' || page == '/_invalid' || page == '/'
+        ? null : page;
+  }
+
+  String _pageFor(String url, Uri uri) {
+    final entry = _entry;
+    if (entry != null && uri.origin != entry.origin) return '/external';
+    final page = msxWebPerformancePage(url, webGame: webGame);
+    if (page != '/unknown') return page;
+    return _entryPage ?? (webGame ? '/web-game' : '/unknown');
+  }
 
   void started(String? url) {
     final uri = Uri.tryParse(url ?? '');
@@ -24,7 +47,7 @@ class MSXWebLoadTracker {
     }
     _currentUrl = url;
     if (_load == null || _load!.isFinished) {
-      _load = performance.begin(msxWebPerformancePage(url, webGame: webGame),
+      _load = performance.begin(_pageFor(url!, uri),
           kind: 'web');
     }
   }

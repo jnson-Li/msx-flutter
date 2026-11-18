@@ -87,14 +87,14 @@ void main() {
 
   test('WebView 脱敏路径经真实 SDK 通道保留五个属性与毫秒指标', () async {
     final tracker = MSXWebLoadTracker();
-    const url = 'https://fixture-user:fixture-secret@h5.example/app/#/orders/detail/fixture-private-id?token=fixture-token';
+    const url = 'https://fixture-user:fixture-secret@h5.example/app/#/community/post/fixture-private-id?token=fixture-token';
     tracker.started(url);
     tracker.finished(url);
     await flushPerformance();
-    expect(starts, [MSXPageLoad.traceName('/app/_hash/orders/detail/:id', 'web')]);
+    expect(starts, [MSXPageLoad.traceName('/app/_hash/community/post/:id', 'web')]);
     expect(stops, hasLength(1));
     expect(stops.single.attributes, {
-      'page': '/app/_hash/orders/detail/:id',
+      'page': '/app/_hash/community/post/:id',
       'kind': 'web',
       'outcome': 'success',
       'build_mode': 'debug',

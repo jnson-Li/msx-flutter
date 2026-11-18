@@ -60,7 +60,7 @@ void main() {
     expect(msxWebPerformancePage('https://h5.example/#/activity/coupon?token=fixture'),
         '/_hash/activity/coupon');
     expect(msxWebPerformancePage('https://h5.example/users/fixture-private-id'),
-        '/users/:id');
+        '/unknown');
     expect(msxWebPerformancePage('https://h5.example/game?token=fixture', webGame: true),
         '/game');
   });

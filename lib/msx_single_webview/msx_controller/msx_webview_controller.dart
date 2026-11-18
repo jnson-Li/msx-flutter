@@ -274,7 +274,7 @@ class MSXWebViewController extends MSXBaseController {
       {this.title, this.sourceUrl, this.injectPlatformCredential = true,
       MSXWebLoadTracker? pageLoadTracker,
       PlatformWebViewControllerCreationParams? platformCreationParams})
-      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(),
+      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
         isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
     // 消除 onPageFinished 之前导航栏标题空白的闪烁。
@@ -441,7 +441,7 @@ class MSXWebViewController extends MSXBaseController {
   MSXWebViewController.withoutPlatformView(
       {this.sourceUrl, this.injectPlatformCredential = true,
       MSXWebLoadTracker? pageLoadTracker})
-      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(),
+      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
         isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
 
   @override

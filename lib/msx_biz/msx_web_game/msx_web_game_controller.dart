@@ -231,6 +231,7 @@ class MSXWebGameController extends MSXBaseController {
                 rewritten != resolved
             ? extractHostname(rewritten)
             : null;
+        pageLoadTracker.setEntryUrl(finalUri);
         h5Uri.value = finalUri;
       }
     } catch (error) {
