@@ -11971,5 +11971,11 @@
     "security_passkey_unsupported": "Tidak disokong",
     "auth_migration_title": "Akaun belum dipindahkan",
     "auth_migration_description": "Akaun anda masih belum dipindahkan. Mulakan pemindahan untuk menggunakan akaun anda dalam sistem baharu. Proses ini mengambil masa kira-kira 30 minit. Setelah selesai, semua maklumat, aset dan sejarah transaksi anda akan dipindahkan ke sistem baharu. Pilih “Pindahkan sekarang” atau mulakan pemindahan daripada aplikasi MSX versi lama.",
-    "auth_migrate_now": "Pindahkan sekarang"
+    "auth_migrate_now": "Pindahkan sekarang",
+    "kyc_benefits_title": "Sahkan identiti anda\nBuka akses dagangan penuh",
+    "kyc_benefits_description": "Untuk memenuhi keperluan pematuhan, lengkapkan pengesahan identiti (KYC) sebelum berdagang.",
+    "kyc_benefits_footer": "Hanya 1 minit untuk membuka dagangan RWA dan spot",
+    "kyc_benefits_rwa_spot": "Dagangan spot RWA",
+    "kyc_benefits_pre_ipo": "Langganan Pre-IPO",
+    "kyc_benefits_xcard": "Pengaktifan XCard"
 }

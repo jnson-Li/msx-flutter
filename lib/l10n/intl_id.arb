@@ -11971,5 +11971,11 @@
     "security_passkey_unsupported": "Tidak didukung",
     "auth_migration_title": "Akun belum dimigrasikan",
     "auth_migration_description": "Akun Anda belum dimigrasikan. Mulai migrasi agar Anda dapat menggunakan akun di sistem baru. Proses ini memerlukan waktu sekitar 30 menit. Setelah selesai, semua data, aset, dan riwayat transaksi Anda akan dipindahkan ke sistem baru. Pilih “Migrasikan sekarang” atau mulai migrasi dari aplikasi MSX versi lama.",
-    "auth_migrate_now": "Migrasikan sekarang"
+    "auth_migrate_now": "Migrasikan sekarang",
+    "kyc_benefits_title": "Verifikasi identitas Anda\nBuka akses trading penuh",
+    "kyc_benefits_description": "Untuk memenuhi persyaratan kepatuhan, selesaikan verifikasi identitas (KYC) sebelum trading.",
+    "kyc_benefits_footer": "Hanya 1 menit untuk membuka trading RWA dan spot",
+    "kyc_benefits_rwa_spot": "Trading spot RWA",
+    "kyc_benefits_pre_ipo": "Pemesanan Pre-IPO",
+    "kyc_benefits_xcard": "Aktivasi XCard"
 }

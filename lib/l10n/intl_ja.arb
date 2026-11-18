@@ -11957,5 +11957,11 @@
     "security_passkey_unsupported": "非対応",
     "auth_migration_title": "アカウントが未移行です",
     "auth_migration_description": "お客様のアカウントはまだ移行されていません。移行が完了すると、新しいシステムでご利用いただけます。移行には約30分かかり、アカウント情報、資産、取引履歴が新しいシステムに引き継がれます。「今すぐ移行」を選択するか、旧版のMSXアプリから移行を開始してください。",
-    "auth_migrate_now": "今すぐ移行"
+    "auth_migrate_now": "今すぐ移行",
+    "kyc_benefits_title": "本人確認を完了して\nすべての取引機能を利用",
+    "kyc_benefits_description": "コンプライアンス要件に基づき、取引前に本人確認（KYC）を完了してください。",
+    "kyc_benefits_footer": "わずか1分でRWA・現物取引が利用可能に",
+    "kyc_benefits_rwa_spot": "RWA現物取引",
+    "kyc_benefits_pre_ipo": "Pre-IPO申込",
+    "kyc_benefits_xcard": "XCardの有効化"
 }

@@ -11933,5 +11933,11 @@
     "security_passkey_unsupported": "Not supported",
     "auth_migration_title": "Account migration required",
     "auth_migration_description": "Your account has not been migrated yet. Start the migration to use your account on the new system. Migration takes about 30 minutes. Your information, assets, and transaction history will be transferred to the new system. Select Migrate now or use the previous MSX app to start.",
-    "auth_migrate_now": "Migrate now"
+    "auth_migrate_now": "Migrate now",
+    "kyc_benefits_title": "Verify your identity\nUnlock full trading access",
+    "kyc_benefits_description": "To meet compliance requirements, complete identity verification (KYC) before trading.",
+    "kyc_benefits_footer": "Just 1 minute to unlock RWA and spot trading",
+    "kyc_benefits_rwa_spot": "RWA spot trading",
+    "kyc_benefits_pre_ipo": "Pre-IPO subscription",
+    "kyc_benefits_xcard": "XCard activation"
 }

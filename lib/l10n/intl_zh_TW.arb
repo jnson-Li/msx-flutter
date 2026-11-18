@@ -11957,5 +11957,11 @@
     "security_passkey_unsupported": "不支援",
     "auth_migration_title": "帳戶尚未遷移",
     "auth_migration_description": "偵測到你的帳戶還未完成遷移，請先發起遷移，遷移完成後即可在新系統使用。遷移過程約需 30 分鐘，完成後的資料、資產、交易紀錄等將完整同步至新系統。您可以點擊立即遷移，或開啟舊版 MSX App 進行遷移。",
-    "auth_migrate_now": "立即遷移"
+    "auth_migrate_now": "立即遷移",
+    "kyc_benefits_title": "完成身份認證\n解鎖完整交易權限",
+    "kyc_benefits_description": "根據合規要求，進行交易前需先完成實名認證 (KYC)",
+    "kyc_benefits_footer": "僅需 1 分鐘，解鎖 RWA 與現貨交易權限",
+    "kyc_benefits_rwa_spot": "RWA現貨交易",
+    "kyc_benefits_pre_ipo": "Pre-IPO認購",
+    "kyc_benefits_xcard": "XCard啟用"
 }

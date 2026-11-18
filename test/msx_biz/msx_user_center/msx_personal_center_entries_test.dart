@@ -281,6 +281,10 @@ void main() {
       await tester.tap(entry(MSXUserCenterRowType.pre_ipo));
       await tester.pumpAndSettle();
       expect(router.location, MSXRouterManifest.webViewPage);
+      // IPO 仅使用原有入口 URL，用户资料刷新由 H5 自行处理。
+      expect(webRequest!.url, MSXAppInfoManager().getBaseH5('preipo?hidNav=true'));
+      expect(Uri.parse(webRequest!.url).queryParameters
+          .containsKey('appUserInfoRefresh'), isFalse);
       router.pop();
       await tester.pumpAndSettle();
     }

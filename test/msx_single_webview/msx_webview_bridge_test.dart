@@ -56,6 +56,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('H5 自行刷新资料，Bridge 不再提供 IPO 就绪握手', (tester) async {
+    await open(tester);
+    expect(bridge.functionMap.containsKey('ipoH5Ready'), isFalse);
+    expect(bridge.functionMap.keys, containsAll(['appRoute', 'userToken']));
+  });
+
   testWidgets('旧 JuPay H5 回调返回失败并停留在当前页面', (tester) async {
     await open(tester);
     final pay = bridge.functionMap['msxPayFunction']!;

@@ -11971,5 +11971,11 @@
     "security_passkey_unsupported": "Desteklenmiyor",
     "auth_migration_title": "Hesabınız henüz taşınmadı",
     "auth_migration_description": "Hesabınızı yeni sistemde kullanabilmek için taşıma işlemini başlatın. İşlem yaklaşık 30 dakika sürer. İşlem tamamlandığında tüm hesap bilgileriniz, varlıklarınız ve işlem geçmişiniz yeni sisteme aktarılır. “Şimdi taşı” seçeneğini kullanarak veya MSX uygulamasının eski sürümünü açarak taşıma işlemini başlatabilirsiniz.",
-    "auth_migrate_now": "Şimdi taşı"
+    "auth_migrate_now": "Şimdi taşı",
+    "kyc_benefits_title": "Kimliğinizi doğrulayın\nTüm işlem özelliklerini açın",
+    "kyc_benefits_description": "Yasal gerekliliklere uymak için işlem yapmadan önce kimlik doğrulamasını (KYC) tamamlayın.",
+    "kyc_benefits_footer": "RWA ve spot işlemlere erişmek için yalnızca 1 dakika",
+    "kyc_benefits_rwa_spot": "RWA spot işlemleri",
+    "kyc_benefits_pre_ipo": "Pre-IPO katılımı",
+    "kyc_benefits_xcard": "XCard etkinleştirme"
 }

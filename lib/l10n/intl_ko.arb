@@ -11957,5 +11957,11 @@
     "security_passkey_unsupported": "지원되지 않음",
     "auth_migration_title": "계정 이전이 필요합니다",
     "auth_migration_description": "아직 계정 이전이 완료되지 않았습니다. 이전을 시작해 주세요. 이전이 완료되면 새 시스템에서 계정을 사용할 수 있습니다. 이전에는 약 30분이 걸리며, 계정 정보, 자산, 거래 내역이 새 시스템으로 이전됩니다. 지금 이전을 선택하거나 이전 버전의 MSX 앱에서 시작할 수 있습니다.",
-    "auth_migrate_now": "지금 이전"
+    "auth_migrate_now": "지금 이전",
+    "kyc_benefits_title": "본인 인증을 완료하고\n모든 거래 기능을 이용하세요",
+    "kyc_benefits_description": "규정 준수를 위해 거래 전에 본인 인증(KYC)을 완료해 주세요.",
+    "kyc_benefits_footer": "단 1분이면 RWA 및 현물 거래를 이용할 수 있습니다",
+    "kyc_benefits_rwa_spot": "RWA 현물 거래",
+    "kyc_benefits_pre_ipo": "Pre-IPO 청약",
+    "kyc_benefits_xcard": "XCard 활성화"
 }
