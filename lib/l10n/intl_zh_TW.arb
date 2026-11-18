@@ -4859,6 +4859,7 @@
     "k_line_chart_high": "高",
     "k_line_chart_low": "低",
     "k_line_chart_open": "開",
+    "k_line_chart_turnover": "成交額",
     "k_line_coin_block_query": "區塊查詢",
     "k_line_coin_crowdfunding_price": "眾籌價格",
     "k_line_coin_info": "簡介",

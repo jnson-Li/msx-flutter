@@ -4859,6 +4859,7 @@
     "k_line_chart_high": "高値",
     "k_line_chart_low": "安値",
     "k_line_chart_open": "始値",
+    "k_line_chart_turnover": "売買代金",
     "k_line_coin_block_query": "ブロック検索",
     "k_line_coin_crowdfunding_price": "クラウドファンディング価格",
     "k_line_coin_info": "紹介",

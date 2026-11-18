@@ -7,6 +7,9 @@ class ChartTranslations {
   final String changeAmount;
   final String change;
   final String amount;
+
+  /// 成交额。
+  final String turnover;
   final String buy;
   final String sell;
 
@@ -19,6 +22,7 @@ class ChartTranslations {
       this.changeAmount = 'Change',
       this.change = 'Change%',
       this.amount = 'Amount',
+      this.turnover = 'Turnover',
       this.buy = '买',
       this.sell = '卖'});
 
@@ -40,6 +44,8 @@ class ChartTranslations {
         return change;
       case 7:
         return amount;
+      case 8:
+        return turnover;
       default:
         return "";
     }

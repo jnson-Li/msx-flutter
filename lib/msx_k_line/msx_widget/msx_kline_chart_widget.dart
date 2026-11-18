@@ -219,6 +219,7 @@ class MSXKlineChartWidget extends ConsumerWidget {
         changeAmount: context.l10n().k_line_chart_change,
         change: context.l10n().k_line_chart_change_rate,
         amount: context.l10n().k_line_chart_amount,
+        turnover: context.l10n().k_line_chart_turnover,
         buy: context.l10n().flutter_buy_short,
         sell: context.l10n().flutter_sell_short,
       ),

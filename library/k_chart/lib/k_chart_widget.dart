@@ -909,6 +909,7 @@ class _KChartWidgetState extends State<KChartWidget>
           final upDown = info.priceChange;
           final upDownPercent = info.priceChangePercent;
           final double? entityAmount = entity.amount;
+          final double? entityTurnover = entity.turnover;
           final normalColor = widget.chartColors.infoWindowValueTextColor;
           final upColor = widget.chartColors.infoWindowUpColor;
           final downColor = widget.chartColors.infoWindowDnColor;
@@ -929,7 +930,9 @@ class _KChartWidgetState extends State<KChartWidget>
                     : "${upDownPercent >= 0 ? '+' : ''}${widget.percentNumFormat?.call(upDownPercent) ?? widget.fixedNumFormat(upDownPercent, 2)}%",
                 upDownPercent == null ? normalColor : upDownPercent < 0 ? downColor : upColor),
             if (entityAmount != null)
-              Pair(widget.fixedNumFormat(entityAmount, 2), normalColor)
+              Pair(widget.fixedNumFormat(entityAmount, 2), normalColor),
+            if (entityTurnover != null)
+              Pair(widget.fixedNumFormat(entityTurnover, 2), normalColor)
           ];
           final dialogPadding = 8.0;
           final double dialogWidth = 110;
@@ -952,9 +955,13 @@ class _KChartWidgetState extends State<KChartWidget>
                 itemExtent: 14.0,
                 shrinkWrap: true,
                 itemBuilder: (context, index) {
+                  // 成交量缺失时成交额上移，行名按“有值的行”重新对应，不能直接按下标取名。
+                  final nameIndex = entityAmount == null && index >= 7
+                      ? index + 1
+                      : index;
                   return _buildItem(
                     infos[index],
-                    widget.translation.byIndex(index),
+                    widget.translation.byIndex(nameIndex),
                   );
                 },
               ),

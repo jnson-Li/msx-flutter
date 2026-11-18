@@ -4864,6 +4864,7 @@
   "k_line_chart_high": "Alto",
   "k_line_chart_low": "Bajo",
   "k_line_chart_open": "Abierto",
+  "k_line_chart_turnover": "Volumen de negocios",
   "k_line_coin_block_query": "Consulta de bloque",
   "k_line_coin_crowdfunding_price": "Precio del crowdfunding",
   "k_line_coin_info": "Introducción",

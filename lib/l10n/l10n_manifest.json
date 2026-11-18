@@ -3,16 +3,16 @@
   "generator": "lokalise_flutter_sdk",
   "generatorVersion": "^1.2.1",
   "arbFiles": {
-    "lib/l10n/intl_en.arb": "aa14c73a70209f9d21c89b5da1494024c85f83d8dffa82369dcd23c448eb30d9",
-    "lib/l10n/intl_es.arb": "2a620030a9baf8403c6fc65a62fdc703507e0aa9362a5fac22715667fd7f3661",
-    "lib/l10n/intl_id.arb": "9827d51a8d6f1d752c7303d8b4e0edc6494725405866f7ffde4e481cccabfd32",
-    "lib/l10n/intl_ja.arb": "330b1eeb811b236d500199a69aab8a3b14815644dbdab3f0651921cb40a96e9c",
-    "lib/l10n/intl_ko.arb": "196bf97d021fcec62a5c30c54797b2d37ada1a0042bd1615f014a33ca296243d",
-    "lib/l10n/intl_ms.arb": "ac1a8943ff6e48569be5ec376e2bb93d4265f3baf29cc6488738c4fe103ab9a2",
-    "lib/l10n/intl_th.arb": "09354d73827a12a2857015c63e72ac159fe5479fd81d5450c00186b6a368f896",
-    "lib/l10n/intl_tr.arb": "de3ec515030c6df45c4c822b6abb52b1be6c0f6a9aaa38995da403633d1e48c0",
-    "lib/l10n/intl_vi.arb": "c31e0ae6ff5f168f803f7aa4ae2f835559fa749cbb8c2906ffd0e7bc8b06b80d",
-    "lib/l10n/intl_zh_CN.arb": "5bb434b1a6210a71beb39bfe82dca7b88efc7d98e7e68dadb6e5a21d90869e02",
-    "lib/l10n/intl_zh_TW.arb": "5710e2a86413c6b9bc9c902f3089e58506c9a154d83eabd562a6e8f949180f4e"
+    "lib/l10n/intl_en.arb": "aaadaa8da5479c8b444a9718ed7deaf5fedcab16619ef784a9eaab7da9deb38c",
+    "lib/l10n/intl_es.arb": "7445f9b616904c2e10813db0e0022861cfb4877e34709cdca4167c935fdfd2f5",
+    "lib/l10n/intl_id.arb": "68c55c1f0c4499e9bc6527c5565f6a6e6f11f053d9fc05f446a0de6c3404b176",
+    "lib/l10n/intl_ja.arb": "3bf4ed04568a6bc6d5ad77aed0ed7b44b55f8a2873791d1eb3f16f6a691a6db5",
+    "lib/l10n/intl_ko.arb": "7dab8b6e575edf2091b6e8eb09e2a2b575397ec20d7b31f1ea7ef232b4b9602a",
+    "lib/l10n/intl_ms.arb": "53876d59121aa8699d7ff165ff38ab7ff6873e93bf1c56404db10e43951419b4",
+    "lib/l10n/intl_th.arb": "4e11cd8b22fc31810d305b9b7bed26f0cd4a056e3a4f9e6128a06773e7a069d2",
+    "lib/l10n/intl_tr.arb": "057976987153799b786985715fd158f09b1a431a4c25b716ac43f8851e950a95",
+    "lib/l10n/intl_vi.arb": "496ed90076c0400be91e95db964826163dbf6e35f2ff033246a9c89c20a2d923",
+    "lib/l10n/intl_zh_CN.arb": "906f1519ce973d750c55a9f669e3bfbf56199449fa9a5080fe5dbc60a8fb6025",
+    "lib/l10n/intl_zh_TW.arb": "e94383c77de592aa9f7c54f449a299c152b0ede84d383faf4f783bfc82389ea8"
   }
 }

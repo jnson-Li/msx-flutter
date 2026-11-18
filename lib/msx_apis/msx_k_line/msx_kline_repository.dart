@@ -257,7 +257,7 @@ class MSXSpotKlineRepository extends MSXKlineRepository with SpotPublicListener 
         .kline(symbol: symbol, interval: interval, endTime: endTime, timezone: timezone)
         .then((value) {
       if (value != null) {
-        final datas = value.map((e) => e.toKLineEntity()).toList();
+        final datas = value.map((e) => e.toSpotKLineEntity()).toList();
         _receiveHistoryDatas(datas, symbol: symbol, interval: interval, timezone: timezone);
       }
     }).onError((error, stackTrace) {
@@ -271,7 +271,7 @@ class MSXSpotKlineRepository extends MSXKlineRepository with SpotPublicListener 
     final result =
     await MSXSpotRepository().kline(symbol: symbol, interval: interval, timezone: timezone);
     if (result != null) {
-      return result.map((e) => e.toKLineEntity()).toList();
+      return result.map((e) => e.toSpotKLineEntity()).toList();
     }
     return null;
   }
@@ -295,7 +295,7 @@ class MSXSpotKlineRepository extends MSXKlineRepository with SpotPublicListener 
   @override
   void didReceiveKlineData(SpotPublicWsManager manager, MSXSpotKline data,
       String symbol, String interval, int timezone) {
-    _receiveNewDatas([data.toKLineEntity()],
+    _receiveNewDatas([data.toSpotKLineEntity()],
         symbol: symbol, interval: interval, timezone: timezone);
   }
 }
@@ -501,6 +501,21 @@ class MSXFuturesKlineRepository extends MSXKlineRepository with FuturesListener 
 }
 
 extension MSXSpotKlineExt on MSXSpotKline {
+  /// 币币现货与 RWA 现货：接口和推送里 `q` 是成交量，`v` 是成交额。
+  /// 副图成交量柱沿用成交量，成交额放在 turnover，浮窗在成交量下方展示。
+  /// 股票和链上仍使用下面的 [toKLineEntity]、[toOnChainKLineEntity]，不产生成交额。
+  KLineEntity toSpotKLineEntity() {
+    return KLineEntity.fromCustom(
+        open: double.tryParse(open ?? '0') ?? 0,
+        close: double.tryParse(close ?? '0') ?? 0,
+        time: time,
+        high: double.tryParse(high ?? '0') ?? 0,
+        low: double.tryParse(low ?? '0') ?? 0,
+        vol: double.tryParse(quantity ?? '0') ?? 0,
+        amount: double.tryParse(quantity ?? '0'),
+        turnover: double.tryParse(volume ?? ''));
+  }
+
   KLineEntity toKLineEntity() {
     return KLineEntity.fromCustom(
         open: double.tryParse(open ?? '0') ?? 0,
@@ -524,6 +539,8 @@ extension MSXSpotKlineExt on MSXSpotKline {
 }
 
 extension MSXFuturesKlineExt on MSXFuturesKline {
+  /// 合约 K 线：接口和推送里 `a` 是成交量，`v` 是成交额。
+  /// 副图成交量柱沿用成交量，成交额单独放在 turnover，浮窗在成交量下方展示。
   KLineEntity toKLineEntity() {
     return KLineEntity.fromCustom(
         open: double.tryParse(open ?? '0') ?? 0,
@@ -532,6 +549,7 @@ extension MSXFuturesKlineExt on MSXFuturesKline {
         high: double.tryParse(high ?? '0') ?? 0,
         low: double.tryParse(low ?? '0') ?? 0,
         vol: double.tryParse(quantity ?? '0') ?? 0,
-        amount: double.tryParse(quantity ?? '0'));
+        amount: double.tryParse(quantity ?? '0'),
+        turnover: double.tryParse(volume ?? ''));
   }
 }

@@ -4864,6 +4864,7 @@
   "k_line_chart_high": "สูง",
   "k_line_chart_low": "ต่ำ",
   "k_line_chart_open": "เปิด",
+  "k_line_chart_turnover": "มูลค่าการซื้อขาย",
   "k_line_coin_block_query": "บล็อกแบบสอบถาม",
   "k_line_coin_crowdfunding_price": "ราคาคราวด์ฟันดิ้ง",
   "k_line_coin_info": "บทนำ",

@@ -7,12 +7,16 @@ class KLineEntity extends KEntity {
   late double close;
   late double vol;
   late double? amount;
+
+  /// 成交额。仅部分市场（如合约）提供，为空时浮窗不展示成交额行。
+  double? turnover;
   double? change;
   double? ratio;
   int? time;
 
   KLineEntity.fromCustom({
     this.amount,
+    this.turnover,
     required this.open,
     required this.close,
     this.change,
@@ -52,6 +56,7 @@ class KLineEntity extends KEntity {
     close = json['close']?.toDouble() ?? 0;
     vol = json['vol']?.toDouble() ?? 0;
     amount = json['amount']?.toDouble();
+    turnover = json['turnover']?.toDouble();
     int? tempTime = json['time']?.toInt();
     //兼容火币数据
     if (tempTime == null) {
@@ -72,6 +77,7 @@ class KLineEntity extends KEntity {
     data['low'] = this.low;
     data['vol'] = this.vol;
     data['amount'] = this.amount;
+    data['turnover'] = turnover;
     data['ratio'] = this.ratio;
     data['change'] = this.change;
     return data;
@@ -79,6 +85,6 @@ class KLineEntity extends KEntity {
 
   @override
   String toString() {
-    return 'K{open: $open, high: $high, low: $low, close: $close, vol: $vol, time: $time, amount: $amount, ratio: $ratio, change: $change}';
+    return 'K{open: $open, high: $high, low: $low, close: $close, vol: $vol, time: $time, amount: $amount, turnover: $turnover, ratio: $ratio, change: $change}';
   }
 }

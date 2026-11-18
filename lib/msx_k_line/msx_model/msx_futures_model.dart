@@ -51,10 +51,10 @@ class MSXFuturesKline {
   /// 最低价
   String? low;
 
-  /// 成交量
+  /// 成交量，对应接口和推送的 `a`。
   String? quantity;
 
-  /// 成交额
+  /// 成交额，对应接口和推送的 `v`。
   String? volume;
 
   /// 交易对

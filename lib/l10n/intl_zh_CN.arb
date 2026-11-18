@@ -4864,6 +4864,7 @@
     "k_line_chart_high": "高",
     "k_line_chart_low": "低",
     "k_line_chart_open": "开",
+    "k_line_chart_turnover": "成交额",
     "k_line_coin_block_query": "区块查询",
     "k_line_coin_crowdfunding_price": "众筹价格",
     "k_line_coin_info": "简介",

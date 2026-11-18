@@ -25,6 +25,7 @@ class DataUtil {
           dataList[i].low = data.low;
           dataList[i].vol = data.vol;
           dataList[i].amount = data.amount;
+          dataList[i].turnover = data.turnover;
           isNewChart = false;
         }
       }

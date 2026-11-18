@@ -4859,6 +4859,7 @@
     "k_line_chart_high": "높은",
     "k_line_chart_low": "낮은",
     "k_line_chart_open": "열려 있는",
+    "k_line_chart_turnover": "거래대금",
     "k_line_coin_block_query": "블록 쿼리",
     "k_line_coin_crowdfunding_price": "크라우드 펀딩 가격",
     "k_line_coin_info": "소개",

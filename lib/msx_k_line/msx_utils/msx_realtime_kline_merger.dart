@@ -135,6 +135,7 @@ class MSXRealtimeKlineMerger {
       low: bar.low,
       vol: bar.vol,
       amount: bar.amount,
+      turnover: bar.turnover,
       change: bar.change,
       ratio: bar.ratio,
     );
