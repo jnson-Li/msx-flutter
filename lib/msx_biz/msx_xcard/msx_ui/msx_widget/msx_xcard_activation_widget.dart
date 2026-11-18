@@ -6,7 +6,6 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_tr
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
-import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXXCardActivationWidget extends StatefulWidget {
   const MSXXCardActivationWidget({
@@ -230,13 +229,8 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
     final colors = _resolveThemeColors(context, isDark: isDark);
 
     return Obx(() {
-      if (_controller.isLoading.value) {
-        return const Center(
-            child: Padding(
-          padding: EdgeInsets.all(32.0),
-          child: MSXLogoLoadingIndicator(),
-        ));
-      }
+      // 仅由外层 MSXXcardMainPage 骨架屏承接首屏加载，不再在骨架屏结束后二次显示 MSXLogoLoadingIndicator
+      _controller.isLoading.value;
 
       // 对齐 Web 端 CardActivation.jsx 与 SwitchCards.jsx：
       // 即使 /api/v1/xcard/card/type 返回的 card_ext_info 或 card_base_info 为空，

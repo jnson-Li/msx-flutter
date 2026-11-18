@@ -87,8 +87,8 @@ void main() {
     Get.reset();
   });
 
-  group('XCard 组件与列表通用 MSXLogoLoadingIndicator 加载效果测试', () {
-    testWidgets('MSXXCardActivationWidget 加载卡片类型期间展示 MSXLogoLoadingIndicator',
+  group('XCard 激活页去除二次 Loading 与底部列表通用 Loading 测试', () {
+    testWidgets('MSXXCardActivationWidget 加载卡片类型期间不展示二次 MSXLogoLoadingIndicator，直接渲染默认卡片结构',
         (tester) async {
       final repo = _ControllableXCardRepository();
       final ctrl = Get.put(
@@ -107,7 +107,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
       repo.cardTypeCompleter.complete(<String, dynamic>{
@@ -119,7 +119,7 @@ void main() {
       expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     });
 
-    testWidgets('XCard 交易记录、授权交易与返现记录列表首次加载展示 MSXLogoLoadingIndicator',
+    testWidgets('XCard 交易记录、授权交易与返现记录列表加载时展示 MSXLogoLoadingIndicator，不展示原生小菊花',
         (tester) async {
       const cardNo = 'CARD_LIST_001';
       final repo = _ControllableXCardRepository();

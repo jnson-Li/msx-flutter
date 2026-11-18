@@ -292,5 +292,52 @@ void main() {
       expect(callbackTriggered, isTrue);
       expect(controller.selectedCurrency.value?['payoutCurrency'], 'EUR');
     });
+
+    testWidgets(
+        '英文环境与 318px 窄列表宽度下超长币种名称（如 Central African CFA Franc）单行省略不产生 RenderFlex 右侧溢出',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(384, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final repo = _FakeEurLogoTransferRepository();
+      final controller = Get.put(
+        MSXGlobalTransferController(repository: repo),
+      );
+      await controller.initData();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('zh'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => Center(
+                child: ElevatedButton(
+                  key: const Key('open_token_select_en_btn'),
+                  onPressed: () => showGlobalTokenSelectBottomSheet(ctx),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open_token_select_en_btn')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final xafTitle = tester.widget<Text>(
+        find.text('Central African CFA Franc'),
+      );
+      expect(xafTitle.maxLines, 1);
+      expect(xafTitle.overflow, TextOverflow.ellipsis);
+    });
   });
 }

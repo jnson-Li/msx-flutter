@@ -289,54 +289,66 @@ class _MSXGlobalTokenSelectSheetState
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            // 左侧：圆形本地币种国旗 Logo + 币种名称与简称代码
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                MSXCountryFlagWidget(
-                                  key: Key('token_select_logo_$payoutCurrency'),
-                                  shortName: countryShortName,
-                                  flagUrl: flagUrl,
-                                  width: 36,
-                                  height: 36,
-                                  fit: BoxFit.cover,
-                                  isCircle: true,
-                                  placeholderWidget: currencySvgAsset != null
-                                      ? SvgPicture.asset(
-                                          currencySvgAsset,
-                                          key: Key(
-                                            'token_select_currency_svg_$payoutCurrency',
-                                          ),
-                                          width: 36,
-                                          height: 36,
-                                          fit: BoxFit.cover,
-                                        )
-                                      : null,
-                                ),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      displayName.isNotEmpty
-                                          ? displayName
-                                          : payoutCurrency,
-                                      style: itemCtx.font16().copyWith(
-                                            fontWeight: MSXFontWeightXT.w500,
-                                            color: colors.textFirst,
-                                          ),
+                            // 左侧：圆形本地币种国旗 Logo + 币种名称与简称代码（弹性收缩防超长币种名称溢出）
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  MSXCountryFlagWidget(
+                                    key: Key(
+                                      'token_select_logo_$payoutCurrency',
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      payoutCurrency,
-                                      style: itemCtx.font12().copyWith(
-                                            color: colors.textDisable,
-                                          ),
+                                    shortName: countryShortName,
+                                    flagUrl: flagUrl,
+                                    width: 36,
+                                    height: 36,
+                                    fit: BoxFit.cover,
+                                    isCircle: true,
+                                    placeholderWidget: currencySvgAsset != null
+                                        ? SvgPicture.asset(
+                                            currencySvgAsset,
+                                            key: Key(
+                                              'token_select_currency_svg_$payoutCurrency',
+                                            ),
+                                            width: 36,
+                                            height: 36,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          displayName.isNotEmpty
+                                              ? displayName
+                                              : payoutCurrency,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: itemCtx.font16().copyWith(
+                                                fontWeight:
+                                                    MSXFontWeightXT.w500,
+                                                color: colors.textFirst,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          payoutCurrency,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: itemCtx.font12().copyWith(
+                                                color: colors.textDisable,
+                                              ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 12),
 
                             // 右侧：实时汇率数值与换算参考信息
                             Column(
