@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_controller.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_performance/msx_page_performance.dart';
 
 import '../msx_biz/msx_web_game/web_game_test_support.dart';
 import 'page_performance_fakes.dart';
@@ -35,7 +36,8 @@ void main() {
     await flushPerformance();
     expect(fake.traces.map((t) => t.attributes['outcome']),
         ['success', 'error', 'success', 'cancelled']);
-    expect(fake.traces.every((t) => t.name == 'page_web_web_game'), isTrue);
+    expect(fake.traces.every((t) => t.name == MSXPageLoad.traceName('/game', 'web')), isTrue);
+    expect(fake.traces.every((t) => t.attributes['page'] == '/game'), isTrue);
     controller.pageLoadTracker.started(url);
     expect(fake.traces, hasLength(4));
   });

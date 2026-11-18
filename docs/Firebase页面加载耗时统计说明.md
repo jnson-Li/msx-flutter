@@ -10,7 +10,7 @@
 | 主底部 Tab | 实际激活后创建/更新计时组件 | 激活后的首个绘制帧结束 | `page_frame_main_trade` |
 | 直接 Material 导航 | 构建页面中的计时组件 | 首个绘制帧结束 | `page_frame_widget_MSXAboutJCPage` |
 | 通用 WebView | 发起实际主文档导航/收到开始回调 | 收到该主文档完成回调 | `page_web_preipo` |
-| WebGame | WebView 开始主文档导航 | 主文档完成回调 | `page_web_web_game` |
+| WebGame | WebView 开始主文档导航 | 主文档完成回调 | `page_web_game`（路径 `/game`） |
 
 首帧不等待业务接口、图片或行情完成，也不代表转场动画结束。WebView 完成不代表 React/Vue 的核心数据可用；SPA 内部切页、iframe、验证码弹层以及外部浏览器不作为新的业务页面加载。页面 Trace 本身不包含接口耗时；启动 config.json 的独立网络监控见文末。
 
@@ -21,8 +21,8 @@
 ## 页面标识与数据边界
 
 - GoRouter 使用路由表中的静态路径模板，例如 `/orders/:id`，不使用实际 ID、query、extra 或页面标题。
-- 通用 WebView 仅按代码白名单归类：福利中心、Pre-IPO、优惠券、算力补贴、费率折扣、充值引导、关于、3DS、绑卡、卡订单、帮助中心、XCard 代理商页面。
-- 白名单支持语言路径前缀和 hash 路由。未知网页合并到 `page_web_other`，WebGame 合并到 `page_web_web_game`；任意远程路径不作为 Trace 名或属性上传。新增业务网页时应同步补充白名单及测试。
+- 通用 WebView 与 WebGame 统一按脱敏后的 URL 路径分组。语言前缀和 hash 路由的静态结构参与区分；不再将所有详情归入单个 Pre-IPO 分类或把全部 WebGame 合并为一个容器标识。
+- 静态路径段采用代码确认的白名单；未知段一律用 `:id` 替换，不按长度猜测是否为昵称、订单号或秘密值。新增静态页面名需要补充静态段及测试，不能直接开放任意路径原文。详细规则及历史数据边界见下文。
 - 不上传完整 URL、host、查询参数、fragment 参数、Cookie、Token、用户 ID、账户、订单数据或远程 document.title。URL 只在容器内用于匹配当前导航回调。
 - SDK 异常只记录异常类型，不能影响页面导航或加载行为。
 
@@ -34,7 +34,7 @@
 
 | 属性 | 内容 |
 | --- | --- |
-| `page` | 固定页面标识，过长时使用稳定的缩短名称 |
+| `page` | Flutter 为静态路由；WebView 为不超过 100 字符的脱敏 URL 路径 |
 | `kind` | `frame` 或 `web` |
 | `outcome` | `success`、`error`、`cancelled`、`timeout`、`background` |
 | `build_mode` | `debug`、`profile`、`release` |
@@ -59,7 +59,7 @@ SDK 会批量上报并受采样与限流影响，不能把样本数当作全部�
 
 ## 实现与本地验证
 
-- `lib/msx_performance/`：SDK 适配、独立计时与结果收敛、路由 observer、主 Tab 首帧组件、直接导航封装、WebView 白名单及导航计时。
+- `lib/msx_performance/`：SDK 适配、独立计时与结果收敛、路由 observer、主 Tab 首帧组件、直接导航封装、WebView 静态路径段脱敏及导航计时。
 - `main.dart` 在 Firebase 初始化后注册应用生命周期观察者。
 - 全局 GoRouter 注册静态页面标识及 observer；主 Tab 按实际激活状态接入；两个 WebView 容器在各自回调及释放位置接入。
 
@@ -193,3 +193,34 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 参考：[Firebase URL 聚合规则](https://firebase.google.com/docs/perf-mon/network-traces?platform=flutter)、[自定义 URL 模式](https://firebase.google.com/docs/perf-mon/custom-url-patterns)。
 
 本次定向验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_common/msx_http_request_device_header_test.dart test/msx_common/msx_http_request_external_get_test.dart test/msx_common/msx_http_request_get_bytes_test.dart test/msx_common/msx_http_request_get_error_log_test.dart test/msx_common/msx_http_request_gzip_json_test.dart test/msx_common/msx_http_request_gzip_protocol_test.dart test/msx_biz/msx_web_game/open_platform_repository_test.dart test/msx_biz/msx_web_game/web_game_domain_selector_test.dart`，147 项通过。覆盖采样预算、正常/错误响应、SDK 故障隔离、流取消及超时、主请求头/下载/错误/gzip 协议、WebGame 既有行为；SDK 通道测试明确校验 QA config 的完整 URL、GET、状态码和字节数，所有接口测试均隔离真实外部网络。
+
+
+## WebView 按脱敏 URL 路径分组
+
+此前主文档加载只按预设页面分类，诸如 `/preipo/list` 和 `/preipo/detail/123` 会合并到 `page_web_preipo`，未知页面归入 `page_web_other`，WebGame 则归入 `page_web_web_game`。现在使用导航首次开始时的脱敏路径作为 `page`，保持主文档开始至完成的原计时口径；重定向仍只产生一条样本，并归于首次开始的路径。SPA 内部切页仍不产生新的主文档加载统计。
+
+| 地址示例 | 上报的 `page` |
+| --- | --- |
+| `https://h5.example/zh-CN/preipo/list?source=app` | `/zh-CN/preipo/list` |
+| `https://h5.example/zh-CN/preipo/detail/123?token=...` | `/zh-CN/preipo/detail/:id` |
+| `https://h5.example/app/#/activity/coupon?uid=...` | `/app/_hash/activity/coupon` |
+| `https://h5.example/users/alice/orders/123` | `/users/:id/orders/:id` |
+| `https://h5.example/game?signature=...`（WebGame） | `/game` |
+| `https://h5.example/unknown-private-page` | `/:id` |
+
+规则及边界：
+
+- 域名、端口、userinfo、query、普通锚点和 hash 路由的 query 均不上传；`#/...` 与 `#!/...` 用 `/_hash/` 标记路由边界。不同域名、不同参数或不同动态 ID 但脱敏路径相同的请求会聚合，不能用它还原完整 URL。
+- 只保留 `msx_web_performance_path.dart` 中确认的静态段。数字、UUID、地址、邮箱、短用户名、长 Token 等任何未知段统一为 `:id`；身份或凭证父段后的值即使碰巧与静态词相同也脱敏。矩阵参数移除，编码段先按 URI 规则解码后匹配；畸形 URI 返回固定标识，无主机及非 HTTP(S) 导航不创建 Trace。
+- 路径最多保留八段，长度预算控制在 100 字符以内，超出的尾部用 `/_more` 固定归并；不对敏感原文做 hash。因此不同未知页面或超长路径仍可能合并，这是保守脱敏的明确边界。
+- Web Trace 名为 `page_web_<业务路径slug>`：移除主路径和 hash 路由起始处的语言前缀，短名称不追加 hash 后缀。`/zh-CN/help-center` 与 `/en/help-center` 均显示为 `page_web_help_center`，但 `page` 属性分别保留原脱敏路径；`/preipo` 对应 `page_web_preipo`，`/game` 对应 `page_web_game`。`-`、`_`、`/` 会归一化为下划线，同名路径可通过 `page` 筛选区分。仅超过 SDK 100 字符上限时截短并保留稳定后缀，Flutter Trace 名保持原规则。
+- 五个属性仍为 `page`、`kind=web`、`outcome`、`build_mode`、`app_env`；继续使用整数毫秒指标 `load_time_ms`、原有采集开关、Debug 策略、iOS Profile 停采、生命周期结束及 SDK 异常隔离方式。
+
+Firebase 中进入“性能 → 自定义跟踪记录”，搜索 `page_web_`，通过记录名或 `page` 属性查看不同脱敏路径；正常加载耗时请筛选 `outcome=success`。部分简洁名称沿用历史分类名称，新增详情路径则产生新的记录；旧样本不能补拆成 URL 路径，按 App 版本或 `page` 属性区分升级前后数据。
+
+
+最终验证分两次执行，合计 137 项通过：
+
+- `fvm flutter test --no-pub --reporter expanded test/msx_performance`：108 项通过，覆盖路径分组、身份/凭证/动态段及编码脱敏、hash 路由、长度约束、十一种语言前缀归一化、超长名称及 Flutter 名称回归，并通过真实 NavigationDelegate 和 FlutterFire Pigeon 校验五个属性及 `load_time_ms`。帮助中心明确断言显示为 `page_web_help_center`，`page` 仍分别保留 `/zh-CN/help-center` 与 `/en/help-center`。
+- `fvm flutter test --no-pub --reporter expanded test/msx_biz/msx_web_game/web_game_page_controller_test.dart test/msx_single_webview/msx_webview_session_boundary_test.dart test/msx_single_webview/msx_webview_login_lifecycle_test.dart`：29 项通过，覆盖主文档控制器与既有登录/退出/重载/销毁生命周期。
+- 八个修改或新增 Dart 文件定向 `fvm dart analyze` 无问题；新增测试文件 137 行，新文件格式化及 diff 检查通过。SDK 和外部网络在测试边界隔离；这些结果不代表设备样本已上传到 Firebase 后台。

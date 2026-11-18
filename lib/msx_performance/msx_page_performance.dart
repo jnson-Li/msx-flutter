@@ -133,18 +133,28 @@ class MSXPageLoad {
 
   /// 保留可读名称；长路由使用稳定校验后缀防止截断碰撞，满足 SDK 100 字符限制。
   static String traceName(String page, String kind) {
-    final slug = page == '/'
+    var tracePage = page;
+    if (kind == 'web') {
+      // Trace 按业务路径聚合各语言，page 属性仍保留完整脱敏路径用于筛选。
+      const locales = r'zh-CN|zh-TW|zh-cn|zh-tw|zh_CN|zh_TW|en|es|id|ja|ko|ms|th|tr|vi|zh|cn|tw';
+      tracePage = tracePage.replaceFirst(RegExp('^/(?:$locales)(?=/|\$)'), '');
+      tracePage = tracePage.replaceAllMapped(
+          RegExp('(/_hash)/(?:$locales)(?=/|\$)'), (match) => match[1]!);
+      if (tracePage.isEmpty) tracePage = '/';
+    }
+    final slug = tracePage == '/'
         ? 'root'
-        : page
+        : tracePage
             .replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_')
             .replaceAll(RegExp(r'^_|_$'), '');
     final name = 'page_${kind}_$slug';
     if (name.length <= 100) return name;
     var hash = 0x811c9dc5;
-    for (final unit in page.codeUnits) {
+    for (final unit in tracePage.codeUnits) {
       hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
     }
-    return '${name.substring(0, 90)}_${hash.toRadixString(16).padLeft(8, '0')}';
+    final prefix = name.length > 90 ? name.substring(0, 90) : name;
+    return '${prefix}_${hash.toRadixString(16).padLeft(8, '0')}';
   }
 
   Future<bool> _start() async {

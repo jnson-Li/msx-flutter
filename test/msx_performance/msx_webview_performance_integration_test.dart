@@ -2,6 +2,7 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -103,17 +104,57 @@ void main() {
     );
   });
 
-  test('实际 NavigationDelegate 完成时上报固定页面，关闭后旧回调不再采集', () async {
+  test('实际 NavigationDelegate 完成时上报脱敏路径，关闭后旧回调不再采集', () async {
     const url = 'https://example.com/preipo?token=fixture';
     platform.navigation.started(url);
     platform.navigation.finished(url);
     await flushPerformance();
-    expect(fake.traces.single.name, 'page_web_preipo');
+    expect(fake.traces.single.name, MSXPageLoad.traceName('/preipo', 'web'));
+    expect(fake.traces.single.attributes['page'], '/preipo');
     expect(fake.traces.single.attributes['outcome'], 'success');
     controller.onClose();
     platform.navigation.started(url);
     await flushPerformance();
     expect(fake.traces, hasLength(1));
+  });
+
+  test('实际导航按脱敏路径分组，动态标识不进入五个属性或 Trace 名', () async {
+    for (final path in ['detail', 'list']) {
+      final url = 'https://h5.example/zh-CN/preipo/$path/fixture-private-id?token=fixture-secret';
+      platform.navigation.started(url);
+      platform.navigation.finished(url);
+    }
+    await flushPerformance();
+    expect(fake.traces, hasLength(2));
+    expect(fake.traces.map((t) => t.attributes['page']),
+        ['/zh-CN/preipo/detail/:id', '/zh-CN/preipo/list/:id']);
+    expect(fake.traces.first.name, isNot(fake.traces.last.name));
+    for (final trace in fake.traces) {
+      expect(trace.attributes.keys.toSet(),
+          {'page', 'kind', 'outcome', 'build_mode', 'app_env'});
+      expect(trace.attributes['kind'], 'web');
+      expect(trace.attributes['outcome'], 'success');
+      expect(trace.attributes['build_mode'], 'debug');
+      expect(trace.attributes['app_env'], isNotEmpty);
+      expect(trace.metrics.keys, ['load_time_ms']);
+      expect(trace.name, isNot(contains('fixture')));
+    }
+    controller.onClose();
+  });
+
+  test('真实导航的帮助中心使用简洁名称，page 保留语言路径用于筛选', () async {
+    for (final locale in ['zh-CN', 'en']) {
+      final url = 'https://qa.example/$locale/help-center?token=fixture';
+      platform.navigation.started(url);
+      platform.navigation.finished(url);
+    }
+    await flushPerformance();
+    expect(fake.traces.map((t) => t.name),
+        ['page_web_help_center', 'page_web_help_center']);
+    expect(fake.traces.map((t) => t.attributes['page']),
+        ['/zh-CN/help-center', '/en/help-center']);
+    expect(fake.traces.every((t) => t.attributes.length == 5), isTrue);
+    controller.onClose();
   });
 
   test('实际错误回调只结束主文档；销毁终止在途加载', () async {

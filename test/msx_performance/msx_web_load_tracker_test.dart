@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_performance/msx_page_performance.dart';
 
 import 'page_performance_fakes.dart';
 
@@ -16,7 +17,8 @@ void main() {
     tracker.finished('https://h5.example/preipo/detail');
     tracker.finished('https://h5.example/preipo/detail');
     await flushPerformance();
-    expect(fake.traces.single.name, 'page_web_preipo');
+    expect(fake.traces.single.name, MSXPageLoad.traceName('/preipo', 'web'));
+    expect(fake.traces.single.attributes['page'], '/preipo');
     expect(fake.traces.single.attributes['outcome'], 'success');
     expect(fake.traces.single.events.where((e) => e == 'stop'), hasLength(1));
   });
@@ -52,25 +54,40 @@ void main() {
         ['cancelled', 'cancelled']);
   });
 
-  test('白名单页面命名覆盖语言前缀、hash 路由，任意地址不上传', () {
+  test('页面标识保留脱敏路径，WebGame 同样按路径而不是容器归类', () {
     expect(msxWebPerformancePage('https://h5.example/en/preipo?id=fixture'),
-        'preipo');
-    expect(
-        msxWebPerformancePage(
-            'https://h5.example/#/activity/coupon?token=fixture'),
-        'coupon');
+        '/en/preipo');
+    expect(msxWebPerformancePage('https://h5.example/#/activity/coupon?token=fixture'),
+        '/_hash/activity/coupon');
     expect(msxWebPerformancePage('https://h5.example/users/fixture-private-id'),
-        'other');
-    expect(
-        msxWebPerformancePage('https://h5.example/?token=fixture',
-            webGame: true),
-        'web_game');
+        '/users/:id');
+    expect(msxWebPerformancePage('https://h5.example/game?token=fixture', webGame: true),
+        '/game');
+  });
+
+  test('停采时不创建 Trace，重试继续按同一脱敏路径聚合', () async {
+    final fake = FakePagePerformance()..enabled = false;
+    final tracker = MSXWebLoadTracker(performance: fake.performance);
+    const url = 'https://h5.example/preipo/detail/fixture-private';
+    tracker.started(url);
+    tracker.finished(url);
+    expect(fake.traces, isEmpty);
+    fake.enabled = true;
+    tracker.started(url);
+    tracker.finished(url);
+    tracker.started('https://h5.example/preipo/detail/another-private');
+    tracker.finished('https://h5.example/preipo/detail/another-private');
+    await flushPerformance();
+    expect(fake.traces, hasLength(2));
+    expect(fake.traces.first.name, fake.traces.last.name);
+    expect(fake.traces.every((t) => t.attributes['page'] == '/preipo/detail/:id'), isTrue);
+    tracker.dispose();
   });
 
   test('非网页 URL 不创建 Trace', () {
     final fake = FakePagePerformance();
     final tracker = MSXWebLoadTracker(performance: fake.performance);
-    for (final url in [null, '', 'about:blank', 'msxpro://app.com/home']) {
+    for (final url in [null, '', 'about:blank', 'msxpro://app.com/home', 'https:/preipo']) {
       tracker.started(url);
     }
     expect(fake.traces, isEmpty);
