@@ -207,8 +207,8 @@ class MSXWalletSpotLockPageState extends State<MSXWalletSpotLockPage> {
 
   showLockDialog(MSXWalletFrozenSummary summary) {
     if (summary.type?.toString() == "1") {
-      String fee =
-          "${((summary.feeDiscountRate?.toDouble() ?? 0.0) * 100).toStringAsFixed(0)}%";
+      // 费率文案由模型用 Decimal 计算（0.58 -> 58%），页面不再自行做浮点乘法。
+      String fee = summary.feeDiscountPercentText;
       String text = '';
       if (summary.feeType == "SPOT") {
         text = context.l10n().spot_lock_for_spot.format([fee]);

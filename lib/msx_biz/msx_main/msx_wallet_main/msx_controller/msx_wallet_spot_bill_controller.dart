@@ -16,6 +16,16 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 class MSXWalletSpotBillController extends GetxController
     with GetTickerProviderStateMixin {
+  /// [repository] 仅用于测试注入，默认使用真实资产仓库。
+  MSXWalletSpotBillController({MSXWalletRepository? repository})
+      : _walletRepository = repository ?? MSXWalletRepository();
+
+  final MSXWalletRepository _walletRepository;
+
+  /// 账单请求序号：切换 Tab、下拉刷新或页面关闭后，旧请求的结果必须被丢弃，
+  /// 避免旧 Tab 的账单晚返回时覆盖当前 Tab 的列表。
+  int _billRequestId = 0;
+
   //是不是子账户
   RxBool isSubAccount = false.obs;
   final balance = Rxn<MSXWalletSpotViewModel>(MSXWalletSpotViewModel());
@@ -83,7 +93,11 @@ class MSXWalletSpotBillController extends GetxController
 
   @override
   void onClose() {
+    // 先让在途账单请求失效，避免页面销毁后回调再操作已释放的刷新控制器。
+    _billRequestId++;
     tabController.dispose();
+    refreshController.dispose();
+    super.onClose();
   }
 
   void _gettingStatus() async {
@@ -107,7 +121,7 @@ class MSXWalletSpotBillController extends GetxController
   }
 
   Future<void> getCurrencyMarket(String currency) async {
-    MSXWalletRepository().getSpotCoinMarketConfig(currency).then((value) {
+    _walletRepository.getSpotCoinMarketConfig(currency).then((value) {
       tabTickerController = TabController(length: value.length, vsync: this);
       tickers.value = value;
       update();
@@ -165,18 +179,31 @@ class MSXWalletSpotBillController extends GetxController
     }
   }
 
+  /// 请求失败时按当前刷新状态复位：上拉加载失败必须 loadFailed，
+  /// 否则底部加载状态会一直停留在「加载中」。
+  void _failLoad() {
+    if (refreshController.isLoading) {
+      refreshController.loadFailed();
+    } else {
+      refreshController.refreshFailed();
+    }
+  }
+
   Future<void> getSpotBill() async {
-    MSXWalletRepository()
-        .getSpotBills(currencyStr.value, selectType.value.types, nextID.value)
+    // 请求参数与「首页/追加」判断都在发起时固化，不在响应时再读 nextID，
+    // 否则期间 nextID 被其他请求改写会导致列表被错误替换或重复追加。
+    final requestId = ++_billRequestId;
+    final fromId = nextID.value;
+    final isFirstPage = fromId.isNullOrEmpty;
+    return _walletRepository
+        .getSpotBills(currencyStr.value, selectType.value.types, fromId)
         .then((value) {
+      // 已有更新的请求（如切换了 Tab）或页面已关闭，丢弃旧结果。
+      if (requestId != _billRequestId) return;
       List<MSXWalletBillListItem> list = value?.items ?? [];
-      if (list.isEmpty) {
-        _finishLoad();
-      } else {
-        _finishLoad();
-      }
+      _finishLoad();
       firstLoad.value = false;
-      if (nextID.value.isNullOrEmpty) {
+      if (isFirstPage) {
         billList.value = list;
       } else {
         billList.addAll(list);
@@ -185,19 +212,20 @@ class MSXWalletSpotBillController extends GetxController
       nextID.value = list.lastOrNull?.id ?? '';
       update();
     }, onError: (error) {
+      if (requestId != _billRequestId) return;
       firstLoad.value = false;
       update();
-      refreshController.refreshFailed();
+      _failLoad();
     });
   }
 
   Future<void> fetchUserBalance() async {
     try {
       final convertCoin = MSXConvertRepository().currency;
-      final userBalance = await MSXWalletRepository().getSpotAssetData(
+      final userBalance = await _walletRepository.getSpotAssetData(
           convert: convertCoin, currencies: currencyStr.value);
       balance.value = userBalance;
-      convertAmount.value = MSXWalletRepository().calculatePricingCurrency(
+      convertAmount.value = _walletRepository.calculatePricingCurrency(
               'usdt',
               balance.value?.assets?.firstOrNull?.convertUsdtAmount ?? '') ??
           '';

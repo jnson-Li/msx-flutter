@@ -17,6 +17,8 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_p
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
+import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/assets/msx_model/msx_asset_position_list_model.dart';
 
 /// 各替身只记录被调用的动作，并跳过真实 onInit 里的网络请求和事件订阅。
 final _calls = <String>[];
@@ -77,6 +79,18 @@ class _FakeChain extends MSXWalletChainController {
   void onClose() {}
   @override
   void gettingStatus() => _calls.add('chain.status');
+}
+
+/// 退出登录时清理会抛异常的合约控制器，用来验证单步失败不会中断后续清理。
+class _ThrowingContract extends _FakeContract {
+  @override
+  void stopPolling() => throw StateError('stop polling failed');
+}
+
+/// 清理会抛异常的资金账户控制器。
+class _ThrowingFunding extends _FakeNewFunding {
+  @override
+  void clearBalance() => throw StateError('clear funding failed');
 }
 
 class _FakeNewFunding extends MSXWalletNewFundingController {
@@ -212,6 +226,66 @@ void main() {
       expect(_calls, contains('contract.stopPolling'));
       expect(_calls, isNot(contains('funding.clear')));
       expect(_calls, isNot(contains('preIpo.clear')));
+    });
+
+    scenario('某个控制器清理抛异常时，后续控制器仍被清理', () {
+      _registerAll();
+      // 合约控制器停止轮询会抛异常，不能阻止链上、资金、Pre-IPO、RWA 的清理。
+      Get.delete<MSXWalletContractController>();
+      Get.put<MSXWalletContractController>(_ThrowingContract());
+      Get.find<MSXWalletStockController>().isWaitingLoad.value = false;
+      Get.find<MSXWalletFinancialController>().isWaitingLoad.value = false;
+      Get.find<MSXWalletChainController>().isWaitingLoad.value = false;
+
+      expect(MSXWalletControllerManager.exitLoginRefreshState, returnsNormally);
+
+      expect(Get.find<MSXWalletStockController>().isWaitingLoad.value, isTrue);
+      expect(
+          Get.find<MSXWalletFinancialController>().isWaitingLoad.value, isTrue);
+      expect(Get.find<MSXWalletChainController>().isWaitingLoad.value, isTrue);
+      expect(_calls, contains('rwaContract.stopPolling'));
+      expect(_calls, contains('funding.clear'));
+      expect(_calls, contains('preIpo.clear'));
+      expect(_calls, contains('rwaSpot.clear'));
+    });
+
+    scenario('资金账户清理抛异常时，Pre-IPO 与 RWA 现货仍被清理', () {
+      _registerAll();
+      Get.delete<MSXWalletNewFundingController>();
+      Get.put<MSXWalletNewFundingController>(_ThrowingFunding());
+
+      expect(MSXWalletControllerManager.exitLoginRefreshState, returnsNormally);
+
+      expect(_calls, contains('preIpo.clear'));
+      expect(_calls, contains('rwaSpot.clear'));
+    });
+
+    scenario('链上控制器退出登录时清空资产、持仓和总资产，回到等待加载', () {
+      _registerAll();
+      final chain = Get.find<MSXWalletChainController>();
+      chain.isWaitingLoad.value = false;
+      chain.onChainAssetList.add(MSXWalletOnchainListModel(symbol: 'SOL'));
+      chain.onChainPositionList
+          .add(XCMAssetPositionListModel.fromJson({'symbol': 'SOL'}));
+      chain.blanceModel.value.totalAssetsAmount.value = '123.45';
+      chain.blanceModel.value.totalAssetsConvertAmount.value = '999.00';
+
+      MSXWalletControllerManager.exitLoginRefreshState();
+
+      expect(chain.isWaitingLoad.value, isTrue);
+      expect(chain.onChainAssetList, isEmpty);
+      expect(chain.onChainPositionList, isEmpty);
+      expect(chain.blanceModel.value.totalAssetsAmount.value, '0.00');
+      expect(chain.blanceModel.value.totalAssetsConvertAmount.value, '0.00');
+    });
+
+    scenario('退出登录后重复调用是幂等的，不抛异常', () {
+      _registerAll();
+
+      MSXWalletControllerManager.exitLoginRefreshState();
+      expect(MSXWalletControllerManager.exitLoginRefreshState, returnsNormally);
+
+      expect(Get.find<MSXWalletChainController>().onChainAssetList, isEmpty);
     });
 
     scenario('只有 RWA 合约控制器已注册时，只停止其轮询，不误清 RWA 现货', () {

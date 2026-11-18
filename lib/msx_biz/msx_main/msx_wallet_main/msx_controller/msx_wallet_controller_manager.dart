@@ -77,34 +77,67 @@ class MSXWalletControllerManager {
         default:
           break;
       }
-    } catch (_) {}
+    } catch (e) {
+      // 目标 Tab 的控制器尚未注册或刷新失败时不影响页面切换，仅记录上下文便于排查。
+      debugPrint('MSXWalletControllerManager refreshPageState($index) failed: ${e.runtimeType}');
+    }
   }
 
+  /// 退出登录：逐个清理各账户控制器的私有数据并停止私有轮询。
+  ///
+  /// 每个清理步骤独立执行，某个控制器清理失败只记录日志，不能中断后续控制器的清理，
+  /// 否则会留下上一个账号的资产数据或继续请求私有余额接口。
   static exitLoginRefreshState() {
-    try {
-      Get.find<MSXWalletSpotController>().isWaitingLoad.value = true;
+    _runStep('spot.waitLoad',
+        () => Get.find<MSXWalletSpotController>().isWaitingLoad.value = true);
+    _runStep('contract.waitLoad', () {
       Get.find<MSXWalletContractController>().isWaitingLoad.value = true;
-      // 退出登录后不能继续请求私有余额接口。
-      Get.find<MSXWalletContractController>().stopPolling();
+    });
+    // 退出登录后不能继续请求私有余额接口。
+    _runStep('contract.stopPolling',
+        () => Get.find<MSXWalletContractController>().stopPolling());
+    _runStep('rwaContract.stopPolling', () {
       if (Get.isRegistered<MSXWalletRwaController>(
           tag: MSXWalletRwaAccountType.contract.tag)) {
         Get.find<MSXWalletRwaController>(tag: MSXWalletRwaAccountType.contract.tag)
             .stopContractPolling();
       }
-      Get.find<MSXWalletStockController>().isWaitingLoad.value = true;
+    });
+    _runStep('stock.waitLoad',
+        () => Get.find<MSXWalletStockController>().isWaitingLoad.value = true);
+    _runStep('financial.waitLoad', () {
       Get.find<MSXWalletFinancialController>().isWaitingLoad.value = true;
-      Get.find<MSXWalletChainController>().isWaitingLoad.value = true;
+    });
+    // 链上账户除加载态外还要清空资产和持仓列表，避免重新登录后短暂展示旧账号数据。
+    _runStep('chain.clear',
+        () => Get.find<MSXWalletChainController>().clearData());
+    _runStep('funding.clear', () {
       if (Get.isRegistered<MSXWalletNewFundingController>()) {
         Get.find<MSXWalletNewFundingController>().clearBalance();
       }
+    });
+    _runStep('preIpo.clear', () {
       if (Get.isRegistered<MSXWalletPreIpoController>()) {
         Get.find<MSXWalletPreIpoController>().clearLists();
       }
+    });
+    _runStep('rwaSpot.clear', () {
       if (Get.isRegistered<MSXWalletRwaController>(
           tag: MSXWalletRwaAccountType.spot.tag)) {
         Get.find<MSXWalletRwaController>(tag: MSXWalletRwaAccountType.spot.tag)
             .clearBalance();
       }
-    } catch (_) {}
+    });
+  }
+
+  /// 执行单个清理步骤并隔离异常。
+  ///
+  /// 只输出步骤名和异常类型，不输出异常详情，避免把账户数据带进日志。
+  static void _runStep(String step, void Function() action) {
+    try {
+      action();
+    } catch (e) {
+      debugPrint('MSXWalletControllerManager exit-login step "$step" failed: ${e.runtimeType}');
+    }
   }
 }

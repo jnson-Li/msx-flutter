@@ -72,8 +72,9 @@ class MSXWalletChainController extends MSXBaseGetxController {
 
   //获取折合汇率列表
   void getCoinConvertRateList() async {
+    // 偏好未写入时按默认「显示资产」处理，避免强制解包空值抛出异常。
     blanceModel.value.isShowAsset.value =
-        (await MSXWalletPrefs.getAssetIsEyes())!;
+        await MSXWalletPrefs.getAssetIsEyes() ?? true;
     refreshController.refreshCompleted();
   }
 
@@ -124,6 +125,19 @@ class MSXWalletChainController extends MSXBaseGetxController {
       blanceModel.value.totalAssetsAmount.value = getUSDTZeroAssetText();
     }
     isWaitingLoad.value = false;
+    update();
+  }
+
+  /// 退出登录时清空上一个账号的链上资产和持仓。
+  ///
+  /// 页面只靠 [isWaitingLoad] 控制整体加载态，重新登录后总资产先返回就会放开加载态，
+  /// 如果列表不清空，会在新数据返回前短暂展示上一个账号的数据。
+  void clearData() {
+    isWaitingLoad.value = true;
+    onChainAssetList.clear();
+    onChainPositionList.clear();
+    blanceModel.value.totalAssetsAmount.value = getUSDTZeroAssetText();
+    blanceModel.value.totalAssetsConvertAmount.value = "0.00";
     update();
   }
 
