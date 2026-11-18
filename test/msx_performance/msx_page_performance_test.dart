@@ -38,8 +38,23 @@ void main() {
       'build_mode': 'debug',
       'app_env': jcEnv.name,
     });
-    expect(trace.metrics['load_time_us'], greaterThanOrEqualTo(0));
+    expect(trace.metrics['load_time_ms'], greaterThanOrEqualTo(0));
   });
+
+  for (final microseconds in [0, 999, 1000, 1234567]) {
+    test('耗时 $microseconds 微秒以整数毫秒上报，旧指标不再发送', () async {
+      final trace = FakeLoadTrace('fixture');
+      final performance = MSXPagePerformance(
+        traceFactory: (_) => trace,
+        enabled: () => true,
+        stopwatchFactory: () => _FixedStopwatch(microseconds),
+      );
+      await performance
+          .begin('/home', kind: 'frame')!
+          .finish(MSXLoadOutcome.success);
+      expect(trace.metrics, {'load_time_ms': microseconds ~/ 1000});
+    });
+  }
 
   test('停用采集时不创建任何原生 Trace', () {
     final fake = FakePagePerformance()..enabled = false;
@@ -98,4 +113,14 @@ void main() {
     expect(one, MSXPageLoad.traceName('$prefix/one', 'frame'));
     expect(one, isNot(MSXPageLoad.traceName('$prefix/two', 'frame')));
   });
+}
+
+/// 保留实际开始/结束时序，仅固定单调时钟读数，避免墙钟等待导致换算断言不稳定。
+class _FixedStopwatch extends Stopwatch {
+  _FixedStopwatch(this.microseconds);
+  final int microseconds;
+  @override
+  int get elapsedMicroseconds => microseconds;
+  @override
+  int get elapsedMilliseconds => microseconds ~/ 1000;
 }

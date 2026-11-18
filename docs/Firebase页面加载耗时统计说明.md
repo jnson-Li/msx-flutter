@@ -40,7 +40,7 @@
 | `build_mode` | `debug`、`profile`、`release` |
 | `app_env` | Trace 开始时实际生效的 `develop`、`test`、`pre`、`prd` |
 
-默认 Duration 为 Firebase 原生 Trace 起止时间；另有 `load_time_us` 指标，记录客户端同步起止点的微秒数，避免异步 SDK 通道等待影响实际加载口径。
+自定义耗时指标统一以毫秒（ms）上报，名称使用 `_ms` 后缀。小于 1ms 的部分舍去，因此不足 1ms 记为 0；Firebase 原生 Duration 仍为 SDK 的起止时间，由控制台显示单位。另有 `load_time_ms` 指标，记录客户端同步起止点的整数毫秒数，避免异步 SDK 通道等待影响实际加载口径。
 
 主文档网络/HTTP 失败标记为 error，子资源错误不结束页面计时。通用 WebView 的 HTTP 回调没有主框架标记，只匹配当前主文档 URL。iOS 通用 WebView 的 -999 导航取消不按加载失败统计。页面提前退出、替换、重试、进入后台或超过 60 秒时结束相应在途 Trace，释放 Timer 和原生 Trace；迟到回调不会改写已完成结果。
 
@@ -51,7 +51,7 @@ Debug 允许采集，iOS Profile 不采集，Release/Release-Store 允许采集�
 1. 安装包含此次改动的 Debug 或 Release 包。FIR 是分发渠道，应确认包来自 Release 路径；普通 iOS Profile 打包不会产生数据。
 2. 冷启动，打开几个 Flutter 页面，切换主 Tab，再打开福利中心或 Pre-IPO 等 WebView。
 3. Firebase 中选择正确应用，进入「性能 → 自定义跟踪记录」，搜索 `page_frame_` 或 `page_web_`。
-4. 选择一条 Trace 查看耗时分布；按 `outcome=success` 过滤后比较正常加载时间，避免取消、后台和超时样本影响判断。需要精确客户端边界时查看 `load_time_us`，微秒除以 1000 为毫秒。
+4. 选择一条 Trace 查看耗时分布；按 `outcome=success` 过滤后比较正常加载时间，避免取消、后台和超时样本影响判断。需要精确客户端边界时查看 `load_time_ms`，数值直接表示毫秒。
 5. 按 `build_mode` 和 `app_env` 区分调试构建与业务接口环境。环境切换前已经开始的 Trace 保留原环境，之后的新 Trace 使用新环境；标记不改变已配置的开发/正式 Firebase 项目选择。
 6. 分别验证失败、重试、退出、前后台切换，再按 App 版本、系统和设备分析。
 
@@ -88,3 +88,10 @@ fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_biz/
 新增 `MSXFirebaseTraceContext`，从当前构建模式与实际 `jcEnv` 创建快照。每条页面/WebView Trace 使用五个属性（page、kind、outcome、build_mode、app_env），符合当前 Firebase Performance SDK 的五属性上限。Debug 保留 Performance；Crashlytics 在 Debug 的原生启动默认值与 Dart 初始化设置均为关闭，Profile/Release 保留原有 Crashlytics 开启策略。
 
 已运行 `RUN_IOS_NATIVE_PERFORMANCE_TESTS=1 fvm flutter test --no-pub --reporter expanded test/tool/android_firebase_performance_test.dart test/tool/ios_firebase_performance_test.dart test/msx_performance`：53 项通过，无跳过。覆盖三种构建模式×四种业务环境的标签、Flutter/WebView、加载中切环境、Debug 性能可采集、各模式 Crashlytics 设置及 iOS Foundation 对四种配置的原生读取。实际测试使用假 Trace 和采集设置回调，不访问 Firebase 服务。相关 Dart 分析、Android XML、iOS plist/工程语法和 diff 检查通过；新增测试文件 75 行。尚未进行真机上传验收。
+
+
+## 自定义耗时单位统一为毫秒
+
+Flutter、主 Tab、直接导航及两类 WebView 共用的客户端耗时统一使用 `load_time_ms`；实际读取 Stopwatch.elapsedMilliseconds，不仅修改指标名。旧包产生的 `load_time_us` 历史数据不会改写，新包停止发送旧指标；看板应选择新指标，并按版本区分迁移前后的数据。环境标记和采集开关不因单位调整变化。
+
+单位调整验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance`，44 项通过；固定时钟验证 0、999、1000、1234567 微秒分别上报 0、0、1、1234 毫秒，且仅发送 `load_time_ms`。`fvm dart analyze lib/msx_performance test/msx_performance` 无问题，diff 检查通过。

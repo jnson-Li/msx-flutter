@@ -39,7 +39,9 @@ class MSXPagePerformance with WidgetsBindingObserver {
     required this.enabled,
     this.timeout = const Duration(seconds: 60),
     MSXFirebaseTraceContext Function()? contextProvider,
-  }) : contextProvider = contextProvider ?? MSXFirebaseTraceContext.current;
+    Stopwatch Function()? stopwatchFactory,
+  }) : contextProvider = contextProvider ?? MSXFirebaseTraceContext.current,
+        stopwatchFactory = stopwatchFactory ?? Stopwatch.new;
 
   static final instance = MSXPagePerformance(
     traceFactory: _FirebaseLoadTrace.new,
@@ -56,6 +58,7 @@ class MSXPagePerformance with WidgetsBindingObserver {
   final bool Function() enabled;
   final Duration timeout;
   final MSXFirebaseTraceContext Function() contextProvider;
+  final Stopwatch Function() stopwatchFactory;
   final Set<MSXPageLoad> _active = {};
   bool _observing = false;
   bool _background = false;
@@ -111,7 +114,8 @@ class MSXPageLoad {
       : _trace = _owner.traceFactory(traceName(page, kind)),
         _page = page,
         _kind = kind,
-        _context = _owner.contextProvider() {
+        _context = _owner.contextProvider(),
+        _clock = _owner.stopwatchFactory()..start() {
     _started = _start();
     _timer = Timer(_owner.timeout, () => finish(MSXLoadOutcome.timeout));
   }
@@ -121,7 +125,7 @@ class MSXPageLoad {
   final String _page;
   final String _kind;
   final MSXFirebaseTraceContext _context;
-  final Stopwatch _clock = Stopwatch()..start();
+  final Stopwatch _clock;
   late final Future<bool> _started;
   Timer? _timer;
   Future<void>? _finished;
@@ -158,10 +162,10 @@ class MSXPageLoad {
     _timer?.cancel();
     _clock.stop();
     _owner._active.remove(this);
-    return _finished = _stop(outcome, _clock.elapsedMicroseconds);
+    return _finished = _stop(outcome, _clock.elapsedMilliseconds);
   }
 
-  Future<void> _stop(MSXLoadOutcome outcome, int elapsed) async {
+  Future<void> _stop(MSXLoadOutcome outcome, int elapsedMs) async {
     if (!await _started) return;
     try {
       _trace.attribute(
@@ -170,8 +174,8 @@ class MSXPageLoad {
       _trace.attribute('outcome', outcome.name);
       _trace.attribute('build_mode', _context.buildMode.name);
       _trace.attribute('app_env', _context.appEnv.name);
-      // 同步起止点的真实耗时；不把异步平台通道等待计入该指标。
-      _trace.metric('load_time_us', elapsed);
+      // 自定义耗时统一用整数毫秒；不把异步平台通道等待计入该指标。
+      _trace.metric('load_time_ms', elapsedMs);
     } catch (error) {
       MSXPagePerformance.reportFailure(error);
     } finally {
