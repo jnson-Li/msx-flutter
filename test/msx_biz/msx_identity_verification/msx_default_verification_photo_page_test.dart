@@ -2,20 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_photo_page.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_video_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_upload_image_widget.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_answer_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_button.dart';
 
-Widget _wrapWidget(Widget child) {
+Widget _wrapWidget(Widget child, {bool dark = false}) {
   return MSXAppTheme(
-    theme: MSXAppThemeData.light(),
+    theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       builder: EasyLoading.init(),
-      theme: MSXJCThemeData.light,
+      navigatorObservers: [LifecycleObserver()],
+      theme: dark ? MSXJCThemeData.dark : MSXJCThemeData.light,
       locale: const Locale('zh', 'CN'),
       localizationsDelegates: Lt.localizationsDelegates,
       supportedLocales: Lt.supportedLocales,
@@ -152,4 +159,129 @@ void main() {
     expect(photoPage.faResultId, testFaResultId);
     expect(find.text('提交审核'), findsOneWidget);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        '实名认证照片页提交按钮颜色：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final colors = dark ? MSXColors.dark() : MSXColors.light();
+
+      await tester.pumpWidget(_wrapWidget(
+        const MSXDefaultVerificationPhotoPage(
+          verifyCode: '1234',
+          realName: '测试用户',
+          cardType: '1',
+          countryId: '1',
+          countryCode: 'CN',
+          cardId: '110101199001011234',
+        ),
+        dark: dark,
+      ));
+      await tester.pumpAndSettle();
+
+      final button = tester.widget<MSXRoundedButton>(
+        find.byType(MSXRoundedButton),
+      );
+      expect(button.backgroundColor, colors.bgInversePrimary);
+      expect(button.textColor, colors.textInverseMain);
+    });
+
+    testWidgets(
+        '重置安全项答题页下一步及选中选项颜色：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final colors = dark ? MSXColors.dark() : MSXColors.light();
+
+      await tester.pumpWidget(_wrapWidget(
+        MSXResetFaItemAnswerPage(
+          faBizType: MSXFaBizType.resetGa,
+          faCheckId: 'check-1',
+          faResultId: 'result-1',
+          onAddResetPageNum: () {},
+        ),
+        dark: dark,
+      ));
+      await tester.pump();
+
+      // 初始未作答时，下一步按钮为禁用态
+      var nextButton = tester.widget<MSXRoundedButton>(
+        find.byType(MSXRoundedButton),
+      );
+      expect(nextButton.backgroundColor, colors.bgInput);
+      expect(nextButton.textColor, colors.textDisable);
+
+      // 依次点击三道题的第一个选项
+      final questionWidgets = find.byType(MSX_QuestionWidget);
+      expect(questionWidgets, findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        final firstOption = find
+            .descendant(
+              of: questionWidgets.at(i),
+              matching: find.byType(InkWell),
+            )
+            .first;
+        await tester.ensureVisible(firstOption);
+        await tester.tap(firstOption);
+        await tester.pump();
+      }
+
+      // 作答完成后，下一步按钮变为可用态（light 黑底白字，dark 白底黑字）
+      nextButton = tester.widget<MSXRoundedButton>(
+        find.byType(MSXRoundedButton),
+      );
+      expect(nextButton.backgroundColor, colors.bgInversePrimary);
+      expect(nextButton.textColor, colors.textInverseMain);
+
+      // 选中的选项文字颜色也为反色主文字色
+      final firstOptionInkWell = find
+          .descendant(
+            of: questionWidgets.first,
+            matching: find.byType(InkWell),
+          )
+          .first;
+      final selectedText = tester.widget<Text>(
+        find.descendant(
+          of: firstOptionInkWell,
+          matching: find.byType(Text),
+        ),
+      );
+      expect(selectedText.style?.color, colors.textInverseMain);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets(
+        '视频认证页提示弹窗开始录制按钮颜色：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final colors = dark ? MSXColors.dark() : MSXColors.light();
+
+      await tester.pumpWidget(_wrapWidget(
+        const MSXDefaultVerificationVideoPage(verifyCode: '6789'),
+        dark: dark,
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final startButtonFinder = find.widgetWithText(MSXRoundedButton, '开始录制');
+      expect(startButtonFinder, findsOneWidget);
+      final startButton = tester.widget<MSXRoundedButton>(startButtonFinder);
+      expect(startButton.backgroundColor, colors.bgInversePrimary);
+      expect(startButton.textColor, colors.textInverseMain);
+    });
+  }
 }

@@ -397,16 +397,47 @@ class MSX_IdentityVerificationMainV2PageState
     logger.d("Completed with result: $result");
   }
 
+  // Sumsub SDK 按钮主题色配置：遵循明暗反色规范（浅色模式黑底白字，深色模式白底黑字）
   Map<String, dynamic> _sumsubTheme() {
     return {
       'universal': {
         'colors': {
-          'primaryButtonBackground': '#BCFF2F',
-          'primaryButtonBackgroundDisabled': '#BCFF2F66',
-          'primaryButtonBackgroundHighlighted': '#BCFF2F',
-          'secondaryButtonContent': '#BCFF2F',
-          'secondaryButtonContentDisabled': '#BCFF2F66',
-          'secondaryButtonContentHighlighted': '#BCFF2F',
+          'primaryButtonBackground': {
+            'light': '#111214',
+            'dark': '#FFFFFF',
+          },
+          'primaryButtonBackgroundDisabled': {
+            'light': '#F2F4F6',
+            'dark': '#6E7583',
+          },
+          'primaryButtonBackgroundHighlighted': {
+            'light': '#111214',
+            'dark': '#F7F8FA',
+          },
+          'primaryButtonContent': {
+            'light': '#F2F4F6',
+            'dark': '#0D0E0F',
+          },
+          'primaryButtonContentDisabled': {
+            'light': '#BAC0CA',
+            'dark': '#535963',
+          },
+          'primaryButtonContentHighlighted': {
+            'light': '#F2F4F6',
+            'dark': '#0D0E0F',
+          },
+          'secondaryButtonContent': {
+            'light': '#0D0E0F',
+            'dark': '#F2F4F6',
+          },
+          'secondaryButtonContentDisabled': {
+            'light': '#BAC0CA',
+            'dark': '#535963',
+          },
+          'secondaryButtonContentHighlighted': {
+            'light': '#0D0E0F',
+            'dark': '#F2F4F6',
+          },
         },
       },
     };

@@ -30,12 +30,16 @@ class MSXResetFaItemAnswerPage extends StatefulWidget {
     required this.faCheckId,
     required this.faResultId,
     this.faResetAuthId,
+    this.onAddResetPageNum,
   });
 
   final MSXFaBizType faBizType;
   final String faCheckId;
   final String faResultId;
   final String? faResetAuthId;
+
+  /// 可选注入答题统计上报回调（用于单元测试隔离网络请求）
+  final VoidCallback? onAddResetPageNum;
 
   @override
   State<MSXResetFaItemAnswerPage> createState() => MSX_ResetFaItemAnswerPageState();
@@ -61,6 +65,12 @@ class MSX_ResetFaItemAnswerPageState extends State<MSXResetFaItemAnswerPage>
     _answers = index.mapIndexed((index, element) {
       return MSXResetAnswerModel(webNum: index + 1, finalNum: element);
     }).toList();
+  }
+
+  @override
+  void dispose() {
+    _cancelTimer();
+    super.dispose();
   }
 
   @override
@@ -164,16 +174,17 @@ class MSX_ResetFaItemAnswerPageState extends State<MSXResetFaItemAnswerPage>
                   _questionWidget(context,
                       answer: _answers[2], questions: questions),
                   const SizedBox(height: 40),
+                  // 底部下一步按钮：可用态遵循明暗反色主按钮（浅色黑底白字、深色白底黑字），禁用态使用灰底与禁用文字色
                   MSXRoundedButton(
                     context.l10n().copytrade_next_step,
                     onPressed: _onNext,
                     height: 44,
                     textColor: _submitEnable
-                        ? context.cvColors().textIconStaticButtonText
-                        : context.cvColors().textIconStaticDisabledButtonText,
+                        ? context.cvColors().textInverseMain
+                        : context.cvColors().textDisable,
                     backgroundColor: _submitEnable
-                        ? context.cvColors().main
-                        : context.cvColors().mainA40,
+                        ? context.cvColors().bgInversePrimary
+                        : context.cvColors().bgInput,
                   ),
                 ],
               ),
@@ -260,6 +271,10 @@ class MSX_ResetFaItemAnswerPageState extends State<MSXResetFaItemAnswerPage>
 
   /// 增加答题统计次数
   _addResetPageNum() {
+    if (widget.onAddResetPageNum != null) {
+      widget.onAddResetPageNum!();
+      return;
+    }
     MSXSecurityCenterRepository().addResetPageNum(faResultId: widget.faResultId);
   }
 }
@@ -307,22 +322,20 @@ class MSX_QuestionWidget extends StatelessWidget {
               onTap: () {
                 onSelectOption.call(index);
               },
+              // 答题选项按钮：选中态遵循明暗反色样式（浅色黑底白字、深色白底黑字）
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(3),
                   color: index == selectOptionIndex
-                      ? context.cvColors().bgFirst
+                      ? context.cvColors().bgInversePrimary
                       : context.cvColors().bgThird,
-                  border: index == selectOptionIndex
-                      ? Border.all(color: context.cvColors().main, width: 0.5)
-                      : null,
                 ),
                 child: Text(
                   question.options[index],
                   style: context.h3().copyWith(
                       color: index == selectOptionIndex
-                          ? context.cvColors().main
+                          ? context.cvColors().textInverseMain
                           : context.cvColors().textFirst),
                 ),
               ),

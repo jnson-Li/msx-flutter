@@ -283,6 +283,7 @@ class MSX_DefaultVerificationVideoPageState
         break;
       case MSX_VideoStatus.recorded:
       case MSX_VideoStatus.failure:
+        // 录制完成/上传失败底部操作栏：重新录制与上传视频按钮统一使用明暗反色样式（浅色黑底白字、深色白底黑字）
         actionWidget = Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Row(
@@ -291,14 +292,8 @@ class MSX_DefaultVerificationVideoPageState
                 child: MSXRoundedButton(
                   context.l10n().advanced_anew_video,
                   height: 50,
-                  textColor: context.cvColors().main,
-                  backgroundColor: context.cvColors().bgFirst,
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.cvColors().mainA20,
-                      blurRadius: 8, // 阴影模糊程度
-                    ),
-                  ],
+                  backgroundColor: context.cvColors().bgInversePrimary,
+                  textColor: context.cvColors().textInverseMain,
                   onPressed: () {
                     _seconds = 0;
                     _uploadProgress = null;
@@ -313,6 +308,8 @@ class MSX_DefaultVerificationVideoPageState
                 child: MSXRoundedButton(
                   context.l10n().upload_video,
                   height: 50,
+                  backgroundColor: context.cvColors().bgInversePrimary,
+                  textColor: context.cvColors().textInverseMain,
                   onPressed: () {
                     final filePath = _videoFile?.path;
                     if (filePath == null) return;
@@ -566,11 +563,13 @@ Future<dynamic> _showVideoTipDialog(BuildContext context,
                           color: context.cvColors().textDisable),
                     ),
                     const SizedBox(height: 30),
+                    // 开始录制按钮：遵循明暗反色主按钮样式（浅色黑底白字、深色白底黑字）
                     MSXRoundedButton(
                       context.l10n().start_recording,
                       height: 48,
                       borderRadius: 24,
-                      textColor: context.cvColors().textWhite,
+                      backgroundColor: context.cvColors().bgInversePrimary,
+                      textColor: context.cvColors().textInverseMain,
                       onPressed: () {
                         context.popHybrid();
                         onConfirm?.call();

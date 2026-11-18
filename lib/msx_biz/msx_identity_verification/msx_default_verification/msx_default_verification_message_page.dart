@@ -193,6 +193,7 @@ class MSX_DefaultVerificationMessagePageState
                 ),
               ),
               const SizedBox(height: 40),
+              // 底部下一步按钮：可用态遵循明暗反色主按钮（浅色黑底白字、深色白底黑字），禁用态使用输入框灰底与禁用文字色
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: MSXRoundedButton(context.l10n().copytrade_next_step,
@@ -200,9 +201,11 @@ class MSX_DefaultVerificationMessagePageState
                     borderRadius: 24,
                     onPressed: isAvailable ? _onNext : null,
                     backgroundColor: isAvailable
-                        ? context.cvColors().main
-                        : context.cvColors().divideFirstLine,
-                    textColor: context.cvColors().textWhite),
+                        ? context.cvColors().bgInversePrimary
+                        : context.cvColors().bgInput,
+                    textColor: isAvailable
+                        ? context.cvColors().textInverseMain
+                        : context.cvColors().textDisable),
               ),
             ],
           ),

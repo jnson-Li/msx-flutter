@@ -8,16 +8,22 @@ import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.da
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_message_page.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
+import 'package:msx/msx_widgets/msx_button.dart';
 
-Widget _wrapWidget(Widget child, {Locale locale = const Locale('zh', 'CN')}) {
+Widget _wrapWidget(
+  Widget child, {
+  Locale locale = const Locale('zh', 'CN'),
+  bool dark = false,
+}) {
   return MSXAppTheme(
-    theme: MSXAppThemeData.light(),
+    theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       builder: EasyLoading.init(),
-      theme: MSXJCThemeData.light,
+      theme: dark ? MSXJCThemeData.dark : MSXJCThemeData.light,
       locale: locale,
       localizationsDelegates: Lt.localizationsDelegates,
       supportedLocales: Lt.supportedLocales,
@@ -335,5 +341,51 @@ void main() {
       expect(page.faResultId, testFaResultId);
       expect(find.text('下一步'), findsOneWidget);
     });
+
+    for (final dark in [false, true]) {
+      testWidgets(
+          '信息填写页下一步按钮颜色：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}，禁用态为灰底禁用字',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final colors = dark ? MSXColors.dark() : MSXColors.light();
+
+        await tester.pumpWidget(_wrapWidget(
+          MSXDefaultVerificationMessagePage(
+            verifyCode: '8888',
+            country: MSXCountry(id: 1, code: '86', name: '中国', shortName: 'CN'),
+          ),
+          dark: dark,
+        ));
+        await tester.pumpAndSettle();
+
+        // 初始未填写完整时为禁用色
+        var button = tester.widget<MSXRoundedButton>(
+          find.byType(MSXRoundedButton),
+        );
+        expect(button.backgroundColor, colors.bgInput);
+        expect(button.textColor, colors.textDisable);
+
+        // 选择证件类型并填写姓名与证件号后变为可用态（light 黑底白字，dark 白底黑字）
+        await tester.tap(find.text('证件类型').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('身份证').last);
+        await tester.pumpAndSettle();
+
+        final textFields = find.byType(TextField);
+        await tester.enterText(textFields.at(2), '张三');
+        await tester.enterText(textFields.at(3), '110101199003072394');
+        await tester.pumpAndSettle();
+
+        button = tester.widget<MSXRoundedButton>(
+          find.byType(MSXRoundedButton),
+        );
+        expect(button.backgroundColor, colors.bgInversePrimary);
+        expect(button.textColor, colors.textInverseMain);
+      });
+    }
   });
 }

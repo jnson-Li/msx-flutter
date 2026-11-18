@@ -342,9 +342,10 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
                   onTap: _onVerification,
                   child: Builder(
                     builder: (BuildContext context) {
+                      // 认证操作按钮：默认去认证状态采用明暗反色样式（浅色黑底白字、深色白底黑字）
                       var title = context.l10n().copytrade_to_auth;
-                      var textColor = context.cvColors().textWhite;
-                      var backgroundColor = context.cvColors().main;
+                      var textColor = context.cvColors().textInverseMain;
+                      var backgroundColor = context.cvColors().bgInversePrimary;
                       switch (_authType) {
                         case MSXIdentityVerificationAuthType.personal:
                           switch (_userAuthInfo?.advanceAuthStatus) {

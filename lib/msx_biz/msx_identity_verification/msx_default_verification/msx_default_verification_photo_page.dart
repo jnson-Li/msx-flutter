@@ -249,6 +249,7 @@ class MSX_DefaultVerificationPhotoPageState
     );
   }
 
+  // 底部提交按钮：遵循明暗反色主按钮样式（浅色黑底白字、深色白底黑字）
   Widget _bottomWidget(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -258,8 +259,8 @@ class MSX_DefaultVerificationPhotoPageState
         height: 48,
         borderRadius: 24,
         onPressed: _onConfirm,
-        backgroundColor: context.cvColors().main,
-        textColor: context.cvColors().textWhite,
+        backgroundColor: context.cvColors().bgInversePrimary,
+        textColor: context.cvColors().textInverseMain,
       ),
     );
   }
