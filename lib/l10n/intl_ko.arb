@@ -7700,12 +7700,16 @@
             "target": {"type": "String"}
         }
     },
+    "wallet_new_funding_xcard_cashback_suffix": "결제 캐시백",
     "wallet_new_funding_xcard_cashback_title": "Xcard-카드 캐시백",
-    "wallet_new_funding_xcard_first_recharge_title": "Xcard-첫 충전",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-카드 충전",
     "wallet_new_funding_xcard_global_remittance_title": "Xcard-글로벌 송금",
-    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-수동 충전",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-백오피스 충전",
     "wallet_new_funding_xcard_recharge_card_title": "Xcard-카드 충전",
     "wallet_new_funding_xcard_supreme_gift_title": "Xcard-슈프림 카드 보상",
+    "wallet_new_funding_xcard_system_adjustment": "시스템 조정",
+    "wallet_new_funding_xcard_tail_prefix": "끝자리 ",
+    "wallet_new_funding_xcard_transfer_to_prefix": "받는 사람 ",
     "wallet_new_funding_xcard_withdraw_title": "Xcard-카드 출금",
     "wallet_no_activated": "활성화되지 않음",
     "wallet_no_asset_tips": "계정에 자산이 없습니다. \n첫 번째 디지털 통화 자산을 얻으려면 즉시 충전하십시오.",

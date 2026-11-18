@@ -26,6 +26,98 @@ class _MockHistoryPageRepository extends MSXWalletRepository {
   Future<MSXNewFundingRecordPage?> getFundRecords(
     MSXNewFundingRecordQuery query,
   ) async {
+    if (query.bizScene == 'WELFARE') {
+      return const MSXNewFundingRecordPage(
+        hasNext: false,
+        items: [
+          MSXNewFundingRecord(
+            id: 'welfare-1',
+            currency: 'USDT',
+            amount: '0.02400000',
+            side: 'ADD',
+            type: 'FUND_STD_ADD',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247923000,
+            bizScene: 'WELFARE.BLIND_BOX',
+            remark: '{BlindBox}{刷卡任务}',
+            state: 'SUCCESS',
+          ),
+        ],
+      );
+    }
+    if (query.bizScene == 'XCARD') {
+      return const MSXNewFundingRecordPage(
+        hasNext: false,
+        items: [
+          MSXNewFundingRecord(
+            id: 'xc-manual',
+            currency: 'USDT',
+            amount: '10.00000000',
+            side: 'ADD',
+            type: 'FUND_STD_ADD',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247926000,
+            bizScene: 'XCARD.MANUAL_RECHARGE',
+            remark: 'ignored-backend-remark',
+            state: 'SUCCESS',
+          ),
+          MSXNewFundingRecord(
+            id: 'xc-first',
+            currency: 'USDT',
+            amount: '20.00000000',
+            side: 'SUB',
+            type: 'FUND_STD_SUB',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247925000,
+            bizScene: 'XCARD.FIRST_RECHARGE',
+            remark: '0098',
+            state: 'SUCCESS',
+          ),
+          MSXNewFundingRecord(
+            id: 'xc-withdraw',
+            currency: 'USDT',
+            amount: '30.00000000',
+            side: 'ADD',
+            type: 'FUND_STD_ADD',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247924000,
+            bizScene: 'XCARD.CARD_WITHDRAW',
+            remark: '3344',
+            state: 'SUCCESS',
+          ),
+          MSXNewFundingRecord(
+            id: 'xc-remit',
+            currency: 'USDT',
+            amount: '40.00000000',
+            side: 'SUB',
+            type: 'FUND_STD_SUB',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247923000,
+            bizScene: 'XCARD.GLOBAL_REMITTANCE',
+            remark: 'Ryan',
+            state: 'SUCCESS',
+          ),
+          MSXNewFundingRecord(
+            id: 'xc-cashback',
+            currency: 'USDT',
+            amount: '1.50000000',
+            side: 'ADD',
+            type: 'FUND_STD_ADD',
+            bizType: 'FUND',
+            toBizType: null,
+            timestamp: 1791247922000,
+            bizScene: 'XCARD.CASHBACK',
+            remark: '5566',
+            state: 'SUCCESS',
+          ),
+        ],
+      );
+    }
     return const MSXNewFundingRecordPage(
       hasNext: false,
       items: [
@@ -354,7 +446,7 @@ void main() {
 
     // 1. 总览双行四象限渲染：+ 金额 #22C55E，- 金额 #EF4444，无符号 0 为 textFirst，点击总览项不跳转。
     expect(find.text('Xcard-全球速汇'), findsOneWidget);
-    expect(find.text('Ryan'), findsOneWidget);
+    expect(find.text('转账给Ryan'), findsOneWidget);
     final overviewMinusFinder = find.text('-100.00000000 USDT');
     expect(overviewMinusFinder, findsOneWidget);
     final minusWidget = tester.widget<Text>(overviewMinusFinder);
@@ -440,12 +532,126 @@ void main() {
     await tester.pumpAndSettle();
     expect(openedDetails, hasLength(2));
 
-    // 5. 横滑顶部 TabBar 至末尾「空投」Tab，点击后直接显示「暂无资金记录」。
+    // 5. 横滑顶部 TabBar 至「活动奖励」与末尾「空投」Tab：
+    // 活动奖励右下角固定展示「盲盒」（忽略接口 remark），空投直接显示「暂无资金记录」。
     await tester.drag(find.byType(TabBar), const Offset(-500, 0));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tab, '活动奖励'));
+    await tester.pumpAndSettle();
+    expect(find.text('活动奖励-福利中心'), findsOneWidget);
+    expect(find.text('盲盒'), findsOneWidget);
+    expect(find.text('盲盒-刷卡任务'), findsNothing);
+
     expect(find.widgetWithText(Tab, '空投'), findsOneWidget);
     await tester.tap(find.widgetWithText(Tab, '空投'));
     await tester.pumpAndSettle();
     expect(find.text('暂无资金记录'), findsWidgets);
+  });
+
+  testWidgets('活动奖励右下角固定展示盲盒并覆盖 11 语种本地化文案', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
+      ..userId = 1
+      ..token = 'mock-token';
+    final repository = _MockHistoryPageRepository();
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('en'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletNewFundingHistoryPage(
+          repository: repository,
+          initialTab: MSXFundingHistoryTab.activityReward,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blind Box'), findsOneWidget);
+
+    const expectedBlindBoxByLocale = <String, String>{
+      'en': 'Blind Box',
+      'es': 'Caja ciega',
+      'id': 'Kotak Buta',
+      'ja': 'ブラインドボックス',
+      'ko': '블라인드 박스',
+      'ms': 'Kotak Buta',
+      'th': 'กล่องตาบอด',
+      'tr': 'Kör Kutu',
+      'vi': 'Hộp mù',
+      'zh_CN': '盲盒',
+      'zh_TW': '盲盒',
+    };
+    for (final entry in expectedBlindBoxByLocale.entries) {
+      final parts = entry.key.split('_');
+      final locale =
+          parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+      final localized = await Lt.delegate.load(locale);
+      expect(localized.wallet_new_funding_remark_sub_biz_blind_box, entry.value);
+    }
+  });
+
+  testWidgets('Xcard Tab 标题与右下角备注拼接规则及 11 语种本地化校验', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
+      ..userId = 1
+      ..token = 'mock-token';
+    final repository = _MockHistoryPageRepository();
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletNewFundingHistoryPage(
+          repository: repository,
+          initialTab: MSXFundingHistoryTab.xcard,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Xcard-后台充值'), findsOneWidget);
+    expect(find.text('系统调账'), findsOneWidget);
+    expect(find.text('ignored-backend-remark'), findsNothing);
+    expect(find.text('Xcard-充卡'), findsOneWidget);
+    expect(find.text('尾号0098'), findsOneWidget);
+    expect(find.text('Xcard-卡提现'), findsOneWidget);
+    expect(find.text('尾号3344'), findsOneWidget);
+    expect(find.text('Xcard-全球速汇'), findsOneWidget);
+    expect(find.text('转账给Ryan'), findsOneWidget);
+    expect(find.text('Xcard-刷卡返现'), findsOneWidget);
+    expect(find.text('尾号5566-消费返现'), findsOneWidget);
+
+    const expectedSystemAdjustmentByLocale = <String, String>{
+      'en': 'System Adjustment',
+      'es': 'Ajuste del sistema',
+      'id': 'Penyesuaian Sistem',
+      'ja': 'システム調整',
+      'ko': '시스템 조정',
+      'ms': 'Pelarasan Sistem',
+      'th': 'ปรับปรุงยอดโดยระบบ',
+      'tr': 'Sistem Düzeltmesi',
+      'vi': 'Điều chỉnh hệ thống',
+      'zh_CN': '系统调账',
+      'zh_TW': '系統調帳',
+    };
+    for (final entry in expectedSystemAdjustmentByLocale.entries) {
+      final parts = entry.key.split('_');
+      final locale =
+          parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
+      final localized = await Lt.delegate.load(locale);
+      expect(localized.wallet_new_funding_xcard_system_adjustment, entry.value);
+      expect(
+        localized.wallet_new_funding_xcard_first_recharge_title,
+        localized.wallet_new_funding_xcard_recharge_card_title,
+      );
+      expect(localized.wallet_new_funding_xcard_tail_prefix, isNotEmpty);
+      expect(localized.wallet_new_funding_xcard_transfer_to_prefix, isNotEmpty);
+      expect(localized.wallet_new_funding_xcard_cashback_suffix, isNotEmpty);
+    }
   });
 }

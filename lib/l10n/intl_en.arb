@@ -7705,12 +7705,16 @@
             "target": {"type": "String"}
         }
     },
+    "wallet_new_funding_xcard_cashback_suffix": "Spend Cashback",
     "wallet_new_funding_xcard_cashback_title": "Xcard-Card Cashback",
-    "wallet_new_funding_xcard_first_recharge_title": "Xcard-First Top-up",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-Card Top-up",
     "wallet_new_funding_xcard_global_remittance_title": "Xcard-Global Remittance",
-    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Manual Top-up",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Backstage Top-up",
     "wallet_new_funding_xcard_recharge_card_title": "Xcard-Card Top-up",
     "wallet_new_funding_xcard_supreme_gift_title": "Xcard-Supreme Card Reward",
+    "wallet_new_funding_xcard_system_adjustment": "System Adjustment",
+    "wallet_new_funding_xcard_tail_prefix": "Card ",
+    "wallet_new_funding_xcard_transfer_to_prefix": "Transfer to ",
     "wallet_new_funding_xcard_withdraw_title": "Xcard-Card Withdrawal",
     "wallet_no_activated": "Not Activated",
     "wallet_no_asset_tips": "No asset in your account, \ntop up now to get your first digital currency asset",

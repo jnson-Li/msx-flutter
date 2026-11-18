@@ -328,6 +328,7 @@ class _MSXWalletNewFundingHistoryPageState
   Widget _buildHistoryItem(BuildContext context, MSXFundingHistoryItem item) {
     if (item is MSXFundingHistoryFundItem) {
       final record = item.record;
+      final l10n = context.l10n();
       final category = MSXNewFundingRecordDisplay.categoryOf(record);
       final title = _fundCategoryTitle(context, category);
       final amount = MSXNewFundingRecordDisplay.signedAmountText(
@@ -338,10 +339,15 @@ class _MSXWalletNewFundingHistoryPageState
       final subtitle = MSXNewFundingRecordDisplay.subtitleOf(
         record,
         titleText: title,
-        rebatePrefix: context.l10n().wallet_new_funding_remark_rebate,
+        rebatePrefix: l10n.wallet_new_funding_remark_rebate,
         accountName: (kind) => _accountName(context, kind),
         subBizName: (kind) => _subBizName(context, kind),
         stateLabel: (kind) => _fundStateLabel(context, kind),
+        xcardSystemAdjustmentText:
+            l10n.wallet_new_funding_xcard_system_adjustment,
+        xcardTailPrefix: l10n.wallet_new_funding_xcard_tail_prefix,
+        xcardTransferToPrefix: l10n.wallet_new_funding_xcard_transfer_to_prefix,
+        xcardCashbackSuffix: l10n.wallet_new_funding_xcard_cashback_suffix,
       );
       return _buildTwoLineRow(
         context,
@@ -594,6 +600,7 @@ class _MSXWalletNewFundingHistoryPageState
       case MSXNewFundingRecordCategory.internalTransfer:
         return l10n.wallet_new_funding_remark_internal_transfer;
       case MSXNewFundingRecordCategory.xcardRechargeCard:
+      case MSXNewFundingRecordCategory.xcardFirstRecharge:
         return l10n.wallet_new_funding_xcard_recharge_card_title;
       case MSXNewFundingRecordCategory.xcardWithdraw:
         return l10n.wallet_new_funding_xcard_withdraw_title;
@@ -601,8 +608,6 @@ class _MSXWalletNewFundingHistoryPageState
         return l10n.wallet_new_funding_xcard_global_remittance_title;
       case MSXNewFundingRecordCategory.xcardManualRecharge:
         return l10n.wallet_new_funding_xcard_manual_recharge_title;
-      case MSXNewFundingRecordCategory.xcardFirstRecharge:
-        return l10n.wallet_new_funding_xcard_first_recharge_title;
       case MSXNewFundingRecordCategory.xcardCashback:
         return l10n.wallet_new_funding_xcard_cashback_title;
       case MSXNewFundingRecordCategory.xcardSupremeGift:

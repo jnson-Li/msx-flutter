@@ -7721,12 +7721,16 @@
       "target": {"type": "String"}
     }
   },
+  "wallet_new_funding_xcard_cashback_suffix": "Hoàn tiền chi tiêu",
   "wallet_new_funding_xcard_cashback_title": "Xcard-Hoàn tiền thẻ",
-  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Nạp lần đầu",
+  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Nạp thẻ",
   "wallet_new_funding_xcard_global_remittance_title": "Xcard-Chuyển tiền toàn cầu",
-  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Nạp thủ công",
+  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Nạp từ hệ thống",
   "wallet_new_funding_xcard_recharge_card_title": "Xcard-Nạp thẻ",
   "wallet_new_funding_xcard_supreme_gift_title": "Xcard-Thưởng thẻ Supreme",
+  "wallet_new_funding_xcard_system_adjustment": "Điều chỉnh hệ thống",
+  "wallet_new_funding_xcard_tail_prefix": "Đuôi thẻ ",
+  "wallet_new_funding_xcard_transfer_to_prefix": "Chuyển đến ",
   "wallet_new_funding_xcard_withdraw_title": "Xcard-Rút tiền thẻ",
   "wallet_no_activated": "Chưa kích hoạt",
   "wallet_no_asset_tips": "Không có tài sản nào trong tài khoản của bạn, \nhãy nạp tiền ngay bây giờ để nhận tài sản tiền kỹ thuật số đầu tiên của bạn",

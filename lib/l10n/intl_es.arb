@@ -7721,12 +7721,16 @@
       "target": {"type": "String"}
     }
   },
+  "wallet_new_funding_xcard_cashback_suffix": "Reembolso por consumo",
   "wallet_new_funding_xcard_cashback_title": "Xcard-Cashback de tarjeta",
-  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Primera recarga",
+  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Recarga de tarjeta",
   "wallet_new_funding_xcard_global_remittance_title": "Xcard-Remesa global",
-  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Recarga manual",
+  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Recarga del sistema",
   "wallet_new_funding_xcard_recharge_card_title": "Xcard-Recarga de tarjeta",
   "wallet_new_funding_xcard_supreme_gift_title": "Xcard-Recompensa Tarjeta Supreme",
+  "wallet_new_funding_xcard_system_adjustment": "Ajuste del sistema",
+  "wallet_new_funding_xcard_tail_prefix": "Tarjeta ",
+  "wallet_new_funding_xcard_transfer_to_prefix": "Transferir a ",
   "wallet_new_funding_xcard_withdraw_title": "Xcard-Retiro de tarjeta",
   "wallet_no_activated": "No activado",
   "wallet_no_asset_tips": "No hay activos en su cuenta, \nrecarga ahora para obtener tu primer activo de moneda digital",

@@ -7721,12 +7721,16 @@
       "target": {"type": "String"}
     }
   },
+  "wallet_new_funding_xcard_cashback_suffix": "Cashback Belanja",
   "wallet_new_funding_xcard_cashback_title": "Xcard-Cashback Kartu",
-  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Isi Ulang Pertama",
+  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Isi Ulang Kartu",
   "wallet_new_funding_xcard_global_remittance_title": "Xcard-Remitansi Global",
-  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Isi Ulang Manual",
+  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Isi Ulang Sistem",
   "wallet_new_funding_xcard_recharge_card_title": "Xcard-Isi Ulang Kartu",
   "wallet_new_funding_xcard_supreme_gift_title": "Xcard-Hadiah Kartu Supreme",
+  "wallet_new_funding_xcard_system_adjustment": "Penyesuaian Sistem",
+  "wallet_new_funding_xcard_tail_prefix": "Kartu ",
+  "wallet_new_funding_xcard_transfer_to_prefix": "Transfer ke ",
   "wallet_new_funding_xcard_withdraw_title": "Xcard-Penarikan Kartu",
   "wallet_no_activated": "Tidak Diaktifkan",
   "wallet_no_asset_tips": "Tidak ada aset di akun Anda, \nisi ulang sekarang untuk mendapatkan aset mata uang digital pertama Anda",

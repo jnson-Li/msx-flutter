@@ -7721,12 +7721,16 @@
       "target": {"type": "String"}
     }
   },
+  "wallet_new_funding_xcard_cashback_suffix": "Harcama Nakit İadesi",
   "wallet_new_funding_xcard_cashback_title": "Xcard-Kart Nakit İadesi",
-  "wallet_new_funding_xcard_first_recharge_title": "Xcard-İlk Yükleme",
+  "wallet_new_funding_xcard_first_recharge_title": "Xcard-Kart Yükleme",
   "wallet_new_funding_xcard_global_remittance_title": "Xcard-Küresel Havale",
-  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Manuel Yükleme",
+  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-Sistem Yüklemesi",
   "wallet_new_funding_xcard_recharge_card_title": "Xcard-Kart Yükleme",
   "wallet_new_funding_xcard_supreme_gift_title": "Xcard-Supreme Kart Ödülü",
+  "wallet_new_funding_xcard_system_adjustment": "Sistem Düzeltmesi",
+  "wallet_new_funding_xcard_tail_prefix": "Kart ",
+  "wallet_new_funding_xcard_transfer_to_prefix": "Alıcı ",
   "wallet_new_funding_xcard_withdraw_title": "Xcard-Kart Çekimi",
   "wallet_no_activated": "Etkinleştirilmedi",
   "wallet_no_asset_tips": "Hesabınızda varlık yok, \nİlk dijital para birimi varlığınızı almak için hemen yükleme yapın",

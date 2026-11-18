@@ -553,8 +553,19 @@ class MSXNewFundingRecordDisplay {
     MSXNewFundingRecordCategory.xcardRechargeCard: ['充卡', '充值到卡', 'Xcard-充卡'],
     MSXNewFundingRecordCategory.xcardWithdraw: ['卡提现', 'Xcard-卡提现'],
     MSXNewFundingRecordCategory.xcardGlobalRemittance: ['全球速汇', 'Xcard-全球速汇'],
-    MSXNewFundingRecordCategory.xcardManualRecharge: ['手动充值', 'Xcard-手动充值'],
-    MSXNewFundingRecordCategory.xcardFirstRecharge: ['首充', 'Xcard-首充'],
+    MSXNewFundingRecordCategory.xcardManualRecharge: [
+      '手动充值',
+      'Xcard-手动充值',
+      '后台充值',
+      'Xcard-后台充值',
+    ],
+    MSXNewFundingRecordCategory.xcardFirstRecharge: [
+      '首充',
+      'Xcard-首充',
+      '充卡',
+      '充值到卡',
+      'Xcard-充卡',
+    ],
     MSXNewFundingRecordCategory.xcardCashback: ['刷卡返现', 'Xcard-刷卡返现'],
     MSXNewFundingRecordCategory.xcardSupremeGift: ['至尊卡奖励', 'Xcard-至尊卡奖励'],
     MSXNewFundingRecordCategory.ipoSubscribe: ['IPO申购', 'IPO认购', '认购', '申购'],
@@ -567,7 +578,8 @@ class MSXNewFundingRecordDisplay {
   /// 生成新版双行卡片的右下角副文案：
   /// - 划转展示「转出账户 > 转入账户」；
   /// - 链上充提展示状态文案；
-  /// - 活动奖励解析花括号备注（如「盲盒-刷卡任务」）；
+  /// - 活动奖励固定展示「盲盒」，不再从接口 remark 解析；
+  /// - Xcard 后台充值固定展示「系统调账」，充卡/首充/卡提现拼接「尾号+remark」，全球速汇拼接「转账给+remark」，刷卡返现拼接「尾号+remark-消费返现」；
   /// - 返佣按「返佣-编号」展示（避免重复前缀）；
   /// - 其余业务优先展示有效 remark，为空时回退状态文案或 `--`。
   static String subtitleOf(
@@ -577,6 +589,10 @@ class MSXNewFundingRecordDisplay {
     required String Function(MSXNewFundingAccountKind kind) accountName,
     required String Function(MSXNewFundingSubBizKind kind) subBizName,
     required String Function(MSXNewFundingRecordStateKind kind) stateLabel,
+    String xcardSystemAdjustmentText = '系统调账',
+    String xcardTailPrefix = '尾号',
+    String xcardTransferToPrefix = '转账给',
+    String xcardCashbackSuffix = '消费返现',
   }) {
     final category = categoryOf(record);
     final stateKind = stateKindOf(record.state);
@@ -597,8 +613,53 @@ class MSXNewFundingRecordDisplay {
       case MSXNewFundingRecordCategory.chainWithdraw:
         return fallbackState;
       case MSXNewFundingRecordCategory.activityReward:
-        final parsed = activityRewardRemark(record.remark, subBizName);
-        return parsed.isNotEmpty ? parsed : fallbackState;
+        // 活动奖励右下角备注文案固定展示「盲盒」（11 语种本地化），不再从接口 remark 获取。
+        return subBizName(MSXNewFundingSubBizKind.blindBox);
+      case MSXNewFundingRecordCategory.xcardManualRecharge:
+        // Xcard 后台充值右下角备注文案固定展示「系统调账」（11 语种本地化），不再从接口 remark 获取。
+        return xcardSystemAdjustmentText;
+      case MSXNewFundingRecordCategory.xcardRechargeCard:
+      case MSXNewFundingRecordCategory.xcardFirstRecharge:
+      case MSXNewFundingRecordCategory.xcardWithdraw:
+        final cleaned = _cleanCategoryRemark(
+          remark: record.remark,
+          titleText: titleText,
+          duplicates: _categoryDuplicateRemarks[category] ?? const [],
+        );
+        if (cleaned.isEmpty) {
+          return fallbackState;
+        }
+        return _formatXcardTailRemark(
+          remark: cleaned,
+          tailPrefix: xcardTailPrefix,
+        );
+      case MSXNewFundingRecordCategory.xcardGlobalRemittance:
+        final cleaned = _cleanCategoryRemark(
+          remark: record.remark,
+          titleText: titleText,
+          duplicates: _categoryDuplicateRemarks[category] ?? const [],
+        );
+        if (cleaned.isEmpty) {
+          return fallbackState;
+        }
+        return _formatXcardTransferToRemark(
+          remark: cleaned,
+          transferToPrefix: xcardTransferToPrefix,
+        );
+      case MSXNewFundingRecordCategory.xcardCashback:
+        final cleaned = _cleanCategoryRemark(
+          remark: record.remark,
+          titleText: titleText,
+          duplicates: _categoryDuplicateRemarks[category] ?? const [],
+        );
+        if (cleaned.isEmpty) {
+          return fallbackState;
+        }
+        return _formatXcardCashbackRemark(
+          remark: cleaned,
+          tailPrefix: xcardTailPrefix,
+          cashbackSuffix: xcardCashbackSuffix,
+        );
       case MSXNewFundingRecordCategory.rebate:
         final cleaned = _cleanCategoryRemark(
           remark: record.remark,
@@ -621,6 +682,74 @@ class MSXNewFundingRecordDisplay {
         );
         return cleaned.isNotEmpty ? cleaned : fallbackState;
     }
+  }
+
+  /// 拼接「尾号+remark」；若接口 remark 已带「尾号」或当前语言前缀，先剥离再拼接避免重复。
+  static String _formatXcardTailRemark({
+    required String remark,
+    required String tailPrefix,
+  }) {
+    final core = _stripKnownLeadingPrefixes(
+      remark,
+      [tailPrefix, '尾号', '尾號'],
+    );
+    return core.isEmpty ? remark : '$tailPrefix$core';
+  }
+
+  /// 拼接「转账给+remark」；若接口 remark 已带「转账给」或当前语言前缀，先剥离再拼接避免重复。
+  static String _formatXcardTransferToRemark({
+    required String remark,
+    required String transferToPrefix,
+  }) {
+    final core = _stripKnownLeadingPrefixes(
+      remark,
+      [transferToPrefix, '转账给', '轉帳給'],
+    );
+    return core.isEmpty ? remark : '$transferToPrefix$core';
+  }
+
+  /// 拼接「尾号+remark-消费返现」；同时去重可能已携带的前缀或后缀。
+  static String _formatXcardCashbackRemark({
+    required String remark,
+    required String tailPrefix,
+    required String cashbackSuffix,
+  }) {
+    var core = _stripKnownLeadingPrefixes(
+      remark,
+      [tailPrefix, '尾号', '尾號'],
+    );
+    for (final suffix in [cashbackSuffix, '消费返现', '消費返現']) {
+      final trimmedSuffix = suffix.trim();
+      if (trimmedSuffix.isEmpty) {
+        continue;
+      }
+      final hyphenSuffix = '-$trimmedSuffix';
+      if (core.toLowerCase().endsWith(hyphenSuffix.toLowerCase())) {
+        core = core.substring(0, core.length - hyphenSuffix.length).trim();
+        break;
+      }
+    }
+    final normalizedCore = core.isEmpty ? remark : core;
+    return '$tailPrefix$normalizedCore-$cashbackSuffix';
+  }
+
+  static String _stripKnownLeadingPrefixes(
+    String text,
+    List<String> prefixes,
+  ) {
+    final trimmed = text.trim();
+    final lower = trimmed.toLowerCase();
+    for (final rawPrefix in prefixes) {
+      final prefix = rawPrefix.trim();
+      if (prefix.isEmpty) {
+        continue;
+      }
+      final lowerPrefix = prefix.toLowerCase();
+      if (lower.startsWith(lowerPrefix)) {
+        return trimmed.substring(prefix.length).trim();
+      }
+    }
+    return trimmed;
   }
 
   static String _cleanCategoryRemark({

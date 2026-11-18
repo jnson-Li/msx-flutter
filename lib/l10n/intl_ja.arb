@@ -7700,12 +7700,16 @@
             "target": {"type": "String"}
         }
     },
+    "wallet_new_funding_xcard_cashback_suffix": "決済キャッシュバック",
     "wallet_new_funding_xcard_cashback_title": "Xcard-キャッシュバック",
-    "wallet_new_funding_xcard_first_recharge_title": "Xcard-初回チャージ",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-カードチャージ",
     "wallet_new_funding_xcard_global_remittance_title": "Xcard-グローバル送金",
-    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-手動チャージ",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-バックエンドチャージ",
     "wallet_new_funding_xcard_recharge_card_title": "Xcard-カードチャージ",
     "wallet_new_funding_xcard_supreme_gift_title": "Xcard-スプリームカード特典",
+    "wallet_new_funding_xcard_system_adjustment": "システム調整",
+    "wallet_new_funding_xcard_tail_prefix": "末尾",
+    "wallet_new_funding_xcard_transfer_to_prefix": "送金先 ",
     "wallet_new_funding_xcard_withdraw_title": "Xcard-カード出金",
     "wallet_no_activated": "アクティベートされていません",
     "wallet_no_asset_tips": "アカウントに資産がありません。 \nすぐに入金して、最初の暗号資産を取得してください",

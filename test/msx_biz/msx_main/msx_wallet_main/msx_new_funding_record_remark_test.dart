@@ -581,7 +581,29 @@ void main() {
           ),
           titleText: '活动奖励-福利中心',
         ),
-        '盲盒-刷卡任务',
+        '盲盒',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'WELFARE',
+            remark: '任意接口备注',
+            state: 'SUCCESS',
+          ),
+          titleText: '活动奖励-福利中心',
+        ),
+        '盲盒',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'ACTIVITY_REWARD',
+            remark: null,
+            state: 'SUCCESS',
+          ),
+          titleText: '活动奖励-福利中心',
+        ),
+        '盲盒',
       );
       expect(
         subtitle(
@@ -607,6 +629,72 @@ void main() {
           titleText: 'Xcard-充卡',
         ),
         '处理中',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.RECHARGE_CARD',
+            remark: '0098',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-充卡',
+        ),
+        '尾号0098',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.FIRST_RECHARGE',
+            remark: '尾号0098',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-充卡',
+        ),
+        '尾号0098',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.CARD_WITHDRAW',
+            remark: '3344',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-卡提现',
+        ),
+        '尾号3344',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.GLOBAL_REMITTANCE',
+            remark: 'Ryan',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-全球速汇',
+        ),
+        '转账给Ryan',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.CASHBACK',
+            remark: '5566',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-刷卡返现',
+        ),
+        '尾号5566-消费返现',
+      );
+      expect(
+        subtitle(
+          _record(
+            bizScene: 'XCARD.MANUAL_RECHARGE',
+            remark: '任意接口备注',
+            state: 'SUCCESS',
+          ),
+          titleText: 'Xcard-后台充值',
+        ),
+        '系统调账',
       );
     });
   });

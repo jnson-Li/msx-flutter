@@ -7700,12 +7700,16 @@
             "target": {"type": "String"}
         }
     },
+    "wallet_new_funding_xcard_cashback_suffix": "消費返現",
     "wallet_new_funding_xcard_cashback_title": "Xcard-刷卡返現",
-    "wallet_new_funding_xcard_first_recharge_title": "Xcard-首儲",
+    "wallet_new_funding_xcard_first_recharge_title": "Xcard-充卡",
     "wallet_new_funding_xcard_global_remittance_title": "Xcard-全球速匯",
-    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-手動儲值",
+    "wallet_new_funding_xcard_manual_recharge_title": "Xcard-後台儲值",
     "wallet_new_funding_xcard_recharge_card_title": "Xcard-充卡",
     "wallet_new_funding_xcard_supreme_gift_title": "Xcard-至尊卡獎勵",
+    "wallet_new_funding_xcard_system_adjustment": "系統調帳",
+    "wallet_new_funding_xcard_tail_prefix": "尾號",
+    "wallet_new_funding_xcard_transfer_to_prefix": "轉帳給",
     "wallet_new_funding_xcard_withdraw_title": "Xcard-卡提現",
     "wallet_no_activated": "未開通",
     "wallet_no_asset_tips": "您的賬戶內尚無資產，\n立即充值獲得您的第一筆數字貨幣資產",

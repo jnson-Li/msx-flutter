@@ -7721,12 +7721,16 @@
       "target": {"type": "String"}
     }
   },
+  "wallet_new_funding_xcard_cashback_suffix": "เครดิตเงินคืนการใช้จ่าย",
   "wallet_new_funding_xcard_cashback_title": "Xcard-เครดิตเงินคืนบัตร",
-  "wallet_new_funding_xcard_first_recharge_title": "Xcard-เติมเงินครั้งแรก",
+  "wallet_new_funding_xcard_first_recharge_title": "Xcard-เติมเงินบัตร",
   "wallet_new_funding_xcard_global_remittance_title": "Xcard-โอนเงินทั่วโลก",
-  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-เติมเงินด้วยตนเอง",
+  "wallet_new_funding_xcard_manual_recharge_title": "Xcard-เติมเงินโดยระบบ",
   "wallet_new_funding_xcard_recharge_card_title": "Xcard-เติมเงินบัตร",
   "wallet_new_funding_xcard_supreme_gift_title": "Xcard-รางวัลบัตร Supreme",
+  "wallet_new_funding_xcard_system_adjustment": "ปรับปรุงยอดโดยระบบ",
+  "wallet_new_funding_xcard_tail_prefix": "ลงท้าย ",
+  "wallet_new_funding_xcard_transfer_to_prefix": "โอนไปยัง ",
   "wallet_new_funding_xcard_withdraw_title": "Xcard-ถอนเงินจากบัตร",
   "wallet_no_activated": "ไม่ได้เปิดใช้งาน",
   "wallet_no_asset_tips": "ไม่มีทรัพย์สินในบัญชีของคุณ \nเติมเงินเพื่อรับสินทรัพย์สกุลเงินดิจิทัลแรกของคุณ",
