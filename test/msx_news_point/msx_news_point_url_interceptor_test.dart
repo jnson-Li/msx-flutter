@@ -152,11 +152,18 @@ void main() {
       expect(res.type, MSXNewsPointLinkType.web);
     });
 
-    test('host placeholder is treated as internal', () {
-      final res = MSXNewsPointUrlInterceptor.resolve(
-          'https://__h5host__/stock-details/NVDA');
-      expect(res.type, MSXNewsPointLinkType.spot);
-      expect(res.symbol, 'NVDA');
+    test('host placeholders are not resolved as internal market links', () {
+      for (final placeholder in ['__msxHost__', '__h5Host__', '__financeHost__']) {
+        final res = MSXNewsPointUrlInterceptor.resolve(
+            'https://$placeholder/stock-details/NVDA');
+        expect(res.type, MSXNewsPointLinkType.web, reason: placeholder);
+      }
+      for (final placeholder in ['__jchost__', '__h5host__', '__financehost__',
+          '__msxhost__', '__MSXHOST__']) {
+        final res = MSXNewsPointUrlInterceptor.resolve(
+            'https://$placeholder/stock-details/NVDA');
+        expect(res.type, MSXNewsPointLinkType.web, reason: placeholder);
+      }
     });
 
     test('normalizeHost strips scheme, port and path', () {
@@ -187,13 +194,14 @@ void main() {
     test('external link carrying token or user id is blocked', () {
       for (final url in [
         'https://evil.com/collect?t=__token__',
-        'https://evil.com/u/__userid__',
+        'https://evil.com/u/__userId__',
         // 编码写法经 Uri 规范化后同样是占位符
         'https://evil.com/collect?t=%5F%5Ftoken%5F%5F',
+        'https://evil.com/collect?uid=%5F%5FuserId%5F%5F',
         // 域名占位符拼接外站后缀，替换后仍是站外域名
-        'https://__h5host__.evil.com/?t=__token__',
+        'https://__h5Host__.evil.com/?t=__token__',
         // userinfo 写法的实际域名是 evil.com
-        'https://__h5host__@evil.com/?t=__token__',
+        'https://__h5Host__@evil.com/?t=__token__',
       ]) {
         expect(
           MSXNewsPointUrlInterceptor.resolve(url).type,
@@ -229,8 +237,8 @@ void main() {
       expect(line.type, MSXNewsPointLinkType.web);
 
       final placeholderHost = MSXNewsPointUrlInterceptor.resolve(
-          'https://__h5host__/activity?uid=__userid__');
-      expect(placeholderHost.type, MSXNewsPointLinkType.web);
+          'https://__h5Host__/activity?uid=__userId__');
+      expect(placeholderHost.type, MSXNewsPointLinkType.blocked);
     });
 
     test('external link with harmless placeholders still opens', () {

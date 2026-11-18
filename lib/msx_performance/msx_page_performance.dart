@@ -40,7 +40,7 @@ class MSXPagePerformance with WidgetsBindingObserver {
     this.timeout = const Duration(seconds: 60),
     MSXFirebaseTraceContext Function()? contextProvider,
     Stopwatch Function()? stopwatchFactory,
-  }) : contextProvider = contextProvider ?? MSXFirebaseTraceContext.current,
+  })  : contextProvider = contextProvider ?? MSXFirebaseTraceContext.current,
         stopwatchFactory = stopwatchFactory ?? Stopwatch.new;
 
   static final instance = MSXPagePerformance(

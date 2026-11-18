@@ -90,16 +90,8 @@ class MSXNewsPointUrlInterceptor {
     'x.msx.com',
   };
 
-  /// WebView 打开前会被替换成当前线路域名的占位符（见 `handleWebViewUrl`），
-  /// 链接域名直接写成这些占位符时，实际打开的是站内域名
-  static const Set<String> hostPlaceholders = {
-    '__jchost__',
-    '__h5host__',
-    '__financehost__',
-  };
-
   /// WebView 打开前会被替换成用户敏感信息的占位符，不允许出现在站外链接中
-  static const List<String> sensitivePlaceholders = ['__token__', '__userid__'];
+  static const List<String> sensitivePlaceholders = ['__token__', '__userId__'];
 
   /// 把线路地址（`https://www.msx.com`、`www.msx.com:8443/path` 等）归一化为小写 host，
   /// 无法解析或为空时返回 null
@@ -111,16 +103,13 @@ class MSXNewsPointUrlInterceptor {
     return host.isEmpty ? null : host;
   }
 
-  /// 判断链接域名是否属于站内：固定白名单、调用方传入的当前线路域名，或域名占位符
+  /// 判断链接域名是否属于站内：固定白名单或调用方传入的当前线路域名。
   static bool _isInternalHost(
     Uri uri,
-    String rawHref,
     Iterable<String> extraInternalHosts,
   ) {
     final host = uri.host.toLowerCase();
     if (internalHosts.contains(host)) return true;
-    // 占位符替换按原始字符串区分大小写，必须原样出现才视为站内域名
-    if (hostPlaceholders.contains(host) && rawHref.contains(host)) return true;
     return extraInternalHosts.any((item) => normalizeHost(item) == host);
   }
 
@@ -216,14 +205,14 @@ class MSXNewsPointUrlInterceptor {
       return MSXNewsPointLinkResult.blocked();
     }
 
-    final isInternal = _isInternalHost(uri, trimmedHref, extraInternalHosts);
+    final isInternal = _isInternalHost(uri, extraInternalHosts);
 
     // 站外链接带 __token__ 等占位符时，WebView 打开前会被替换成真实值并发往站外，直接拦截
     if (!isInternal && _containsSensitivePlaceholder(trimmedHref, uri)) {
       return MSXNewsPointLinkResult.blocked();
     }
 
-    // 站内域名（固定白名单、当前线路域名或域名占位符）先按路由表识别原生页面
+    // 站内域名（固定白名单、当前线路域名）先按路由表识别原生页面
     if (isInternal) {
       final matched = _matchInternalPath(uri.path, trimmedHref);
       if (matched != null) return matched;

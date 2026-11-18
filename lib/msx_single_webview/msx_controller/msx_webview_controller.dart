@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsbridge_flutter/dsbridge_flutter.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
@@ -301,8 +302,8 @@ class MSXWebViewController extends MSXBaseController {
 
     final DWebViewController controller =
         DWebViewController.fromPlatformCreationParams(params);
+    unawaited(configureDebugging(controller));
     if (controller.platform is AndroidWebViewController) {
-      AndroidWebViewController.enableDebugging(true); // Optional: for debugging
       var androidVC = controller.platform as AndroidWebViewController;
       androidVC.setUseWideViewPort(true);
 
@@ -327,7 +328,6 @@ class MSXWebViewController extends MSXBaseController {
       var iosVC = controller.platform as WebKitWebViewController;
       iosVC.setAllowsLinkPreview(false);
       iosVC.setAllowsBackForwardNavigationGestures(true);
-      iosVC.setInspectable(true);
     }
 
     var jcUserAgent = MSXAppInfoManager().appInfo?.userAgent;
@@ -420,6 +420,21 @@ class MSXWebViewController extends MSXBaseController {
                 [DeviceOrientation.portraitUp]));
       }
     });
+  }
+
+  @visibleForTesting
+  static Future<void> configureDebugging(
+    WebViewController controller, {
+    bool debugMode = kDebugMode,
+  }) async {
+    // 两个平台共用构建模式策略，测试可注入非 Debug 模式验证关闭行为。
+    // Android 设置作用于进程，iOS 设置作用于实例，均显式传入开关值。
+    final platform = controller.platform;
+    if (platform is AndroidWebViewController) {
+      await AndroidWebViewController.enableDebugging(debugMode);
+    } else if (platform is WebKitWebViewController) {
+      await platform.setInspectable(debugMode);
+    }
   }
 
   @visibleForTesting

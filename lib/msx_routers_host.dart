@@ -40,39 +40,45 @@ import 'package:msx/msx_single_webview/msx_pdf_screen.dart';
 import 'package:msx/main.dart';
 
 String? handleWebViewUrl(String? url) {
-  String res = url ?? "";
-  final appHost = MSXLineSwitchManager().appHost;
+  // 兼容链接首尾及查询分隔符前误加的空白，避免空白成为路径的一部分。
+  // 仅处理第一个 ? 之前的末尾空白，保留参数值和 %20 等已有编码。
+  String res = (url ?? "").trim();
+  final queryIndex = res.indexOf('?');
+  if (queryIndex >= 0) {
+    res = res.substring(0, queryIndex).trimRight() + res.substring(queryIndex);
+  }
+  final msxHost = MSXLineSwitchManager().appHost;
   final h5Host = MSXLineSwitchManager().h5Host;
-  if (res.contains("__jchost__")) {
-    res = res.replaceAll("__jchost__", appHost);
+  if (res.contains("__msxHost__")) {
+    res = res.replaceAll("__msxHost__", msxHost);
   }
-  if (res.contains("__h5host__")) {
-    res = res.replaceAll("__h5host__", h5Host);
+  if (res.contains("__h5Host__")) {
+    res = res.replaceAll("__h5Host__", h5Host);
   }
-  if (res.contains("__financehost__")) {
-    res = res.replaceAll("__financehost__", appHost);
+  if (res.contains("__financeHost__")) {
+    res = res.replaceAll("__financeHost__", msxHost);
   }
   if (res.contains("__token__")) {
     res = res.replaceAll(
         "__token__", MSXUserInfoManager().getUserInfo()?.token ?? "");
   }
-  if (res.contains("__userid__")) {
-    res = res.replaceAll("__userid__", MSXUserInfoManager().userId ?? "");
+  if (res.contains("__userId__")) {
+    res = res.replaceAll("__userId__", MSXUserInfoManager().userId ?? "");
   }
   if (res.contains("__lang__")) {
     final lang = MSXAppInfoManager().getJCLang();
     res = res.replaceAll("__lang__", lang);
   }
-  if (res.contains("__zendesklang__")) {
+  if (res.contains("__zendeskLang__")) {
     final lang = MSXAppInfoManager().getZendeskLang();
-    res = res.replaceAll("__zendesklang__", lang);
+    res = res.replaceAll("__zendeskLang__", lang);
   }
   if (res.contains("__pathLang__")) {
     final lang = MSXAppInfoManager().getWebLang();
     res = res.replaceAll("__pathLang__", lang);
   }
   if (res.contains("__currency__")) {
-    res = res.replaceAll("__currency__", appHost);
+    res = res.replaceAll("__currency__", msxHost);
   }
   if (res.contains("__platform__")) {
     res = res.replaceAll("__platform__", Platform.operatingSystem);

@@ -128,12 +128,12 @@ var bridgeV = dsBridge.call('jsBridgeVersion', ''); // '4.23.0'
 | 占位符 | 替换为 | 占位符 | 替换为 |
 |---|---|---|---|
 | `__token__` | 用户 token（未登录空串） | `__theme__` | `light` / `dark` |
-| `__userid__` | 用户 ID | `__lang__` | 语言（同 2.2 映射） |
+| `__userId__` | 用户 ID | `__lang__` | 语言（同 2.2 映射） |
 | `__pathLang__` | 路径用语言（如 `zh-hans`） | `__env__` | 环境（如 `qa`） |
 | `__platform__` | `ios` / `android` | `__from__` | 固定 `app` |
-| `__version__` | `4.23.0` | `__jchost__` / `__h5host__` | API host / H5 host |
+| `__version__` | `4.23.0` | `__msxHost__` / `__h5Host__` | API host / H5 host |
 
-示例：`https://__h5host__/activity?lang=__lang__&theme=__theme__`
+示例：`https://__h5Host__/activity?lang=__lang__&theme=__theme__`
 
 ### 2.4 ⚠️ 重要：没有「状态变更通知」
 

@@ -184,6 +184,10 @@ dependencies:
   zendesk_messaging: ^2.9.3
   # 浏览器
   dsbridge_flutter: ^1.2.0
+  # 容器及平台回归测试直接使用这些 API，显式声明已有的 WebView 依赖。
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.12.0
+  webview_flutter_wkwebview: ^3.25.1
   # json 解析
   json_annotation: ^4.9.0
   # 底部弹窗
