@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
+// SDK 的 Pigeon 通道仅在原生边界隔离，保留真实埋点编码与交易流程。
+// ignore: depend_on_referenced_packages, implementation_imports
+import 'package:firebase_analytics_platform_interface/src/pigeon/messages.pigeon.dart';
 // The pinned Firebase SDK exposes its platform test harness through this package.
 // ignore: depend_on_referenced_packages
-import 'package:firebase_core_platform_interface/firebase_core_platform_interface.dart';
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_spot_trade_repository.dart';
@@ -23,9 +26,12 @@ void main() {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/firebase_analytics'),
-      (_) async => null,
+        .setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logEvent',
+        FirebaseAnalyticsHostApi.pigeonChannelCodec,
+      ),
+      (_) async => <Object?>[null],
     );
   });
 

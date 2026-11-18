@@ -1,7 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
+// SDK 的 Pigeon 通道仅在原生边界隔离，保留真实埋点编码与交易流程。
+// ignore: depend_on_referenced_packages, implementation_imports
+import 'package:firebase_analytics_platform_interface/src/pigeon/messages.pigeon.dart';
 // The pinned Firebase SDK exposes its platform test harness here.
 // ignore: depend_on_referenced_packages
-import 'package:firebase_core_platform_interface/firebase_core_platform_interface.dart';
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -139,10 +142,15 @@ class SpotTradePanelFixture {
   static Future<void> initializePlatform() async {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
-    for (final name in [
-      'plugins.flutter.io/firebase_analytics',
-      'com.adjust.sdk/api'
-    ]) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logEvent',
+        FirebaseAnalyticsHostApi.pigeonChannelCodec,
+      ),
+      (_) async => <Object?>[null],
+    );
+    for (final name in ['com.adjust.sdk/api']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
     }

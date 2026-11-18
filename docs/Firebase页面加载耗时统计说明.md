@@ -2,7 +2,7 @@
 
 ## 范围与口径
 
-本次按确认的口径统计 Flutter 首帧和 WebView 主文档加载。此前只有原生自动性能监控，不能在 Firebase 中按 Flutter 业务页面查看加载时间；现在通过自定义 Trace 上报，无需升级 SDK。
+按确认的口径统计 Flutter 首帧和 WebView 主文档加载。此前只有原生自动性能监控，不能在 Firebase 中按 Flutter 业务页面查看加载时间；现在通过自定义 Trace 上报。最初接入未升级 SDK，后续依赖升级见文末记录。
 
 | 类型 | 开始 | 结束 | 示例 Trace |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | 通用 WebView | 发起实际主文档导航/收到开始回调 | 收到该主文档完成回调 | `page_web_preipo` |
 | WebGame | WebView 开始主文档导航 | 主文档完成回调 | `page_web_web_game` |
 
-首帧不等待业务接口、图片或行情完成，也不代表转场动画结束。WebView 完成不代表 React/Vue 的核心数据可用；SPA 内部切页、iframe、验证码弹层以及外部浏览器不作为新的业务页面加载。本次不新增接口耗时采集。
+首帧不等待业务接口、图片或行情完成，也不代表转场动画结束。WebView 完成不代表 React/Vue 的核心数据可用；SPA 内部切页、iframe、验证码弹层以及外部浏览器不作为新的业务页面加载。页面 Trace 本身不包含接口耗时；启动 config.json 的独立网络监控见文末。
 
 自动路由计时只覆盖实际 push/replace，不将 pop 返回旧页面算作重新加载。主 Tab 预建、同一激活状态下重建不重复采集；重新激活会生成新样本。Tab 内部切换若没有单独导航，不生成独立 Trace。
 
@@ -95,3 +95,54 @@ fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_biz/
 Flutter、主 Tab、直接导航及两类 WebView 共用的客户端耗时统一使用 `load_time_ms`；实际读取 Stopwatch.elapsedMilliseconds，不仅修改指标名。旧包产生的 `load_time_us` 历史数据不会改写，新包停止发送旧指标；看板应选择新指标，并按版本区分迁移前后的数据。环境标记和采集开关不因单位调整变化。
 
 单位调整验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance`，44 项通过；固定时钟验证 0、999、1000、1234567 微秒分别上报 0、0、1、1234 毫秒，且仅发送 `load_time_ms`。`fvm dart analyze lib/msx_performance test/msx_performance` 无问题，diff 检查通过。
+
+## Firebase 依赖升级（2026-11-18）
+
+保持 Flutter 3.38.10 / Dart 3.10.9，不改变页面计时口径、白名单、生命周期或上报字段。FlutterFire 固定为 Core 4.15.2、Analytics 12.6.1、Crashlytics 5.4.1、Performance 0.11.7；同步提交 pubspec.lock、Podfile.lock，以及 Flutter 自动生成的插件注册文件。
+
+iOS 原生入口从 10.9.0 升为 12.19.3，实际安装 FirebaseCore 12.19.3、FirebaseAnalytics/Core 12.19.0、FirebaseCrashlytics 12.19.0、FirebasePerformance 12.19.0。保留 `$FirebaseAnalyticsWithoutAdIdSupport = true`，新版依赖使用 GoogleAppMeasurement/Core，不引入广告标识支持。12.19.3 是部分模块补丁，其他模块使用实际发布的 12.19.0，并非漏升级。
+
+Android 最终 Play Release 依赖为 BoM 34.19.0、Analytics 23.2.0、Performance 22.0.6、Crashlytics 20.1.1；现有 FCM 直接依赖受 BoM 约束统一解析到 25.1.3。未调整 Flutter、AGP、Kotlin 或 Firebase Gradle 插件版本。
+
+保留 Debug Performance 采集和 Crashlytics 默认关闭；iOS Profile 继续停用 Performance，Release/Release-Store 继续允许采集。页面与 WebView 的 `load_time_ms`、`page`、`kind`、`outcome`、`build_mode`、`app_env` 保持不变。
+
+实际验证：
+
+- `fvm flutter pub get --no-example`：通过。CocoaPods 刷新 Specs 后定向更新 Firebase 及共享依赖，安装通过。
+- `RUN_IOS_NATIVE_PERFORMANCE_TESTS=1 fvm flutter test --no-pub --reporter expanded test/msx_performance test/tool/android_firebase_performance_test.dart test/tool/ios_firebase_analytics_dependency_test.dart test/tool/ios_firebase_performance_test.dart test/tool/ios_firebase_config_test.dart`：73 项通过，无跳过。新增通道测试经过真实 SDK Trace 适配器和 Pigeon 编解码，在原生边界隔离上报，验证 Flutter/WebView 毫秒指标、五个属性、幂等结束、启动失败及 Debug Crashlytics 开关。
+- `fvm dart analyze lib/msx_performance test/msx_performance test/tool/ios_firebase_analytics_dependency_test.dart test/tool/ios_firebase_performance_test.dart test/tool/android_firebase_performance_test.dart`：无问题。额外检查现有 Analytics 封装和 main.dart，无 API 错误；未修改的 Analytics 文件仍有 3 个既有 warning 和 8 个既有 info。
+- `./gradlew :app:dependencies --configuration MSXProPlayReleaseRuntimeClasspath --console=plain`：通过，最终依赖版本如上。
+- `fvm flutter build appbundle --flavor MSXProPlay --release --no-pub`：通过，生成 Play Release AAB。
+- `fvm flutter build ios --release --flavor Store --no-codesign --no-pub`：通过，生成 iOS Store Release 真机架构 App；未签名，不是可直接分发的 IPA。
+
+这些验证覆盖本地依赖、编译和隔离回归，不代表真机上报或 Firebase 控制台已验收。
+
+### 升级后 Debug 模拟器的旧头文件冲突
+
+Core 从 Objective-C 实现迁移为 Swift 后，旧构建目录可能残留 `firebase_core.framework/Headers/FLTFirebaseCorePlugin.h`。旧头文件中的父类为 `FLTFirebasePlugin`，新版 `firebase_core-Swift.h` 中同名类的父类为 `NSObject`，可能触发 different definitions / must be imported from module 错误。排查时已将残留头文件与缓存中的 Core 2.13.0 源文件逐字比对，确认一致。
+
+不要直接修改 `GeneratedPluginRegistrant.m` 或插件缓存源码。关闭正在运行的编译，删除项目内可重新生成的 `build/ios/Debug-iphonesimulator/firebase_core` 目录，再针对实际模拟器执行 `fvm flutter run -d <模拟器ID> --debug`。这会重新生成新版框架，不修改依赖版本、无 IDFA 和采集策略。若需要清理整个 Flutter 构建缓存，可使用 `fvm flutter clean` 后重新执行 `fvm flutter pub get`。
+
+本次单设备 Xcode 重编译未再次触发原模块错误，因此不将其记录为稳定复现。清理旧插件构建目录后，实际执行 `fvm flutter run -d 70570F81-AE96-4C6D-8CC7-B867A1B102F7 --debug --no-pub --no-resident --dart-define=MSXEnv=test --dart-define=ENABLE_DEVTOOL=true`：iPhone 17 Debug 构建通过（84.6 秒），启动并完成文件同步；产物中旧头文件不存在，新 Swift 头文件已重新生成。此项处理仅清理可再生构建缓存并补充说明，不改变业务行为，因此未新增 Dart 单测。
+
+### CI 全项目分析与旧交易测试夹具兼容
+
+MR !422 的任务 #26630 在 `flutter-analyze` 阶段失败：现货下单失败测试和交易面板夹具从旧入口导入 `setupFirebaseCoreMocks`，升级后的 SDK 已将其移到 `firebase_core_platform_interface/test.dart`。本次改用官方测试入口，并将这两处 Analytics 原生 mock 从旧 MethodChannel 更新为新版 Pigeon `logEvent` 通道，避免分析修复后测试继续因通道未连接而失败。未改动交易逻辑或交易测试断言。
+
+实际验证：与 CI 相同的 `fvm flutter analyze --no-fatal-warnings --no-fatal-infos` 已无 error（既有 warning/info 仍保留）；现货下单失败与面板滑杆、输入、结果、提交、确认及生命周期共 7 个测试文件、70 项测试通过。该验证聚焦直接依赖这两个初始化入口的调用方，未因准备提交而追加本地全量测试。
+
+
+## 启动 config.json 网络耗时
+
+此前线路配置使用独立的 `http.get`，且在 Firebase 初始化前发出，页面 Trace 没有覆盖这条请求。现在在环境恢复完成后、加载线路列表前初始化 Firebase 并应用 Crashlytics 构建策略，每个 `/public/app/config.json` 请求使用独立的 Firebase HTTP Metric。
+
+在 Firebase「性能 → 网络请求」中搜索 `config.json` 或对应域名，查看响应时间、HTTP 状态与响应大小。计时从网络请求前开始，到完整响应体接收后结束，不包含配置解析、线路选择和诊断日志；HTTP 200 即使配置内容无效，也仍按实际 HTTP 状态统计，业务解析错误由原有诊断负责。这里使用 SDK 原生响应时间，不新增整数秒自定义指标，单位仍由 Firebase 控制台自动展示。
+
+- 保留 Debug 性能采集、iOS Profile 停用及 Crashlytics 原有构建策略；未初始化 Firebase 或策略停用时仍正常请求配置。
+- 网络指标包含 `request_type=config`、`trigger`、`build_mode`、`app_env`。仅保留固定触发类型，不发送请求 ID、配置内容或用户身份；上报 URL 去除账号信息、query 和 fragment，实际请求 URL 不变。
+- 多个地址并行请求分别统计，先成功的请求不会停止其他请求的指标。SDK 创建、启动、记录或停止异常只记录异常类型，不替换网络响应或异常。
+- 原有 15 秒线路加载超时与默认线路回退保持不变，它不取消底层 HTTP 请求；尚未结束的底层请求在实际完成或抛错时才结束该网络指标，因此指标可能晚于线路回退出现。这不是整个线路选择流程的耗时。
+
+验证：`fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_preferences_setting/msx_line_config_diagnostics_test.dart test/msx_preferences_setting/msx_line_config_console_test.dart test/web_socket/futures_ws_url_test.dart`，92 项通过。覆盖成功、HTTP 错误、网络异常、超时异常、并发、SDK 各阶段异常、URL 去敏、完整响应体计时边界及启动顺序源码约束；SDK 适配测试通过真实 Pigeon 编解码验证 GET、状态码、响应字节和属性，在 HTTP 与原生边界 mock，不访问真实服务。
+
+相关 5 个 Dart 文件执行 `fvm dart analyze` 无问题；新增文件已格式化，新增单测文件均小于 1000 行。未进行真机 Firebase 上传或控制台验收，后台数据需安装包含改动的安装包后确认。

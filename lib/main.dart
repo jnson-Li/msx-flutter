@@ -128,6 +128,11 @@ void main() async {
 
   //用户行为追踪
   await MSXUserBehaviorTracker().initialize();
+  // config.json 使用独立 HTTP 客户端；在请求前准备 Firebase，才能记录网络时长。
+  // 环境恢复已完成，Debug Crashlytics 仍在原生与 Dart 两层默认关闭。
+  await Firebase.initializeApp();
+  await MSXFirebaseTraceContext.current().configureCrashlytics(
+      FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled);
   // 加载线路列表 - 必须等待完成，确保线路信息正确
   await MSXLineSwitchManager().loadNetworkLineList();
   // 提前初始化Rive文件，增加动画文件加载速度
@@ -144,12 +149,7 @@ void main() async {
 
   Global.channelConfigModel = await loadChannelConfig();
 
-//Firebase
-  await Firebase.initializeApp();
   MSXPagePerformance.instance.initialize();
-// Firebase Crashlytics 配置， Debug 模式下禁用自动收集
-  await MSXFirebaseTraceContext.current().configureCrashlytics(
-      FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled);
 // 捕获 Flutter 框架错误，统计到崩溃指标里面
   FlutterError.onError = (errorDetails) {
     logger.e(errorDetails);

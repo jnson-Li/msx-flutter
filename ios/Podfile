@@ -4,9 +4,9 @@ source 'https://github.com/SumSubstance/Specs.git'
 platform :ios, '15.0'
 
 # FlutterFire 统一使用此原生 SDK 入口版本，其他间接依赖由 Podfile.lock 锁定。
-$FirebaseSDKVersion = '10.9.0'
+$FirebaseSDKVersion = '12.19.3'
 
-# 仅保留产品使用统计，使用不含 IDFA 支持的变体；Firebase SDK 版本保持不变。
+# 仅保留产品使用统计；新版 FlutterFire 将无 IDFA 开关映射到 FirebaseAnalytics/Core。
 $FirebaseAnalyticsWithoutAdIdSupport = true
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.

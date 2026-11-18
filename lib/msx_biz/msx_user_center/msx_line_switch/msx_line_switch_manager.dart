@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_performance/msx_config_network_performance.dart';
 
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -429,7 +430,8 @@ extension on MSXLineSwitchManager {
     http.Response? response;
     var parsingResponse = false;
     try {
-      response = await http.get(Uri.parse(url));
+      response = await MSXConfigNetworkPerformance.instance
+          .get(Uri.parse(url), trigger: trigger);
       if (response.statusCode == 200) {
         parsingResponse = true;
         final decoded = jsonDecode(response.body);

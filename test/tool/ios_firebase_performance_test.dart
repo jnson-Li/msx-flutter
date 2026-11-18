@@ -8,7 +8,7 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(),
         contains('firebase_performance:'));
     expect(File('ios/Podfile.lock').readAsStringSync(),
-        contains('FirebasePerformance (10.9.0)'));
+        contains('FirebasePerformance (12.19.0)'));
   });
 
   // 只解析受版本控制的 OpenStep 文本：关键策略断言不依赖 macOS 工具或 SDK。
@@ -82,7 +82,7 @@ void main() {
     setUpAll(() async {
       temporary = await Directory.systemTemp.createTemp('ios-performance-');
       addTearDown(() => temporary.delete(recursive: true));
-      // 锁定 SDK 10.9.0 用 Objective-C boolValue 读取 plist 配置；用 Foundation
+      // SDK 用 Objective-C boolValue 读取 plist 配置；用 Foundation
       // 验证构建设置展开后的字符串与布尔值可被原生读取，而非仅断言源码文本。
       final source = File('${temporary.path}/main.swift');
       await source.writeAsString(r'''
