@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_identity_verification/msx_service/msx_kyc_benefits_guard.dart';
 import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -20,7 +21,11 @@ Future<void> showXCardActivationBottomSheet(
   required String cardNo,
   required VoidCallback onSuccess,
   MSXXCardRepository? repository,
-}) {
+  Future<bool> Function(BuildContext)? kycBenefitCheck,
+}) async {
+  final allowed = await (kycBenefitCheck?.call(context) ??
+      ensureKycBenefit(context, MSXKycBenefit.xcardActivation));
+  if (!context.mounted || !allowed) return;
   return showModalBottomSheet(
     isScrollControlled: true,
     isDismissible: true,

@@ -20,6 +20,23 @@ void main() {
     Get.reset();
   });
 
+  testWidgets('认证拒绝后不打开三步激活弹窗', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(buildXCardTestApp(Builder(builder: (value) {
+      context = value;
+      return const SizedBox();
+    })));
+    await tester.pumpAndSettle();
+    var success = false;
+    await showXCardActivationBottomSheet(context,
+        cardNumber: 'fixture', cardNo: 'fixture',
+        onSuccess: () => success = true,
+        kycBenefitCheck: (_) async => false);
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXXCardActivationBottomSheet), findsNothing);
+    expect(success, isFalse);
+  });
+
   group('MSXXCardActivationBottomSheet - 实体卡激活三步弹窗测试', () {
     testWidgets('三步流程：输入卡号 -> 设置 PIN -> 邮箱验证，文案、按钮状态与提交参数对齐设计稿',
         (tester) async {
@@ -34,6 +51,7 @@ void main() {
               onPressed: () {
                 showXCardActivationBottomSheet(
                   context,
+                  kycBenefitCheck: (_) async => true,
                   cardNumber: '493724******0056',
                   cardNo: 'CARD_NO_0056',
                   repository: fakeRepo,
@@ -252,6 +270,7 @@ void main() {
               onPressed: () {
                 showXCardActivationBottomSheet(
                   context,
+                  kycBenefitCheck: (_) async => true,
                   cardNumber: '493724******0056',
                   cardNo: 'CARD_NO_0056',
                   repository: repo,
@@ -339,6 +358,7 @@ void main() {
                   onPressed: () {
                     showXCardActivationBottomSheet(
                       context,
+                      kycBenefitCheck: (_) async => true,
                       cardNumber: '4937241234560056',
                       cardNo: 'CARD_NO_0056',
                       repository: fakeRepo,
@@ -352,6 +372,7 @@ void main() {
                   onPressed: () {
                     showXCardActivationBottomSheet(
                       context,
+                      kycBenefitCheck: (_) async => true,
                       cardNumber: '',
                       cardNo: '493724 **** 0056',
                       repository: fakeRepo,
@@ -365,6 +386,7 @@ void main() {
                   onPressed: () {
                     showXCardActivationBottomSheet(
                       context,
+                      kycBenefitCheck: (_) async => true,
                       cardNumber: '',
                       cardNo: 'CARD_NO_0056',
                       repository: fakeRepo,

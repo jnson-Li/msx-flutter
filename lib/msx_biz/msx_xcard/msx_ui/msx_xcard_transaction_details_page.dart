@@ -1,3 +1,4 @@
+import 'package:msx/msx_biz/msx_identity_verification/msx_service/msx_kyc_benefits_guard.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -407,7 +408,11 @@ class _MSXXCardTransactionDetailsPageState
                 ),
                 style: MSXGeneralButtonStyle.primary,
                 expanded: true,
-                onTap: () {
+                onTap: () async {
+                  if (!await ensureKycBenefit(context, MSXKycBenefit.xcardActivation) ||
+                      !context.mounted) {
+                    return;
+                  }
                   XCMToast.message(
                     MSXGlobalTransferStrings.tr(
                       context,
