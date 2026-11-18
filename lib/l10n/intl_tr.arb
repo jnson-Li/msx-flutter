@@ -3417,7 +3417,7 @@
   "futures_order_cancel_all": "Tümünü İptal Et",
   "futures_order_confirm": "Sipariş onayı",
   "futures_order_id": "Sipariş No.",
-  "futures_order_outcome_unknown": "Emir sonucu doğrulanmadı. Önce emir ve pozisyonları kontrol edin.",
+  "futures_order_outcome_unknown": "Ağ hatası. Lütfen emir sonucunu takip edin.",
   "futures_order_push": "Limit Emir Gerçekleştirme Bildirimi",
   "futures_order_push_tips": "Limit emirleri gerçekleştiğinde platform sizi bilgilendirir.",
   "futures_order_type_only": "Yalnızca Gönderi",

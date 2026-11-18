@@ -3417,7 +3417,7 @@
     "futures_order_cancel_all": "Cancel All",
     "futures_order_confirm": "Order confirmation",
     "futures_order_id": "Order No.",
-    "futures_order_outcome_unknown": "Order result unconfirmed. Check orders and positions first.",
+    "futures_order_outcome_unknown": "Network error. Please check the order result.",
     "futures_order_push": "Limit Order Execution Notification",
     "futures_order_push_tips": "The platform notifies you when limit orders execute.",
     "futures_order_type_only": "Post Only",
