@@ -286,15 +286,17 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
               ),
               InkWell(
                 key: const ValueKey('trade-full-kline-link'),
-                onTap: () {
-                  //跳转到k线页面
-                  widget.symbolConfig?.symbol?.let((self) => context.push(
+                onTap: !isUsableSpotSymbol(widget.symbolConfig) ? null : () {
+                  // 与 RWA 标题占位使用相同配置边界；旧闭包也不能传空交易对。
+                  final config = widget.symbolConfig;
+                  if (!isUsableSpotSymbol(config)) return;
+                  context.push(
                       MSXRouterManifest.kLineMainPage(
                           type: msxSpotHeadKlineType(
                             bizType: widget.bizType,
                             override: widget.klineMarketType,
                           ),
-                          symbol: self)));
+                          symbol: config!.symbol!));
                   //todo 暂时去掉部分埋点
                   // FirebaseAnalyticsUtil.logEvent(
                   //     FireBaseEnum.APP_Trade_Kline_click);

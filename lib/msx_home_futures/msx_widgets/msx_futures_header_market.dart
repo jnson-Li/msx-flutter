@@ -322,6 +322,9 @@ class MSXJCFuturesHeadMarketWidgetState
   }
 
   Widget _getHeadMarketWidget() {
+    // 配置异步到达或切市场时同步刷新入口，不让展示占位继续触发行情导航。
+    final klineReady = isUsableFuturesConfig(ref.watch(
+        futuresStateProvider(type: _coinType).select((value) => value.symbolM)));
     if (_coinType == MSXKlineMarketType.rwaFutures) {
       final symbolId = ref.watch(futuresStateProvider(type: _coinType)
           .select((value) => value.symbolM.id));
@@ -516,12 +519,15 @@ class MSXJCFuturesHeadMarketWidgetState
               ),
               InkWell(
                 key: const ValueKey('trade-full-kline-link'),
-                onTap: () {
+                onTap: !klineReady ? null : () {
+                  // 点击时再次读取最新状态，拦截配置失效后尚未重建的旧按钮。
+                  final config = _futuresState.symbolM;
+                  if (!isUsableFuturesConfig(config)) return;
                   // 跳转到k线页面
                   MSXUserBehaviorTracker()
                       .trackButtonClick('K线跳转按钮点击', screenName: '合约主页面');
                   context.push(MSXRouterManifest.kLineMainPage(
-                      type: _coinType, symbol: _futuresState.symbolM.symbol));
+                      type: _coinType, symbol: config.symbol));
                 },
                 child: Container(
                   margin: const EdgeInsets.only(

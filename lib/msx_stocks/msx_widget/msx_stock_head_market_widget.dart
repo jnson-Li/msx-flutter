@@ -11,6 +11,7 @@ import 'package:msx/msx_stocks/msx_controller/msx_stock_state_controller.dart';
 
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 
 /// 股票交易页面顶部的市场，导航按钮的显示组件
 class MSXStockHeadMarketWidget extends StatefulWidget {
@@ -140,10 +141,13 @@ class MSXStockHeadMarketWidgetState extends State<MSXStockHeadMarketWidget>
               ),
               const Spacer(),
               InkWell(
-                onTap: () {
-                  //跳转到k线页面
-                  widget.symbolConfig?.symbol?.let((self) => context
-                      .push(MSXRouterManifest.stockKLineMainPage(symbol: self)));
+                key: const ValueKey('trade-full-kline-link'),
+                onTap: !isUsableSpotSymbol(widget.symbolConfig) ? null : () {
+                  // 旧股票入口也要求真实配置就绪，不把空字符串传给行情页。
+                  final config = widget.symbolConfig;
+                  if (!isUsableSpotSymbol(config)) return;
+                  context.push(MSXRouterManifest.stockKLineMainPage(
+                      symbol: config!.symbol!));
                 },
                 child: Container(
                   margin: const EdgeInsets.only(
