@@ -212,7 +212,9 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 | `https://h5.example/game?signature=...`（WebGame） | `/game` | `page_web_game` |
 | `https://h5.example/zh-CN/accounts/equity/open-account` | `/accounts/equity/open-account` | `page_web_accounts_equity_open_account` |
 | `https://h5.example/en/market/chance-details/42` | `/market/chance-details/:id` | `page_web_market_chance_details_id` |
-| 未登记模板且无已知入口的通用 WebView | `/unknown` | `page_web_unknown` |
+| 未命中模板且 URL 兜底不适用、无已知入口的通用 WebView | `/unknown` | `page_web_unknown` |
+| `https://h5.example/zh-CN/new-page`（配置中的受信任站点） | `/new-page` | `page_web_new_page` |
+| `https://h5.example/zh-CN/new-page/123`（受信任站点） | `/new-page/unknown` | `page_web_new_page_unknown` |
 | 已知入口后新发起的跨域导航 | `/external` | `page_web_external` |
 
 语言不同但业务路径相同的页面共用点位。上述“去掉语言后的业务路径”是命名口径，不等同于代码内部 `page` 属性的原始值：例如 `/zh-CN/community` 的 `page` 当前仍是 `/zh-CN/community`，点位则为 `page_web_community`。
@@ -220,10 +222,13 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 规则及边界：
 
 - 域名、端口、userinfo、query、普通锚点和 hash 路由的 query 均不上传；`#/...` 与 `#!/...` 用 `/_hash/` 标记路由边界。不同域名、不同参数或不同动态 ID 但脱敏路径相同的请求会聚合，不能用它还原完整 URL。
-- 按完整路由模板匹配，不再按单个业务词放行。`community/post/:id` 的最后一段始终脱敏，即使原文是 `help-center`；`research/:rest`、公告详情的剩余段全部脱敏。未知完整路由固定为 `/unknown`，矩阵参数、畸形编码、userinfo、query 和普通锚点仍按原安全边界处理。
-- 模板依据 App 固定 H5 入口集中维护，包含社区、合伙人、权益页、开户、名人持仓、帮助中心、Web3、协议及公共 H5 常量。动态帖子/名人 ID、公告 slug、文章标识不逐条登记。新增独立业务结构仍需增加模板；当前没有接入 Web 项目路由生成。
-- 通用 WebView 将构造时的 sourceUrl 传入 Tracker；WebGame 使用当前解析及镜像改写后的 H5 入口。入口业务名只能从已知模板取得，不能使用标题、用户输入或服务端任意字符串作为 Trace 名。后续同源已知页面优先使用自己的模板；同源未知路径回退入口业务名，表示入口业务下的加载，不能据此认定未知路径本身的页面类型。入口上下文在重试时保留，容器间不共享。
-- 与入口的协议、主机或端口不同的导航固定归为 `/external`，不借用入口业务名。没有已知业务入口时归为 `/unknown`；WebGame 的未知路由兜底为 `/web-game`。原始入口仅在容器内存中用于同源判断，不上报 host 或 URL。初次重定向保持原来首次开始的名称和单次计时。
+- 按完整路由模板匹配，不再按单个业务词放行。`community/post/:id` 的最后一段始终脱敏，即使原文是 `help-center`；`research/:rest`、公告详情的剩余段全部脱敏。未命中模板后先尝试下述受限 URL 兜底；不适用时再用入口业务名或 `/unknown`。矩阵参数、畸形编码、userinfo、query 和普通锚点仍按原安全边界处理。
+- 模板依据 App 固定 H5 入口集中维护，包含社区、合伙人、权益页、开户、名人持仓、帮助中心、Web3、协议及公共 H5 常量。动态帖子/名人 ID、公告 slug、文章标识不逐条登记。新增独立业务结构优先增加模板，以准确区分详情等层级；当前没有接入 Web 项目路由生成。
+- 通用 WebView 将构造时的 sourceUrl 传入 Tracker；WebGame 使用当前解析及镜像改写后的 H5 入口。入口业务名只能从已知模板取得，不能使用标题、用户输入或服务端任意字符串作为 Trace 名。后续同源已知页面优先使用自己的模板；同源未知路径先尝试受限 URL 兜底，不适用时回退入口业务名，表示入口业务下的加载，不能据此认定未知路径本身的页面类型。入口上下文在重试时保留，容器间不共享。
+- URL 兜底只对 HTTPS 受信任 origin 开启：读取当前线路的 H5、主站、钱包地址，以及固定 `https://msx.tech` 和当前环境的 XCard 代理站点。精确比较协议、主机与端口，不用后缀匹配；第三方入口及 WebGame 服务端任意地址不会自行获得信任。每次未知路由按当前配置判断，配置读取失败降级到原入口/固定分类，不影响页面回调。
+- URL 兜底仅尝试保留去语言后的首段：最多 32 字符、由 2～4 个纯小写字母词组成的连字符名称（例如 `new-page`）。数字、UUID、邮箱、地址、编码残留、混合大小写、过长值以及敏感字段/关键词不放行；后续未知层级全部固定为 `unknown`，不推断其是否为 ID；只有已知路由模板中的动态参数位置使用 `:id`。单词式新路径仍走入口/固定分类，需登记模板才能准确命名。hash 路由仍要求已知容器壳，保留深度和长度上限。
+- 此兜底属于启发式规则：受信任站点的首段仍可能恰好是同样形态的动态值，不能保证与完整路由模板同等的脱敏确定性。敏感业务路径应提供明确模板，后续可由 Web 路由生成，不能以本规则开放任意 URL 原文。
+- 与入口的协议、主机或端口不同的导航固定归为 `/external`，不借用入口业务名。仍无法识别且没有已知业务入口时归为 `/unknown`；WebGame 的未知路由兜底为 `/web-game`。原始入口仅在容器内存中用于同源判断，不上报 host 或 URL。初次重定向保持原来首次开始的名称和单次计时。
 - 路径最多保留八段，长度预算控制在 100 字符以内，超出的尾部用 `/_more` 固定归并；不对敏感原文做 hash。因此超长模板路径仍可能合并；未知页面也会按入口或固定分类聚合，这是明确的数据边界。
 - Web Trace 名为 `page_web_<业务路径slug>`：移除主路径和 hash 路由起始处的语言前缀，短名称不追加 hash 后缀。`/zh-CN/help-center` 与 `/en/help-center` 均显示为 `page_web_help_center`，但 `page` 属性分别保留原脱敏路径；`/preipo` 对应 `page_web_preipo`，`/game` 对应 `page_web_game`。`-`、`_`、`/` 会归一化为下划线，同名路径可通过 `page` 筛选区分。仅超过 SDK 100 字符上限时截短并保留稳定后缀，Flutter Trace 名保持原规则。
 - 五个属性仍为 `page`、`kind=web`、`outcome`、`build_mode`、`app_env`；继续使用整数毫秒指标 `load_time_ms`、原有采集开关、Debug 策略、iOS Profile 停采、生命周期结束及 SDK 异常隔离方式。
@@ -238,3 +243,10 @@ Firebase 中进入“性能 → 自定义跟踪记录”，搜索上表的点位
 - `fvm flutter test --no-pub --reporter expanded test/msx_performance`：108 项通过，覆盖路径分组、身份/凭证/动态段及编码脱敏、hash 路由、长度约束、十一种语言前缀归一化、超长名称及 Flutter 名称回归，并通过真实 NavigationDelegate 和 FlutterFire Pigeon 校验五个属性及 `load_time_ms`。帮助中心明确断言显示为 `page_web_help_center`，`page` 仍分别保留 `/zh-CN/help-center` 与 `/en/help-center`。
 - `fvm flutter test --no-pub --reporter expanded test/msx_biz/msx_web_game/web_game_page_controller_test.dart test/msx_single_webview/msx_webview_session_boundary_test.dart test/msx_single_webview/msx_webview_login_lifecycle_test.dart`：29 项通过，覆盖主文档控制器与既有登录/退出/重载/销毁生命周期。
 - 八个修改或新增 Dart 文件定向 `fvm dart analyze` 无问题；新增测试文件 137 行，新文件格式化及 diff 检查通过。SDK 和外部网络在测试边界隔离；这些结果不代表设备样本已上传到 Firebase 后台。
+
+
+### 受信任站点的受限 URL 兜底验证
+
+`fvm flutter test --no-pub --reporter expanded test/msx_performance test/msx_single_webview/msx_webview_session_boundary_test.dart test/msx_single_webview/msx_webview_login_lifecycle_test.dart test/msx_biz/msx_web_game/web_game_page_controller_test.dart`：179 项通过，其中新增 10 项覆盖模板优先、无模板入口、URL 首段规则、后续动态段、语言/hash、精确 HTTPS origin、信任配置变化及读取异常降级。新增测试 140 行并已格式化。相关性能源码、两类容器及性能测试分析无新增问题；通用 WebView 保留四条主干既有 info。测试隔离 SDK 上报及外部网络，不表示 Firebase 后台已经收到新版本数据。
+
+URL 兜底未知段命名调整：只有模板明确的动态参数使用 `:id`；未知后续段统一记为 `unknown`。例如 `/new-page/42` 与 `/new-page/anything` 均显示为 `page_web_new_page_unknown`；整页未识别且无入口兜底仍为 `page_web_unknown`。路径、URL 兜底、Tracker、真实导航回调及 Firebase SDK 通道的 5 个相关测试文件共 46 项通过；修改源码与测试定向分析无问题。采集策略、站点信任判断与计时口径不变。

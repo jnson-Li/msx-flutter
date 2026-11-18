@@ -1,4 +1,5 @@
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_performance/msx_web_performance_origins.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_common/msx_base/msx_base_controller.dart';
@@ -47,7 +48,8 @@ class MSXWebGameController extends MSXBaseController {
     required this.getSession,
     this.onClosePage,
     MSXWebLoadTracker? pageLoadTracker,
-  }) : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(webGame: true),
+  }) : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(
+          webGame: true, trustedOrigins: msxWebPerformanceTrustedOrigins),
         domainSelector = domainSelector ?? MSXWebGameDomainSelector.shared {
     oauth = MSXWebGameOAuthController(
       repository: repository,

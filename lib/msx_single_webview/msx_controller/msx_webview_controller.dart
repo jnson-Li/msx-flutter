@@ -1,4 +1,5 @@
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_performance/msx_web_performance_origins.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -274,7 +275,8 @@ class MSXWebViewController extends MSXBaseController {
       {this.title, this.sourceUrl, this.injectPlatformCredential = true,
       MSXWebLoadTracker? pageLoadTracker,
       PlatformWebViewControllerCreationParams? platformCreationParams})
-      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
+      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(
+          entryUrl: sourceUrl, trustedOrigins: msxWebPerformanceTrustedOrigins),
         isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
     // 消除 onPageFinished 之前导航栏标题空白的闪烁。

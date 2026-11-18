@@ -9,12 +9,14 @@ String msxWebPerformancePage(String? url, {bool webGame = false}) =>
 /// 不把 document finished 等同于 SPA 核心数据就绪；SPA 内部切页不伪造加载数据。
 class MSXWebLoadTracker {
   MSXWebLoadTracker({MSXPagePerformance? performance, this.webGame = false,
-    String? entryUrl})
-      : performance = performance ?? MSXPagePerformance.instance {
+    String? entryUrl, Iterable<String> Function()? trustedOrigins})
+      : performance = performance ?? MSXPagePerformance.instance,
+        _trustedOrigins = trustedOrigins ?? (() => const <String>[]) {
     setEntryUrl(entryUrl);
   }
   final MSXPagePerformance performance;
   final bool webGame;
+  final Iterable<String> Function() _trustedOrigins;
   MSXPageLoad? _load;
   String? _currentUrl;
   bool _closed = false;
@@ -36,6 +38,23 @@ class MSXWebLoadTracker {
     if (entry != null && uri.origin != entry.origin) return '/external';
     final page = msxWebPerformancePage(url, webGame: webGame);
     if (page != '/unknown') return page;
+    // 入口相同不等于受信任。只读取 App 自有站点配置，第三方 URL 不自行授信。
+    var trusted = false;
+    try {
+      trusted = uri.scheme == 'https' && _trustedOrigins().any((value) {
+        final configured = Uri.tryParse(value);
+        return configured != null && configured.scheme == 'https' &&
+            configured.hasAuthority && configured.userInfo.isEmpty &&
+            configured.host.isNotEmpty && configured.origin == uri.origin;
+      });
+    } catch (error) {
+      // 统计配置不可用时降级，不让监控阻断主文档回调或输出配置中的 URL。
+      MSXPagePerformance.reportFailure(error);
+    }
+    if (trusted) {
+      final fallback = msxSanitizedWebPerformancePath(url, allowUrlFallback: true);
+      if (fallback != '/unknown' && fallback != '/_invalid') return fallback;
+    }
     return _entryPage ?? (webGame ? '/web-game' : '/unknown');
   }
 

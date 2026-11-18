@@ -65,9 +65,42 @@ List<String>? _matchRoute(List<String> segments) {
   return null;
 }
 
-/// 不上传域名、凭证、query 或锚点。未知完整路由固定归为 /unknown，
-/// 不再因某个动态值恰好命中业务词而泄露该值。畸形 URL 固定为 /_invalid。
-String msxSanitizedWebPerformancePath(String? url) {
+// 模板优先；仅由容器确认的业务站点可启用此启发式兜底。单词、混合大小写、
+// 数字、地址和编码残留均不猜测为页面名；敏感字段起的整个尾部固定脱敏。
+// 连字符短词仍可能是动态值，因此此规则不能代替服务端路由模板的确定性。
+List<String>? _fallbackRoute(List<String> segments) {
+  const sensitive = {
+    'user', 'users', 'profile', 'token', 'session', 'signature', 'email',
+    'phone', 'address', 'uid', 'invite', 'invitation', 'referral', 'ticket',
+    'auth', 'sso', 'callback', 'password', 'secret', 'key', 'code',
+  };
+  final result = <String>[];
+  var protectedTail = false;
+  var hasPageName = false;
+  var routeIndex = 0;
+  for (var i = 0; i < segments.length; i++) {
+    final segment = segments[i];
+    if (i == 0 && msxWebPerformanceLocales.contains(segment)) {
+      result.add(segment);
+      continue;
+    }
+    protectedTail = protectedTail ||
+        segment.toLowerCase().split('-').any(sensitive.contains);
+    // 未登记的后续层级无法证明是 ID，只尝试识别业务首段，其余归为 unknown。
+    final first = routeIndex++ == 0;
+    final readable = first && !protectedTail && segment.length <= 32 &&
+        RegExp(r'^[a-z]{2,}(?:-[a-z]{2,}){1,3}$').hasMatch(segment) &&
+        !RegExp(r'^[a-f-]+$').hasMatch(segment);
+    result.add(readable ? segment : 'unknown');
+    hasPageName = hasPageName || readable;
+  }
+  return hasPageName ? result : null;
+}
+
+/// 默认仍只匹配模板；allowUrlFallback 必须来自容器的受信任源判断。
+/// 不上传域名、凭证、query 或锚点，无法识别的路径固定为 /unknown。
+String msxSanitizedWebPerformancePath(String? url,
+    {bool allowUrlFallback = false}) {
   try {
     final uri = Uri.tryParse(url ?? '');
     if (uri == null || !['http', 'https'].contains(uri.scheme) ||
@@ -87,11 +120,14 @@ String msxSanitizedWebPerformancePath(String? url) {
         // 只接受已知的容器壳；未知主路径不能借合法 hash 页面名被放行。
         final shell = path.isEmpty || (path.length == 1 &&
             const ['app', 'h5', 'web', 'index.html', 'index.htm'].contains(path.first));
-        final matched = _matchRoute(clean(route.pathSegments));
+        final routeSegments = clean(route.pathSegments);
+        final matched = _matchRoute(routeSegments) ??
+            (allowUrlFallback ? _fallbackRoute(routeSegments) : null);
         if (shell && matched != null) safe = [...path, '_hash', ...matched];
       }
     } else {
-      safe = _matchRoute(path);
+      safe = _matchRoute(path) ??
+          (allowUrlFallback ? _fallbackRoute(path) : null);
     }
     if (safe == null) return '/unknown';
     final bounded = <String>[];
