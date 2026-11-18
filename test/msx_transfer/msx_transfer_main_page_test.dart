@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_history_controller.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
+import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show Global;
@@ -198,6 +203,34 @@ void main() {
     await tester.enterText(field, '0.250000000000000001');
     await tester.pump();
     expect(canTransfer(tester), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('右上角记录入口打开新版资金记录页并定位到划转 Tab', (tester) async {
+    await _mount(tester, _Wallet(), _Transfers());
+    // 右上角记录图标：旧版现货资金历史页不应再被打开。
+    final historyIcon = find.byWidgetPredicate((widget) {
+      if (widget is! SvgPicture) return false;
+      final loader = widget.bytesLoader;
+      return loader is SvgAssetLoader &&
+          loader.assetName.contains(
+              MsximageAsset.assetSvgMsxWalletsOrderHistory.split('/').last);
+    });
+    expect(historyIcon, findsOneWidget);
+
+    await tester.tap(historyIcon);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MSXWalletNewFundingHistoryPage), findsOneWidget);
+    expect(find.byType(MSXSpotFundsHistoryMainPage), findsNothing);
+    final controller = Get.find<MSXWalletNewFundingHistoryController>();
+    expect(controller.activeTab.value, MSXFundingHistoryTab.transfer);
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(tabBar.controller?.index, MSXFundingHistoryTab.transfer.index);
+
+    // 返回后释放资金记录页 Controller，避免残留到后续用例。
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
   });
 

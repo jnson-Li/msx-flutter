@@ -30,7 +30,7 @@ import 'package:msx/msx_common/msx_throttle_debounce.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
-import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
 import 'package:msx/msx_transfer/msx_transfer_amount_poller.dart';
@@ -1107,9 +1107,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     }
   }
 
+  /// 右上角记录入口：进入新版资金记录页并直接定位到「划转」Tab。
   void _goHistory(BuildContext context) {
-    context.push(
-        MSXRouterManifest.spotFundsHistoryMain(MSXSpotFundsHistoryTag.MSXTransfer));
+    pushNewFundingHistory(context, initialTab: MSXFundingHistoryTab.transfer);
   }
 
   void _goCurrencySelect(BuildContext context) async {
