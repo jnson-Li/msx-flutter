@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
 
@@ -5,6 +7,7 @@ import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_settings/msx_user_setting_repository.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_untils/msx_push_device_service.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 
 class MSXLanguageUtils {
@@ -161,6 +164,10 @@ class MSXLanguageUtils {
       // 本地语言更新
       await MSXHostAppRepository().languageChanged(apiLanguageCode);
       MSXLocalizationUtils().saveLanguageToLocal(apiLanguageCode);
+      unawaited(MSXPushDeviceService.instance.syncDevice(
+        force: true,
+        languageOverride: apiLanguageCode,
+      ));
       eventBus.fire(MSXLanChangeNotify());
 
       return true;

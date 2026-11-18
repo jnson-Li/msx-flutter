@@ -87,6 +87,16 @@ enum MSXEnvironmentBootstrap {
                 result(FlutterMethodNotImplemented)
             }
         }
+        let pushChannel = FlutterMethodChannel(name: "msx/push", binaryMessenger: messenger)
+        pushChannel.setMethodCallHandler { call, result in
+            switch call.method {
+            case "getRegistrationId":
+                let current = MTPushService.registrationID() ?? ""
+                result(current)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
     }
 }
 

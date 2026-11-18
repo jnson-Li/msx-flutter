@@ -25,6 +25,7 @@ import 'package:msx/msx_home/msx_new/msx_home_view.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_untils/msx_push_device_service.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 
 import 'package:msx/msx_Routers.dart';
@@ -449,8 +450,13 @@ class MSXHomeViewState extends State<MSXMainPage>
   }
 
   void eventListener() {
+    unawaited(MSXPushDeviceService.instance.syncDevice());
+
     /// 用户登录状态
     eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      if (event.isLogin) {
+        unawaited(MSXPushDeviceService.instance.syncDevice(force: true));
+      }
       // 用户登录后刷新合约角标数据
       if (event.isLogin && Get.isRegistered<MSXFutureCouponBadgeService>()) {
         MSXFutureCouponBadgeService.instance.fetchBadgeData();
@@ -489,7 +495,10 @@ class MSXHomeViewState extends State<MSXMainPage>
 
     eventBus.on<MSXAppPushCodeEvent>().listen((event) {
       /// 处理pushtoken问题
-      _homeRepository.pushCodeRegister(pushCode: event.pushCode).onError((error, stackTrace) {});
+      unawaited(MSXPushDeviceService.instance.syncDevice(
+        force: true,
+        registrationIdOverride: event.pushCode,
+      ));
     });
     eventBus.on<MSXAppInviteCodeEvent>().listen((event) {
 

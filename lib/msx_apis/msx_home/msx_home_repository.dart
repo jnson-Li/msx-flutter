@@ -145,6 +145,8 @@ class MSXHomeRepository {
 
   String get _appPushInfo => '/ex/message/public/push/register';
 
+  String get _appPushUnregister => '/ex/message/public/push/unregister';
+
   ///用户是否为黑名单用户与IP是否为被禁止IP
   String get _appUserBeBanned => '/ex/user/user/app/black';
 
@@ -622,28 +624,50 @@ extension MSXHomeRequest on MSXHomeRepository {
   //   }
   // }
 
-  /// 设备上报
+  /// 设备上报（EngageLab registrationId 绑定与更新）
   /// - Parameters:
-  ///   - clientCode: 设备号
-  ///   - platformToken: 平台令牌
-  ///   - platformId: 平台Id [1:APNS_STORE 2:APNS_TF 3:FCM]
-  ///   - channel: 旧后端枚举（1: Amazon，2: 国内极光），尚未迁移 EngageLab 设备绑定。
-  /// 不应把 EngageLab Registration ID 直接作为此接口的平台令牌。
-  Future<void> pushCodeRegister({String pushCode = ''}) async {
-    // PackageInfo packageInfo = await PackageInfo.fromPlatform();
-
-    // var isNew = 0;
-    // if (packageInfo.packageName == MSXStringConstants.newPackagesName) {
-    //   isNew = 1;
-    // }
+  ///   - registrationId: EngageLab registration_id（优先使用）
+  ///   - pushCode: 旧平台令牌兼容字段
+  ///   - language: 当前语言代码
+  ///   - appVersion: App 版本号
+  Future<void> pushCodeRegister({
+    String pushCode = '',
+    String? registrationId,
+    String? language,
+    String? appVersion,
+  }) async {
+    final resolvedRegId =
+        (registrationId != null && registrationId.isNotEmpty)
+            ? registrationId
+            : pushCode;
+    if (resolvedRegId.isEmpty) return;
+    final version =
+        appVersion ?? (await PackageInfo.fromPlatform()).version;
+    final lang = language ?? MSXAppInfoManager().appInfo?.lang ?? 'en';
     final parameter = {
+      "registrationId": resolvedRegId,
+      "language": lang,
+      "appVersion": version,
       "channel": 2,
       "clientCode": MSXAppInfoManager().appInfo?.clientCode,
-      "platformToken": pushCode,
-      "platformId": Platform.isAndroid ? '3' : '1',
-      "isNew": 0
+      "platformToken": pushCode.isNotEmpty ? pushCode : resolvedRegId,
+      "platformId": Platform.isAndroid ? 3 : 1,
+      "isNew": false,
     };
     await MSXRequest().post(path: _appPushInfo, data: parameter);
+  }
+
+  /// 退出登录解绑推送设备
+  Future<void> pushCodeUnregister({
+    required String registrationId,
+    Map<String, dynamic>? headers,
+  }) async {
+    if (registrationId.isEmpty) return;
+    await MSXRequest().post(
+      path: _appPushUnregister,
+      data: {"registrationId": registrationId},
+      headers: headers,
+    );
   }
 
   ///获取设置国家弹窗的弹窗展示时间

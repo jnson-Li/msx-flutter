@@ -75,6 +75,13 @@ object MsxEnvironmentBootstrap {
                     else -> result.notImplemented()
                 }
             }
+        io.flutter.plugin.common.MethodChannel(engine.dartExecutor.binaryMessenger, "msx/push")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getRegistrationId" -> result.success(MTCorePrivatesApi.getRegistrationId(context) ?: "")
+                    else -> result.notImplemented()
+                }
+            }
     }
 }
 

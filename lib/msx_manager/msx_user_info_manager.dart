@@ -19,16 +19,20 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_service/msx_user_info_service.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
+import 'package:msx/msx_untils/msx_push_device_service.dart';
 
 class MSXUserInfoManager extends MSXIUserInfoService {
   MSXUserInfoManager({
     MSXIntercomService? intercom,
+    MSXPushDeviceService? pushDeviceService,
     Future<Map<String, dynamic>?> Function(String token)? fetchProfile,
   })  : _intercom = intercom,
+        _pushDeviceService = pushDeviceService,
         _fetchProfile = fetchProfile;
   final Future<Map<String, dynamic>?> Function(String token)? _fetchProfile;
   static int _profileRequestId = 0;
   final MSXIntercomService? _intercom;
+  final MSXPushDeviceService? _pushDeviceService;
   final String _userInfoCacheName = 'jc-userinfo';
 
   @override
@@ -68,6 +72,9 @@ class MSXUserInfoManager extends MSXIUserInfoService {
 
   @override
   Future clearUserInfo() async {
+    final logoutToken = getUserInfo()?.token ?? getUserInfoCache()?.token;
+    unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
+        .unbindDevice(authorizationToken: logoutToken));
     MSXUserInfoCase().invalidateSession();
     _webViewLogoutCleanup = queueWebViewSessionCookie(() async {
       await WebViewCookieManager().clearCookies();
@@ -159,6 +166,8 @@ class MSXUserInfoManager extends MSXIUserInfoService {
 
   @protected
   void syncProfileIntegrations(MSXUserInfoModel profile) {
+    unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
+        .syncDevice(force: true));
     unawaited(MSXHomeRepository().setAdjustParams().then<void>(
       (_) {},
       onError: (Object error) {
