@@ -3912,7 +3912,7 @@
   "identity": "Verificación de identidad",
   "identity_verification_authentication": "Autenticación",
   "identity_verification_error_reivew": "Auditoría fallida",
-  "identity_verification_go_authentication": "Ir a autenticación",
+  "identity_verification_go_authentication": "Verificar ahora",
   "identity_verification_issuing_country": "País de emisión",
   "identity_verification_name": "Nombre",
   "identity_verification_person_info": "Información personal",

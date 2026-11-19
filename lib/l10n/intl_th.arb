@@ -3912,7 +3912,7 @@
   "identity": "การยืนยันตัวตน",
   "identity_verification_authentication": "การรับรอง",
   "identity_verification_error_reivew": "การตรวจสอบล้มเหลว",
-  "identity_verification_go_authentication": "ไปที่การรับรอง",
+  "identity_verification_go_authentication": "ยืนยันตอนนี้",
   "identity_verification_issuing_country": "ประเทศที่ออก",
   "identity_verification_name": "ชื่อ",
   "identity_verification_person_info": "ข้อมูลส่วนบุคคล",

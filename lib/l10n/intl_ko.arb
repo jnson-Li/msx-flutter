@@ -3907,7 +3907,7 @@
     "identity": "실명인증",
     "identity_verification_authentication": "인증",
     "identity_verification_error_reivew": "감사에 실패했습니다",
-    "identity_verification_go_authentication": "인증으로 이동",
+    "identity_verification_go_authentication": "지금 인증하기",
     "identity_verification_issuing_country": "발행 국가",
     "identity_verification_name": "이름",
     "identity_verification_person_info": "개인 정보",

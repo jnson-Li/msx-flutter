@@ -3912,7 +3912,7 @@
   "identity": "Xác minh danh tính",
   "identity_verification_authentication": "Chứng nhận",
   "identity_verification_error_reivew": "Kiểm toán không thành công",
-  "identity_verification_go_authentication": "Đi đến chứng nhận",
+  "identity_verification_go_authentication": "Xác minh ngay",
   "identity_verification_issuing_country": "Quốc gia phát hành",
   "identity_verification_name": "Tên",
   "identity_verification_person_info": "thông tin cá nhân",

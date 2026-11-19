@@ -3912,7 +3912,7 @@
   "identity": "Kimlik Doğrulaması",
   "identity_verification_authentication": "Kimlik doğrulama",
   "identity_verification_error_reivew": "Denetim Başarısız",
-  "identity_verification_go_authentication": "Kimlik Doğrulamaya Git",
+  "identity_verification_go_authentication": "Şimdi Doğrula",
   "identity_verification_issuing_country": "Düzenlendiği Ülke",
   "identity_verification_name": "İsim",
   "identity_verification_person_info": "Kişisel Bilgiler",
