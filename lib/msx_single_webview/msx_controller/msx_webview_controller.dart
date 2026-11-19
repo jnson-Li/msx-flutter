@@ -192,16 +192,16 @@ bool shouldShowWebViewErrorPage(
   WebResourceError? error, {
   required bool isIOS,
 }) {
-  if (error == null) return false;
+  if (error == null ||
+      error.isForMainFrame == false ||
+      (isIOS && error.errorCode == -999)) {
+    return false;
+  }
+  if (error.isForMainFrame == true) return true;
+  // 缺少帧信息时沿用已知导航错误的兜底判断，避免把子资源失败当成整页失败。
   var type = error.errorType;
   var code = error.errorCode;
   if (isIOS) {
-    if (error.errorCode == -999) {
-      return false;
-    }
-    if (error.isForMainFrame == false) {
-      return false;
-    }
     return (code == -1000 ||
         code == -1001 ||
         code == -1002 ||
@@ -215,9 +215,6 @@ bool shouldShowWebViewErrorPage(
         code == -1012 ||
         code == -1200);
   } else {
-    if (error.isForMainFrame == false) {
-      return false;
-    }
     return (type == WebResourceErrorType.badUrl ||
         type == WebResourceErrorType.connect ||
         type == WebResourceErrorType.failedSslHandshake ||
@@ -245,6 +242,8 @@ class MSXWebViewController extends MSXBaseController {
   Rx<int> loadProgress = 0.obs;
   final _documentFinished = false.obs;
   final _navigationPreparationFailed = false.obs;
+  final _documentHttpError = false.obs;
+  final _unattributedHttpError = false.obs;
   int _documentVersion = 0;
   int _startedNavigationVersion = 0;
 
@@ -252,7 +251,42 @@ class MSXWebViewController extends MSXBaseController {
       needHideNav.value ? !_documentFinished.value : loadProgress.value < 100;
 
   bool get showNativeClose =>
-      needHideNav.value && (!_documentFinished.value || hasPageLoadError);
+      needHideNav.value &&
+      (!_documentFinished.value || hasPageLoadError || hasUnattributedHttpError);
+
+  bool get hasUnattributedHttpError => _unattributedHttpError.value;
+
+  void _handleHttpError(HttpResponseError error) {
+    final statusCode = error.response?.statusCode;
+    if (_navigationClosed ||
+        _documentVersion == 0 ||
+        _startedNavigationVersion != _navigationVersion ||
+        _pendingNavigation != null ||
+        (statusCode != null && statusCode < 400)) {
+      return;
+    }
+
+    final errorUri = error.request?.uri ?? error.response?.uri;
+    if (errorUri == null) {
+      // 当前 WKWebView 插件丢弃帧和 URL 信息。遇到加载中的 HTTP 错误时保留
+      // 原生退出入口，避免把可能来自 iframe 的响应当作整页失败。
+      if (statusCode != null && !_documentFinished.value) {
+        _unattributedHttpError.value = true;
+      }
+      return;
+    }
+
+    final currentUrl = currentProcessUri.value;
+    final documentUri = Uri.tryParse(currentUrl ?? '')?.removeFragment();
+    if (errorUri.removeFragment() != documentUri) return;
+    pageLoadTracker.httpFailed(currentUrl);
+    _documentHttpError.value = true;
+  }
+
+  void _clearHttpErrors() {
+    _documentHttpError.value = false;
+    _unattributedHttpError.value = false;
+  }
 
   Future<void> _finishDocument(String url) async {
     if (_navigationClosed ||
@@ -286,6 +320,7 @@ class MSXWebViewController extends MSXBaseController {
 
   bool get hasPageLoadError =>
       _navigationPreparationFailed.value ||
+      _documentHttpError.value ||
       shouldShowWebViewErrorPage(currentProcessUriRespError.value,
           isIOS: Platform.isIOS);
 
@@ -406,6 +441,7 @@ class MSXWebViewController extends MSXBaseController {
         _documentVersion++;
         _startedNavigationVersion = _navigationVersion;
         _documentFinished.value = false;
+        _clearHttpErrors();
         this.pageLoadTracker.started(url);
         currentProcessUri.value = url;
         preProcessUri.value = null;
@@ -437,18 +473,22 @@ class MSXWebViewController extends MSXBaseController {
         webViewController.runJavaScript(routeChangeObserverJs).catchError((e) {
           // 忽略注入失败，无需中断页面加载流程
         });
-      }, onHttpError: (error) {
-        this.pageLoadTracker.httpFailed(error.request?.uri.toString());
-      }, onWebResourceError: (error) {
+      }, onHttpError: _handleHttpError, onWebResourceError: (error) {
+        if (_navigationClosed) return;
+        final cancelled = Platform.isIOS && error.errorCode == -999;
         this.pageLoadTracker.failed(
           url: error.url,
           mainFrame: error.isForMainFrame == true,
-          cancelled: Platform.isIOS && error.errorCode == -999,
+          cancelled: cancelled,
         );
-        currentProcessUriRespError.value = error;
-        if (isBadWebUrl()) {
-          overrideErrorUI();
+        if (cancelled) {
+          webViewController.scrollTo(0, 1);
+          return;
         }
+        // 保留当前文档已经确认的错误，子资源或取消回调不能覆盖它。
+        if (!shouldShowWebViewErrorPage(error, isIOS: Platform.isIOS)) return;
+        currentProcessUriRespError.value = error;
+        overrideErrorUI();
         loadProgress.value = 0;
       }, onNavigationRequest: (req) async {
         return onRequest(req.url);
@@ -793,6 +833,7 @@ class MSXWebViewController extends MSXBaseController {
     _pendingNavigation = target;
     _documentFinished.value = false;
     _navigationPreparationFailed.value = false;
+    _clearHttpErrors();
     try {
       if (usesBusinessSession) {
         await waitForWebViewSessionCleanup();

@@ -204,57 +204,63 @@ class MSX_DappPageState
                     ),
                   ),
                 ),
-              if (!hideNavigation) _buildLoadProgressUI(),
+              if (!hideNavigation && !hasError) _buildLoadProgressUI(),
               if (hasError) MSXWebViewFail(showBackButton: !hideNavigation),
               if (hideNavigation)
                 _buildLoadingControls(
-                  visible: showNativeClose,
-                  hasError: hasError,
+                  showNativeClose: showNativeClose,
+                  hasError: hasError || controller.hasUnattributedHttpError,
                 ),
             ],
           ));
     });
   }
 
-  Widget _buildLoadingControls({required bool visible, required bool hasError}) {
+  Widget _buildLoadingControls({
+    required bool showNativeClose,
+    required bool hasError,
+  }) {
     return Positioned.fill(
       key: const Key('msx-webview-loading-controls'),
-      child: IgnorePointer(
-        ignoring: !visible,
-        child: ExcludeSemantics(
-          excluding: !visible,
-          child: AnimatedOpacity(
-            opacity: visible ? 1 : 0,
-            duration: visible ? Duration.zero : _loadingFadeDuration,
-            curve: Curves.easeOut,
-            child: Stack(
-              children: [
-                if (!hasError) _buildLoadProgressUI(documentFinished: !visible),
-                _buildNativeClose(),
-              ],
+      // 交给 H5 时立即移除原生箭头，保留导航栏高度以便进度条在原位淡出。
+      child: SafeArea(
+        bottom: false,
+        left: false,
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: MSXUIConstants.px_44,
+              child: showNativeClose
+                  ? _buildNativeClose(hasError: hasError)
+                  : null,
             ),
-          ),
+            if (!hasError)
+              IgnorePointer(
+                child: _buildLoadProgressUI(documentFinished: !showNativeClose),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildNativeClose() {
-    return Positioned(
-      top: 0,
-      left: 0,
-      child: SafeArea(
-        bottom: false,
-        right: false,
-        minimum: const EdgeInsets.only(top: 8, left: 8),
-        child: Material(
-          type: MaterialType.transparency,
-          child: MSXWebViewCloseButton(
-            key: const Key('msx-webview-native-close'),
-            useBackIcon: true,
-            color: controller.isDarkOnlyPage ? MSXColors.dark().textFirst : null,
-            onPressed: _onClose,
-          ),
+  Widget _buildNativeClose({required bool hasError}) {
+    return SafeArea(
+      top: false,
+      bottom: false,
+      right: false,
+      // 44dp 点击区域的中心距内容左边 25dp，与 H5 返回箭头对齐。
+      minimum: const EdgeInsets.only(left: 3),
+      child: Material(
+        type: hasError ? MaterialType.canvas : MaterialType.transparency,
+        color: hasError ? _pageBackgroundColor(context) : null,
+        child: MSXWebViewCloseButton(
+          key: const Key('msx-webview-native-close'),
+          useBackIcon: true,
+          color: controller.isDarkOnlyPage ? MSXColors.dark().textFirst : null,
+          onPressed: _onClose,
         ),
       ),
     );
@@ -275,12 +281,11 @@ class MSX_DappPageState
         height: 2,
         width: MediaQuery.of(context).size.width * (progress / 100.0),
       );
-      if (documentFinished != null) return bar;
-
+      final shouldFade = documentFinished ?? progress == 100;
       return AnimatedOpacity(
         curve: Curves.easeOut,
-        opacity: progress == 100 ? 0 : 1.0,
-        duration: progress == 100 ? _loadingFadeDuration : Duration.zero,
+        opacity: shouldFade ? 0 : 1.0,
+        duration: shouldFade ? _loadingFadeDuration : Duration.zero,
         child: bar,
       );
     });

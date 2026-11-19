@@ -29,4 +29,17 @@ void main() {
 
     expect(shouldShowWebViewErrorPage(cancelled, isIOS: true), isFalse);
   });
+
+  for (final isIOS in [true, false]) {
+    test('未列出的主文档错误仍显示失败页，子资源错误忽略 (iOS=$isIOS)', () {
+      WebResourceError error(bool mainFrame) => WebResourceError(
+            errorCode: -1011,
+            description: 'fixture',
+            isForMainFrame: mainFrame,
+          );
+
+      expect(shouldShowWebViewErrorPage(error(true), isIOS: isIOS), isTrue);
+      expect(shouldShowWebViewErrorPage(error(false), isIOS: isIOS), isFalse);
+    });
+  }
 }

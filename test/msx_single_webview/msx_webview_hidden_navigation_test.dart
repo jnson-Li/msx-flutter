@@ -13,11 +13,13 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
-const _url = 'https://fixture.example/preipo?hidNav=true';
+const _url = 'https://fixture.example/zh-CN/$msxQuotaCelebrityListH5Path';
 const _homeKey = Key('fixture-home');
 const _closeKey = Key('msx-webview-native-close');
 const _progressKey = Key('msx-webview-progress-bar');
@@ -61,11 +63,13 @@ void main() {
   }
 
   testWidgets('等待 H5 首屏期间可以立即通过左上角退出', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 44);
+    addTearDown(tester.view.resetPadding);
     await open(tester);
     expect(find.byKey(_closeKey), findsOneWidget);
     platform.navigation.started(_url);
     platform.navigation.progress(40);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byKey(_closeKey), findsOneWidget);
     expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
@@ -73,6 +77,13 @@ void main() {
     expect(progressBar, findsOneWidget);
     final pageWidth = MediaQuery.sizeOf(tester.element(progressBar)).width;
     expect(tester.getSize(progressBar), Size(pageWidth * 0.4, 2));
+    final safeTop = 44 / tester.view.devicePixelRatio;
+    final closeBounds = tester.getRect(find.byKey(_closeKey));
+    expect(closeBounds.left, closeTo(3, 0.01));
+    expect(closeBounds.top, closeTo(safeTop, 0.01));
+    expect(closeBounds.size, const Size(44, 44));
+    expect(tester.getTopLeft(progressBar).dy,
+        tester.getBottomLeft(find.byKey(_closeKey)).dy);
     final closeIcon = tester.widget<SvgPicture>(find.descendant(
       of: find.byKey(_closeKey),
       matching: find.byType(SvgPicture),
@@ -101,7 +112,7 @@ void main() {
     expect(platform.controller.goBackCalls, 0);
   });
 
-  testWidgets('浏览器进度先满时显示 99%，当前主文档完成后进度条和箭头一起淡出', (tester) async {
+  testWidgets('名人持仓 H5 交接时立即移除 App 返回箭头，仅进度条淡出', (tester) async {
     await open(tester);
     platform.navigation.started(_url);
     platform.navigation.progress(100);
@@ -112,6 +123,8 @@ void main() {
     final fade =
         find.descendant(of: controls, matching: find.byType(FadeTransition));
     final pageWidth = MediaQuery.sizeOf(tester.element(progressBar)).width;
+    final progressTop = tester.getTopLeft(progressBar).dy;
+    expect(find.byType(MSXWebViewAppBar), findsNothing);
     expect(arrow.hitTestable(), findsOneWidget);
     expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
     expect(tester.getSize(progressBar), Size(pageWidth * 0.99, 2));
@@ -120,10 +133,11 @@ void main() {
 
     platform.navigation.finished(_url);
     await tester.pump();
-    expect(arrow.hitTestable(), findsNothing);
+    expect(arrow, findsNothing);
+    expect(find.byType(MSXWebViewAppBar), findsNothing);
     expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
     expect(tester.getSize(progressBar), Size(pageWidth, 2));
-    expect(find.descendant(of: controls, matching: arrow), findsOneWidget);
+    expect(tester.getTopLeft(progressBar).dy, progressTop);
     expect(
         find.descendant(of: controls, matching: progressBar), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 200));
@@ -169,6 +183,91 @@ void main() {
     expect(find.byKey(_closeKey).hitTestable(), findsNothing);
   });
 
+  for (final statusCode in [404, 502]) {
+    testWidgets('只有状态码的 $statusCode 在错误文档渲染完成后仍能退出', (tester) async {
+      await open(tester);
+      platform.navigation.started(_url);
+      await tester.pump(const Duration(milliseconds: 400));
+      final loadingCloseBounds = tester.getRect(find.byKey(_closeKey));
+      platform.navigation.httpError(HttpResponseError(
+        response: WebResourceResponse(uri: null, statusCode: statusCode),
+      ));
+      platform.navigation.finished(_url);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final close = find.byKey(_closeKey).hitTestable();
+      expect(close, findsOneWidget);
+      expect(tester.getRect(close), loadingCloseBounds);
+      expect(find.byKey(_progressKey), findsNothing);
+      expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byKey(_homeKey), findsOneWidget);
+      expect(platform.controller.goBackCalls, 0);
+    });
+  }
+
+  testWidgets('子资源 502 不影响成功交接，主文档 502 可返回和重试', (tester) async {
+    await open(tester);
+    void fail(String url) {
+      platform.navigation.httpError(HttpResponseError(
+        request: WebResourceRequest(uri: Uri.parse(url)),
+        response: const WebResourceResponse(uri: null, statusCode: 502),
+      ));
+    }
+
+    platform.navigation.started(_url);
+    fail('https://fixture.example/stylesheet.css');
+    platform.navigation.finished(_url);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsNothing);
+
+    platform.navigation.started(_url);
+    await tester.pump();
+    final loadingCloseBounds = tester.getRect(find.byKey(_closeKey));
+    fail(_url);
+    platform.navigation.finished(_url);
+    await tester.pump();
+    final close = find.byKey(_closeKey).hitTestable();
+    expect(close, findsOneWidget);
+    expect(tester.getRect(close), loadingCloseBounds);
+    final strings = Lt.of(tester.element(close));
+    expect(find.text(strings.webview_load_fail), findsOneWidget);
+    expect(find.byKey(_progressKey), findsNothing);
+
+    await tester.tap(find.text(strings.auth_retry));
+    await tester.pump();
+    expect(platform.controller.requests, [Uri.parse(_url), Uri.parse(_url)]);
+    platform.navigation.started(_url);
+    platform.navigation.finished(_url);
+    await tester.pumpAndSettle();
+    expect(close, findsNothing);
+    expect(find.text(strings.webview_load_fail), findsNothing);
+  });
+
+  testWidgets('新文档成功交接后忽略无 URL 的迟到 HTTP 错误', (tester) async {
+    await open(tester);
+    const serverError = HttpResponseError(
+      response: WebResourceResponse(uri: null, statusCode: 502),
+    );
+    platform.navigation.started(_url);
+    platform.navigation.httpError(serverError);
+    platform.navigation.finished(_url);
+    await tester.pump();
+    final close = find.byKey(_closeKey).hitTestable();
+    expect(close, findsOneWidget);
+
+    const next = '$_url&next=1';
+    platform.controller.visibleUrl = next;
+    platform.navigation.started(next);
+    platform.navigation.finished(next);
+    await tester.pumpAndSettle();
+    platform.navigation.httpError(serverError);
+    await tester.pump();
+    expect(close, findsNothing);
+  });
+
   testWidgets('失败页面可以重试，重试和再次失败期间都能退出', (tester) async {
     await open(tester);
     void fail() {
@@ -183,6 +282,12 @@ void main() {
 
     platform.navigation.started(_url);
     fail();
+    platform.navigation.error(const WebResourceError(
+      errorCode: -1001,
+      description: 'subresource timeout',
+      errorType: WebResourceErrorType.timeout,
+      isForMainFrame: false,
+    ));
     platform.navigation.finished(_url);
     await tester.pump();
     expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
@@ -320,6 +425,7 @@ class _Navigation extends PlatformNavigationDelegate {
   late PageEventCallback finished;
   late ProgressCallback progress;
   late WebResourceErrorCallback error;
+  late HttpResponseErrorCallback httpError;
 
   @override
   Future<void> setOnPageStarted(PageEventCallback callback) async =>
@@ -334,7 +440,8 @@ class _Navigation extends PlatformNavigationDelegate {
   Future<void> setOnWebResourceError(WebResourceErrorCallback callback) async =>
       error = callback;
   @override
-  Future<void> setOnHttpError(HttpResponseErrorCallback callback) async {}
+  Future<void> setOnHttpError(HttpResponseErrorCallback callback) async =>
+      httpError = callback;
   @override
   Future<void> setOnNavigationRequest(
       NavigationRequestCallback callback) async {}

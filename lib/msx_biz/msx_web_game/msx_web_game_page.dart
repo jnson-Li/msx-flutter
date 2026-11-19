@@ -26,6 +26,7 @@ class MSXWebGamePage extends StatefulWidget {
     this.uri,
     this.title,
     this.theme,
+    this.repository,
   });
 
   /// 开放平台应用 ID。
@@ -39,6 +40,9 @@ class MSXWebGamePage extends StatefulWidget {
 
   /// 路由指定的主题（dark / light）。
   final String? theme;
+
+  @visibleForTesting
+  final MSXOpenPlatformRepository? repository;
 
   @override
   State<MSXWebGamePage> createState() => _MSXWebGamePageState();
@@ -75,7 +79,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
       paramTitle: widget.title,
       paramTheme: widget.theme,
       texts: MSXWebGameL10nTexts(context),
-      repository: MSXOpenPlatformRepository(),
+      repository: widget.repository ?? MSXOpenPlatformRepository(),
       languageId: resolveWebGameLanguageId,
       appUserTheme: () => MSXAppInfoManager().appInfo?.themeMode,
       getSession: currentWebGameSession,
@@ -148,12 +152,15 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
     return Obx(() {
       final theme = controller.displayTheme;
       final colors = MSXWebGamePageColors.of(theme);
+      final loadFailed = _mainFrameFailed || controller.loadError.value != null;
       // 页面禁用返回手势与返回键，只能通过右上角关闭按钮离开；OAuth 弹窗显示时返回键等同取消。
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          if (controller.oauth.modal.value.visible) controller.oauth.onCancel();
+          if (!loadFailed && controller.oauth.modal.value.visible) {
+            controller.oauth.onCancel();
+          }
         },
         child: Stack(
           children: [
@@ -162,10 +169,11 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
               appBar: _buildAppBar(controller, colors),
               body: _buildBody(controller, colors),
             ),
-            MSXWebGameOAuthOverlay(
-              controller: controller.oauth,
-              theme: () => controller.displayTheme,
-            ),
+            if (!loadFailed)
+              MSXWebGameOAuthOverlay(
+                controller: controller.oauth,
+                theme: () => controller.displayTheme,
+              ),
           ],
         ),
       );
@@ -285,7 +293,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
               ),
             ),
           ),
-        if (controller.showLoading)
+        if (!_mainFrameFailed && controller.showLoading)
           Positioned.fill(
             child: ColoredBox(
               color: colors.background,
@@ -303,8 +311,24 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
   ) {
     final userAgent = MSXAppInfoManager().appInfo?.userAgent;
     final reloadSeq = _reloadSeq;
+    bool isCurrentView(InAppWebViewController webView) =>
+        mounted &&
+        reloadSeq == _reloadSeq &&
+        identical(_webViewController, webView);
+
+    void handleLoadFailure(WebResourceRequest request) {
+      final mainFrame = request.isForMainFrame == true;
+      controller.pageLoadTracker.failed(
+        url: request.url.toString(),
+        mainFrame: mainFrame,
+      );
+      if (!mainFrame || _mainFrameFailed) return;
+      controller.onWebLoadEnd();
+      setState(() => _mainFrameFailed = true);
+    }
+
     return InAppWebView(
-      key: ValueKey('$uri#$_reloadSeq'),
+      key: ValueKey('$uri#$reloadSeq'),
       initialUrlRequest: URLRequest(url: WebUri(uri), headers: headers),
       // 在文档开始加载时注入 JSBridge，仅主框架生效，避免第三方 iframe 获得桥接能力。
       initialUserScripts: UnmodifiableListView([
@@ -328,6 +352,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
         userAgent: userAgent != null && userAgent.isNotEmpty ? userAgent : null,
       ),
       onWebViewCreated: (webView) {
+        if (!mounted || reloadSeq != _reloadSeq) return;
         _webViewController = webView;
         webView.addJavaScriptHandler(
           handlerName: kWebGameBridgeHandlerName,
@@ -337,13 +362,10 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
             if (message != null) {
               controller.onBridgeMessage(message,
                   checkCurrentDocument: (script) async {
-                bool isCurrentView() =>
-                    mounted &&
-                    reloadSeq == _reloadSeq &&
-                    identical(_webViewController, webView);
-                if (!isCurrentView()) return false;
+                if (!isCurrentView(webView)) return false;
                 final result = await webView.evaluateJavascript(source: script);
-                return isCurrentView() && (result == true || result == 'true');
+                return isCurrentView(webView) &&
+                    (result == true || result == 'true');
               });
             }
             return null;
@@ -355,17 +377,17 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
       onCreateWindow: (webView, action) =>
           _onCreateWindow(controller, webView, action),
       onLoadStart: (webView, url) {
+        if (!isCurrentView(webView)) return;
         controller.onWebLoadStart(url: url?.toString());
       },
       onLoadStop: (webView, url) {
+        if (!isCurrentView(webView)) return;
         controller.onWebLoadEnd(url: url?.toString());
       },
       // 仅调试构建输出 H5 请求失败的主机、路径与状态码（不含查询参数和请求体），用于定位 H5 后端报错。
       onReceivedHttpError: (webView, request, response) {
-        controller.pageLoadTracker.failed(
-          url: request.url.toString(),
-          mainFrame: request.isForMainFrame == true,
-        );
+        if (!isCurrentView(webView)) return;
+        handleLoadFailure(request);
         if (!kDebugMode) return;
         final url = request.url;
         debugPrint(
@@ -378,15 +400,11 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
         debugPrint('[WebGame] H5 控制台错误: ${message.message.length} 字符');
       },
       onReceivedError: (webView, request, error) {
-        controller.pageLoadTracker.failed(
-          url: request.url.toString(),
-          mainFrame: request.isForMainFrame == true,
-        );
-        // 仅主框架加载失败才结束加载遮罩并展示可重试的错误页，子资源失败不影响页面。
-        if (request.isForMainFrame == true) {
-          controller.onWebLoadEnd();
-          if (mounted) setState(() => _mainFrameFailed = true);
+        if (!isCurrentView(webView) ||
+            error.type == WebResourceErrorType.CANCELLED) {
+          return;
         }
+        handleLoadFailure(request);
       },
     );
   }
