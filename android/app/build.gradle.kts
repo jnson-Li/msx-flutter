@@ -429,6 +429,7 @@ dependencies {
     implementation(sD["credentials_play_services_auth"].toString())
 //
     implementation("io.intercom.android:intercom-sdk:18.9.6")
+    implementation("androidx.webkit:webkit:1.15.0")
     // EngageLab 与 RN 锁定同一版本；Google FCM 由宿主统一分流。
     implementation("com.engagelab:engagelab:5.4.2")
     implementation("com.engagelab.plugin:google:5.4.2")

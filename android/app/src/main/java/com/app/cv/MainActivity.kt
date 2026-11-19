@@ -119,6 +119,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
         FlutterChannelManager.init(flutterEngine)
         MsxSocialShareChannel.register(flutterEngine, this)
         MsxEnvironmentBootstrap.register(flutterEngine, this)
+        com.app.cv.bridge.MsxWebViewSessionChannel.register(flutterEngine)
         GeneratedPluginRegistrant.registerWith(flutterEngine);
     }
 

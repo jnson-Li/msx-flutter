@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:dartx/dartx.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_dev_tool/msx_business_web_host.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
@@ -59,15 +62,78 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   }
 
   static Future<void> _webViewCookieQueue = Future<void>.value();
-  static Future<void> _webViewLogoutCleanup = Future<void>.value();
+  static Future<void> _webViewCleanup = Future<void>.value();
+  static Future<void> Function()? _retryWebViewCleanup;
 
-  static Future<void> get webViewLogoutCleanup => _webViewLogoutCleanup;
+  static Future<void> get webViewSessionCleanup {
+    final retry = _retryWebViewCleanup;
+    return retry == null ? _webViewCleanup : _scheduleWebViewCleanup(retry);
+  }
 
-  // 退出清理要排在已经发出的 token 写入之后，避免旧 token 被写回。
+  // 会话清理排在已经发出的 token 写入之后，避免旧 token 被写回。
   static Future<void> queueWebViewSessionCookie(Future<void> Function() action) {
     final operation = _webViewCookieQueue.then((_) => action());
     _webViewCookieQueue = operation.then<void>((_) {}, onError: (Object _) {});
     return operation;
+  }
+
+  static Future<void> _scheduleWebViewCleanup(
+      Future<void> Function() clearSession) {
+    _retryWebViewCleanup = null;
+    final cleanup = queueWebViewSessionCookie(clearSession);
+    _webViewCleanup = cleanup;
+    unawaited(cleanup.then<void>((_) {}, onError: (Object error) {
+      if (identical(_webViewCleanup, cleanup)) {
+        _retryWebViewCleanup = clearSession;
+      }
+      logger.e('WebView session cleanup failed: ${error.runtimeType}');
+    }));
+    return cleanup;
+  }
+
+  @protected
+  Future<void> clearWebViewSession() async {
+    await WebViewCookieManager().clearCookies();
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+
+    final line = MSXLineSwitchManager();
+    final activeHosts = [
+      line.h5BaseUrl,
+      line.appBaseUrl,
+      line.webWalletBaseUrl,
+    ].map((url) => Uri.tryParse(url)?.host ?? '').where((host) => host.isNotEmpty);
+    final domains = {
+      ...businessWebStorageDomains,
+      ...activeHosts.where((host) => !isBusinessWebStorageHost(host)),
+    };
+    final storage = WebStorageManager.instance();
+    if (Platform.isAndroid) {
+      const channel = MethodChannel('msx/webview_session');
+      final cleared = await channel.invokeMethod<bool>(
+        'clearBusinessSiteData',
+        domains.toList(),
+      );
+      if (cleared != true) await storage.deleteAllData();
+    } else {
+      final dataTypes = {
+        WebsiteDataType.WKWebsiteDataTypeLocalStorage,
+        WebsiteDataType.WKWebsiteDataTypeSessionStorage,
+        WebsiteDataType.WKWebsiteDataTypeIndexedDBDatabases,
+        WebsiteDataType.WKWebsiteDataTypeWebSQLDatabases,
+      };
+      final records = await storage.fetchDataRecords(dataTypes: dataTypes);
+      final businessRecords = records.where((record) {
+        final host = record.displayName?.toLowerCase() ?? '';
+        return isBusinessWebStorageHost(host) ||
+            (host.contains('.') &&
+                domains.any((domain) =>
+                    domain == host || domain.endsWith('.$host')));
+      }).toList();
+      if (businessRecords.isNotEmpty) {
+        await storage.removeDataFor(
+            dataTypes: dataTypes, dataRecords: businessRecords);
+      }
+    }
   }
 
   @override
@@ -76,48 +142,31 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
         .unbindDevice(authorizationToken: logoutToken));
     MSXUserInfoCase().invalidateSession();
-    _webViewLogoutCleanup = queueWebViewSessionCookie(() async {
-      await WebViewCookieManager().clearCookies();
-    });
-    final cookieCleanup = _webViewLogoutCleanup.then<void>((_) {},
-        onError: (Object error) {
-      logger.e('WebView logout cookie cleanup failed: ${error.runtimeType}');
-    });
-    try {
-      await (_intercom ?? MSXIntercomService.instance).clearSession();
-    } catch (error) {
-      logger.e('Intercom logout failed during user cleanup: ${error.runtimeType}');
-    }
+    final webCleanup = _scheduleWebViewCleanup(clearWebViewSession);
+    final intercomCleanup =
+        (_intercom ?? MSXIntercomService.instance).clearSession();
     MSXMMKVUtil.setString(_userInfoCacheName, '');
     updateUserInfo(userInfo: null);
     MSXCurrentUserApiCityCodeRepository().refresh();//切换账号，清除下缓存的cityCode
-    await cookieCleanup;
-    FirebaseCrashlytics.instance.setUserIdentifier('');
     try {
-      WebStorageManager webStorageManager = WebStorageManager.instance();
-      if (Platform.isAndroid) {
-        // if current platform is Android, delete all data.
-        await webStorageManager.deleteAllData();
-      } else if (Platform.isIOS) {
-        // if current platform is iOS or macOS, delete all data for "flutter.dev".
-        var records = await webStorageManager.fetchDataRecords(dataTypes: WebsiteDataType.values);
-        var recordsToDelete = <WebsiteDataRecord>[];
-        for (var record in records) {
-          if (record.displayName == 'flutter.dev') {
-            recordsToDelete.add(record);
-          }
-        }
-        await webStorageManager.removeDataFor(
-            dataTypes: WebsiteDataType.values, dataRecords: recordsToDelete);
-      }
-    } catch (e, s) {
-      logger.e("WebStorageManager deleteAllData error: $e\n$s");
+      await intercomCleanup;
+    } catch (error) {
+      logger.e('Intercom logout failed during user cleanup: ${error.runtimeType}');
     }
+    // 清理错误由队列记录。下次打开业务 H5 时再尝试，成功后才导航。
+    await webCleanup.then<void>((_) {}, onError: (Object _) {});
+    if (!isLogin()) FirebaseCrashlytics.instance.setUserIdentifier('');
   }
 
   @override
   void updateUserInfo({MSXUserInfoModel? userInfo}) {
-    MSXUserInfoCase().setUserInfoCase = userInfo;
+    final userCase = MSXUserInfoCase();
+    final replacingLogin = isLogin() && userInfo?.token?.isNotEmpty == true;
+    final previousSession = userCase.sessionGeneration;
+    userCase.setUserInfoCase = userInfo;
+    if (replacingLogin && userCase.sessionGeneration != previousSession) {
+      _scheduleWebViewCleanup(clearWebViewSession);
+    }
     // 昵称可能在客服打开后才加载或修改；补同步同账号已建立的 Intercom 会话。
     // 无客服会话、退出或换账号时由 Service 拦截，异步同步不阻塞业务资料更新。
     unawaited((_intercom ?? MSXIntercomService.instance).refreshProfile().catchError(

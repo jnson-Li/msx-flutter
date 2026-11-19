@@ -15,6 +15,8 @@ import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_dev_tool/msx_business_web_host.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_router/msx_uri_router_bridge.dart';
@@ -242,6 +244,7 @@ class MSXWebViewController extends MSXBaseController {
 
   Rx<int> loadProgress = 0.obs;
   final _documentFinished = false.obs;
+  final _navigationPreparationFailed = false.obs;
   int _documentVersion = 0;
   int _startedNavigationVersion = 0;
 
@@ -281,9 +284,10 @@ class MSXWebViewController extends MSXBaseController {
     }
   }
 
-  bool get hasPageLoadError => shouldShowWebViewErrorPage(
-      currentProcessUriRespError.value,
-      isIOS: Platform.isIOS);
+  bool get hasPageLoadError =>
+      _navigationPreparationFailed.value ||
+      shouldShowWebViewErrorPage(currentProcessUriRespError.value,
+          isIOS: Platform.isIOS);
 
   /// 导航栏当前展示的标题（配置标题或 H5 document.title），页面加载完成后刷新。
   /// 若调用方传入了 configuredTitle，构造时直接预填，避免加载期间标题空白闪烁；
@@ -505,7 +509,11 @@ class MSXWebViewController extends MSXBaseController {
         _sessionVersion++;
         _sessionLoggedOut = true;
         _pendingLoginReload = false;
-        unawaited(_reloadOnLogout());
+        final target = _pendingNavigation ??
+            Uri.tryParse(currentProcessUri.value ?? '');
+        if (target != null && _usesBusinessSession(target)) {
+          loadUrl(target.toString());
+        }
         return;
       }
       _sessionLoggedOut = false;
@@ -513,7 +521,7 @@ class MSXWebViewController extends MSXBaseController {
       final plan = resolveWebViewLoginReload(
         isLogin: event.isLogin,
         pageVisible: isPageVisible,
-        currentUrl: currentProcessUri.value,
+        currentUrl: _pendingNavigation?.toString() ?? currentProcessUri.value,
         sourceUrl: sourceUrl,
       );
       if (plan == null) return;
@@ -526,31 +534,9 @@ class MSXWebViewController extends MSXBaseController {
     });
   }
 
-  Future<void> _reloadOnLogout() async {
-    final pending = _pendingNavigation;
-    final current = currentProcessUri.value;
-    final target = pending ?? (current == null ? null : Uri.tryParse(current));
-    if (target == null || _sessionCookieHost(target) == null) return;
-
-    final navigation = _navigationVersion;
-    final session = _sessionVersion;
-    try {
-      await waitForLogoutCookies();
-    } catch (error) {
-      debugPrint('WebView 退出登录 Cookie 清理失败: ${error.runtimeType}');
-      return;
-    }
-    if (_navigationClosed ||
-        navigation != _navigationVersion ||
-        session != _sessionVersion ||
-        current != currentProcessUri.value) {
-      return;
-    }
-    loadUrl(target.toString());
-  }
-
   @protected
-  Future<void> waitForLogoutCookies() => MSXUserInfoManager.webViewLogoutCleanup;
+  Future<void> waitForWebViewSessionCleanup() =>
+      MSXUserInfoManager.webViewSessionCleanup;
 
   /// 页面当前是否对用户可见，由页面的生命周期事件同步。
   bool isPageVisible = false;
@@ -564,7 +550,7 @@ class MSXWebViewController extends MSXBaseController {
     _pendingLoginReload = false;
     final url = resolveWebViewReloadUrlOnLogin(
       isLogin: true,
-      currentUrl: currentProcessUri.value,
+      currentUrl: preProcessUri.value ?? currentProcessUri.value,
       sourceUrl: sourceUrl,
     );
     if (url != null) {
@@ -787,7 +773,7 @@ class MSXWebViewController extends MSXBaseController {
     if (Platform.isIOS && error?.errorCode == -999) {
       webViewController.scrollTo(0, 1);
     }
-    return shouldShowWebViewErrorPage(error, isIOS: Platform.isIOS);
+    return hasPageLoadError;
   }
 
   void loadUrl(String? uri, {bool ignoreBlack = false}) async {
@@ -800,24 +786,32 @@ class MSXWebViewController extends MSXBaseController {
 
     final version = ++_navigationVersion;
     final session = _sessionVersion;
+    final accountSession = MSXUserInfoCase().sessionGeneration;
+    final usesBusinessSession = _usesBusinessSession(target);
     final sessionHost = _sessionCookieHost(target);
     final token = sessionHost == null ? null : _sessionToken;
     _pendingNavigation = target;
+    _documentFinished.value = false;
+    _navigationPreparationFailed.value = false;
     try {
-      if (sessionHost != null && _sessionLoggedOut) {
-        await waitForLogoutCookies();
+      if (usesBusinessSession) {
+        await waitForWebViewSessionCleanup();
         if (_navigationClosed ||
             version != _navigationVersion ||
-            session != _sessionVersion) {
+            session != _sessionVersion ||
+            accountSession != MSXUserInfoCase().sessionGeneration) {
           return;
         }
       }
       await initCookie(uri);
       if (_navigationClosed || version != _navigationVersion) return;
-      if (sessionHost != null &&
+      if (usesBusinessSession &&
           (session != _sessionVersion ||
-              sessionHost != _sessionCookieHost(target) ||
-              token != _sessionToken)) {
+              accountSession != MSXUserInfoCase().sessionGeneration)) {
+        return;
+      }
+      if (sessionHost != null &&
+          (sessionHost != _sessionCookieHost(target) || token != _sessionToken)) {
         return;
       }
       currentProcessUri.value = uri;
@@ -826,6 +820,9 @@ class MSXWebViewController extends MSXBaseController {
       pageLoadTracker.started(uri);
       navigateWebView(target);
     } catch (error) {
+      if (!_navigationClosed && version == _navigationVersion) {
+        _navigationPreparationFailed.value = true;
+      }
       debugPrint('WebView 导航准备失败: ${error.runtimeType}');
     } finally {
       if (version == _navigationVersion) _pendingNavigation = null;
@@ -876,6 +873,16 @@ class MSXWebViewController extends MSXBaseController {
   String? get _sessionToken =>
       _sessionLoggedOut ? null : MSXUserInfoManager().getUserInfo()?.token;
 
+  bool _usesBusinessSession(Uri target) {
+    if (target.scheme != 'https' || target.host.isEmpty) return false;
+    final wallet = Uri.tryParse(MSXLineSwitchManager().webWalletBaseUrl);
+    return isBusinessWebStorageHost(target.host) ||
+        _sessionCookieHost(target) != null ||
+        (wallet?.scheme == 'https' &&
+            wallet?.host == target.host &&
+            wallet?.port == target.port);
+  }
+
   String? _sessionCookieHost(Uri target) {
     if (target.scheme != 'https' || target.host.isEmpty) return null;
     final line = MSXLineSwitchManager();
@@ -901,9 +908,11 @@ class MSXWebViewController extends MSXBaseController {
       final token = _sessionToken;
       if (token != null && token.isNotEmpty) {
         final session = _sessionVersion;
+        final accountSession = MSXUserInfoCase().sessionGeneration;
         await MSXUserInfoManager.queueWebViewSessionCookie(() async {
           if (_navigationClosed ||
               session != _sessionVersion ||
+              accountSession != MSXUserInfoCase().sessionGeneration ||
               token != _sessionToken ||
               sessionHost != _sessionCookieHost(target)) {
             return;

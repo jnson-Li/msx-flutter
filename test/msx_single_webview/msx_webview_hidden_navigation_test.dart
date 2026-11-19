@@ -1,5 +1,7 @@
 // 测试在 WebView 平台接口边界隔离原生视图与网络。
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -202,6 +204,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
   });
+
+  testWidgets('会话清理失败时保留退出入口，并重试原目标地址', (tester) async {
+    await open(tester);
+    platform.navigation.started(_url);
+    platform.navigation.finished(_url);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsNothing);
+
+    final controller = Get.find<MSXWebViewController>() as _TestController;
+    const target = 'https://fixture.msx.tech/preipo?hidNav=true';
+    final cleanup = Completer<void>();
+    controller.sessionCleanup = cleanup.future;
+    controller.loadUrl(target);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsOneWidget);
+    expect(platform.controller.requests, [Uri.parse(_url)]);
+
+    cleanup.completeError(StateError('fixture cleanup failed'));
+    await tester.pump();
+    final l10n = Lt.of(tester.element(find.byKey(_closeKey)));
+    expect(find.text(l10n.webview_load_fail), findsOneWidget);
+    expect(find.byKey(_closeKey).hitTestable(), findsOneWidget);
+    expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
+
+    final retryCleanup = Completer<void>();
+    controller.sessionCleanup = retryCleanup.future;
+    await tester.tap(find.text(l10n.auth_retry));
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsOneWidget);
+    expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
+    expect(platform.controller.requests, [Uri.parse(_url)]);
+
+    retryCleanup.complete();
+    await tester.pump();
+    expect(platform.controller.requests, [Uri.parse(_url), Uri.parse(target)]);
+    platform.navigation.started(target);
+    platform.navigation.finished(target);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(_closeKey).hitTestable(), findsNothing);
+  });
 }
 
 class _TestWebViewPage extends MSXWebViewPage {
@@ -229,6 +272,13 @@ class _TestController extends MSXWebViewController {
             ),
           ),
         );
+
+  Future<void>? sessionCleanup;
+
+  @override
+  Future<void> waitForWebViewSessionCleanup() async {
+    await sessionCleanup;
+  }
 
   @override
   Future<void> initCookie(String? url) async {}

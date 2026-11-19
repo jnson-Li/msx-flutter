@@ -56,7 +56,9 @@ class MSXWebViewFail extends StatelessWidget {
                   MSXCommonButton(
                     context.l10n().auth_retry,
                     onTap: () {
-                      controller.loadUrl(controller.currentProcessUri.value ??
+                      controller.currentProcessUriRespError.value = null;
+                      controller.loadUrl(controller.preProcessUri.value ??
+                          controller.currentProcessUri.value ??
                           controller.sourceUrl);
                     },
                   )

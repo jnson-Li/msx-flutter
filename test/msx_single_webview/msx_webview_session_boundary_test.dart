@@ -11,18 +11,20 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 
 class _WebView extends MSXWebViewController {
-  _WebView() : super.withoutPlatformView();
+  _WebView({bool injectPlatformCredential = true})
+      : super.withoutPlatformView(
+            injectPlatformCredential: injectPlatformCredential);
 
   final tokenDomains = <String>[];
+  final sessionTokens = <String>[];
   final requests = <Uri>[];
   Completer<void>? pendingCookie;
   Completer<void>? pendingExternalCookie;
   Completer<void>? logoutCleanup;
 
   @override
-  Future<void> waitForLogoutCookies() async {
-    await logoutCleanup?.future;
-  }
+  Future<void> waitForWebViewSessionCleanup() =>
+      logoutCleanup?.future ?? super.waitForWebViewSessionCleanup();
 
   @override
   Future<void> writeWebViewCookie(
@@ -35,11 +37,23 @@ class _WebView extends MSXWebViewController {
     }
     if (name != 'token') return;
     tokenDomains.add(domain);
+    sessionTokens.add(value);
     await pendingCookie?.future;
   }
 
   @override
   void navigateWebView(Uri uri) => requests.add(uri);
+}
+
+class _UserManager extends MSXUserInfoManager {
+  var cleanupCalls = 0;
+  final cleanup = Completer<void>();
+
+  @override
+  Future<void> clearWebViewSession() {
+    cleanupCalls++;
+    return cleanupCalls == 1 ? cleanup.future : Future<void>.value();
+  }
 }
 
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
@@ -164,13 +178,13 @@ void main() {
 
   test('可信页等待退出清理完成后以未登录态重载', () async {
     final controller = _WebView()
-      ..onInit()
-      ..logoutCleanup = Completer<void>();
+      ..onInit();
     addTearDown(controller.onClose);
     final target = Uri.parse('https://h5.example.com/current');
     controller.loadUrl(target.toString());
     await _flush();
 
+    controller.logoutCleanup = Completer<void>();
     _logout();
     await _flush();
     expect(controller.requests, [target]);
@@ -184,13 +198,13 @@ void main() {
   test('退出清理等待已发出的 token 写入，再以未登录态加载', () async {
     final controller = _WebView()
       ..onInit()
-      ..pendingCookie = Completer<void>()
-      ..logoutCleanup = Completer<void>();
+      ..pendingCookie = Completer<void>();
     addTearDown(controller.onClose);
     final target = Uri.parse('https://h5.example.com/first');
     controller.loadUrl(target.toString());
     await _flush();
 
+    controller.logoutCleanup = Completer<void>();
     var cleanupStarted = false;
     final cleanup = MSXUserInfoManager.queueWebViewSessionCookie(() async {
       cleanupStarted = true;
@@ -210,14 +224,14 @@ void main() {
 
   test('退出清理期间的较新导航不会被可信页重载覆盖', () async {
     final controller = _WebView()
-      ..onInit()
-      ..logoutCleanup = Completer<void>();
+      ..onInit();
     addTearDown(controller.onClose);
     final target = Uri.parse('https://h5.example.com/current');
     final external = Uri.parse('https://external.example.org/next');
     controller.loadUrl(target.toString());
     await _flush();
 
+    controller.logoutCleanup = Completer<void>();
     _logout();
     await _flush();
     controller.loadUrl(external.toString());
@@ -226,5 +240,92 @@ void main() {
     await _flush();
 
     expect(controller.requests, [target, external]);
+  });
+
+  test('直接切换子账号，新打开的 H5 等清理完成后才写入新账号', () async {
+    final userCase = MSXUserInfoCase();
+    userCase.setUserInfoCase =
+        MSXUserInfoModel(userId: 1, accountId: 10, token: 'fixture-a');
+    final userManager = _UserManager();
+    userManager.updateUserInfo(
+        userInfo: MSXUserInfoModel(userId: 1, accountId: 11, token: 'fixture-b'));
+
+    final controller = _WebView();
+    addTearDown(controller.onClose);
+    final target = Uri.parse('https://h5.example.com/page');
+    controller.loadUrl(target.toString());
+    await _flush();
+
+    expect(userManager.cleanupCalls, 1);
+    expect(controller.sessionTokens, isEmpty);
+    expect(controller.requests, isEmpty);
+    userManager.cleanup.complete();
+    await _flush();
+
+    expect(controller.sessionTokens, ['fixture-b']);
+    expect(controller.requests, [target]);
+  });
+
+  test('关闭凭据注入的业务站点也等待清理，外部站点可直接打开', () async {
+    final cleanup = Completer<void>();
+    final business = _WebView(injectPlatformCredential: false)
+      ..logoutCleanup = cleanup;
+    final external = _WebView()..logoutCleanup = cleanup;
+    addTearDown(business.onClose);
+    addTearDown(external.onClose);
+    final businessUrl = Uri.parse('https://www.msx.tech/page');
+    final externalUrl = Uri.parse('https://external.example.org/page');
+
+    business.loadUrl(businessUrl.toString());
+    external.loadUrl(externalUrl.toString());
+    await _flush();
+    expect(business.requests, isEmpty);
+    expect(external.requests, [externalUrl]);
+
+    cleanup.complete();
+    await _flush();
+    expect(business.requests, [businessUrl]);
+    expect(business.sessionTokens, isEmpty);
+  });
+
+  test('同账号刷新令牌继续复用站点存储', () async {
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(userId: 1, accountId: 10, token: 'fixture-a');
+    final userManager = _UserManager();
+    userManager.updateUserInfo(
+        userInfo: MSXUserInfoModel(userId: 1, accountId: 10, token: 'fixture-b'));
+
+    final controller = _WebView();
+    addTearDown(controller.onClose);
+    final target = Uri.parse('https://h5.example.com/page');
+    controller.loadUrl(target.toString());
+    await _flush();
+
+    expect(userManager.cleanupCalls, 0);
+    expect(controller.sessionTokens, ['fixture-b']);
+    expect(controller.requests, [target]);
+  });
+
+  test('站点清理失败时阻止导航，重新加载成功后恢复', () async {
+    final userManager = _UserManager();
+    userManager.updateUserInfo(
+        userInfo: MSXUserInfoModel(userId: 2, token: 'fixture-b'));
+    final controller = _WebView();
+    addTearDown(controller.onClose);
+    final target = Uri.parse('https://h5.example.com/page');
+    controller.loadUrl(target.toString());
+    userManager.cleanup.completeError(StateError('cleanup failed'));
+    await _flush();
+
+    expect(controller.isBadWebUrl(), isTrue);
+    expect(controller.requests, isEmpty);
+    expect(controller.sessionTokens, isEmpty);
+    controller.loadUrl(target.toString());
+    await _flush();
+
+    expect(userManager.cleanupCalls, 2);
+    expect(controller.isBadWebUrl(), isFalse);
+    expect(controller.sessionTokens, ['fixture-b']);
+    expect(controller.requests, [target]);
   });
 }
