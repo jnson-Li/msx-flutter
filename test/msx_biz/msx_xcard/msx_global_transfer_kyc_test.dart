@@ -871,5 +871,125 @@ void main() {
       expect(kycStep1Center.dx, closeTo(mainStep1Center.dx, 0.1));
       expect(kycStep2Center.dx, closeTo(mainStep3Center.dx, 0.1));
     });
+
+    testWidgets(
+        'MSXGlobalTransferPayerKycPage 与 MSXGlobalTransferPayeeKycPage 输入框聚焦后拖动列表自动失焦，松手不跳回原输入框',
+        (tester) async {
+      final dynamicFields = List<Map<String, dynamic>>.generate(
+        10,
+        (i) => <String, dynamic>{
+          'fieldName': 'testField$i',
+          'fieldType': 'input',
+          'fieldUserType': 'sender',
+          'isRequired': 1,
+          'sorting': i + 1,
+        },
+      );
+
+      final mockRepo = MockGlobalTransferRepository();
+      mockRepo.onGetFieldParams = ([_]) async => <String, dynamic>{
+            'fieldParams': dynamicFields,
+          };
+
+      for (final isPayer in [true, false]) {
+        Get.reset();
+        final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+        ctrl.selectedCurrency.value = <String, dynamic>{
+          'payoutCurrency': 'USD',
+        };
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('zh'),
+            supportedLocales: const [Locale('zh'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: isPayer
+                ? MSXGlobalTransferPayerKycPage(repository: mockRepo)
+                : MSXGlobalTransferPayeeKycPage(repository: mockRepo),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollFinder = find.byType(SingleChildScrollView);
+        expect(scrollFinder, findsOneWidget);
+        final scrollView = tester.widget<SingleChildScrollView>(scrollFinder);
+        expect(
+          scrollView.keyboardDismissBehavior,
+          ScrollViewKeyboardDismissBehavior.onDrag,
+        );
+
+        // 点击首个输入框使其获得焦点
+        final firstInput = find.byType(TextFormField).first;
+        final firstEditable = find.byType(EditableText).first;
+        final inputFocusNode =
+            tester.widget<EditableText>(firstEditable).focusNode;
+        await tester.tap(firstInput);
+        await tester.pump();
+        expect(inputFocusNode.hasFocus, isTrue);
+
+        // 向上拖动表单并松手，验证输入框焦点已自动释放且滚动位置保持不回弹
+        await tester.drag(scrollFinder, const Offset(0, -300));
+        await tester.pumpAndSettle();
+
+        expect(inputFocusNode.hasFocus, isFalse);
+        expect(scrollView.controller?.offset ?? 0, greaterThan(0));
+      }
+    });
+
+    testWidgets('MSXKYCOptionsData 国家/地区与区号下拉选项完整覆盖全部 11 种应用语言', (tester) async {
+      final locales = <Locale>[
+        const Locale('zh', 'CN'),
+        const Locale('zh', 'TW'),
+        const Locale('en'),
+        const Locale('ja'),
+        const Locale('ko'),
+        const Locale('id'),
+        const Locale('ms'),
+        const Locale('th'),
+        const Locale('vi'),
+        const Locale('es'),
+        const Locale('tr'),
+      ];
+
+      final results = <String, String>{};
+      for (final loc in locales) {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: loc,
+            supportedLocales: locales,
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Builder(
+              builder: (context) {
+                final options = MSXKYCOptionsData.getCountryOptions(context);
+                final usOpt = options.firstWhere((e) => e.value == 'USA');
+                final areaOpts = MSXKYCOptionsData.getAreaCodeOptions(context);
+                final usArea = areaOpts.firstWhere((e) => e.subLabel == 'US');
+                expect(usArea.label, contains(usOpt.label.split(' (').first));
+                results[loc.toString()] =
+                    MSXKYCOptionsData.findCountryDisplayName(context, 'USA');
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+      }
+
+      expect(results['zh_CN'], '美国 (USA)');
+      expect(results['zh_TW'], '美國 (USA)');
+      expect(results['en'], 'United States (USA)');
+      for (final key in ['ja', 'ko', 'id', 'ms', 'th', 'vi', 'es', 'tr']) {
+        expect(results[key], isNotNull);
+        expect(results[key], endsWith(' (USA)'));
+        expect(results[key], isNot('United States (USA)'));
+      }
+    });
   });
 }

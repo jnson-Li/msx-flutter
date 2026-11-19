@@ -1,5 +1,9 @@
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_data.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_locales_asia.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_iso_regions_locales_global.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
 
 /// KYC 选项通用模型
@@ -254,12 +258,52 @@ class MSXKYCOptionsData {
     },
   ];
 
+  /// 根据当前应用语言解析国家/地区本地化名称（覆盖全部 11 种应用语言：zh / zh_TW / en / ja / ko / id / ms / th / vi / es / tr）
+  static String _resolveCountryDisplayNameForLocale(
+    BuildContext context, {
+    required String iso2,
+    String? fallbackZh,
+    String? fallbackEn,
+  }) {
+    final upperCode = iso2.trim().toUpperCase();
+    final rawLang = MSXGlobalTransferStrings.getCurrentLanguageCode(context);
+    final canonicalLang = MSXXCardOpenCardStrings.normalizeLanguageTag(rawLang);
+    final isoRecord = MSXXCardIsoRegionsData.regionsByIso2[upperCode];
+
+    if (canonicalLang == 'zh_TW') {
+      return isoRecord?.nameZhTw ?? fallbackZh ?? isoRecord?.nameEn ?? fallbackEn ?? upperCode;
+    }
+    if (canonicalLang == 'zh') {
+      return isoRecord?.nameZh ?? fallbackZh ?? isoRecord?.nameEn ?? fallbackEn ?? upperCode;
+    }
+    if (canonicalLang.isNotEmpty && canonicalLang != 'en') {
+      final asiaMatch =
+          MSXXCardIsoRegionsLocalesAsia.namesByIso2[upperCode]?.byLanguage(
+        canonicalLang,
+      );
+      if (asiaMatch != null && asiaMatch.isNotEmpty) {
+        return asiaMatch;
+      }
+      final globalMatch =
+          MSXXCardIsoRegionsLocalesGlobal.namesByIso2[upperCode]?.byLanguage(
+        canonicalLang,
+      );
+      if (globalMatch != null && globalMatch.isNotEmpty) {
+        return globalMatch;
+      }
+    }
+    return isoRecord?.nameEn ?? fallbackEn ?? upperCode;
+  }
+
   /// 获取格式化的国家选择项列表
   static List<KycSelectOption<String>> getCountryOptions(BuildContext context) {
-    final isZh =
-        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
     return countryList.map((item) {
-      final name = isZh ? item['nameZh']! : item['nameEn']!;
+      final name = _resolveCountryDisplayNameForLocale(
+        context,
+        iso2: item['code'] ?? '',
+        fallbackZh: item['nameZh'],
+        fallbackEn: item['nameEn'],
+      );
       final code = item['standardCode']!;
       return KycSelectOption<String>(
         value: code,
@@ -272,10 +316,13 @@ class MSXKYCOptionsData {
   /// 获取格式化的手机区号选择项列表
   static List<KycSelectOption<String>> getAreaCodeOptions(
       BuildContext context) {
-    final isZh =
-        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
     return countryList.map((item) {
-      final name = isZh ? item['nameZh']! : item['nameEn']!;
+      final name = _resolveCountryDisplayNameForLocale(
+        context,
+        iso2: item['code'] ?? '',
+        fallbackZh: item['nameZh'],
+        fallbackEn: item['nameEn'],
+      );
       final dial = item['dialCode']!;
       return KycSelectOption<String>(
         value: dial,
@@ -371,20 +418,41 @@ class MSXKYCOptionsData {
     ];
   }
 
-  /// 根据 code 查找国家展示文案
+  /// 根据 code 查找国家展示文案（优先匹配 KYC 列表，未命中时兜底全量 ISO 274 国家/地区多语言映射）
   static String findCountryDisplayName(BuildContext context, String code) {
-    if (code.isEmpty) return '';
-    final isZh =
-        MSXGlobalTransferStrings.getCurrentLanguageCode(context).startsWith('zh');
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) return '';
+    final upper = trimmed.toUpperCase();
+
     final item = countryList.firstWhere(
       (c) =>
-          c['standardCode']?.toUpperCase() == code.toUpperCase() ||
-          c['code']?.toUpperCase() == code.toUpperCase(),
+          c['standardCode']?.toUpperCase() == upper ||
+          c['code']?.toUpperCase() == upper,
       orElse: () => <String, String>{},
     );
-    if (item.isEmpty) return code;
-    final name = isZh ? item['nameZh']! : item['nameEn']!;
-    return '$name (${item['standardCode']})';
+    if (item.isNotEmpty) {
+      final name = _resolveCountryDisplayNameForLocale(
+        context,
+        iso2: item['code'] ?? '',
+        fallbackZh: item['nameZh'],
+        fallbackEn: item['nameEn'],
+      );
+      return '$name (${item['standardCode']})';
+    }
+
+    for (final entry in MSXXCardIsoRegionsData.regionsByIso2.values) {
+      if (entry.standardCode.toUpperCase() == upper ||
+          entry.code.toUpperCase() == upper) {
+        final name = _resolveCountryDisplayNameForLocale(
+          context,
+          iso2: entry.code,
+          fallbackZh: entry.nameZh,
+          fallbackEn: entry.nameEn,
+        );
+        return '$name (${entry.standardCode})';
+      }
+    }
+    return trimmed;
   }
 
   /// KYC 下拉选择底部弹窗搜索框组件 Key

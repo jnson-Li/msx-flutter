@@ -1300,32 +1300,39 @@ class _MSXGlobalTransferPayeeKycPageState
           },
         ),
       ),
-      body: Column(
-        children: [
-          // 顶部横条步骤指示器
-          MSXTwoStepProgressWidget(currentStep: _currentStep),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: _currentStep == 1
-                  ? _buildStepOneForm(context)
-                  : _buildStepTwoPhotos(context),
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: Column(
+          children: [
+            // 顶部横条步骤指示器
+            MSXTwoStepProgressWidget(currentStep: _currentStep),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: _currentStep == 1
+                    ? _buildStepOneForm(context)
+                    : _buildStepTwoPhotos(context),
+              ),
             ),
-          ),
-          // 底部常驻胶囊操作栏
-          MSXStepBottomBar(
-            currentStep: _currentStep,
-            isSubmitting: isSubmitting,
-            isSubmitEnabled: _currentStep == 1
-                ? (!_isLoadingFields &&
-                    !(_fieldParamsLoadError && _dynamicFields.isEmpty))
-                : _isSubmitEnabled,
-            onNext: _handleNext,
-            onPrev: _handlePrev,
-            onSubmit: _handleSubmit,
-          ),
-        ],
+            // 底部常驻胶囊操作栏
+            MSXStepBottomBar(
+              currentStep: _currentStep,
+              isSubmitting: isSubmitting,
+              isSubmitEnabled: _currentStep == 1
+                  ? (!_isLoadingFields &&
+                      !(_fieldParamsLoadError && _dynamicFields.isEmpty))
+                  : _isSubmitEnabled,
+              onNext: _handleNext,
+              onPrev: _handlePrev,
+              onSubmit: _handleSubmit,
+            ),
+          ],
+        ),
       ),
     );
   }
