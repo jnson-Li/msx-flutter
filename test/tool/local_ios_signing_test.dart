@@ -10,7 +10,9 @@ require 'tmpdir'
 require 'fileutils'
 require File.join(ARGV[0], 'scripts/configure_local_ios_signing')
 scenario = ARGV[1]
-now = Time.utc(2026, 10, 20)
+# 被测脚本最终会用真实 Time.now 校验描述文件有效期，固定日期会随时间过期导致用例失败，
+# 因此以当前时间为基准，夹具里的描述文件（30 天）和证书（60 天）有效期都相对它计算。
+now = Time.now.utc.floor
 team = '36QCPL8SQX'
 key = OpenSSL::PKey::RSA.new(1024)
 cert = OpenSSL::X509::Certificate.new

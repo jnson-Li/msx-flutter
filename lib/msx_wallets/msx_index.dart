@@ -181,7 +181,7 @@ class MSXWalletsRouters {
       return path;
     }
     String path =
-        '$rechargCoinPath?pop=${pop ? '1' : '0'}&fromAccount=${fromAccount.value}&type=${type.value}&hideHotCoin=$hideHotCoinS&onlySoftnoteCoin=$onlySoftnoteCoin';
+        '$rechargCoinPath?pop=${pop ? '1' : '0'}&fromAccount=${fromAccount.value}&type=${type.value}&hideHotCoin=$hideHotCoinS&onlySoftnoteCoin=$onlySoftnoteCoinS';
     return path;
   }
 
