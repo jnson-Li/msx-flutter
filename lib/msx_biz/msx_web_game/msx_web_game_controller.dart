@@ -100,7 +100,7 @@ class MSXWebGameController extends MSXBaseController {
   final Rxn<MSXWebGameBlockError> blockError = Rxn<MSXWebGameBlockError>();
   final Rxn<MSXWebGameAppInfo> appInfo = Rxn<MSXWebGameAppInfo>();
 
-  /// WebView 首次加载状态：首次 onLoadEnd 前显示 loading 遮罩，之后 H5 内部跳转不再显示。
+  /// 首屏就绪或首次加载结束后，H5 内部跳转不再显示遮罩。
   final RxBool webLoading = true.obs;
   final RxBool initialLoadDone = false.obs;
 
@@ -112,6 +112,8 @@ class MSXWebGameController extends MSXBaseController {
 
   bool _closed = false;
   int _loadVersion = 0;
+  int _documentVersion = 0;
+  bool _documentStarted = false;
 
   /// 免翻墙镜像改写后的 host；仅当原始地址已通过 `webAuthDomain` 校验时才记录。
   String? _approvedMirrorHost;
@@ -140,6 +142,8 @@ class MSXWebGameController extends MSXBaseController {
   /// 主框架加载失败后重新加载：丢弃已缓存的镜像选择并重新拉取详情、重新选镜像，
   /// 避免一直重试已经失效的镜像。
   Future<void> reloadAfterFailure() {
+    _documentVersion++;
+    _documentStarted = false;
     pageLoadTracker.restart();
     domainSelector.resetSelection();
     initialLoadDone.value = false;
@@ -266,6 +270,8 @@ class MSXWebGameController extends MSXBaseController {
 
   /// WebView 首次开始加载。
   void onWebLoadStart({String? url}) {
+    _documentVersion++;
+    _documentStarted = true;
     pageLoadTracker.started(url);
     if (!initialLoadDone.value) webLoading.value = true;
   }
@@ -273,12 +279,33 @@ class MSXWebGameController extends MSXBaseController {
   /// WebView 加载结束（成功或失败），之后 H5 内部跳转不再显示遮罩。
   void onWebLoadEnd({String? url}) {
     pageLoadTracker.finished(url);
+    _hideInitialLoading();
+  }
+
+  void _hideInitialLoading() {
     webLoading.value = false;
     initialLoadDone.value = true;
   }
 
-  /// 分发 H5 通过 JSBridge 发来的消息：保存图片优先，其余交给 OAuth 与划转处理。
-  Future<void> onBridgeMessage(String rawData) async {
+  Future<void> onBridgeMessage(
+    String rawData, {
+    Future<bool> Function(String script)? checkCurrentDocument,
+  }) async {
+    final document = parseFirstScreenReadyDocument(rawData);
+    if (document != null) {
+      if (!_canRevealFirstScreen || checkCurrentDocument == null) return;
+      final version = _documentVersion;
+      try {
+        final matches =
+            await checkCurrentDocument(makeFirstScreenDocumentCheck(document));
+        if (matches && version == _documentVersion && _canRevealFirstScreen) {
+          _hideInitialLoading();
+        }
+      } catch (error) {
+        debugPrint('[WebGame] 首屏信号校验失败: ${error.runtimeType}');
+      }
+      return;
+    }
     final saveParams = parseSaveImageMessage(rawData);
     if (saveParams != null) {
       await saveImageHandler?.call(saveParams);
@@ -287,6 +314,12 @@ class MSXWebGameController extends MSXBaseController {
     oauth.handleBridgeMessage(rawData);
     transfer.handleBridgeMessage(rawData);
   }
+
+  bool get _canRevealFirstScreen =>
+      !_closed &&
+      _documentStarted &&
+      loadState.value == MSXWebGameLoadState.ready &&
+      !initialLoadDone.value;
 
   @override
   void onClose() {

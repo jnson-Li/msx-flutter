@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -255,6 +256,58 @@ void main() {
   });
 
   group('JSBridge 分发', () {
+    const url = 'https://cfg.com/';
+    const ready =
+        '{"type":"firstScreenReady","document":"[\\"https://cfg.com/\\",123]"}';
+
+    test('首屏信号只在入口检查及主文档开始后提前关闭遮罩', () async {
+      repository.onFetchAppDetail =
+          (id) async => sampleAppInfo(extraInfo: {'webUrl': url});
+      final controller = buildController(repository: repository);
+      addTearDown(controller.onClose);
+      await controller.onBridgeMessage(ready,
+          checkCurrentDocument: (_) async => fail('入口检查时不得验证'));
+      expect(controller.showLoading, isTrue);
+
+      await controller.load();
+      await controller.onBridgeMessage(ready,
+          checkCurrentDocument: (_) async => fail('主文档未开始时不得验证'));
+      controller.onWebLoadStart(url: url);
+      await controller.onBridgeMessage(ready, checkCurrentDocument: (script) async {
+        expect(script, contains('performance.timeOrigin'));
+        expect(script, contains(url));
+        return true;
+      });
+      expect(controller.showLoading, isFalse);
+
+      controller.onWebLoadEnd(url: url);
+      controller.onWebLoadStart(url: url);
+      expect(controller.showLoading, isFalse);
+    });
+
+    test('不匹配和同 URL 重新导航前的信号均不撤罩，加载结束仍兜底', () async {
+      repository.onFetchAppDetail =
+          (id) async => sampleAppInfo(extraInfo: {'webUrl': url});
+      final controller = buildController(repository: repository);
+      addTearDown(controller.onClose);
+      await controller.load();
+      controller.onWebLoadStart(url: url);
+      await controller.onBridgeMessage(ready,
+          checkCurrentDocument: (_) async => false);
+      expect(controller.showLoading, isTrue);
+
+      final check = Completer<bool>();
+      final pending = controller.onBridgeMessage(ready,
+          checkCurrentDocument: (_) => check.future);
+      controller.onWebLoadStart(url: url);
+      check.complete(true);
+      await pending;
+      expect(controller.showLoading, isTrue);
+
+      controller.onWebLoadEnd(url: url);
+      expect(controller.showLoading, isFalse);
+    });
+
     test('保存图片消息只交给保存处理器，不进入授权和划转', () async {
       final saved = <String>[];
       final controller = buildController(repository: repository);

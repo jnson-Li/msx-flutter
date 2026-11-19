@@ -11,10 +11,11 @@ import 'page_performance_fakes.dart';
 /// 保留真实 DWebViewController 的创建、回调绑定与销毁时序，仅隔离平台通道。
 class _Platform extends WebViewPlatform {
   late _Navigation navigation;
+  late _Controller controller;
   @override
   PlatformWebViewController createPlatformWebViewController(
           PlatformWebViewControllerCreationParams params) =>
-      _Controller(params);
+      controller = _Controller(params);
   @override
   PlatformNavigationDelegate createPlatformNavigationDelegate(
           PlatformNavigationDelegateCreationParams params) =>
@@ -48,6 +49,7 @@ class _Navigation extends PlatformNavigationDelegate {
 
 class _Controller extends PlatformWebViewController {
   _Controller(super.params) : super.implementation();
+  int clearCacheCalls = 0;
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
   @override
@@ -65,7 +67,7 @@ class _Controller extends PlatformWebViewController {
   @override
   Future<void> setUserAgent(String? userAgent) async {}
   @override
-  Future<void> clearCache() async {}
+  Future<void> clearCache() async => clearCacheCalls++;
   @override
   Future<void> setVerticalScrollBarEnabled(bool enabled) async {}
   @override
@@ -102,6 +104,11 @@ void main() {
       platformCreationParams: const PlatformWebViewControllerCreationParams(),
       pageLoadTracker: MSXWebLoadTracker(performance: fake.performance),
     );
+  });
+
+  test('通用 WebView 初始化时不清理平台缓存', () {
+    expect(platform.controller.clearCacheCalls, 0);
+    controller.onClose();
   });
 
   test('实际 NavigationDelegate 完成时上报脱敏路径，关闭后旧回调不再采集', () async {

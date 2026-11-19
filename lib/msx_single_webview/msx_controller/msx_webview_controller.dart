@@ -1,6 +1,7 @@
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_performance/msx_web_performance_origins.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsbridge_flutter/dsbridge_flutter.dart';
@@ -241,6 +242,51 @@ class MSXWebViewController extends MSXBaseController {
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
   Rx<int> loadProgress = 0.obs;
+  final _firstScreenReady = false.obs;
+  int _documentVersion = 0;
+
+  bool get showLoadingOverlay =>
+      loadProgress.value < 100 && !_firstScreenReady.value;
+
+  @visibleForTesting
+  void resetFirstScreenReady() {
+    _documentVersion++;
+    _firstScreenReady.value = false;
+  }
+
+  Future<void> handleFirstScreenReady(String message) async {
+    if (_navigationClosed ||
+        _documentVersion == 0 ||
+        !showLoadingOverlay ||
+        _hasFirstScreenLoadError) {
+      return;
+    }
+    final version = _documentVersion;
+    try {
+      final matches = await matchesFirstScreenDocument(message);
+      if (matches &&
+          !_navigationClosed &&
+          version == _documentVersion &&
+          !_hasFirstScreenLoadError) {
+        _firstScreenReady.value = true;
+      }
+    } catch (error) {
+      debugPrint('WebView 首屏信号校验失败: ${error.runtimeType}');
+    }
+  }
+
+  bool get _hasFirstScreenLoadError => shouldShowWebViewErrorPage(
+      currentProcessUriRespError.value,
+      isIOS: Platform.isIOS);
+
+  @protected
+  Future<bool> matchesFirstScreenDocument(String message) async {
+    final result = await webViewController.runJavaScriptReturningResult(
+      'JSON.stringify([location.href, performance.timeOrigin]) === '
+      '${jsonEncode(message)}',
+    );
+    return result == true || result == 'true';
+  }
 
   /// 导航栏当前展示的标题（配置标题或 H5 document.title），页面加载完成后刷新。
   /// 若调用方传入了 configuredTitle，构造时直接预填，避免加载期间标题空白闪烁；
@@ -336,7 +382,6 @@ class MSXWebViewController extends MSXBaseController {
 
     controller
       ..setUserAgent(jcUserAgent)
-      ..clearCache()
       // 隐藏原生层滚动指示条：Android 为 View 级滚动条、iOS 为 UIScrollView
       // 指示器，均由原生绘制，H5 的 CSS 无法覆盖，需通过平台 API 分别关闭
       // 横、纵向指示条，避免页面滚动时在内容右侧/底部出现灰色滚动条。
@@ -357,6 +402,7 @@ class MSXWebViewController extends MSXBaseController {
           }
         }
       }, onPageStarted: (url) {
+        resetFirstScreenReady();
         this.pageLoadTracker.started(url);
         currentProcessUri.value = url;
         preProcessUri.value = null;

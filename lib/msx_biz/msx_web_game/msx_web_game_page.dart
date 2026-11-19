@@ -302,6 +302,7 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
     Map<String, String> headers,
   ) {
     final userAgent = MSXAppInfoManager().appInfo?.userAgent;
+    final reloadSeq = _reloadSeq;
     return InAppWebView(
       key: ValueKey('$uri#$_reloadSeq'),
       initialUrlRequest: URLRequest(url: WebUri(uri), headers: headers),
@@ -333,7 +334,18 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
           callback: (args) {
             // 只接受带主框架令牌的消息，丢弃第三方 iframe 伪造的桥调用。
             final message = extractTrustedBridgeMessage(args, _bridgeToken);
-            if (message != null) controller.onBridgeMessage(message);
+            if (message != null) {
+              controller.onBridgeMessage(message,
+                  checkCurrentDocument: (script) async {
+                bool isCurrentView() =>
+                    mounted &&
+                    reloadSeq == _reloadSeq &&
+                    identical(_webViewController, webView);
+                if (!isCurrentView()) return false;
+                final result = await webView.evaluateJavascript(source: script);
+                return isCurrentView() && (result == true || result == 'true');
+              });
+            }
             return null;
           },
         );

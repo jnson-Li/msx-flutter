@@ -100,8 +100,34 @@ String generateWebGameBridgeToken([Random? random]) {
 /// [extractTrustedBridgeMessage] 丢弃。
 String buildWebGameUserScript(String token) {
   final shim = kWebGameMessageShim.replaceAll('__MSX_BRIDGE_TOKEN__', token);
-  return '$shim\n$kWebGameInjectScript';
+  return '''
+$shim
+$kWebGameInjectScript
+window.MSXBridge.firstScreenReady = function() {
+  window.ReactNativeWebView.postMessage(JSON.stringify({
+    type: 'firstScreenReady',
+    document: JSON.stringify([location.href, performance.timeOrigin])
+  }));
+};
+true;
+''';
 }
+
+String? parseFirstScreenReadyDocument(String raw) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! Map || decoded['type'] != 'firstScreenReady') return null;
+  final document = decoded['document'];
+  return document is String && document.isNotEmpty ? document : null;
+}
+
+String makeFirstScreenDocumentCheck(String document) =>
+    'JSON.stringify([location.href, performance.timeOrigin]) === '
+    '${jsonEncode(document)}';
 
 /// 校验 handler 参数 `[token, message]`：令牌匹配且消息为字符串时返回消息，否则返回 null。
 String? extractTrustedBridgeMessage(List<dynamic> args, String token) {

@@ -63,6 +63,12 @@ class MSX_DappPageState
         onMessageReceived: (message) {
       webViewBridge.handleOldVersionJs(message.message);
     });
+    // Pre-IPO H5 目前未发送 firstScreenReady，撤罩仍由 onProgress(100) 或
+    // onPageFinished 触发；当前真机样本中 onProgress(100) 先到，顺序不保证。
+    controller.webViewController.addJavaScriptChannel('firstScreenReady',
+        onMessageReceived: (message) {
+      controller.handleFirstScreenReady(message.message);
+    });
     controller.webViewController
         .setBackgroundColor(_pageBackgroundColor(context));
     // 原生导航栏显隐变化会改变状态栏区域的背景来源，需同步状态栏内容颜色。
@@ -179,9 +185,8 @@ class MSX_DappPageState
           child: Stack(
             children: [
               MSXWebView(initUri: url),
-              // 加载未完成时遮住 H5 的中间内容并阻止点击；进度达到 100% 后显示网页。
               // 遮罩位于进度条和错误页下方，保留加载反馈及失败后的重试入口。
-              if (controller.loadProgress.value < 100)
+              if (controller.showLoadingOverlay)
                 Positioned.fill(
                   child: AbsorbPointer(
                     child: ColoredBox(

@@ -50,6 +50,16 @@ void main() {
       expect(parseBridgeMessage(jsonEncode([1, 2])), isNull);
     });
 
+    test('首屏信号必须携带非空文档标识', () {
+      final document = jsonEncode(['https://cfg.com/', 123]);
+      expect(
+          parseFirstScreenReadyDocument(
+              jsonEncode({'type': 'firstScreenReady', 'document': document})),
+          document);
+      expect(parseFirstScreenReadyDocument('{"type":"firstScreenReady"}'), isNull);
+      expect(parseFirstScreenReadyDocument('not json'), isNull);
+    });
+
     test('解析保存图片消息，fileName 缺失时为 null', () {
       final params = parseSaveImageMessage(jsonEncode({
         'action': 'SAVE_IMAGE',
@@ -135,6 +145,7 @@ void main() {
       expect(script, contains("callHandler('MSXWebGameBridge', 'tok123'"));
       expect(script, isNot(contains('__MSX_BRIDGE_TOKEN__')));
       expect(script, contains('window.MSXBridge'));
+      expect(script, contains('window.MSXBridge.firstScreenReady'));
     });
 
     test('注入脚本的控制台日志不输出请求参数（避免泄露 openId）', () {
