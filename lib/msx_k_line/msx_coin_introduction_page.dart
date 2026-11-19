@@ -13,6 +13,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
@@ -348,16 +349,65 @@ enum MSXCoinInfoType {
 
 }
 
+/// 币种信息数据源：默认走真实仓库，测试可注入以隔离网络。
+class MSXCoinIntroductionDataSource {
+  const MSXCoinIntroductionDataSource({
+    this.supported = _defaultSupported,
+    this.overview = _defaultOverview,
+    this.info = _defaultInfo,
+    this.currencyConfig = _defaultCurrencyConfig,
+    this.convertUsd = _defaultConvertUsd,
+  });
+
+  /// 是否被 Coingecko 收录，仅决定展示哪一套 UI。
+  final Future<bool?> Function(String currency) supported;
+
+  /// Coingecko 概览。
+  final Future<MSXCurrencyOverview?> Function(String currency) overview;
+
+  /// 平台自配币种信息。
+  final Future<MSXCurrencyInfo?> Function(String currency) info;
+
+  /// 本地币种配置（名称、logo），缓存缺失时默认实现会触发配置刷新。
+  final MSXCurrencyConfig? Function(String currency) currencyConfig;
+
+  static MSXCurrencyConfig? _defaultCurrencyConfig(String currency) =>
+      MSXCurrencyConfigRepository().getCurrencyConfig(currency: currency);
+
+  /// 把 USD 金额折合成当前法币字符串；汇率缓存缺失时返回 null（默认实现会触发汇率刷新）。
+  final String? Function(String usdAmount) convertUsd;
+
+  static String? _defaultConvertUsd(String usdAmount) =>
+      MSXAssistPriceRepository().calculateConvertPriceSting(
+          coin: 'usd',
+          amount: usdAmount,
+          isNeedGroupSeparator: false,
+          fiat: MSXConvertRepository().currency);
+
+  static Future<bool?> _defaultSupported(String currency) =>
+      MSXSpotRepository().currencySupported(currency: currency);
+
+  static Future<MSXCurrencyOverview?> _defaultOverview(String currency) =>
+      MSXSpotRepository().currencyOverview(currency: currency);
+
+  static Future<MSXCurrencyInfo?> _defaultInfo(String currency) =>
+      MSXSpotRepository().getCurrencyInfo(currency: currency);
+}
+
 class MSXCoinIntroductionPage extends StatefulWidget {
   const MSXCoinIntroductionPage(
       {super.key,
       required this.coin,
-      this.controller});
+      this.controller,
+      this.dataSource = const MSXCoinIntroductionDataSource()});
 
   /// 币种
   final String coin;
 
   final MSXCoinIntroductionController? controller;
+
+  /// 数据源，默认使用真实接口。
+  final MSXCoinIntroductionDataSource dataSource;
 
   @override
   State<MSXCoinIntroductionPage> createState() => MSXCoinIntroductionPageState();
@@ -371,6 +421,17 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
   MSXCoinInfoType _type = MSXCoinInfoType.byNative;
 
   bool _isShowMore = false;
+
+  /// 请求代次，每次加载自增，用于丢弃切换币种后返回的旧结果。
+  int _loadGeneration = 0;
+
+  /// Coingecko 概览 / 平台自配信息是否仍在加载。
+  /// 不能用「数据为 null」判断：接口返回空或失败同样为 null，此时「关于」应显示 -- 而非一直骨架屏。
+  bool _overviewLoading = true;
+  bool _infoLoading = true;
+
+  /// supported 是否仍在请求：未返回前不知道谁是「关于」的主来源，需保持骨架屏避免内容先后跳变。
+  bool _supportedLoading = true;
 
   String? _coinLogo;
   late String _currencyName;
@@ -415,45 +476,82 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
     _currency = coin;
     currencyOverview = null;
     currencyInfo = null;
+    _overviewLoading = true;
+    _infoLoading = true;
+    _supportedLoading = true;
     _loadData();
     _getCoinName();
   }
 
+  /// 加载币种信息：`supported`、Coingecko 概览、平台自配信息三个接口始终并发请求，
+  /// `supported` 只决定展示哪一套 UI，不再决定是否请求另一个接口，三者互不阻塞。
+  /// 用 [_loadGeneration] 丢弃切换币种后返回的旧结果，避免旧币种数据覆盖新币种。
   void _loadData() {
-    if (_currency == '-') {
+    final generation = ++_loadGeneration;
+    final currency = _currency;
+    if (currency == '-') {
+      // 无有效币种不发请求，「关于」直接显示 --，不能一直停在骨架屏。
+      _overviewLoading = false;
+      _infoLoading = false;
+      _supportedLoading = false;
       return;
     }
-    MSXSpotRepository().currencySupported(currency: _currency).then((value) {
-      if (value == true) {
-        MSXSpotRepository().currencyOverview(currency: _currency).then((value) {
+    final dataSource = widget.dataSource;
 
-          if (mounted) {
-            setState(() {
-              _type = MSXCoinInfoType.byCoingecko;
-              currencyOverview = value;
-            });
-          }
+    // 是否可以应用本次结果：页面仍存在且币种未被切换。
+    bool isCurrent() => mounted && generation == _loadGeneration;
 
-        }).onError((error, stackTrace) {
-          logger.e(error.toString());
-        });
-      } else {
-        MSXSpotRepository().getCurrencyInfo(currency: _currency).then((value) {
-          if (mounted) {
-            setState(() {
-              _type = MSXCoinInfoType.byNative;
-              currencyInfo = value;
-            });
-          }
-        }).onError((error, stackTrace) {
-        });
-      }
+    dataSource.supported(currency).then((value) {
+      if (!isCurrent()) return;
+      // 未收录或查询失败（null）沿用原有默认的平台自配版。
+      setState(() {
+        _type = value == true
+            ? MSXCoinInfoType.byCoingecko
+            : MSXCoinInfoType.byNative;
+        _supportedLoading = false;
+      });
     }).onError((error, stackTrace) {
-      logger.e(error.toString());
+      logger.e('Coin supported request failed: ${error.runtimeType}');
+      // 失败按未收录处理（平台自配版优先），并结束 supported 加载。
+      if (!isCurrent()) return;
+      setState(() {
+        _type = MSXCoinInfoType.byNative;
+        _supportedLoading = false;
+      });
     });
-    final config =
-        MSXCurrencyConfigRepository().getCurrencyConfig(currency: _currency);
+
+    dataSource.overview(currency).then((value) {
+      if (!isCurrent()) return;
+      setState(() {
+        currencyOverview = value;
+        _overviewLoading = false;
+      });
+    }).onError((error, stackTrace) {
+      logger.e('Coin overview request failed: ${error.runtimeType}');
+      // 失败也结束加载，「关于」改为显示 --
+      if (!isCurrent()) return;
+      setState(() {
+        _overviewLoading = false;
+      });
+    });
+
+    dataSource.info(currency).then((value) {
+      if (!isCurrent()) return;
+      setState(() {
+        currencyInfo = value;
+        _infoLoading = false;
+      });
+    }).onError((error, stackTrace) {
+      logger.e('Coin info request failed: ${error.runtimeType}');
+      if (!isCurrent()) return;
+      setState(() {
+        _infoLoading = false;
+      });
+    });
+
+    final config = dataSource.currencyConfig(currency);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+      if (!isCurrent()) return;
       setState(() {
         _coinLogo = config?.logo;
       });
@@ -461,8 +559,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
   }
 
   void _getCoinName() {
-    final config =
-        MSXCurrencyConfigRepository().getCurrencyConfig(currency: _currency);
+    final config = widget.dataSource.currencyConfig(_currency);
     var displayName = config?.displayName;
     if (displayName != null) {
       _currencyName = displayName;
@@ -477,10 +574,13 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
         _coinNameWidget(context),
         const SizedBox(height: 16),
         _coinInfoWidget(context),
-        const SizedBox(height: 30),
-        Offstage(
-            offstage: currencyInfo?.introduction == null || currencyInfo?.introduction == '',
-            child: _coinIntroductionWidget(context)),
+        // 「关于 XXX」距上方内容 32
+        const SizedBox(height: 32),
+        // 「关于 XXX」常驻展示，内容为空时在区块内显示 --
+        _coinIntroductionWidget(context),
+        // 免责声明：距「关于」内容 32
+        const SizedBox(height: 32),
+        _disclaimerWidget(context),
         const SizedBox(height: 30),
       ],
     );
@@ -492,16 +592,31 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
         _coinNameWidget(context),
         const SizedBox(height: 20),
         _coinOverviewWidget(context),
-        const SizedBox(height: 26),
+        // 「关于 XXX」距上方内容 32
+        const SizedBox(height: 32),
         // _coinResourceWidget(context),
         // const SizedBox(height: 30),
-        Offstage(
-            offstage: currencyOverview?.desc == null || currencyOverview?.desc == '',
-            child: _coinDescriptionWidget(context)),
+        // 「关于 XXX」常驻展示，内容为空时在区块内显示 --
+        _coinDescriptionWidget(context),
+        // 免责声明：距「关于」内容 32
+        const SizedBox(height: 32),
+        _disclaimerWidget(context),
         const SizedBox(height: 30),
         // _coinSocialMediaWidget(context),
         // const SizedBox(height: 30),
       ],
+    );
+  }
+
+  /// 数据来源免责声明：常驻展示在「关于 XXX」下方，两套 UI 共用，文案走多语言资源。
+  Widget _disclaimerWidget(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Text(
+        context.l10n().k_line_introduction_tips,
+        key: const ValueKey('coin_disclaimer'),
+        style: context.cvColors().textSecond.s12W400,
+      ),
     );
   }
 
@@ -533,17 +648,11 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
     bool isLoading = currencyOverview == null;
 
     final unit = MSXConvertRepository().getLegalTenderUnit();
-    var marketCapAmount = MSXAssistPriceRepository().calculateConvertPriceSting(
-        coin: 'usd',
-        amount: currencyOverview?.marketCap ?? '0',
-        isNeedGroupSeparator: false,
-        fiat: MSXConvertRepository().currency);
+    final convertUsd = widget.dataSource.convertUsd;
+    var marketCapAmount = convertUsd(currencyOverview?.marketCap ?? '0');
 
-    var fullyDilutedValuationAmount = MSXAssistPriceRepository().calculateConvertPriceSting(
-        coin: 'usd',
-        amount: currencyOverview?.fullyDilutedValuation ?? '0',
-        isNeedGroupSeparator: false,
-        fiat: MSXConvertRepository().currency);
+    var fullyDilutedValuationAmount =
+        convertUsd(currencyOverview?.fullyDilutedValuation ?? '0');
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
       _rowItem(context,
@@ -664,8 +773,37 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
     ]);
   }
 
+  /// 非空白文本才算有内容，否则返回 null。
+  String? _nonBlank(String? text) =>
+      (text == null || text.trim().isEmpty) ? null : text;
+
+  /// 「关于 XXX」正文：Coingecko 收录时优先 overview.desc、其次 info.introduction；
+  /// 未收录（含 supported 失败）时优先 info.introduction、其次 overview.desc；都没有返回 null。
+  String? get _aboutContent {
+    final desc = _nonBlank(currencyOverview?.desc);
+    final introduction = _nonBlank(currencyInfo?.introduction);
+    return _type == MSXCoinInfoType.byCoingecko
+        ? (desc ?? introduction)
+        : (introduction ?? desc);
+  }
+
+  /// 「关于 XXX」是否仍在加载：supported 未返回时不知道主来源；
+  /// 主来源有内容即可展示；主来源没有内容时，要等兜底来源返回后才能决定显示正文还是 --。
+  bool get _aboutLoading {
+    if (_supportedLoading) return true;
+    final isCoingecko = _type == MSXCoinInfoType.byCoingecko;
+    final primaryLoading = isCoingecko ? _overviewLoading : _infoLoading;
+    final fallbackLoading = isCoingecko ? _infoLoading : _overviewLoading;
+    final primary = _nonBlank(isCoingecko
+        ? currencyOverview?.desc
+        : currencyInfo?.introduction);
+    if (primaryLoading) return true;
+    return primary == null && fallbackLoading;
+  }
+
   Widget _coinDescriptionWidget(BuildContext context) {
-    final desc = currencyOverview?.desc ?? '';
+    final desc = _aboutContent ?? '';
+    final aboutLoading = _aboutLoading;
     final sections = desc.split('</p>');
 
     String html;
@@ -682,7 +820,8 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
       html = desc;
     }
 
-    return SizedBox(
+    // 「关于 XXX」区块：优先 desc、其次 introduction；加载中显示骨架屏，都没有时显示 --
+    final content = SizedBox(
       width: double.infinity,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -693,14 +832,23 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
                 .l10n()
                 .k_line_introduction_regarding
                 .format([_currencyName]),
-            style: context.cvColors().textFirst.s16W600,
+            style: context.cvColors().textFirst.s16W500,
           ),
           const SizedBox(height: 16),
-          Html(
+          if (aboutLoading)
+            _aboutSkeletonLines(context.cvColors().textSecond.s12W400)
+          else if (desc.trim().isEmpty)
+            Text(
+              '--',
+              key: const ValueKey('coin_description_empty'),
+              style: context.cvColors().textSecond.s12W400,
+            )
+          else
+            Html(
             data: html,
             style: {
               "body": Style(
-                color: context.cvColors().textFirst,
+                color: context.cvColors().textSecond,
                 fontSize: FontSize(12),
                 fontWeight: FontWeight.w400,
                 lineHeight: const LineHeight(1.4),
@@ -718,7 +866,8 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
               }
             },
           ),
-          const SizedBox(height: 12),
+          // 「查看更多」只在可折叠时占位；不可折叠时不能留下空白，否则下方免责声明的间距会变大
+          if (canExpanded) const SizedBox(height: 12),
           Offstage(
             offstage: !canExpanded,
             child: InkWell(
@@ -757,10 +906,31 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
         ],
       ),
     );
+    return aboutLoading
+        ? content.intoShimmer(context,
+            key: const ValueKey('coin_description_skeleton'))
+        : content;
+  }
+
+  /// 「关于 XXX」加载中的占位文本：用多行占位文字，让骨架屏呈现段落形状。
+  Widget _aboutSkeletonLines(TextStyle style) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('-----------------------------', style: style),
+        const SizedBox(height: 6),
+        Text('---------------------------------------', style: style),
+        const SizedBox(height: 6),
+        Text('--------------------', style: style),
+      ],
+    );
   }
 
   Widget _coinIntroductionWidget(BuildContext context) {
-    return SizedBox(
+    final introduction = _aboutContent ?? '';
+    final aboutLoading = _aboutLoading;
+    // 平台自配版「关于 XXX」：优先 introduction、其次 desc；加载中显示骨架屏，都没有时显示 --
+    final content = SizedBox(
       width: double.infinity,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -771,16 +941,28 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
                 .l10n()
                 .k_line_introduction_regarding
                 .format([_currencyName]),
-            style: context.h1(),
+            style: context.cvColors().textFirst.s16W500,
           ),
           const SizedBox(height: 12),
-          Html(
-            data: currencyOverview?.desc ?? '',
+          if (aboutLoading)
+            _aboutSkeletonLines(context.cvColors().textSecond.s12W400)
+          else if (introduction.trim().isEmpty)
+            Text(
+              '--',
+              key: const ValueKey('coin_introduction_empty'),
+              style: context.cvColors().textSecond.s12W400,
+            )
+          else
+            Html(
+              data: introduction,
             style: {
               "body": Style(
-                color: context.cvColors().textFirst,
+                color: context.cvColors().textSecond,
                 lineHeight: const LineHeight(1.4),
-                fontSize: FontSize(16),
+                fontSize: FontSize(12),
+                fontWeight: FontWeight.w400,
+                margin: Margins.zero,
+                padding: HtmlPaddings.zero,
               ),
               "a": Style(
                 color: context.cvColors().main,
@@ -796,6 +978,10 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
         ],
       ),
     );
+    return aboutLoading
+        ? content.intoShimmer(context,
+            key: const ValueKey('coin_introduction_skeleton'))
+        : content;
   }
 
   Widget _rowItem(
@@ -809,7 +995,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
   }) {
     Widget titleWidget = Text(
       title,
-      style: context.cvColors().textFirst.s14W400,
+      style: context.cvColors().textSecond.s14W400,
     );
     String valueString = value == null ? '--' : '$prefix$value';
     // 白皮书/官网/区块查询等 URL 可能很长，必须限制在剩余宽度内省略，避免 Row 横向溢出
