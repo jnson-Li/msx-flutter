@@ -1,5 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_item.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_home_balance_skeleton.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
@@ -56,7 +56,7 @@ class MSXHomeHeadWidgetState extends State<MSXHomeHeadWidget> {
 
   Widget getHomeVisbleWidget() {
     if(controller.pageType.value == HOME_HEAD_LOADING){
-      return const MSXWalletSpotHeaderShimmerWidget();
+      return const MSXHomeBalanceSkeleton();
     } if (controller.pageType.value == HOME_HEAD_DEPOSIT_GUIDE) {
       return const MSXDepositGuideGroup();
     } else {

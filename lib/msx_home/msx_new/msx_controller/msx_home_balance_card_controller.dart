@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+
+import 'package:msx/msx_common/msx_exact_money.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
 
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
@@ -22,11 +26,19 @@ import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 
+typedef HomeBalanceAnalysisFetcher = Future<MSXProfitLossAnalysisModel?> Function({
+  String quoteCurrency,
+  int type,
+});
+
 /// 资产卡片控制器
 class MSXHomeBalanceCardController extends GetxController {
+  MSXHomeBalanceCardController({HomeBalanceAnalysisFetcher? balanceFetcher})
+      : _balanceFetcher = balanceFetcher ?? MSXHomeRepository().balanceAnalysis;
+
+  final HomeBalanceAnalysisFetcher _balanceFetcher;
   // 资产显示相关
   var isShowAsset = false.obs;
-  RxBool isHiden = false.obs;
   RxString balance = '--'.obs;
   RxString balanceUnit = '--'.obs;
   RxString balancePricing = '≈ --'.obs;
@@ -50,6 +62,12 @@ class MSXHomeBalanceCardController extends GetxController {
 
   ///是否显示充值引导
   RxBool isShowDepositCard = false.obs;
+
+  /// 首次资产结果确认前保持骨架；已展示的数据在同账号刷新时保留。
+  final hasBalanceData = false.obs;
+  final balanceFailed = false.obs;
+  int? _balanceSession;
+  int _balanceRequestId = 0;
 
   // 事件订阅
   StreamSubscription? _loginStatusSubscription;
@@ -90,20 +108,50 @@ class MSXHomeBalanceCardController extends GetxController {
   /// 加载余额数据
   Future<void> _loadBalanceData() async {
     if (MSXUserInfoManager().isLogin()) {
-      _requestBalance();
+      await _requestBalance();
     }
   }
 
-  /// 请求余额分析
+  /// 只允许当前账号的最新请求结束首次加载，避免账号切换时显示旧结果。
   Future<void> _requestBalance() async {
-    final result =
-        await repository.balanceAnalysis(quoteCurrency: coinConvert, type: 1);
+    final session = MSXUserInfoCase().sessionGeneration;
+    if (_balanceSession != session) {
+      clearBalanceData();
+      _balanceSession = session;
+    }
+    final requestId = ++_balanceRequestId;
+    balanceFailed.value = false;
+    try {
+      final result = await _balanceFetcher(quoteCurrency: coinConvert, type: 1);
+      if (isClosed || session != MSXUserInfoCase().sessionGeneration ||
+          requestId != _balanceRequestId) {
+        return;
+      }
+      final selectedAmount = coinConvert.toLowerCase() == 'usdt'
+          ? result?.totalBalanceUsdt : result?.totalBalanceBtc;
+      // 缺少总资产或当前计价金额时不能认定为零资产，也不能露出 -- 布局。
+      if (msxMoneyDecimal(result?.totalBalanceUsdt) == null ||
+          msxMoneyDecimal(selectedAmount) == null) {
+        balanceFailed.value = true;
+        return;
+      }
+      _applyBalanceResult(result!);
+      hasBalanceData.value = true;
+    } catch (error) {
+      if (!isClosed && session == MSXUserInfoCase().sessionGeneration &&
+          requestId == _balanceRequestId) {
+        balanceFailed.value = true;
+      }
+    }
+  }
+
+  void _applyBalanceResult(MSXProfitLossAnalysisModel result) {
     MSXHomeEventsTracker.trackHomeLoadTime(
       balanceLoadTime: DateTime.now().millisecondsSinceEpoch,
     );
-    if (result != null) {
+    {
       if (result.totalBalanceBtc != null || result.totalBalanceUsdt != null) {
-        _handlerBalanceToUpdateDipsplayView(result.totalBalanceUsdt ?? '0');
+        _handlerBalanceToUpdateDipsplayView(result.totalBalanceUsdt ?? '');
         final tmpUnit = MSXConvertRepository().getLegalTenderUnit();
         fiatUnit = tmpUnit;
         String? eqPrice;
@@ -175,18 +223,6 @@ class MSXHomeBalanceCardController extends GetxController {
 
   Future<void> _handleTotalBalance(MSXTotalBalance? value) async {
     if (value != null) {
-      //目前去掉内部管理
-      try {
-        final usdtString = value.totalUsdtAmount ?? '';
-        final tmp = value.totalUsdtAmount?.removeDecimal();
-        if (tmp != null && tmp.length > 1) {
-
-        } else {
-          final tmp = double.parse(usdtString);
-          isHiden.value = tmp <= 5;
-        }
-      } catch (e) {}
-
       if (value.totalBtcAmount != null) {
         final tmpUnit = MSXConvertRepository().getLegalTenderUnit();
         fiatUnit = tmpUnit;
@@ -194,7 +230,7 @@ class MSXHomeBalanceCardController extends GetxController {
             coin: 'btc',
             amount: value.totalBtcAmount ?? '',
             fiat: MSXConvertRepository().currency);
-        _handlerBalanceToUpdateDipsplayView(value.totalUsdtAmount ?? '0');
+        _handlerBalanceToUpdateDipsplayView(value.totalUsdtAmount ?? '');
         if (coinConvert.toLowerCase() == 'usdt') {
           balance.value = value.totalUsdtAmount
                   // ?.removeGroupingSeparator()
@@ -217,18 +253,13 @@ class MSXHomeBalanceCardController extends GetxController {
     }
   }
 
-  ///处理余额少于5U
+  /// 仅明确为零的资产显示充值引导；任何正资产都保留总资产布局。
+  /// 用原始十进制值判断，避免微小余额被浮点转换误判为零。
   void _handlerBalanceToUpdateDipsplayView(String usdtTotal) {
-    try {
-      MSXAssetsCommon.totalUsdtAmount = usdtTotal;
-      var balance = usdtTotal.toDouble();
-      if (balance < 5) {
-        isShowDepositCard.value = true;
-      } else {
-        isShowDepositCard.value = false;
-      }
-      update();
-    } catch (e) {}
+    MSXAssetsCommon.totalUsdtAmount = usdtTotal;
+    final amount = msxMoneyDecimal(usdtTotal);
+    isShowDepositCard.value = amount == Decimal.zero;
+    update();
   }
 
   void handleAddFound(BuildContext context, {String? coin}) {
@@ -296,6 +327,11 @@ class MSXHomeBalanceCardController extends GetxController {
   /// 清理余额数据（用户登出时调用）
   void clearBalanceData() {
     try {
+      // 退出或切换账号时，先隐藏旧结果并使尚未返回的请求失效。
+      _balanceRequestId++;
+      hasBalanceData.value = false;
+      balanceFailed.value = false;
+      isShowDepositCard.value = false;
       // 重置所有余额相关数据
       balance.value = '--';
       balanceUnit.value = '--';

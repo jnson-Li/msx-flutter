@@ -1,3 +1,4 @@
+import 'package:msx/msx_home/msx_new/msx_widget/msx_home_balance_skeleton.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
@@ -104,7 +105,22 @@ class MSXHomeBalanceViewState extends State<MSXHomeBalanceView> {
   @override
   Widget build(BuildContext context) {
     return GetBuilder<MSXHomeBalanceCardController>(builder: (controller) {
-      return Obx(() => controller.isShowDepositCard.value
+      // 资产确认前沿用总资产形态的骨架，不先显示 -- 再替换充值引导。
+      // 同账号已有结果时继续展示，失败仅在首次无数据时提供重试。
+      return Obx(() {
+        if (!controller.hasBalanceData.value) {
+          if (controller.balanceFailed.value) {
+            return Column(children: [
+              Text(context.l10n().webview_load_fail),
+              TextButton(
+                onPressed: controller.refreshBalance,
+                child: Text(context.l10n().auth_retry),
+              ),
+            ]);
+          }
+          return const MSXHomeBalanceSkeleton();
+        }
+        return controller.isShowDepositCard.value
           ? Container(
               margin: const EdgeInsets.only(bottom: 24),
               child: const MSXAssetsLimit())
@@ -154,7 +170,8 @@ class MSXHomeBalanceViewState extends State<MSXHomeBalanceView> {
                             : const SizedBox.shrink(), // 隐藏时折叠高度
                       ))
                 ],
-              )));
+              ));
+      });
     });
   }
 
