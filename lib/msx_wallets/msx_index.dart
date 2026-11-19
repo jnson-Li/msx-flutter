@@ -100,8 +100,9 @@ class MSXWalletsRouters {
 
   /// 充值主页面 coin:usdt fromAccount:SPOT,FUTURES
   static String rechargeMain(String coin, MSXRechargeFromAccountType fromAccount) {
+    // 币种可能是中文或带符号（如 RWA 币「赎回代币」），编码后避免截断后续参数。
     String path =
-        '$rechargeMainPath?coin=$coin&fromAccount=${fromAccount.value}';
+        '$rechargeMainPath?coin=${Uri.encodeComponent(coin)}&fromAccount=${fromAccount.value}';
     return path;
   }
 
@@ -113,18 +114,18 @@ class MSXWalletsRouters {
 
   //申请加速 chainID 链ID
   static String rechargeApplyFast(String coin, String chainID) {
-    return "$rechargeApplyFastPath?coin=$coin&chainID=$chainID";
+    return "$rechargeApplyFastPath?coin=${Uri.encodeComponent(coin)}&chainID=${Uri.encodeComponent(chainID)}";
   }
 
   ///申请加速问题列表
   static String rechargeQuestion(String coin, String chainID) {
-    return '$rechargeQuestionPath?coin=$coin&chainID=$chainID';
+    return '$rechargeQuestionPath?coin=${Uri.encodeComponent(coin)}&chainID=${Uri.encodeComponent(chainID)}';
   }
 
   ///hiddenAdd = 1表示隐藏添加按钮
   static String rechagreShowMoreAddress(
       String chainID, String id, bool hiddenAdd, String address) {
-    return "$walletShowMoreAddress?chainID=$chainID&id=$id&hiddenAdd=${hiddenAdd ? "1" : '0'}&address=$address";
+    return "$walletShowMoreAddress?chainID=${Uri.encodeComponent(chainID)}&id=${Uri.encodeComponent(id)}&hiddenAdd=${hiddenAdd ? "1" : '0'}&address=${Uri.encodeComponent(address)}";
   }
 
   static String withdrawWithCoinSelectPath(bool pop) {
