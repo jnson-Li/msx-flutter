@@ -316,12 +316,57 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     state = state.copyWith(balanceModelList: list);
   }
 
+  /// 全量快照替换旧余额和详情兜底，同轮有效详情优先于列表中的同币种记录。
+  void applyTradingBalanceSnapshot(
+    List<MSXFuturesBalanceModel> balances, {
+    required String? coin,
+    MSXFuturesBalanceModel? detail,
+  }) {
+    final key = coin?.toLowerCase();
+    final selected = detail ??
+        balances.firstWhereOrNull((item) => item.coin.toLowerCase() == key);
+    state = state.copyWith(
+      balanceM: selected ?? MSXFuturesBalanceModel.fromMap({}),
+      balanceModelList: [
+        for (final item in balances)
+          if (detail == null || item.coin.toLowerCase() != key) item,
+        if (detail != null) detail,
+      ],
+      failedTradingBalanceCoins: const {},
+    );
+  }
+
+  /// 单币详情成功但没有余额时，仅清理对应结算币的缓存和详情兜底。
+  void clearTradingCoinBalance(String coin) {
+    final key = coin.toLowerCase();
+    state = state.copyWith(
+      balanceM: state.balanceM.coin.toLowerCase() == key
+          ? MSXFuturesBalanceModel.fromMap({})
+          : state.balanceM,
+      balanceModelList: [
+        for (final item in state.balanceModelList)
+          if (item.coin.toLowerCase() != key) item,
+      ],
+      failedTradingBalanceCoins: {...state.failedTradingBalanceCoins}
+        ..remove(key),
+    );
+  }
+
+  void markTradingBalanceRefreshFailed(String coin) {
+    final key = coin.toLowerCase();
+    if (state.failedTradingBalanceCoins.contains(key)) return;
+    state = state.copyWith(
+      failedTradingBalanceCoins: {...state.failedTradingBalanceCoins, key},
+    );
+  }
+
   /// 账号身份变化时清理账号私有数据，避免新账号请求完成前展示旧账号信息。
   void clearAccountScopedData() {
     positionSnapshotGuard.invalidate();
     state = state.copyWith(
       balanceM: MSXFuturesBalanceModel.fromMap({}),
       balanceModelList: [],
+      failedTradingBalanceCoins: const {},
       allPositionList: [],
       allLimitMarketEntrustList: [],
       allStopPLEntrustList: [],
@@ -337,14 +382,9 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
   }
 
   void updateBalanceM(MSXFuturesBalanceModel balanceM) {
-    state = state.copyWith(balanceM: balanceM);
-
-    if (state.balanceModelList.isEmpty) {
-      state = state.copyWith(balanceModelList: [balanceM]);
-      return;
-    }
+    final key = balanceM.coin.toLowerCase();
     final index = state.balanceModelList.indexWhere(
-        (e) => e.coin.toLowerCase() == balanceM.coin.toLowerCase());
+        (e) => e.coin.toLowerCase() == key);
     final list = state.balanceModelList
         .map((e) => MSXFuturesBalanceModel.fromMap(e.toMap()))
         .toList();
@@ -353,7 +393,13 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     } else {
       list.add(balanceM);
     }
-    state = state.copyWith(balanceModelList: list);
+    state = state.copyWith(
+      balanceM: balanceM,
+      balanceModelList: list,
+      failedTradingBalanceCoins: state.failedTradingBalanceCoins.contains(key)
+          ? ({...state.failedTradingBalanceCoins}..remove(key))
+          : state.failedTradingBalanceCoins,
+    );
   }
 
   // 合约只接收当前币对的正数价格，空值和较旧时间戳不能清空或回退有效行情。
@@ -755,6 +801,7 @@ class MSXFuturesState {
 
   /// 用户资金列表
   List<MSXFuturesBalanceModel> balanceModelList = [];
+  Set<String> failedTradingBalanceCoins = const {};
 
   /// 侧边栏分区列表
   // List<MSXPlateConfig> plateList = [];
@@ -817,6 +864,7 @@ class MSXFuturesState {
     required this.optionalList,
     required this.profileInfoM,
     required this.balanceModelList,
+    this.failedTradingBalanceCoins = const {},
     required this.trackEntrust,
     required this.isShowLiqPrice,
     // required this.plateList,
@@ -874,6 +922,7 @@ class MSXFuturesState {
     List<String>? optionalList,
     MSXProfileInfo? profileInfoM,
     List<MSXFuturesBalanceModel>? balanceModelList,
+    Set<String>? failedTradingBalanceCoins,
     MSXFuturesOrderModel? trackEntrust,
     bool? isShowLiqPrice,
     // List<MSXPlateConfig>? plateList,
@@ -933,6 +982,8 @@ class MSXFuturesState {
       optionalList: optionalList ?? this.optionalList,
       profileInfoM: profileInfoM ?? this.profileInfoM,
       balanceModelList: balanceModelList ?? this.balanceModelList,
+      failedTradingBalanceCoins:
+          failedTradingBalanceCoins ?? this.failedTradingBalanceCoins,
       // plateList: plateList ?? this.plateList,
       trackEntrust: trackEntrust ?? this.trackEntrust,
       isShowLiqPrice: isShowLiqPrice ?? this.isShowLiqPrice,

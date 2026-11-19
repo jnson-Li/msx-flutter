@@ -5,6 +5,59 @@ import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 void main() {
+  testWidgets('币本位循环小数余额能恰好支付两张合约的保证金', (tester) async {
+    await tester.pumpWidget(ProviderScope(child: Consumer(builder: (_, ref, __) {
+      kGlobalRef = ref;
+      return const SizedBox();
+    })));
+    const type = MSXKlineMarketType.cType;
+    final symbol = MSXFuturesSymbolModel.fromMap({
+      'symbol': 'btc_usd',
+      'underlyingType': 'C_BASED',
+      'baseCoin': 'btc',
+      'quoteCoin': 'USD',
+      'contractSize': '1',
+      'initPositionType': 'CROSSED',
+      'initLeverage': 1,
+    });
+    final provider = futuresStateProvider(type: type);
+    kGlobalRef.read(provider.notifier)
+      ..updateSymbol(symbol)
+      ..updateAllSymbolList([symbol])
+      ..updateTicker(MSXFuturesTickertModel.fromMap({'s': symbol.symbol, 'c': '3'}))
+      ..updateMarkPrice(MSXFuturesPriceModel.fromMap({'s': symbol.symbol, 'p': '3'}))
+      ..updateAllPositionList([
+        MSXFuturesPositionModel.fromMap({
+          'symbol': symbol.symbol,
+          'positionSide': 'LONG',
+          'positionType': 'CROSSED',
+          'positionSize': '1',
+          'entryPrice': '1',
+          'leverage': 1,
+        }),
+      ])
+      ..updateBalanceM(MSXFuturesBalanceModel.fromMap({
+        'coin': 'BTC',
+        'availableBalanceBase': '0',
+      }))
+      ..updateOrderType(MSXFuturesOrderType.LIMIT)
+      ..updateUnitType(MSXUnitType.cont)
+      ..updatePriceInputValue('3')
+      ..updateCountInputValue('2');
+
+    final state = kGlobalRef.read(provider);
+    const direction = MSXLongShortDirection.LONG;
+    final available = MSXFuturesDataCenter.tryGetAvailableBalanceRatio(
+        coinType: type, symbolM: symbol);
+    expect(available, Decimal.fromInt(2) / Decimal.fromInt(3));
+    expect(state.getMathPrice(direction), '3');
+    expect(state.getMaxOpenOrCloseMath(direction).longLever, Decimal.one);
+    expect(state.getMaxOpenOrCloseZhang(direction), Decimal.fromInt(2));
+    expect(state.hasOpeningMargin(direction), isTrue);
+    kGlobalRef.read(provider.notifier).updateCountInputValue('3');
+    expect(kGlobalRef.read(provider).hasOpeningMargin(direction), isFalse);
+  });
+
   for (final side in ['LONG', 'SHORT']) {
     testWidgets('inverse position margin and liquidation remain exact for $side',
         (tester) async {

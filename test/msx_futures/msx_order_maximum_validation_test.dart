@@ -27,17 +27,19 @@ void main() {
     const type = MSXKlineMarketType.uType;
     final provider = futuresStateProvider(type: type);
     final notifier = kGlobalRef.read(provider.notifier);
-    final symbol = MSXFuturesSymbolModel.fromMap({
+    // 从接口原始字段构造各场景，避免 toMap 带入上一个场景的精确数量字段。
+    const symbolPayload = {
       'symbol': 'ETHUSDT',
       'baseCoin': 'eth',
       'quoteCoin': 'usdt',
       'underlyingType': 'U_BASED',
-      'contractSize': 1,
-      'minQty': 0.0001,
+      'contractSize': '1',
+      'minQty': '0.0001',
       'initLeverage': 10,
       'initPositionType': 'ISOLATED',
       'takerFee': 0,
-    });
+    };
+    final symbol = MSXFuturesSymbolModel.fromMap(symbolPayload);
     notifier.updateSymbol(symbol);
     notifier.updateBalanceM(MSXFuturesBalanceModel.fromMap({
       'coin': 'usdt',
@@ -104,9 +106,9 @@ void main() {
 
     // 原有整数张合约仍按整张向下取整，币数量及名义价值沿用同一额度。
     notifier.updateSymbol(MSXFuturesSymbolModel.fromMap({
-      ...symbol.toMap(),
-      'contractSize': 0.01,
-      'minQty': 1,
+      ...symbolPayload,
+      'contractSize': '0.01',
+      'minQty': '1',
     }));
     setPositions(size: '900');
     final legacy = state();
@@ -148,9 +150,9 @@ void main() {
     // 截图回归：75 倍逐仓、已有多仓、余额充足，买入 1 ETH 超出剩余 0.31。
     // 持仓成本和风险档位为测试构造值，用于复现截图的可开多/空，不代表账号实值。
     notifier.updateSymbol(MSXFuturesSymbolModel.fromMap({
-      ...symbol.toMap(),
+      ...symbolPayload,
       'initLeverage': 75,
-      'minQty': 0.01,
+      'minQty': '0.01',
       'marketTakeBound': 0.05,
     }));
     notifier.updateBalanceM(MSXFuturesBalanceModel.fromMap({

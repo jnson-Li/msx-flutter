@@ -12,11 +12,11 @@ class MSXUnitConverter {
     int minimumPrecision;
     switch (unitType) {
       case MSXUnitType.cont:
-        minimumPrecision = symbol.minQty.decimal.scale;
+        minimumPrecision = symbol.tradeMinQty.decimal.scale;
         break;
       case MSXUnitType.amount:
         minimumPrecision =
-            (symbol.contractSizeString.decimal * symbol.minQty.decimal).scale;
+            (symbol.contractSizeString.decimal * symbol.tradeMinQty.decimal).scale;
         break;
       case MSXUnitType.nominalValue:
       case MSXUnitType.costValue:
@@ -52,46 +52,24 @@ class MSXUnitConverter {
       }
     }
 
-    // 单位回填再提交不经过 double；除法仅在最后提交边界按协议处理张数。
-    Decimal divide(Decimal left, Decimal right) => right == Decimal.zero
-        ? Decimal.zero : (left / right).toDecimal(scaleOnInfinitePrecision: 32);
-    Decimal cont = 0.decimal;
-    if (isUBased) {
-      switch (unitType) {
-        case MSXUnitType.cont:
-          cont = amounts.decimal;
-          break;
-        case MSXUnitType.amount:
-          cont = divide(amounts.decimal, par.decimal);
-          break;
-        case MSXUnitType.nominalValue:
-          cont = divide(divide(amounts.decimal, price), par.decimal);
-          break;
-        case MSXUnitType.costValue:
-          cont = (divide(divide(amounts.decimal, price), par.decimal)) * leverage.decimal;
-          break;
-      }
-    } else {
-      switch (unitType) {
-        case MSXUnitType.cont:
-          cont = amounts.decimal;
-          break;
-        case MSXUnitType.amount:
-          cont = divide(amounts.decimal, par.decimal);
-          break;
-        case MSXUnitType.nominalValue:
-          cont = divide(amounts.decimal * price, par.decimal);
-          break;
-        case MSXUnitType.costValue:
-          cont = (divide(amounts.decimal * price, par.decimal)) * leverage.decimal;
-          break;
-      }
+    // 把乘除因子合并后再求商。比如成本 1、价格 3、杠杆 3，结果须恰好为一张。
+    final amount = amounts.decimal;
+    final face = par.decimal;
+    switch (unitType) {
+      case MSXUnitType.cont:
+        return amount;
+      case MSXUnitType.amount:
+        return amount.divideExact(face);
+      case MSXUnitType.nominalValue:
+        return isUBased
+            ? amount.divideExact(price * face)
+            : (amount * price).divideExact(face);
+      case MSXUnitType.costValue:
+        final leveraged = amount * leverage.decimal;
+        return isUBased
+            ? leveraged.divideExact(price * face)
+            : (leveraged * price).divideExact(face);
     }
-
-    if (amounts.decimal == 0.decimal) {
-      return Decimal.zero;
-    }
-    return cont;
   }
 
   /// 旧整数张入口保持原行为；支持小数的交易链路应使用 [getDecimalZhang]。

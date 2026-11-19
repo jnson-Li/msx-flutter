@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart'
+    show parseFuturesTradingBalanceDetail, parseFuturesTradingBalanceList;
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/main.dart';
@@ -8,7 +10,8 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 
-MSXFuturesSymbolModel _symbol(String name) => MSXFuturesSymbolModel.fromMap({
+MSXFuturesSymbolModel _symbol(String name, [Map<String, dynamic>? overrides]) =>
+    MSXFuturesSymbolModel.fromMap({
       'symbol': name,
       'baseCoin': name.split('_').first,
       'quoteCoin': 'usdt',
@@ -17,6 +20,7 @@ MSXFuturesSymbolModel _symbol(String name) => MSXFuturesSymbolModel.fromMap({
       'underlyingType': 'U_BASED',
       'initPositionType': 'CROSSED',
       'initLeverage': 10,
+      ...?overrides,
     });
 
 MSXFuturesBalanceModel _balance(String amount) =>
@@ -31,10 +35,147 @@ MSXFuturesBalanceModel _balance(String amount) =>
     });
 
 void main() {
+  test('交易余额解析区分成功空数据、真实零和错误结构', () {
+    expect(parseFuturesTradingBalanceList(null), isEmpty);
+    expect(parseFuturesTradingBalanceList([]), isEmpty);
+    expect(parseFuturesTradingBalanceDetail(null).coin, isEmpty);
+    expect(parseFuturesTradingBalanceDetail(<String, dynamic>{}).coin, isEmpty);
+    final zero = _balance('0').toMap();
+    expect(parseFuturesTradingBalanceList([zero]).single.availableBalanceBase,
+        '0');
+    expect(parseFuturesTradingBalanceDetail(zero).availableBalanceBase, '0');
+    expect(() => parseFuturesTradingBalanceList({}), throwsFormatException);
+    expect(() => parseFuturesTradingBalanceList([null]), throwsFormatException);
+    expect(() => parseFuturesTradingBalanceList([<String, dynamic>{}]),
+        throwsFormatException);
+    expect(() => parseFuturesTradingBalanceDetail([]), throwsFormatException);
+  });
+
   for (final market in [
     MSXKlineMarketType.uType,
     MSXKlineMarketType.rwaFutures,
   ]) {
+    testWidgets('${market.name} 可开数量与保证金校验保留循环小数边界',
+        (tester) async {
+      final h = await _Harness.mount(tester, market);
+      final notifier = h.container.read(h.provider.notifier);
+      h.state.select('btc_usdt', {
+        'contractSize': '1',
+        'initLeverage': 3,
+      });
+      notifier.updateOrderType(MSXFuturesOrderType.LIMIT);
+      notifier.updateUnitType(MSXUnitType.cont);
+      notifier.updatePriceInputValue('1');
+      notifier.updateCountInputValue('1');
+
+      for (final entry in {
+        '0.3333333333333333333333333333333333': false,
+        '0.3333333333333333333333333333333334': true,
+      }.entries) {
+        final request = h.state.refresh();
+        h.details.last.complete(_balance(entry.key));
+        await request;
+        final state = h.container.read(h.provider);
+        for (final direction in [
+          MSXLongShortDirection.LONG,
+          MSXLongShortDirection.SHORT,
+        ]) {
+          expect(state.getMaxOpenOrCloseZhang(direction),
+              entry.value ? Decimal.one : Decimal.zero);
+          expect(state.hasOpeningMargin(direction), entry.value);
+        }
+      }
+      await h.dispose();
+    });
+
+    testWidgets('${market.name} 面值和费率保留接口精度，整数边界不进位',
+        (tester) async {
+      final h = await _Harness.mount(tester, market);
+      final notifier = h.container.read(h.provider.notifier);
+      const direction = MSXLongShortDirection.LONG;
+      Future<void> check({
+        required String face,
+        required String fee,
+        required int maximum,
+        required bool coversMargin,
+      }) async {
+        final symbol = _symbol('btc_usdt', {
+          'contractSize': face,
+          'takerFee': fee,
+          'initLeverage': 3,
+        });
+        h.state.select('btc_usdt', symbol.toMap());
+        notifier.updateOrderType(MSXFuturesOrderType.LIMIT);
+        notifier.updateUnitType(MSXUnitType.cont);
+        notifier.updatePriceInputValue('3');
+        notifier.updateCountInputValue('1');
+        final request = h.state.refresh();
+        h.details.last.complete(_balance('1'));
+        await request;
+        final state = h.container.read(h.provider);
+        expect(state.getMaxOpenOrCloseZhang(direction), Decimal.fromInt(maximum));
+        expect(state.hasOpeningMargin(direction), coversMargin);
+      }
+
+      await check(face: '1', fee: '0', maximum: 1, coversMargin: true);
+      await check(
+          face: '1.0000000000000000001', fee: '0', maximum: 0, coversMargin: false);
+      await check(
+          face: '1', fee: '0.0000000000000000001', maximum: 0, coversMargin: true);
+
+      await check(face: '1', fee: '0', maximum: 1, coversMargin: true);
+      notifier.updateUnitType(MSXUnitType.costValue);
+      notifier.updateCountInputValue('1');
+      final costState = h.container.read(h.provider);
+      expect(costState.getZhang(direction), Decimal.one);
+      expect(costState.getMath(direction).openLongMargins(), Decimal.one);
+      expect(costState.hasOpeningMargin(direction), isTrue);
+      await h.dispose();
+    });
+
+    testWidgets('${market.name} 风险档位和挂单保证金按精确值限制可开数量',
+        (tester) async {
+      final h = await _Harness.mount(tester, market);
+      final notifier = h.container.read(h.provider.notifier);
+      h.state.select('btc_usdt', {
+        'contractSize': '1',
+        'initLeverage': 3,
+        'takerFee': '0',
+      });
+      notifier.updateOrderType(MSXFuturesOrderType.LIMIT);
+      notifier.updatePriceInputValue('1');
+      notifier.updateAllPositionList([
+        MSXFuturesPositionModel.fromMap({
+          'symbol': 'btc_usdt',
+          'positionSide': 'LONG',
+          'positionType': 'CROSSED',
+          'positionSize': '0',
+          'openOrderMarginFrozen': '1',
+          'leverage': 3,
+        }),
+      ]);
+      for (final threshold in {
+        '3.9999999999999999999999999999999999': Decimal.zero,
+        '4': Decimal.one,
+      }.entries) {
+        notifier.updateAllLeverList([
+          MSXFuturesLeverageResult(
+            symbol: 'btc_usdt',
+            leverageBrackets: [
+              MSXFuturesLeverageModel(
+                maxLeverage: '3',
+                maxNominalValue: threshold.key,
+                maintMarginRate: '0.01',
+              ),
+            ],
+          ),
+        ]);
+        final state = h.container.read(h.provider);
+        expect(state.getMaxOpenOrCloseZhang(MSXLongShortDirection.LONG),
+            threshold.value);
+      }
+      await h.dispose();
+    });
     testWidgets('${market.name} 下单成功刷新入口无余额 WS 时扣减，稍后有限补查', (tester) async {
       final h = await _Harness.mount(tester, market);
       h.state.submitted();
@@ -337,6 +478,7 @@ void main() {
       }
       await tester.pump();
       expect(h.available, '100.00');
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, {'usdt'});
       await tester.pump(const Duration(milliseconds: 3300));
       h.details[1].complete(_balance('90'));
       if (h.lists.length > 1) {
@@ -344,7 +486,129 @@ void main() {
       }
       await tester.pump();
       expect(h.available, '90.00');
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
       expect(tester.takeException(), isNull);
+      await h.dispose();
+    });
+
+    for (final payload in <Map<String, dynamic>>[
+      {},
+      {'coin': ' ', 'availableBalanceBase': '0'},
+      {'coin': 'btc', 'availableBalanceBase': '0'},
+      {'coin': 'usdt', 'availableBalanceBase': ' '},
+    ]) {
+      testWidgets(
+          '${market.name} 无有效余额详情时清除旧余额，真实零正常显示 $payload',
+          (tester) async {
+        final h = await _Harness.mount(tester, market);
+        final empty = h.state.refresh();
+        h.details.single.complete(parseFuturesTradingBalanceDetail(payload));
+        await empty;
+        await tester.pump();
+        expect(h.available, '--');
+        expect(find.text('--'), findsOneWidget);
+        expect(h.container.read(h.provider).balanceModelList, isEmpty);
+        expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
+
+        final zero = h.state.refresh();
+        h.details.last.complete(_balance('0'));
+        await zero;
+        await tester.pump();
+        expect(h.available, '0.00');
+        expect(find.text('0.00'), findsOneWidget);
+        expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
+        await h.dispose();
+      });
+    }
+
+    testWidgets('${market.name} 对应币种收到新 WS 余额后清除刷新失败状态',
+        (tester) async {
+      final h = await _Harness.mount(tester, market);
+      final refresh = h.state.refresh();
+      h.details.single.completeError(StateError('fixture detail failure'));
+      await refresh;
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, {'usdt'});
+      h.ws('0');
+      await tester.pump();
+      expect(h.available, '0.00');
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
+      await h.dispose();
+    });
+  }
+  testWidgets('普通合约成功空列表清掉缓存及旧详情，请求失败不阻断空快照',
+      (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    final request = h.state.refresh(includeList: true);
+    h.details.single.completeError(StateError('fixture detail failure'));
+    h.lists.single.complete([]);
+    await request;
+    await tester.pump();
+    final state = h.container.read(h.provider);
+    expect(state.balanceModelList, isEmpty);
+    expect(state.balanceM.coin, isEmpty);
+    expect(state.failedTradingBalanceCoins, isEmpty);
+    expect(h.available, '--');
+    await h.dispose();
+  });
+
+  testWidgets('普通合约列表只返回其他币种时不回退到旧结算币余额', (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    final request = h.state.refresh(includeList: true);
+    h.details.single.complete(parseFuturesTradingBalanceDetail(null));
+    h.lists.single.complete(parseFuturesTradingBalanceList([
+      {..._balance('50').toMap(), 'coin': 'btc'},
+    ]));
+    await request;
+    await tester.pump();
+    final state = h.container.read(h.provider);
+    expect(state.balanceModelList.single.coin, 'btc');
+    expect(state.failedTradingBalanceCoins, isEmpty);
+    expect(h.available, '--');
+    await h.dispose();
+  });
+
+  for (final listFirst in [true, false]) {
+    testWidgets('普通合约空列表和真实零详情可按任意顺序返回 listFirst=$listFirst',
+        (tester) async {
+      final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+      final request = h.state.refresh(includeList: true);
+      if (listFirst) {
+        h.lists.single.complete([]);
+        await tester.pump();
+        expect(h.available, '--');
+        h.details.single.complete(_balance('0'));
+      } else {
+        h.details.single.complete(_balance('0'));
+        await tester.pump();
+        expect(h.available, '0.00');
+        h.lists.single.complete([]);
+      }
+      await request;
+      await tester.pump();
+      expect(h.available, '0.00');
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
+      await h.dispose();
+    });
+
+    testWidgets('普通合约空详情不影响同轮列表确认的零余额 listFirst=$listFirst',
+        (tester) async {
+      final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+      final request = h.state.refresh(includeList: true);
+      if (listFirst) {
+        h.lists.single.complete([_balance('0')]);
+        await tester.pump();
+        expect(h.available, '0.00');
+        h.details.single.complete(parseFuturesTradingBalanceDetail(null));
+      } else {
+        h.details.single.complete(parseFuturesTradingBalanceDetail(null));
+        await tester.pump();
+        expect(h.available, '--');
+        h.lists.single.complete([_balance('0')]);
+      }
+      await request;
+      await tester.pump();
+      expect(h.available, '0.00');
+      expect(h.container.read(h.provider).failedTradingBalanceCoins, isEmpty);
       await h.dispose();
     });
   }
@@ -470,15 +734,17 @@ class _PageState extends MSX_JCHomeFuturesPageListState {
     return response.future;
   }
 
-  void select(String symbol) => applySymbolConfiguration(_symbol(symbol));
+  void select(String symbol, [Map<String, dynamic>? overrides]) =>
+      applySymbolConfiguration(_symbol(symbol, overrides));
   void submitted() => scheduleTradingBalanceRefresh(confirmSettlement: true);
   Future<void> refresh({bool includeList = false}) =>
       refreshTradingBalances(includeList: includeList);
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(
-        futuresStateProvider(type: widget.coinType).select((s) => s.balanceM));
+    final provider = futuresStateProvider(type: widget.coinType);
+    ref.watch(provider.select((s) => s.balanceM));
+    ref.watch(provider.select((s) => s.balanceModelList));
     return Text(h.available);
   }
 }

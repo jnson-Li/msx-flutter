@@ -1,47 +1,34 @@
 import 'package:decimal/decimal.dart';
-import 'package:msx/msx_futures/msx_enums.dart';
 import 'package:msx/msx_futures/msx_math/msx_home/msx_futures_home_math.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 
 class MSXCoinBasedMath extends MSXFuturesMath {
   MSXCoinBasedMath({
     required super.coinType,
-    required super.symbolM, 
+    required super.symbolM,
     required super.price,
     required super.zhang,
     required super.inputCount,
+    super.costValueLeverage,
     required super.par,
     required super.takerFee,
     required super.balance,
   });
 
-  /// 可开多数量
   @override
-  Decimal openLongAmounts() {
-    // (净资产余额最大可开) = 可用/【面值*(起始保证金率 + Taker费率)/【min（输入框中的价格，最新成交价）】】
-    final a = (Decimal.one | longLever) + takerFee;
-    final b = par * a | price;
-    Decimal maxBalanceOpen = balance | b;
-    //多仓风险档位最大可开
-    Decimal maxRiskOpen = longRiskMaxValue();
-    Decimal maxZhang = MSXDecimalEx.min(maxBalanceOpen, maxRiskOpen);
-    maxZhang = MSXDecimalEx.max(0.decimal, maxZhang);
-    return maxZhang;
-  }
+  Decimal openLongAmounts() => openingQuantity(isLong: true)
+      .toDecimal(scaleOnInfinitePrecision: 32);
 
-  /// 可开空数量
   @override
-  Decimal openShortAmounts() {
-    // 净资产余额最大可开 = 可用/【面值*(起始保证金率 + Taker费率)/（输入框中的价格）】
-    final a = (Decimal.one | shortLever) + takerFee;
-    final b = par * a | price;
-    Decimal maxBalanceOpen = balance | b;
-    //空仓风险档位最大可开
-    Decimal maxRiskOpen = shortRiskMaxValue();
-    Decimal maxZhang = MSXDecimalEx.min(maxBalanceOpen, maxRiskOpen);
-    maxZhang = MSXDecimalEx.max(0.decimal, maxZhang);
-    return maxZhang;
-  }
+  Decimal openShortAmounts() => openingQuantity(isLong: false)
+      .toDecimal(scaleOnInfinitePrecision: 32);
+
+  @override
+  Decimal openLongDisplayAmounts() =>
+      Decimal.fromBigInt(openingQuantity(isLong: true).floor());
+
+  @override
+  Decimal openShortDisplayAmounts() =>
+      Decimal.fromBigInt(openingQuantity(isLong: false).floor());
 
   /// 平仓滑杆和最大值共用扣除挂单占用后的可平数量。
   @override
@@ -49,70 +36,4 @@ class MSXCoinBasedMath extends MSXFuturesMath {
 
   @override
   Decimal closeShortAmounts() => MSXFuturesMath.closableQuantity(shortPosition);
-
-  /// 开多保证金
-  @override
-  Decimal openLongMargins() {
-    if (unitType == MSXUnitType.costValue) {
-      return inputCount;
-    }
-    Decimal res = zhang * par | price | longLever;
-    return res;
-  }
-
-  /// 开空保证金
-  @override
-  Decimal openShortMargins() {
-    if (unitType == MSXUnitType.costValue) {
-      return inputCount;
-    }
-    Decimal res = zhang * par | price | shortLever;
-    return res;
-  }
-
-  /// 多仓风险档位最大可开
-  @override
-  Decimal longRiskMaxValue() {
-    final position = longPosition;
-    //最大名义价值
-    Decimal? maxNominalValue = longLeverMaxNominal;
-    if (maxNominalValue == null) {
-      return double.maxFinite.decimal;
-    }
-    //持仓价值
-    Decimal positionValue = position.positionSize.decimal * par |
-        position.entryPrice.decimal;
-        
-    //订单占用保证金
-    Decimal orderZYMargin = position.openOrderMarginFrozen.decimal;
-    //订单名义价值
-    Decimal orderNominalValue =
-        orderZYMargin | ((Decimal.one | longLever) + takerFee);
-    //多仓[DOWN]：风险档位最大可开 = (最大名义价值 - 持仓价值【多仓】 - 订单名义价值【多仓】) * 价格【输入框中的价格】/ 面值
-    Decimal res =
-        (maxNominalValue - positionValue - orderNominalValue) * price | par;
-    return res;
-  }
-
-  /// 空仓风险档位最大可开
-  @override
-  Decimal shortRiskMaxValue() {
-    final position = shortPosition;
-    //最大名义价值
-    Decimal? maxNominalValue = shortLeverMaxNominal;
-    if (maxNominalValue == null) {
-      return double.maxFinite.decimal;
-    }
-    //持仓价值
-    Decimal positionValue = position.positionSize.decimal * par | position.entryPrice.decimal;
-    //订单占用保证金
-    Decimal orderZYMargin = position.openOrderMarginFrozen.decimal;
-    //订单名义价值
-    Decimal orderNominalValue =
-        orderZYMargin | ((Decimal.one | shortLever) + takerFee);
-    //空仓[DOWN]：风险档位最大可开 = (最大名义价值 - 持仓价值【空仓】 - 订单名义价值【空仓】) * 价格【max(最新成交价，输入框中的价格)】/ 面值
-    Decimal res =
-        (maxNominalValue - positionValue - orderNominalValue) * price | par;
-    return res;
-  }
 }

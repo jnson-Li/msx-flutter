@@ -1,7 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
-import 'package:msx/msx_apis/msx_futures/msx_futures_order_metadata.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_account_status.dart';
@@ -114,6 +113,31 @@ Map<String, dynamic> buildFuturesOrderCreateParams({
     }
   }
   return params;
+}
+
+/// 成功信封可省略余额列表，结构错误交给交易页作为刷新失败处理。
+List<MSXFuturesBalanceModel> parseFuturesTradingBalanceList(Object? result) {
+  if (result == null) return [];
+  if (result is! List) {
+    throw const FormatException('Expected futures balance list');
+  }
+  return result.map((row) {
+    final balance = _parseFuturesTradingBalanceRow(row);
+    if (balance.coin.trim().isEmpty) {
+      throw const FormatException('Missing futures balance coin');
+    }
+    return balance;
+  }).toList();
+}
+
+MSXFuturesBalanceModel parseFuturesTradingBalanceDetail(Object? result) =>
+    _parseFuturesTradingBalanceRow(result ?? <String, dynamic>{});
+
+MSXFuturesBalanceModel _parseFuturesTradingBalanceRow(Object? row) {
+  if (row is! Map<String, dynamic>) {
+    throw const FormatException('Expected futures balance object');
+  }
+  return MSXFuturesBalanceModel.fromMap(row);
 }
 
 /// 全量持仓解析失败必须作为失败上报，不能伪装成空快照触发缓存过期清仓。
@@ -408,20 +432,26 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     }
   }
 
-  Future<List<MSXFuturesBalanceModel>> allBanlanceList() async {
+  Future<List<MSXFuturesBalanceModel>> allBanlanceList({
+    bool forTradingRefresh = false,
+  }) async {
     var params = {"isPredict": true, "isDelivery": true};
     final result = await MSXRequest().get(
         path: _allBalanceList,
         topDomain: _topDomain,
         queryParameters: params,
         apiErrorHandler: (error) => true);
+    if (forTradingRefresh) return parseFuturesTradingBalanceList(result);
     if (result is! List) {
       return [];
     }
     return result.map((e) => MSXFuturesBalanceModel.fromMap(e)).toList();
   }
 
-  Future<MSXFuturesBalanceModel> coinBanlance({required String coin}) async {
+  Future<MSXFuturesBalanceModel> coinBanlance({
+    required String coin,
+    bool forTradingRefresh = false,
+  }) async {
     var params = {"coin": coin};
     final result = await MSXRequest().get(
         path: _coinBalance,
@@ -429,6 +459,7 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
         queryParameters: params,
         isBehaviorTracker: true,
         apiErrorHandler: (error) => true);
+    if (forTradingRefresh) return parseFuturesTradingBalanceDetail(result);
     return MSXFuturesBalanceModel.fromMap(result);
   }
 

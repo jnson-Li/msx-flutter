@@ -433,6 +433,23 @@ class MSXFuturesSymbolModel {
   String liquidationFee = "";
 
   double marketTakeBound = 0.0;
+
+  // HTTP 和缓存保留原始十进制文本；旧原生协议仅提供 double，在模型边界兼容。
+  final String? takerFeeText;
+  final String? marketTakeBoundText;
+  final String? minQtyText;
+  final String? minNotionalText;
+  final String? maxNotionalText;
+
+  String get tradeTakerFee => takerFeeText ?? takerFee.toString();
+  String get tradeContractSize => contractSizeString.trim().isNotEmpty
+      ? contractSizeString
+      : contractSize.toString();
+  String get tradeMarketTakeBound =>
+      marketTakeBoundText ?? marketTakeBound.toString();
+  String get tradeMinQty => minQtyText ?? minQty.toString();
+  String get tradeMinNotional => minNotionalText ?? minNotional.toString();
+  String get tradeMaxNotional => maxNotionalText ?? maxNotional.toString();
   double latestPriceDeviation = 0.0;
 
   /// 是否收藏了改币种
@@ -513,6 +530,11 @@ class MSXFuturesSymbolModel {
     required this.underlyingType,
     required this.liquidationFee,
     required this.marketTakeBound,
+    this.takerFeeText,
+    this.marketTakeBoundText,
+    this.minQtyText,
+    this.minNotionalText,
+    this.maxNotionalText,
     required this.latestPriceDeviation,
     required this.isCollection,
     required this.depthPrecisionMerge,
@@ -548,7 +570,8 @@ class MSXFuturesSymbolModel {
       basicMaintMarginRate: double.tryParse('${map['basicMaintMarginRate']}') ?? 0.0,
       basicStartMarginRate: double.tryParse('${map['basicStartMarginRate']}') ?? 0.0,
       contractSize: double.tryParse('${map['contractSize']}') ?? 0.0,
-      contractSizeString: map['contractSizeString']?.toString().isNotEmpty == true
+      contractSizeString:
+          map['contractSizeString']?.toString().trim().isNotEmpty == true
           ? map['contractSizeString'].toString()
           : map['contractSize']?.toString() ?? '',
       deliveryDate: int.tryParse('${map['deliveryDate']}') ?? 0,
@@ -592,6 +615,12 @@ class MSXFuturesSymbolModel {
       underlyingType: map['underlyingType'] ?? '',
       liquidationFee: map['liquidationFee'] ?? '',
       marketTakeBound: double.tryParse('${map['marketTakeBound']}') ?? 0.0,
+      takerFeeText: (map['takerFeeText'] ?? map['takerFee'])?.toString(),
+      marketTakeBoundText:
+          (map['marketTakeBoundText'] ?? map['marketTakeBound'])?.toString(),
+      minQtyText: (map['minQtyText'] ?? map['minQty'])?.toString(),
+      minNotionalText: (map['minNotionalText'] ?? map['minNotional'])?.toString(),
+      maxNotionalText: (map['maxNotionalText'] ?? map['maxNotional'])?.toString(),
       latestPriceDeviation: double.tryParse('${map['latestPriceDeviation']}') ?? 0.0,
       isCollection: map['isCollection'] ?? false,
       depthPrecisionMerge: int.tryParse('${map['depthPrecisionMerge']}') ?? 0,
@@ -665,6 +694,11 @@ class MSXFuturesSymbolModel {
       'underlyingType': underlyingType,
       'liquidationFee': liquidationFee,
       'marketTakeBound': marketTakeBound,
+      if (takerFeeText != null) 'takerFeeText': takerFeeText,
+      if (marketTakeBoundText != null) 'marketTakeBoundText': marketTakeBoundText,
+      if (minQtyText != null) 'minQtyText': minQtyText,
+      if (minNotionalText != null) 'minNotionalText': minNotionalText,
+      if (maxNotionalText != null) 'maxNotionalText': maxNotionalText,
       'latestPriceDeviation': latestPriceDeviation,
       'isCollection': isCollection,
       'depthPrecisionMerge': depthPrecisionMerge,

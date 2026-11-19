@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -10,10 +11,8 @@ bool isUsableFuturesConfig(MSXFuturesSymbolModel? config) =>
     config.symbol.trim().isNotEmpty &&
     config.baseCoin.trim().isNotEmpty &&
     config.quoteCoin.trim().isNotEmpty &&
-    config.contractSize.isFinite &&
-    config.contractSize > 0 &&
-    config.minQty.isFinite &&
-    config.minQty > 0;
+    (Decimal.tryParse(config.tradeContractSize) ?? Decimal.zero) > Decimal.zero &&
+    (Decimal.tryParse(config.tradeMinQty) ?? Decimal.zero) > Decimal.zero;
 
 /// RWA 初始化时没有可显示的合约配置，不使用传统合约的 BTC 占位文案。
 String futuresSymbolFallbackText({required bool isRwa}) =>

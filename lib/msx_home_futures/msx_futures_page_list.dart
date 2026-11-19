@@ -2205,11 +2205,11 @@ class MSX_JCHomeFuturesPageListState
 
   @protected
   Future<MSXFuturesBalanceModel> loadTradingCoinBalance(String coin) =>
-      _apiServer!.coinBanlance(coin: coin);
+      _apiServer!.coinBanlance(coin: coin, forTradingRefresh: true);
 
   @protected
   Future<List<MSXFuturesBalanceModel>> loadTradingBalanceList() =>
-      _apiServer!.allBanlanceList();
+      _apiServer!.allBanlanceList(forTradingRefresh: true);
 
   /// 成交/下单先合并刷新，再有限补查一次以容忍短暂落库延迟，无常驻轮询。
   @protected
@@ -2337,10 +2337,12 @@ class MSX_JCHomeFuturesPageListState
         _sameBalanceContext(context, _balanceContext) ?
         ref.read(futuresStateProvider(type: widget.coinType)).balanceM.toMap() : null;
     late final Future<void> request;
-    // 详情不等待较慢的列表，避免交易页可用余额被列表超时拖住。
-    // 同一轮列表晚到时重放已取得的详情；任何新 WS 都使两条旧响应失效。
+    // 同轮有效详情优先于列表，成功但无余额时清理旧数据。
+    // 两个来源都失败时保留上次余额并标记，较新的 WS 仍可使整轮 HTTP 失效。
     request = (() async {
       MSXFuturesBalanceModel? currentDetail;
+      var detailSucceeded = false;
+      var listSucceeded = false;
       await Future.wait<void>([
         if (coin != null)
           load('detail', () => loadTradingCoinBalance(coin)).then((balance) {
@@ -2350,14 +2352,21 @@ class MSX_JCHomeFuturesPageListState
               previous: refBalanceSnapshot(),
               context: {'market': widget.coinType.name, 'request': requestId});
             if (!accepts('detail')) return;
-            currentDetail = balance;
-            _stateNotifier.updateBalanceM(balance);
+            detailSucceeded = true;
+            final matchesCoin = balance.coin.toLowerCase() == coin.toLowerCase();
+            if (matchesCoin &&
+                Decimal.tryParse(balance.availableBalanceBase) != null) {
+              currentDetail = balance;
+              _stateNotifier.updateBalanceM(balance);
+            } else if (!listSucceeded) {
+              _stateNotifier.clearTradingCoinBalance(coin);
+            }
           }),
         if (needsList)
           load('list', loadTradingBalanceList).then((balances) {
             MSXFuturesRefreshDiagnostics.log('balance.http.list.response', {
               'market': widget.coinType.name, 'request': requestId,
-              'count': balances?.length ?? 0,
+              'count': balances?.length,
             });
             if (MSXFuturesRefreshDiagnostics.enabled && balances != null) {
               for (final balance in balances) {
@@ -2366,11 +2375,18 @@ class MSX_JCHomeFuturesPageListState
                   context: {'market': widget.coinType.name, 'request': requestId});
               }
             }
-            if (balances?.isNotEmpty != true || !accepts('list')) return;
-            _stateNotifier.updateBalanceModelList(balances!);
-            if (currentDetail != null) _stateNotifier.updateBalanceM(currentDetail!);
+            if (balances == null || !accepts('list')) return;
+            listSucceeded = true;
+            _stateNotifier.applyTradingBalanceSnapshot(
+              balances,
+              coin: coin,
+              detail: currentDetail,
+            );
           }),
       ]);
+      if (coin != null && !detailSucceeded && !listSucceeded && isCurrent()) {
+        _stateNotifier.markTradingBalanceRefreshFailed(coin);
+      }
     })().whenComplete(() {
       // 旧会话或旧币对完成时，不能清除新一轮在途槽和待刷新标记。
       if (!identical(_balanceRequest, request)) return;

@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:rational/rational.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 
@@ -13,10 +14,11 @@ abstract class MSXFuturesMath {
   Decimal price = Decimal.zero; //计算价格
   Decimal zhang = Decimal.zero; //计算数量(张)
   Decimal inputCount = Decimal.zero; //数量(输入框)
+  final Decimal? costValueLeverage;
 
   Decimal par = Decimal.zero; //合约面值
   Decimal takerFee = Decimal.zero; //taker费率
-  Decimal balance = Decimal.zero; //可用余额
+  final Rational balance; // 可用余额
 
   MSXFuturesMath({
     required this.coinType,
@@ -24,6 +26,7 @@ abstract class MSXFuturesMath {
     required this.price,
     required this.zhang,
     required this.inputCount,
+    this.costValueLeverage,
     required this.par,
     required this.takerFee,
     required this.balance,
@@ -35,14 +38,15 @@ abstract class MSXFuturesMath {
     required Decimal price,
     required Decimal zhang,
     required Decimal inputCount,
+    Decimal? costValueLeverage,
     required Decimal par,
     required Decimal takerFee,
-    required Decimal balance,
+    required Rational balance,
   }) {
     if (coinType.isUBased) {
-      return MSXUsdtBasedMath(coinType: coinType, symbolM: symbolM, price: price, zhang: zhang, inputCount: inputCount, par: par, takerFee: takerFee, balance: balance,);
+      return MSXUsdtBasedMath(coinType: coinType, symbolM: symbolM, price: price, zhang: zhang, inputCount: inputCount, costValueLeverage: costValueLeverage, par: par, takerFee: takerFee, balance: balance);
     } else {
-      return MSXCoinBasedMath(coinType: coinType, symbolM: symbolM, price: price, zhang: zhang, inputCount: inputCount, par: par, takerFee: takerFee, balance: balance);
+      return MSXCoinBasedMath(coinType: coinType, symbolM: symbolM, price: price, zhang: zhang, inputCount: inputCount, costValueLeverage: costValueLeverage, par: par, takerFee: takerFee, balance: balance);
     }
   }
 
@@ -120,15 +124,74 @@ abstract class MSXFuturesMath {
   /// 可平空数量
   Decimal closeShortAmounts();
 
-  /// 开多保证金
-  Decimal openLongMargins();
+  /// 余额、费率和档位先在有理数中完成计算，整张或小数张在数量边界再向下取整。
+  Rational openingQuantity({required bool isLong}) {
+    final balanceCap = balanceOpeningLimit(isLong: isLong);
+    final riskCap = riskOpeningLimit(isLong: isLong);
+    final cap = riskCap != null && riskCap < balanceCap ? riskCap : balanceCap;
+    return cap > Rational.zero ? cap : Rational.zero;
+  }
 
-  /// 开空保证金
-  Decimal openShortMargins();
+  Rational balanceOpeningLimit({required bool isLong}) {
+    final leverage = isLong ? longLever : shortLever;
+    final cost = _notionalPerContract * openingRate(leverage);
+    return cost > Rational.zero ? balance / cost : Rational.zero;
+  }
 
-  /// 多仓风险档位最大可开
-  Decimal longRiskMaxValue();
+  Rational get _notionalPerContract {
+    if (price <= Decimal.zero || par <= Decimal.zero) return Rational.zero;
+    return coinType.isUBased ? (price * par).toRational() : par / price;
+  }
 
-  /// 空仓风险档位最大可开
-  Decimal shortRiskMaxValue();
+  Rational openingRate(Decimal leverage) => leverage > Decimal.zero
+      ? (Decimal.one / leverage) + takerFee.toRational()
+      : Rational.zero;
+
+  Rational? riskOpeningLimit({required bool isLong}) {
+    final maxNominal = isLong ? longLeverMaxNominal : shortLeverMaxNominal;
+    if (maxNominal == null) return null;
+    final cost = _notionalPerContract;
+    if (cost <= Rational.zero) return Rational.zero;
+    final position = isLong ? longPosition : shortPosition;
+    final entry = position.entryPrice.decimal;
+    final size = position.positionSize.decimal * par;
+    final positionValue = coinType.isUBased
+        ? (size * entry).toRational()
+        : entry > Decimal.zero ? size / entry : Rational.zero;
+    final rate = openingRate(isLong ? longLever : shortLever);
+    final frozen = position.openOrderMarginFrozen.decimal.toRational();
+    final orderValue = rate > Rational.zero ? frozen / rate : Rational.zero;
+    return (maxNominal.toRational() - positionValue - orderValue) / cost;
+  }
+
+  Decimal? longRiskMaxValue() =>
+      riskOpeningLimit(isLong: true)?.toDecimal(scaleOnInfinitePrecision: 32);
+
+  Decimal? shortRiskMaxValue() =>
+      riskOpeningLimit(isLong: false)?.toDecimal(scaleOnInfinitePrecision: 32);
+
+  Rational? _openingMargin({required bool isLong}) {
+    final isCost = unitType == MSXUnitType.costValue;
+    if (isCost && costValueLeverage == null) return inputCount.toRational();
+    final leverage =
+        isCost ? costValueLeverage! : isLong ? longLever : shortLever;
+    final notional = _notionalPerContract;
+    if (leverage <= Decimal.zero || notional <= Rational.zero) return null;
+    return notional * zhang.toRational() / leverage.toRational();
+  }
+
+  /// 校验直接比较有理数，保证金显示的舍入结果不回流到业务校验。
+  bool hasOpeningMargin({required bool isLong}) {
+    final margin = _openingMargin(isLong: isLong);
+    return margin != null && margin <= balance;
+  }
+
+  Decimal openLongMargins() => _displayMargin(isLong: true);
+  Decimal openShortMargins() => _displayMargin(isLong: false);
+
+  Decimal _displayMargin({required bool isLong}) =>
+      _openingMargin(isLong: isLong)?.toDecimal(
+        scaleOnInfinitePrecision: 32,
+        toBigInt: (value) => value.ceil(),
+      ) ?? Decimal.zero;
 }

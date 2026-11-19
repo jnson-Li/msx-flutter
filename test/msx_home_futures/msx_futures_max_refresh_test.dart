@@ -14,25 +14,21 @@ class TestMaxMath extends MSXUsdtBasedMath {
           inputCount: Decimal.zero,
           par: Decimal.parse('0.001'),
           takerFee: Decimal.parse('0.0005'),
-          balance: Decimal.parse(available),
+          balance: Decimal.parse(available).toRational(),
         );
   @override
   Decimal get longLever => Decimal.fromInt(3);
   @override
   Decimal get shortLever => Decimal.fromInt(3);
-  @override
-  Decimal longRiskMaxValue() => Decimal.fromInt(100000);
-  @override
-  Decimal shortRiskMaxValue() => Decimal.fromInt(100000);
   // 公式诊断需要与计算相同的持仓上下文，保持此测试与全局 Provider 隔离。
   @override
   MSXFuturesPositionModel get longPosition => MSXFuturesPositionModel.fromMap({});
   @override
   MSXFuturesPositionModel get shortPosition => MSXFuturesPositionModel.fromMap({});
   @override
-  Decimal? get longLeverMaxNominal => null;
+  Decimal get longLeverMaxNominal => Decimal.fromInt(100000) * price * par;
   @override
-  Decimal? get shortLeverMaxNominal => null;
+  Decimal get shortLeverMaxNominal => longLeverMaxNominal;
 }
 
 void main() {

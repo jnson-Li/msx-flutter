@@ -268,10 +268,16 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
   /// 全仓维持保证金按各合约当前标记价汇总，缺失行情或档位时不返回零风险。
   /// 仅可用余额估算可设置跳过无法归类的历史仓位；其他调用保持未知保护。
   String mathMaintainMargins_cross({bool skipUnconfiguredPositions = false}) {
+    final margin = crossMaintenanceMargin(
+        skipUnconfiguredPositions: skipUnconfiguredPositions);
+    return margin == null ? '--' : MSXFuturesMarkRisk.decimalText(margin);
+  }
+
+  Rational? crossMaintenanceMargin({bool skipUnconfiguredPositions = false}) {
     final risks = _crossRiskPositions(skipUnconfigured: skipUnconfiguredPositions);
-    if (risks == null || risks.any((p) => !p.valid)) return "--";
-    return MSXFuturesMarkRisk.decimalText(
-        risks.fold(Rational.zero, (sum, p) => sum + p.maintenance(p.mark)));
+    if (risks == null || risks.any((p) => !p.valid)) return null;
+    return risks.fold<Rational>(
+        Rational.zero, (sum, p) => sum + p.maintenance(p.mark));
   }
 
   /// 维持保证金未知时记录公开币对与校验原因，避免将配置异常误判为账户没钱。
@@ -365,6 +371,17 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
   }
 
   String mathMinPNL_cross({bool? isContainOwn, bool skipUnconfiguredPositions = false}) {
+    final pnl = crossUnrealizedPnl(
+      isContainOwn: isContainOwn,
+      skipUnconfiguredPositions: skipUnconfiguredPositions,
+    );
+    return pnl == null ? '--' : MSXFuturesMarkRisk.decimalText(pnl);
+  }
+
+  Rational? crossUnrealizedPnl({
+    bool? isContainOwn,
+    bool skipUnconfiguredPositions = false,
+  }) {
     // 可用余额仅汇总同一结算账户的全仓盈亏；缺价不能按价格零计算虚假亏损。
     // 普通合约与 RWA 合约统一只按标记价计算未实现盈亏，不再与最新价盈亏取较小值；
     // 标记价缺失或非法时返回 '--'，由调用方按未知处理。
@@ -399,16 +416,16 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
       // 配置缺失时无法判断它是否属于当前结算账户，跳过该旧仓位，继续计算其余已知仓位。
       if (symbolM.symbol.isEmpty || symbolM.coinUnit.isEmpty) {
         if (skipUnconfiguredPositions) continue;
-        return '--';
+        return null;
       }
       if (symbolM.coinUnit != _symbolM.coinUnit) continue;
       final markPrice = MSXFuturesDataCenter.getMathPrice(
           coinType: coinType, symbol: symbolM.symbol, priceType: MSXJCCoinSelectedPrice.MARK);
-      final par = symbolM.contractSizeString.decimal;
+      final par = symbolM.tradeContractSize.decimal;
       if (par <= Decimal.zero ||
           (Decimal.tryParse(markPrice) ?? Decimal.zero) <= Decimal.zero ||
           m.entryPrice.decimal <= Decimal.zero) {
-        return '--';
+        return null;
       }
       final quantity = (m.positionSize.decimal * par).toRational();
       final entry = m.entryPrice.decimal;
@@ -423,7 +440,7 @@ extension MSXFuturesPositionMathEx on MSXFuturesPositionMath {
       res += pnl(markPrice.decimal);
     }
 
-    return MSXFuturesMarkRisk.decimalText(res);
+    return res;
   }
 
   /// 求解强平时的标记价格和风险档位，不能把当前维持保证金当作常数。

@@ -1,3 +1,4 @@
+import 'package:rational/rational.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/main.dart';
@@ -96,10 +97,10 @@ class MSXFuturesDataCenter {
     required MSXFuturesSymbolModel symbolM,
     required int scale,
   }) {
-    final value = tryGetRealAvailableBalanceValue(coinType: coinType, symbolM: symbolM);
+    final value = tryGetAvailableBalanceRatio(coinType: coinType, symbolM: symbolM);
     if (value == null) return '--';
-    final res = value.scaleString(digits: scale, mode: MSXRoundingMode.floor);
-    return res.toString();
+    final units = (value * Rational(BigInt.from(10).pow(scale))).floor();
+    return Decimal.fromBigInt(units).shift(-scale).scaleString(digits: scale);
   }
 
   /// 下单计算缺少可靠余额时按零限制可开量；展示必须通过字符串接口保留未知状态。
@@ -109,8 +110,15 @@ class MSXFuturesDataCenter {
   }) => tryGetRealAvailableBalanceValue(coinType: coinType, symbolM: symbolM) ?? Decimal.zero;
 
   /// null 表示公式必需的余额、行情或风险数据未就绪，不能与真实的零余额混淆。
-  /// 只校验当前分支会使用的字段；全仓不依赖逐仓公式的保证金字段。
   static Decimal? tryGetRealAvailableBalanceValue({
+    required MSXKlineMarketType coinType,
+    required MSXFuturesSymbolModel symbolM,
+  }) => tryGetAvailableBalanceRatio(coinType: coinType, symbolM: symbolM)
+      ?.toDecimal(scaleOnInfinitePrecision: 32);
+
+  /// 下单保留未舍入的余额，币本位盈亏和维持保证金可含循环小数。
+  /// 只校验当前分支会使用的字段；全仓不依赖逐仓公式的保证金字段。
+  static Rational? tryGetAvailableBalanceRatio({
     required MSXKlineMarketType coinType,
     required MSXFuturesSymbolModel symbolM,
   }) {
@@ -121,19 +129,19 @@ class MSXFuturesDataCenter {
     // 配置完整时才跳过列表外（已下架）的全仓仓位；否则缺配置仍返回 "--"，可用按 0 保守处理。
     final skipUnconfigured = canSkipUnconfiguredPositions(riskState);
     // 可用中全仓未实现盈亏
-    final float = math.mathMinPNL_cross(
+    final pnl = math.crossUnrealizedPnl(
         isContainOwn: true, skipUnconfiguredPositions: skipUnconfigured);
     // ∑全仓维持保证金
     final crossMaintainMargin =
-        math.mathMaintainMargins_cross(skipUnconfiguredPositions: skipUnconfigured);
+        math.crossMaintenanceMargin(skipUnconfiguredPositions: skipUnconfigured);
     // 双向全仓公式仅使用账户可用余额与全仓盈亏；只有逐仓分支才依赖维持保证金。
     // 其他持仓的风险档位异常不得阻断不使用它的公式，逐仓和强平仍保留原有未知保护。
     final longType = riskState.getLeverType(MSXLongShortDirection.LONG);
     final shortType = riskState.getLeverType(MSXLongShortDirection.SHORT);
     final isBothCross =
         longType == MSXLeverageType.CROSS && shortType == MSXLeverageType.CROSS;
-    final maintenanceKnown = crossMaintainMargin != '--';
-    final pnlKnown = float != '--';
+    final maintenanceKnown = crossMaintainMargin != null;
+    final pnlKnown = pnl != null;
     final ready = pnlKnown && (isBothCross || maintenanceKnown);
     // 仅在风险输入就绪状态变化时记录结构信息，区分余额变零与风险暂不可计算。
     // 不记录账号、金额、持仓数量或请求原文，避免高频行情重复输出。
@@ -174,7 +182,7 @@ class MSXFuturesDataCenter {
       MSXFuturesOpenMaxDiagnostics.log(
         key: '${symbolM.symbol}:balance-source',
         message: 'stage=balance source=invalid-cross-risk '
-            'maintainKnown=${crossMaintainMargin != '--'} pnlKnown=${float != '--'} '
+            'maintainKnown=$maintenanceKnown pnlKnown=$pnlKnown '
             'configComplete=${riskState.allSymbolListComplete} result=unknown calculationLimit=0',
       );
       return null;
@@ -212,27 +220,29 @@ class MSXFuturesDataCenter {
             'coin=${balanceM.coin} availablePositive=false',
       );
     }
-    var value = available + float.decimal;
+    final crossPnl = pnl;
+    var value = available.toRational() + crossPnl;
 
     // 所有全仓未实现盈亏>全仓仓位保证金-全仓维持保证金,此比时盈利较多
     if (!isBothCross) {
       final crossedMargin = Decimal.tryParse(balanceM.crossedMargin);
       if (crossedMargin == null) return null;
-      if (float.decimal >= crossedMargin - crossMaintainMargin.decimal) {
+      final maintenance = crossMaintainMargin!;
+      if (crossPnl >= crossedMargin.toRational() - maintenance) {
         final wallet = Decimal.tryParse(balanceM.walletBalance);
         final isolated = Decimal.tryParse(balanceM.isolatedMargin);
         final frozen = Decimal.tryParse(balanceM.openOrderMarginFrozen);
         if (wallet == null || isolated == null || frozen == null) return null;
-        value = wallet - isolated - frozen - crossMaintainMargin.decimal;
+        value = (wallet - isolated - frozen).toRational() - maintenance;
       }
     }
-    final result = MSXDecimalEx.max(value, 0.decimal);
-    if (result <= Decimal.zero) {
+    final result = value > Rational.zero ? value : Rational.zero;
+    if (result == Rational.zero) {
       MSXFuturesOpenMaxDiagnostics.log(
         key: '${symbolM.symbol}:balance-result',
         message: 'stage=balance-result sourceCoin=${balanceM.coin} '
             'availablePositive=${balanceM.availableBalanceBase.decimal > Decimal.zero} '
-            'crossPnlNegative=${float.decimal < Decimal.zero} '
+            'crossPnlNegative=${crossPnl < Rational.zero} '
             'bothCross=$isBothCross result=zero',
       );
     }

@@ -142,7 +142,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
 
   // 获取转化后的张数(传多空类型)
   Decimal _getMathZhang(MSXLongShortDirection longshortType) {
-    final par = symbolM.contractSize;
+    final par = symbolM.tradeContractSize;
     final count = countInputValue;
     final newestPrice = latestTradeOrTickerPrice;
     final leverage = getLeverage(longshortType);
@@ -150,8 +150,8 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
     // 滑动条数量
     if (sliderValue > 0) {
       return MSXFuturesOrderQuantity.floor(
-        getMaxOpenOrCloseZhang(longshortType) * sliderValue.decimal | 100.decimal,
-        minQty: symbolM.minQty.decimal,
+        (getMaxOpenOrCloseZhang(longshortType) * sliderValue.decimal).shift(-2),
+        minQty: symbolM.tradeMinQty.decimal,
       );
     }
 
@@ -166,7 +166,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
       unitType: unitType,
       sideType: longshortType,
       isUBased: symbolM.isUBased,
-      par: "$par",
+      par: par,
       amounts: count,
       inputPrice: finalPrice,
       newestPrice: newestPrice,
@@ -176,7 +176,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
     if (unitType == MSXUnitType.cont || unitType == MSXUnitType.amount) {
       return rawZhang;
     }
-    return MSXFuturesOrderQuantity.floor(rawZhang, minQty: symbolM.minQty.decimal);
+    return MSXFuturesOrderQuantity.floor(rawZhang, minQty: symbolM.tradeMinQty.decimal);
   }
 
   // 获取订单交易的数量(当前选中单位)
@@ -188,7 +188,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
   // 整数张步长对应一张的币数量精度，不能被市场展示精度放宽。
   int getOrderCountPrecision() {
     if (unitType == MSXUnitType.cont) return 0;
-    if (unitType == MSXUnitType.amount) return symbolM.contractSize.decimal.scale;
+    if (unitType == MSXUnitType.amount) return symbolM.tradeContractSize.decimal.scale;
     return MSXFuturesDataCenter.getCountPrecision(coinType: coinType, symbolM: symbolM);
   }
 
@@ -199,7 +199,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
 
   // Max 等展示场景保留小数数量，整数张调用继续走原来的入口。
   String getShowDecimalAmounts(Decimal zhang, {required bool isLong, String? price}) {
-    final par = symbolM.contractSize.toString();
+    final par = symbolM.tradeContractSize;
     // final newestPrice = latestTradeOrTickerPrice;
     final lsType = isLong ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
     price ??= getMathPrice(lsType);
@@ -220,26 +220,28 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
   Decimal getMathTakerFee() {
     var takerFee = stepRateM.takerFee.decimal;
     if (takerFee <= 0.decimal) {
-      takerFee = symbolM.takerFee.decimal;
+      takerFee = symbolM.tradeTakerFee.decimal;
     }
     return takerFee;
   }
 
   // 获取计算对象 (计算可开、保证金等)
   MSXFuturesMath getMath(MSXLongShortDirection longshortType) {
-    var inputCount = 0.decimal;
-    if (unitType == MSXUnitType.costValue) {
-      inputCount = getFinalOrderCount(longshortType).decimal;
-    }
     return MSXFuturesMath.init(
       coinType: coinType,
       symbolM: symbolM,
       price: getMathPrice(longshortType).decimal,
       zhang: getZhang(longshortType),
-      inputCount: inputCount, //只有成本价值用到
-      par: symbolM.contractSize.decimal,
+      inputCount: Decimal.zero,
+      costValueLeverage: unitType == MSXUnitType.costValue
+          ? getLeverage(longshortType).decimal
+          : null,
+      par: symbolM.tradeContractSize.decimal,
       takerFee: getMathTakerFee(),
-      balance: getRealAvailableBalance(scale: 16).decimal,
+      balance: MSXFuturesDataCenter.tryGetAvailableBalanceRatio(
+        coinType: coinType,
+        symbolM: symbolM,
+      ) ?? Decimal.zero.toRational(),
     );
   }
 
@@ -250,12 +252,18 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
       price: getMathPrice(longshortType).decimal,
       zhang: 0.decimal,
       inputCount: 0.decimal,
-      par: symbolM.contractSize.decimal,
+      par: symbolM.tradeContractSize.decimal,
       takerFee: getMathTakerFee(),
-      balance: getRealAvailableBalance(scale: 16).decimal,
+      balance: MSXFuturesDataCenter.tryGetAvailableBalanceRatio(
+        coinType: coinType,
+        symbolM: symbolM,
+      ) ?? Decimal.zero.toRational(),
     );
     return math;
   }
+
+  bool hasOpeningMargin(MSXLongShortDirection direction) =>
+      getMath(direction).hasOpeningMargin(isLong: direction.isLong);
 
   // 获取计算价格(传多空类型)
   String getMathPrice(MSXLongShortDirection longshortType, {bool? isValid}) {
@@ -274,9 +282,9 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
     final markPrice = markPriceM.p.decimal;
     if (isMarket) {
       if (longshortType == MSXLongShortDirection.LONG) {
-        inputPrice = markPrice * (1.decimal + symbolM.marketTakeBound.decimal);
+        inputPrice = markPrice * (1.decimal + symbolM.tradeMarketTakeBound.decimal);
       } else {
-        inputPrice = markPrice * (1.decimal - symbolM.marketTakeBound.decimal);
+        inputPrice = markPrice * (1.decimal - symbolM.tradeMarketTakeBound.decimal);
       }
     }
 
@@ -307,16 +315,18 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
     required Decimal nominalValue,
     required MSXRoundingMode zhangMode,
   }) {
-    final par = symbolM.contractSize.decimal;
+    final par = symbolM.tradeContractSize.decimal;
     final price = getMathPrice(longshortType, isValid: true).decimal;
-    Decimal zhangValue;
-    if (symbolM.isUBased) {
-      zhangValue = nominalValue | price | par;
-    } else {
-      zhangValue = nominalValue * price | par;
+    final dividend = symbolM.isUBased ? nominalValue : nominalValue * price;
+    final divisor = symbolM.isUBased ? price * par : par;
+    // 名义金额只在最终张数边界取整，避免多次除法把阈值推过一张。
+    var zhang = Decimal.zero;
+    if (divisor != Decimal.zero) {
+      final quantity = dividend / divisor;
+      zhang = Decimal.fromBigInt(zhangMode == MSXRoundingMode.ceil
+          ? quantity.ceil()
+          : quantity.floor());
     }
-    final zhang = zhangMode == MSXRoundingMode.ceil
-        ? zhangValue.ceil() : zhangValue.floor();
     final maxF = getOrderCountPrecision();
     final count = getShowDecimalAmounts(zhang,
             price: price.toString(), isLong: longshortType.isLong)
@@ -340,10 +350,10 @@ extension MSXFuturesStateValidator on MSXFuturesState {
         : [(orderSide.isClose ? !isBuy : isBuy)
             ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT];
     if (!directions.any((direction) => MSXFuturesOrderQuantity.isValid(
-        getZhang(direction), minQty: symbolM.minQty.decimal))) {
+        getZhang(direction), minQty: symbolM.tradeMinQty.decimal))) {
       final quantity = getZhang(directions.first);
       final message = quantity <
-              MSXFuturesOrderQuantity.minimum(symbolM.minQty.decimal)
+              MSXFuturesOrderQuantity.minimum(symbolM.tradeMinQty.decimal)
           ? MSXFuturesQuantityText.minimumContractHint(context, symbolM)
           : MSXFuturesQuantityText.error(context, symbolM, quantity);
       XCMToast.error(message);
@@ -371,10 +381,10 @@ extension MSXFuturesStateValidator on MSXFuturesState {
     // 最小名义价值校验
     final min = getValidAmounts(
         longshortType: longshortType,
-        nominalValue: symbolM.minNotional.decimal,
+        nominalValue: symbolM.tradeMinNotional.decimal,
         zhangMode: MSXRoundingMode.ceil);
     // 后台 maxNotional 为 0 表示未配置；换算上限无效时跳过，避免误报“最多 0 ETH”。
-    final configuredMaxNotional = symbolM.maxNotional.decimal;
+    final configuredMaxNotional = symbolM.tradeMaxNotional.decimal;
     if (configuredMaxNotional > Decimal.zero) {
       final max = getValidAmounts(
           longshortType: longshortType,
@@ -444,11 +454,10 @@ extension MSXFuturesStateValidator on MSXFuturesState {
     if (maxZhang <= Decimal.zero || maximum <= Decimal.zero) {
       if (orderSide.isClose) return context.l10n().toast_num_can_close_max_error;
       final math = getMaxOpenOrCloseMath(longshortType);
-      final riskMaximum = longshortType.isLong
-          ? math.longRiskMaxValue() : math.shortRiskMaxValue();
-      final minimum = symbolM.minQty.decimal > Decimal.zero
-          ? symbolM.minQty.decimal : Decimal.one;
-      return riskMaximum < minimum
+      final riskMaximum = math.riskOpeningLimit(isLong: longshortType.isLong);
+      final minimum = symbolM.tradeMinQty.decimal > Decimal.zero
+          ? symbolM.tradeMinQty.decimal : Decimal.one;
+      return riskMaximum != null && riskMaximum < minimum.toRational()
           ? context.l10n().leverage_max_quantity_limit
           : context.l10n().jc_cost_margin_under;
     }
@@ -465,23 +474,9 @@ extension MSXFuturesStateValidator on MSXFuturesState {
     if (orderSide == MSXPositionDirection.CLOSE) {
       return true;
     }
-    // 可用余额
-    final ab = getRealAvailableBalance(scale: 16).decimal;
-    // 委托保证金
-    final longMath = kGlobalRef
-        .read(futuresStateProvider(type: coinType))
-        .getMath(MSXLongShortDirection.LONG);
-    final shortMath = kGlobalRef
-        .read(futuresStateProvider(type: coinType))
-        .getMath(MSXLongShortDirection.SHORT);
-    final longCost = longMath.openLongMargins();
-    final shortCost = shortMath.openShortMargins();
-    // 下单时判断可用是否大于委托保证金，如果大于等于则可下单，如果小于则提示：保证金不足
-    if (isBuy && longCost > ab) {
-      XCMToast.error(context.l10n().jc_cost_margin_under);
-      return false;
-    }
-    if (!isBuy && shortCost > ab) {
+    final direction = isBuy ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
+    final state = kGlobalRef.read(futuresStateProvider(type: coinType));
+    if (!state.hasOpeningMargin(direction)) {
       XCMToast.error(context.l10n().jc_cost_margin_under);
       return false;
     }

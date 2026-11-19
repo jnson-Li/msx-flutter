@@ -7,8 +7,8 @@ import 'package:msx/msx_futures/msx_math/msx_home/msx_futures_math_ubased.dart';
 class FractionalMaxMath extends MSXUsdtBasedMath {
   FractionalMaxMath(
       {String balance = '267.9',
-      double par = 1,
-      double minimum = 0.00000001,
+      String par = '1',
+      String minimum = '0.00000001',
       this.riskLimit})
       : super(
           coinType: MSXKlineMarketType.uType,
@@ -24,26 +24,23 @@ class FractionalMaxMath extends MSXUsdtBasedMath {
           inputCount: Decimal.zero,
           par: par.decimal,
           takerFee: Decimal.parse('0.0005'),
-          balance: Decimal.parse(balance),
+          balance: Decimal.parse(balance).toRational(),
         );
   final Decimal? riskLimit;
   @override
   Decimal get longLever => Decimal.fromInt(20);
   @override
   Decimal get shortLever => Decimal.fromInt(20);
-  @override
-  Decimal longRiskMaxValue() => riskLimit ?? Decimal.fromInt(10000);
-  @override
-  Decimal shortRiskMaxValue() => riskLimit ?? Decimal.fromInt(10000);
   // 公式诊断也读取持仓和档位，测试应完整注入上下文，避免依赖全局 WidgetRef。
   @override
   MSXFuturesPositionModel get longPosition => MSXFuturesPositionModel.fromMap({});
   @override
   MSXFuturesPositionModel get shortPosition => MSXFuturesPositionModel.fromMap({});
   @override
-  Decimal? get longLeverMaxNominal => null;
+  Decimal get longLeverMaxNominal =>
+      (riskLimit ?? Decimal.fromInt(10000)) * price * par;
   @override
-  Decimal? get shortLeverMaxNominal => null;
+  Decimal get shortLeverMaxNominal => longLeverMaxNominal;
 }
 
 void main() {
@@ -90,7 +87,7 @@ void main() {
     expect(FractionalMaxMath(balance: '0.000001').openShortDisplayAmounts(),
         Decimal.zero);
     expect(
-        FractionalMaxMath(minimum: 0.1).openLongDisplayAmounts(), Decimal.zero);
+        FractionalMaxMath(minimum: '0.1').openLongDisplayAmounts(), Decimal.zero);
     final capped = FractionalMaxMath(riskLimit: Decimal.parse('0.0123456789'));
     expect(capped.openLongDisplayAmounts().toString(), '0.01234567');
     expect(capped.openShortDisplayAmounts().toString(), '0.01234567');
@@ -98,7 +95,7 @@ void main() {
 
   test('legacy integer contracts and decimal unit conversion retain behavior',
       () {
-    final legacy = FractionalMaxMath(par: 0.001, minimum: 1);
+    final legacy = FractionalMaxMath(par: '0.001', minimum: '1');
     expect(legacy.openLongDisplayAmounts(), legacy.openLongAmounts());
     expect(legacy.openShortDisplayAmounts(), legacy.openShortAmounts());
     for (final isUBased in [true, false]) {

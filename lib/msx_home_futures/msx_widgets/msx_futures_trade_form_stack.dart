@@ -875,6 +875,12 @@ class MSXJCFuturesTradeFormStackWidgetState
             : "--";
         final unit =
             widget.coinType.isUBased ? symbolM.quoteCoin : symbolM.baseCoin;
+        final balanceRefreshFailed = ref.watch(
+          futuresStateProvider(type: widget.coinType).select(
+            (state) =>
+                state.failedTradingBalanceCoins.contains(unit.toLowerCase()),
+          ),
+        );
         final balanceText = "$availableBalance ${unit.toUpperCase()}";
         final showTransfer = Global.channelConfigModel?.appConfig?.showTransfer == true;
         return Row(
@@ -911,6 +917,20 @@ class MSXJCFuturesTradeFormStackWidgetState
                                   forceStrutHeight: true,
                                 )),
                           ),
+                          // 刷新失败时在上次余额旁显示提示，不占用主金额的文案。
+                          if (balanceRefreshFailed &&
+                              MSXUserInfoManager().isLogin())
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Tooltip(
+                                message: context.l10n().quota_data_load_failed,
+                                child: Icon(
+                                  Icons.error_outline,
+                                  size: 14,
+                                  color: context.cvColors().textThird,
+                                ),
+                              ),
+                            ),
                           Visibility(
                               visible:
                                   isSimType && MSXUserInfoManager().isLogin(),
