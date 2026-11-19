@@ -335,20 +335,16 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
                     clipBehavior: Clip.none,
                     children: [
                       const MSXHomeNavigationNotifyIcon(),
-                      // 通知入口只提示站内通知是否有未读；不展示数量或 IM 未读数。
+                      // 通知入口展示站内通知未读条数（大于 99 显示 99+）。
                       Obx(() {
                         return Positioned(
                           top: 0,
                           right: 0,
                           child: Visibility(
                             visible: controller.haveUnReadNotify.value > 0,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
+                            child: _redDotWithNumber(
+                              context,
+                              controller.haveUnReadNotify.value,
                             ),
                           ),
                         );
