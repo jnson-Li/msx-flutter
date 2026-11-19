@@ -1,4 +1,3 @@
-import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
@@ -20,6 +19,7 @@ import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
+import 'package:msx/msx_wallets/msx_recharge_fast_chain_picker.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -213,23 +213,15 @@ class MSX_WalletsApplyRecharge extends ConsumerState<MSXWalletsApplyRecharge> {
         return;
       }
 
-      MSXWalletsChainInfoModel firstChain = tempChainList.first;
-
-      if (_chainID.isNotEmpty) {
-        firstChain = tempChainList
-            .filter(
-              (element) {
-                return element.chainId?.toString() == _chainID;
-              },
-            )
-            .toList()
-            .first;
-      }
+      // 链列表为空或指定链不存在时不选中任何链，避免 first 抛出 StateError。
+      final firstChain = pickFastRechargeChain(tempChainList, _chainID);
 
       setState(() {
         chainList = tempChainList;
         selectChain = firstChain;
-        getAddress();
+        if (firstChain != null) {
+          getAddress();
+        }
       });
     } catch (e) {
       logger.i(e);
