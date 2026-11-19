@@ -7,6 +7,8 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_photo_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_video_page.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_identity_verification_main_v2_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_upload_image_widget.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_answer_page.dart';
@@ -14,6 +16,7 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
+import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 
 Widget _wrapWidget(Widget child, {bool dark = false}) {
   return MSXAppTheme(
@@ -189,6 +192,50 @@ void main() {
       );
       expect(button.backgroundColor, colors.bgInversePrimary);
       expect(button.textColor, colors.textInverseMain);
+      expect(button.borderRadius, 24);
+    });
+
+    testWidgets(
+        '新版实名认证主页未提交与审核失败重试按钮均为全圆角胶囊按钮：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final colors = dark ? MSXColors.dark() : MSXColors.light();
+
+      await tester.pumpWidget(_wrapWidget(
+        Scaffold(body: MSXNotSubmitWidget(() {})),
+        dark: dark,
+      ));
+      await tester.pumpAndSettle();
+
+      final goAuthButton = tester.widget<MSXCommonButton>(
+        find.byType(MSXCommonButton),
+      );
+      expect(goAuthButton.enableBackgroundColor, colors.bgInversePrimary);
+      expect(goAuthButton.enableTextColor, colors.textInverseMain);
+      expect(goAuthButton.borderRadius, 999);
+
+      await tester.pumpWidget(_wrapWidget(
+        Scaffold(
+          body: MSXUnApprovedWidget(
+            MSXUserAuthStatus.unapprovedAndRetry,
+            '证件模糊',
+            () {},
+          ),
+        ),
+        dark: dark,
+      ));
+      await tester.pumpAndSettle();
+
+      final retryButton = tester.widget<MSXCommonButton>(
+        find.byType(MSXCommonButton),
+      );
+      expect(retryButton.enableBackgroundColor, colors.bgInversePrimary);
+      expect(retryButton.enableTextColor, colors.textInverseMain);
+      expect(retryButton.borderRadius, 999);
     });
 
     testWidgets(
@@ -212,12 +259,13 @@ void main() {
       ));
       await tester.pump();
 
-      // 初始未作答时，下一步按钮为禁用态
+      // 初始未作答时，下一步按钮为禁用态且为全圆角胶囊按钮
       var nextButton = tester.widget<MSXRoundedButton>(
         find.byType(MSXRoundedButton),
       );
       expect(nextButton.backgroundColor, colors.bgInput);
       expect(nextButton.textColor, colors.textDisable);
+      expect(nextButton.borderRadius, 22);
 
       // 依次点击三道题的第一个选项
       final questionWidgets = find.byType(MSX_QuestionWidget);
@@ -240,6 +288,7 @@ void main() {
       );
       expect(nextButton.backgroundColor, colors.bgInversePrimary);
       expect(nextButton.textColor, colors.textInverseMain);
+      expect(nextButton.borderRadius, 22);
 
       // 选中的选项文字颜色也为反色主文字色
       final firstOptionInkWell = find
@@ -261,7 +310,7 @@ void main() {
     });
 
     testWidgets(
-        '视频认证页提示弹窗开始录制按钮颜色：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        '视频认证页提示弹窗开始录制按钮颜色与胶囊圆角：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -282,6 +331,7 @@ void main() {
       final startButton = tester.widget<MSXRoundedButton>(startButtonFinder);
       expect(startButton.backgroundColor, colors.bgInversePrimary);
       expect(startButton.textColor, colors.textInverseMain);
+      expect(startButton.borderRadius, 24);
     });
   }
 }

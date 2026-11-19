@@ -533,13 +533,14 @@ class MSXNotSubmitWidget extends StatelessWidget {
               ).wrapScrollView(),
             ),
             const SizedBox(height: 16),
+            // 去认证主按钮：采用全圆角胶囊样式与明暗反色配色（浅色黑底白字、深色白底黑字）
             MSXCommonButton(
               onTap: onTap,
               height: 40,
               context
                   .l10n()
                   .identity_verification_go_authentication,
-              borderRadius: 8,
+              borderRadius: 999,
               enableBackgroundColor: context
                   .cvColors()
                   .bgInversePrimary,

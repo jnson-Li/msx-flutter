@@ -174,11 +174,12 @@ class MSX_ResetFaItemAnswerPageState extends State<MSXResetFaItemAnswerPage>
                   _questionWidget(context,
                       answer: _answers[2], questions: questions),
                   const SizedBox(height: 40),
-                  // 底部下一步按钮：可用态遵循明暗反色主按钮（浅色黑底白字、深色白底黑字），禁用态使用灰底与禁用文字色
+                  // 底部下一步按钮：采用全圆角胶囊样式，可用态遵循明暗反色主按钮（浅色黑底白字、深色白底黑字），禁用态使用灰底与禁用文字色
                   MSXRoundedButton(
                     context.l10n().copytrade_next_step,
                     onPressed: _onNext,
                     height: 44,
+                    borderRadius: 22,
                     textColor: _submitEnable
                         ? context.cvColors().textInverseMain
                         : context.cvColors().textDisable,

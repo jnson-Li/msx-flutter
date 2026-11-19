@@ -283,7 +283,7 @@ class MSX_DefaultVerificationVideoPageState
         break;
       case MSX_VideoStatus.recorded:
       case MSX_VideoStatus.failure:
-        // 录制完成/上传失败底部操作栏：重新录制与上传视频按钮统一使用明暗反色样式（浅色黑底白字、深色白底黑字）
+        // 录制完成/上传失败底部操作栏：重新录制与上传视频按钮统一使用全圆角胶囊与明暗反色样式（浅色黑底白字、深色白底黑字）
         actionWidget = Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Row(
@@ -292,6 +292,7 @@ class MSX_DefaultVerificationVideoPageState
                 child: MSXRoundedButton(
                   context.l10n().advanced_anew_video,
                   height: 50,
+                  borderRadius: 25,
                   backgroundColor: context.cvColors().bgInversePrimary,
                   textColor: context.cvColors().textInverseMain,
                   onPressed: () {
@@ -308,6 +309,7 @@ class MSX_DefaultVerificationVideoPageState
                 child: MSXRoundedButton(
                   context.l10n().upload_video,
                   height: 50,
+                  borderRadius: 25,
                   backgroundColor: context.cvColors().bgInversePrimary,
                   textColor: context.cvColors().textInverseMain,
                   onPressed: () {

@@ -385,6 +385,7 @@ void main() {
         );
         expect(button.backgroundColor, colors.bgInversePrimary);
         expect(button.textColor, colors.textInverseMain);
+        expect(button.borderRadius, 24);
       });
     }
   });
