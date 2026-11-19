@@ -5,6 +5,7 @@ import 'package:msx/msx_widgets/msx_common_textfield_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_header_widget.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_math_result.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXItem {
@@ -134,7 +135,7 @@ class MSX_FuturesCalculatorOpenPricePageState
     );
   }
 
-  Widget _buildFormHeader() {
+  Widget _buildFormHeader({required bool canDelete}) {
     return Row(
       children: [
         Expanded(
@@ -157,25 +158,26 @@ class MSX_FuturesCalculatorOpenPricePageState
                 color: context.cvColors().textThird),
           ),
         ),
-        const SizedBox(width: 33),
+        if (canDelete) const SizedBox(width: 33),
       ],
     );
   }
 
   Widget _buildRow(int index) {
+    // 单仓位时，表头和输入框都收回删除按钮占用的空间。
+    final canDelete = _items.length > 1;
     return Column(
       children: [
         const SizedBox(height: 20),
-        _buildFormHeader(),
+        _buildFormHeader(canDelete: canDelete),
         const SizedBox(height: 4),
         Row(
           children: [
             Expanded(
               child: _buildTextField(
                   _items[index].price, _symbolM.pricePrecision, (value) {
-                setState(() {
-                  _items[index].price = value;
-                });
+                _items[index].price = value;
+                _mathResult();
               }),
             ),
             const SizedBox(width: 8),
@@ -186,25 +188,23 @@ class MSX_FuturesCalculatorOpenPricePageState
                 _mathResult();
               }),
             ),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  if (_items.length > 1) {
-                    _items.removeAt(index);
-                  }
-                });
-                _mathResult();
-              },
-              child: SizedBox(
-                width: 33,
-                child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxFuturesIconDelete,
-                      noDark: true),
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().textThird, BlendMode.srcIn),
+            if (canDelete)
+              InkWell(
+                onTap: () {
+                  if (_items.length <= 1) return;
+                  _items.removeAt(index);
+                  _mathResult();
+                },
+                child: SizedBox(
+                  width: 33,
+                  child: SvgPicture.asset(
+                    context.asset(MsximageAsset.assetSvgMsxFuturesIconDelete,
+                        noDark: true),
+                    colorFilter: ColorFilter.mode(
+                        context.cvColors().textThird, BlendMode.srcIn),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ],
@@ -257,7 +257,7 @@ class MSX_FuturesCalculatorOpenPricePageState
       sumAmounts += item.quantity.decimal;
     }
 
-    final avgPrice = sumMoney | sumAmounts;
+    final avgPrice = sumMoney.divideExact(sumAmounts);
     final avgPriceText = avgPrice.formatString(digits: maxF);
 
     setState(() {

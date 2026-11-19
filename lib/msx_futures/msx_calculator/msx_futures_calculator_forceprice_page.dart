@@ -1,4 +1,5 @@
 import 'package:msx/msx_futures/msx_math/msx_futures_mark_risk.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/msx_futures/msx_math/msx_futures_risk_adapter.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_header_widget.dart';
@@ -13,8 +14,8 @@ class MSXFuturesCalculatorForcePricePage extends ConsumerStatefulWidget {
 }
 
 class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesCalculatorForcePricePage> {
-  Decimal _leverValue = 20.decimal;
-  Decimal _maxNominal = 0.decimal;
+  late Decimal _leverValue;
+  late Decimal _maxNominal;
   bool _isShowRedMaxNominal = false;
   bool _isShowMarginTips = false; // 余额不满足开此仓位的最少起始保证金
 
@@ -29,6 +30,9 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
   void initState() {
     super.initState();
     _symbolM = ref.read(calculatorSymbolMProvider(widget.coinType));
+    final initial = calculatorInitialLeverage(ref, widget.coinType, _symbolM.symbol);
+    _leverValue = initial.leverage.decimal;
+    _maxNominal = initial.maxNominal;
     _amountsController.addListener(() {
       _mathResult();
     });
@@ -149,7 +153,7 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
   void _mathResult() {
     final symbolM = _symbolM;
     final isUBased = symbolM.isUBased;
-    final par = symbolM.contractSize.decimal;
+    final par = symbolM.tradeContractSize.decimal;
     final maxF = symbolM.pricePrecision;
     final priceUnit = symbolM.priceUnit;
     final isLong = ref.read(calcSideProvider) == MSXLongShortDirection.LONG;
@@ -175,7 +179,7 @@ class MSX_FuturesCalculatorForcePricePageState extends ConsumerState<MSXFuturesC
     final isShowRedMaxNominal = positionValue > _maxNominal;
 
     final positionMargin = _balanceController.text.decimal;
-    final isShowMarginTips = positionMargin < (positionValue | _leverValue);
+    final isShowMarginTips = positionMargin < positionValue.divideExact(_leverValue);
     final simulated = MSXFuturesPositionModel.fromMap({
       'symbol': symbolM.symbol,
       'positionSide': isLong ? 'LONG' : 'SHORT',

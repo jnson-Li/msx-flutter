@@ -361,7 +361,9 @@ class MSXJCFuturesHeadMarketWidgetState
     } else if (rate > 0.decimal) {
       crColor = context.cvColors().tradeBuy;
     } else {
-      crColor = context.cvColors().textFirst;
+      crColor = _coinType == MSXKlineMarketType.rwaFutures
+          ? context.cvColors().textSecond
+          : context.cvColors().textFirst;
     }
     Color bgColor =
         flag ? context.cvColors().negativeA10 : context.cvColors().positiveA10;

@@ -4,7 +4,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_widgets/msx_custom_rounded_rect_slider_track_shape.dart';
 import 'package:msx/msx_widgets/msx_stroke_circle.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 
 SliderThemeData getFuturesSliderThemeData(BuildContext context) {
   return SliderThemeData(
@@ -67,6 +66,11 @@ class MSXFuturesLeverSliderWidget extends StatefulWidget {
 class MSX_FuturesLeverSliderWidgetState extends State<MSXFuturesLeverSliderWidget> {
   // 滑条组件key
   final _slisderStateKey = GlobalKey<MSXJCDiamondNodeSlisderState>();
+  // 调整杠杆弹窗可能传入已有仓位的历史杠杆，只约束滑杆绘制比例。
+  double get _progress {
+    if (widget.maxLever <= 0) return 0;
+    return widget.currentLever.clamp(0, widget.maxLever) / widget.maxLever;
+  }
   // 分段数量
   int get _segments {
     // final value = (widget.maxLever.decimal / widget.segmentWidth.decimal).ceil().toInt();
@@ -89,8 +93,7 @@ class MSX_FuturesLeverSliderWidgetState extends State<MSXFuturesLeverSliderWidge
   @override
   void didUpdateWidget(covariant MSXFuturesLeverSliderWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final value = (widget.currentLever.decimal / widget.maxLever.decimal).toDouble();
-    _slisderStateKey.currentState?.updateValue(value);
+    _slisderStateKey.currentState?.updateValue(_progress);
   }
 
   Widget _body() {
@@ -118,24 +121,21 @@ class MSX_FuturesLeverSliderWidgetState extends State<MSXFuturesLeverSliderWidge
 
   Widget _sliderWidget() {
     return LayoutBuilder(builder: (context, constraints) {
+      // 与刻度共用父容器宽度，避免弹窗内的轨道超出其可用空间。
       return SizedBox(
-        width: context.width - 32,
+        width: constraints.maxWidth,
         height: widget.isShowBubble == true ? 50 : 20,
-        child: Row(
-          children: [
-            MSXJCDiamondNodeSlisder(
-              key: _slisderStateKey,
-              value: (widget.currentLever.decimal / widget.maxLever.decimal).toDouble(),
-              maxValue: widget.maxLever,
-              minValue: widget.minLever,
-              divisions: _segments,
-              bubbleUnit: widget.bubbleUnit,
-              isShowBubble: widget.isShowBubble ?? false,
-              alwaysDisplayBubble: widget.alwaysDisplayBubble ?? false,
-              width: constraints.maxWidth,
-              valueChanged: widget.valueChanged,
-            ),
-          ],
+        child: MSXJCDiamondNodeSlisder(
+          key: _slisderStateKey,
+          value: _progress,
+          maxValue: widget.maxLever,
+          minValue: widget.minLever,
+          divisions: _segments,
+          bubbleUnit: widget.bubbleUnit,
+          isShowBubble: widget.isShowBubble ?? false,
+          alwaysDisplayBubble: widget.alwaysDisplayBubble ?? false,
+          width: constraints.maxWidth,
+          valueChanged: widget.valueChanged,
         ),
       );
     });

@@ -4,15 +4,15 @@ import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
+import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
-import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
-import 'package:msx/msx_biz/msx_finance/msx_order/msx_currency_select_popup.dart';
+import 'package:msx/msx_spot_funds_history/msx_weight/msx_symbol_currency_choose_sheet.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_finance_order_child_page.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_order_item_widget.dart';
@@ -205,11 +205,13 @@ class MSX_LaunchpadOrderListPageState extends State<MSXLaunchpadOrderListPage>
             .toList() ??
         [];
     coins.insert(0, Pair(context.l10n().all_coin, null));
-    final content = MSXCurrencyListViewWithSearchView(
-      currencyList: coins,
-      defaultSelectedCurrencyId: _currency,
-      onItemTaped: (item) {
-        context.popHybrid();
+    showMSXSymbolCurrencyChooseSheet(
+      context,
+      options: coins,
+      selectedId: _currency,
+      searchCurrency: true,
+      onSelected: (item) {
+        if (!mounted) return;
         _currency = item.second;
         _onRefresh();
         setState(() {
@@ -218,8 +220,6 @@ class MSX_LaunchpadOrderListPageState extends State<MSXLaunchpadOrderListPage>
         });
       },
     );
-    showJCModalBottomSheet(
-        context, '', content, MediaQuery.of(context).size.height / 3 * 2);
   }
 
   // 类型筛选

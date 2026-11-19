@@ -11,7 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_biz/msx_finance/msx_finance_enum.dart';
-import 'package:msx/msx_biz/msx_finance/msx_order/msx_currency_select_popup.dart';
+import 'package:msx/msx_spot_funds_history/msx_weight/msx_symbol_currency_choose_sheet.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_left_right_widget.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_order_list_modal.dart';
@@ -505,19 +505,20 @@ class MSX_FinanceOrderListChildViewState extends State<MSXFinanceOrderListChildV
             .toList() ??
         [];
     coins.insert(0, Pair(context.l10n().all_coin, null));
-    final content = MSXCurrencyListViewWithSearchView(
-      currencyList: coins,
-      defaultSelectedCurrencyId: _currentCurrencyID,
-      onItemTaped: (item) {
+    showMSXSymbolCurrencyChooseSheet(
+      context,
+      options: coins,
+      selectedId: _currentCurrencyID,
+      searchCurrency: true,
+      onSelected: (item) {
+        if (!mounted) return;
         _currentCurrencyID = item.second;
         setState(() {
           filterItemText[0] = item.second == null ? item.first : item.first.toUpperCase();
         });
         _onFilterRefresh();
-        context.pop();
       },
     );
-    showJCModalBottomSheet(context, "", content, MediaQuery.of(context).size.height / 3 * 2);
   }
 }
 

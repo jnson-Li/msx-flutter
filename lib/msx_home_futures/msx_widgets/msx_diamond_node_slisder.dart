@@ -104,7 +104,7 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisder> {
   void initState() {
     super.initState();
     _divisionsList = List<int>.generate(widget.divisions + 1, (index) => index);
-    value = widget.value;
+    value = widget.value.isNaN ? 0.0 : widget.value.clamp(0.0, 1.0);
     _showBubble = widget.alwaysDisplayBubble;
     _lastValueChange = 0;
   }
@@ -187,8 +187,8 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisder> {
               child: CustomPaint(
                 painter: MSXSliderPainter((double maxDx) {
                   maxX = maxDx;
-                  return value * maxDx;
                 },
+                    progress: value,
                     activeTrackColor: context.cvColors().textFirst,
                     divisions: widget.divisions),
               ),
@@ -337,7 +337,7 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisder> {
 
   /// 手动设置value值，0~1
   void updateValue(double val) {
-    if (val < 0 || val > 1) return;
+    if (!val.isFinite || val < 0 || val > 1) return;
     setState(() {
       value = val;
       _lastValueChange = 0;
@@ -432,11 +432,13 @@ class MSXJCDiamondNodeSlisderState extends State<MSXJCDiamondNodeSlisder> {
 class MSXSliderPainter extends CustomPainter {
   final Color? activeTrackColor;
 
-  final double Function(double maxDx) getDx;
+  final ValueChanged<double> onTrackWidth;
+  final double progress;
   final int divisions;
 
   MSXSliderPainter(
-    this.getDx, {
+    this.onTrackWidth, {
+    required this.progress,
     this.activeTrackColor,
     this.divisions = 4,
   });
@@ -453,7 +455,8 @@ class MSXSliderPainter extends CustomPainter {
     lineP.strokeWidth = height;
     lineP.color = activeTrackColor!;
 
-    double dx = getDx(width);
+    onTrackWidth(width);
+    final dx = progress * width;
     Offset endPoint = Offset.zero;
 
     ///
@@ -465,9 +468,9 @@ class MSXSliderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) {
-    return false;
-  }
+  bool shouldRepaint(MSXSliderPainter oldDelegate) =>
+      progress != oldDelegate.progress ||
+      activeTrackColor != oldDelegate.activeTrackColor;
 }
 
 /// 气泡向下的箭头

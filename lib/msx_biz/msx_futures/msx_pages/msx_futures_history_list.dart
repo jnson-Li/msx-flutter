@@ -1,5 +1,6 @@
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx_io.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_user_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
@@ -16,6 +17,7 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_controller/msx_screen_contr
 import 'package:msx/msx_extension/msx_iterable_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
+import 'package:msx/msx_widgets/msx_order_symbol_select_dialog.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:go_router/go_router.dart';
@@ -78,12 +80,6 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     return MSXFuturesRepository(type: _coinType);
   }
 
-  // 合约市场配置
-  List<MSXFuturesSymbolModel> get _allSymbolList {
-    final allSymbolList = ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
-    return allSymbolList;
-  }
-
   //
   final _refreshController = RefreshController(initialRefresh: false);
   //
@@ -123,10 +119,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   late MSXFuturesEntrustTabType _entrustTabType = MSXFuturesEntrustTabType.limit;
   // 方向类型
   MSXFuturesEntrustSideType _sideType = MSXFuturesEntrustSideType.all;
-  // 全部合约 - 选择合约市场
-  late int _symbolIndex = 0;
-  //
-  late String _symbolTitle = context.l10n().all_symbols;
+  MSXFuturesSymbolModel? _selectedContract;
+  // 只让当前合约或币种筛选对应的请求更新列表内容。
+  int _instrumentFilterVersion = 0;
+  // 资金流水按币种筛选。
+  String? _selectedCoin;
   // 全部币种
   late List<String> _symbolCoins = [];
   // 最近180天
@@ -145,7 +142,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   }
 
   //
-  late MSXFuturesUserRepository? _futuresUserRepository;
+  MSXFuturesUserRepository? _futuresUserRepository;
   // 仓位模式(全部、全仓、逐仓)
   late MSXPositionType _positionMode = MSXPositionType.none;
   // 是否显示体验金按钮
@@ -647,9 +644,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       // 仓位模式 全部 全仓 逐仓
       title = _positionMode.title(context);
       // title = context.l10n().position_mode;
+    } else if (_pageType == MSXJCHistoryPageType.capital) {
+      title = _selectedCoin?.toUpperCase() ?? context.l10n().all_coin;
     } else {
-      // 全部合约
-      title = _symbolTitle;
+      title = _selectedContract?.historyShowName(context) ??
+          context.l10n().all_symbols;
     }
     return title;
   }
@@ -699,50 +698,56 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     });
   }
 
-  // 资金流水 - 全部币种 - 选择合约市场
+  // 资金流水沿用接口币种代码，搜索只影响弹层内的选项。
   void _allCoinChooseDialog() {
-    final List<String> titles = [context.l10n().all_coin];
-    for (var element in _symbolCoins) {
-      titles.add(
-        element.toUpperCase(),
-      );
-    }
-    showItemChooseDialog(context, list: titles, selectedIndex: _symbolIndex, maxShowCount: 5)
-        .then((value) {
-      setState(() {
-        int index = value["index"];
-        if (_symbolIndex != index) {
+    showMSXOrderSymbolSelectSheet(
+      context,
+      child: MSXOrderSymbolSelectDialog<String>(
+        symbols: [null, ..._symbolCoins],
+        selectedSymbol: _selectedCoin,
+        allLabel: context.l10n().all_coin,
+        searchHint: context.l10n().search_coin,
+        symbolOf: (coin) => coin,
+        labelOf: (coin) => coin.toUpperCase(),
+        onSelected: (coin) {
+          if (!mounted || coin == _selectedCoin) return;
           setState(() {
-            _symbolIndex = index;
-            _symbolTitle = titles[index];
-            _refreshData(isRefresh: true);
+            _selectedCoin = coin;
+            _instrumentFilterVersion++;
           });
-        }
-      });
-    });
+          _refreshData(isRefresh: true);
+        },
+      ),
+    );
   }
 
   // 全部合约 - 选择合约市场
   void _allSymbolsChooseDialog() {
-    final List<String> titles = [context.l10n().all_symbols];
-    for (var element in _allSymbolList) {
-      titles.add(
-        element.historyShowName(context),
-      );
-    }
-    showItemChooseDialog(context, list: titles, selectedIndex: _symbolIndex, maxShowCount: 5)
-        .then((value) {
-      setState(() {
-        int index = value["index"];
-        if (_symbolIndex != index) {
+    final configured =
+        ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
+    // 从其他入口直接打开 RWA 历史页时，配置门已加载仓库缓存，交易页状态可能尚未初始化。
+    final contracts =
+        configured.isEmpty && _coinType == MSXKlineMarketType.rwaFutures
+        ? MSXFuturesMarketDataRepository.instance.peek(_coinType)
+        : configured;
+    showMSXOrderSymbolSelectSheet(
+      context,
+      child: MSXOrderSymbolSelectDialog<MSXFuturesSymbolModel>(
+        symbols: [null, ...contracts],
+        selectedSymbol: _symbol,
+        allLabel: context.l10n().all_symbols,
+        symbolOf: (item) => item.symbol,
+        labelOf: (item) => item.historyShowName(context),
+        onSelected: (item) {
+          if (!mounted || item?.symbol == _symbol) return;
           setState(() {
-            _symbolIndex = index;
-            _symbolTitle = titles[index];
-            _refreshData(isRefresh: true);
+            _selectedContract = item;
+            _instrumentFilterVersion++;
           });
-        }
-      });
-    });
+          _refreshData(isRefresh: true);
+        },
+      ),
+    );
   }
 
   // 选择委托类型 - 全部类型
@@ -914,6 +919,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   // 获取交易对币种
   Future<void> _getAllCoinSymbolCoins() async {
     MSXFuturesRepository(type: _coinType).allCoinSymbolCoins().then((value) {
+      if (!mounted) return;
       setState(() {
         _symbolCoins = value;
       });
@@ -927,6 +933,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     bool? onlyGetTotal,
     String? type,
   }) async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .entrustListHistory(
       state: _state,
@@ -944,7 +951,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
               : _dataArray.last.orderId,
     )
         .then((value) {
-      _finishLoad();
+      if (!mounted) return;
+      final matchesFilter = filterVersion == _instrumentFilterVersion;
+      if (!matchesFilter && onlyGetTotal != true) return;
+      if (matchesFilter) _finishLoad();
       if (_pageType == MSXJCHistoryPageType.current) {
         final orderType = type ?? _type;
         if (orderType == "ENTRUST") {
@@ -971,6 +981,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -981,6 +992,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 止盈止损
   Future<void> _stopProfitLossListHistory({bool? onlyGetTotal}) async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .stopProfitLossListHistory(
       state: _state,
@@ -992,7 +1004,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       symbol: _symbol,
     )
         .then((value) {
-      _finishLoad();
+      if (!mounted) return;
+      final matchesFilter = filterVersion == _instrumentFilterVersion;
+      if (!matchesFilter && onlyGetTotal != true) return;
+      if (matchesFilter) _finishLoad();
       if (_pageType == MSXJCHistoryPageType.current) {
         _profitTabTotal = value.length;
         _updateAllTotal();
@@ -1008,6 +1023,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1018,12 +1034,14 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 计划委托
   Future<void> _planListHistory() async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .planListHistory(
             direction: "NEXT",
             id: _currentPage == 1 ? null : _dataArray.last.entrustId,
             symbol: _symbol)
         .then((value) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _dataArray.addAll(value);
@@ -1031,6 +1049,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1041,6 +1060,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 强平委托
   Future<void> _takerOverListHistory() async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .takerOverListHistory(
       direction: "NEXT",
@@ -1049,6 +1069,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       symbol: _symbol,
     )
         .then((value) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _dataArray.addAll(value);
@@ -1056,6 +1077,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1066,10 +1088,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 仓位接管
   Future<void> _autoDeleverageHistory() async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .autoDeleverageHistory(
             startTime: _startTime, endTime: _endTime, page: _currentPage, symbol: _symbol)
         .then((value) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _dataArray.addAll(value);
@@ -1077,6 +1101,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1087,12 +1112,14 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 跟踪委托
   Future<void> _trackListHistory() async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .trackListHistory(
       direction: "NEXT",
       symbol: _symbol,
     )
         .then((value) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _dataArray.addAll(value);
@@ -1100,6 +1127,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1112,6 +1140,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   Future<void> _currentTrackListHistory({
     bool? onlyGetTotal,
   }) async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .currentTrackListHistory(
       state: _state,
@@ -1119,7 +1148,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       page: _currentPage,
     )
         .then((value) {
-      _finishLoad();
+      if (!mounted) return;
+      final matchesFilter = filterVersion == _instrumentFilterVersion;
+      if (!matchesFilter && onlyGetTotal != true) return;
+      if (matchesFilter) _finishLoad();
       if (_pageType == MSXJCHistoryPageType.current) {
         _trackTabTotal = value.length;
         _updateAllTotal();
@@ -1135,6 +1167,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1145,15 +1178,17 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
 
   // 资金流水
   Future<void> _balanceBillsHistory() async {
+    final filterVersion = _instrumentFilterVersion;
     _apiServer
         .balanceBillsHistory(
       startTime: _startTime,
       endTime: _endTime,
       type: _type,
-      coin: _coin,
+      coin: _selectedCoin,
       id: _currentPage == 1 ? null : "${_balanceBills.last.id}",
     )
         .then((value) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _balanceBills.addAll(value);
@@ -1161,6 +1196,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
+      if (!mounted || filterVersion != _instrumentFilterVersion) return;
       _finishLoad();
       setState(() {
         _isWaitingLoad = false;
@@ -1222,22 +1258,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     return type;
   }
 
-  String? get _symbol {
-    String? symbol;
-    if (_symbolIndex != 0 && _symbolIndex <= _allSymbolList.length) {
-      final infoItem = _allSymbolList[_symbolIndex - 1];
-      symbol = infoItem.symbol;
-    }
-    return symbol;
-  }
-
-  String? get _coin {
-    String? coin;
-    if (_symbolIndex != 0 && _symbolIndex <= _symbolCoins.length) {
-      coin = _symbolCoins[_symbolIndex - 1];
-    }
-    return coin;
-  }
+  String? get _symbol => _selectedContract?.symbol;
 
   bool? get _forceClose {
     if (_entrustTabType == MSXFuturesEntrustTabType.liqEntrust) {

@@ -202,12 +202,14 @@ class MSXWalletFundsHistoryMainState
   }
 
   /// 币种或者市场筛选弹框
-  void getCurrencySelectedBottomSheet(int type) {
-    final content = MSXSymbolCurrencyChooseSheet(
-      currencyList: _listSymbolCurrency,
-      defaultSelectedCurrencyId: _currentCurrencyID,
-      type: type,
-      onItemTaped: (item) {
+  void getCurrencySelectedBottomSheet() {
+    showMSXSymbolCurrencyChooseSheet(
+      context,
+      options: _listSymbolCurrency,
+      selectedId: _currentCurrencyID,
+      searchCurrency: true,
+      onSelected: (item) {
+        if (!mounted) return;
         _currentCurrencyID = item.second ?? "";
         setState(() {
           _currentSymbolCurrencyName = item.first.toUpperCase();
@@ -219,11 +221,8 @@ class MSXWalletFundsHistoryMainState
           }
         });
         refreshData();
-        context.pop();
       },
     );
-    showJCModalBottomSheet(
-        context, "", content, MediaQuery.of(context).size.height / 5 * 4);
   }
 
   /// 刷新数据
@@ -284,7 +283,7 @@ class MSXWalletFundsHistoryMainState
                             ? context.l10n().all_coin
                             : _currentSymbolCurrencyName,
                         onTap: () {
-                          getCurrencySelectedBottomSheet(2);
+                          getCurrencySelectedBottomSheet();
                         }),
                     _dropdownButton(
                         title: statusName,

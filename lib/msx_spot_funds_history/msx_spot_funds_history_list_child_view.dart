@@ -603,11 +603,13 @@ class MSX_SpotFundsHistoryListChildViewState
 
   /// 币种或者市场筛选弹框
   void getCurrencySelectedBottomSheet(int type) {
-    final content = MSXSymbolCurrencyChooseSheet(
-      currencyList: _listSymbolCurrency,
-      defaultSelectedCurrencyId: _currentCurrencyID,
-      type: type,
-      onItemTaped: (item) {
+    showMSXSymbolCurrencyChooseSheet(
+      context,
+      options: _listSymbolCurrency,
+      selectedId: _currentCurrencyID,
+      searchCurrency: type == 1,
+      onSelected: (item) {
+        if (!mounted) return;
         _currentCurrencyID = item.second ?? "";
         setState(() {
           _currentSymbolCurrencyName = item.first.toUpperCase();
@@ -619,11 +621,8 @@ class MSX_SpotFundsHistoryListChildViewState
           }
         });
         refreshData();
-        context.pop();
       },
     );
-    showJCModalBottomSheet(
-        context, "", content, MediaQuery.of(context).size.height / 5 * 4);
   }
 
   /// 理财状态筛选弹框

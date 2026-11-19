@@ -1,4 +1,5 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_header_widget.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_helper.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_math_result.dart';
@@ -14,8 +15,8 @@ class MSXFuturesCalculatorOpenMaxPage extends ConsumerStatefulWidget {
 class MSX_FuturesCalculatorOpenMaxPageState extends ConsumerState<MSXFuturesCalculatorOpenMaxPage> {
   var _selelctUnit = MSXUnitType.cont;
   late MSXFuturesSymbolModel _symbolM;
-  Decimal _leverValue = 20.decimal;
-  Decimal _maxNominal = 0.decimal;
+  late Decimal _leverValue;
+  late Decimal _maxNominal;
   final _openPriceController = TextEditingController();
   final _balanceController = TextEditingController();
 
@@ -26,14 +27,17 @@ class MSX_FuturesCalculatorOpenMaxPageState extends ConsumerState<MSXFuturesCalc
   void initState() {
     super.initState();
     _symbolM = ref.read(calculatorSymbolMProvider(widget.coinType));
+    final initial = calculatorInitialLeverage(ref, widget.coinType, _symbolM.symbol);
+    _leverValue = initial.leverage.decimal;
+    _maxNominal = initial.maxNominal;
     _balanceController.addListener(() {
       _mathResult();
     });
     _openPriceController.addListener(() {
       _mathResult();
     });
-    Future.delayed(const Duration(microseconds: 200)).then((value) {
-      _mathResult();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _mathResult();
     });
   }
 
@@ -135,13 +139,13 @@ class MSX_FuturesCalculatorOpenMaxPageState extends ConsumerState<MSXFuturesCalc
   void _mathResult() {
     final symbolM = _symbolM;
     final maxF = symbolM.coinPrecision;
-    final par = symbolM.contractSize.decimal;
+    final par = symbolM.tradeContractSize.decimal;
     final priceUnit = symbolM.priceUnit;
     final amountsUnit = widget.coinType.amountsUnit(ref: ref, unitType: _selelctUnit, symbolModel: _symbolM);
     final amountsMaxF = _selelctUnit == MSXUnitType.cont
         ? 0
-        : (symbolM.isUBased)
-            ? symbolM.parPrecision
+        : symbolM.isUBased
+            ? (par >= Decimal.one ? 0 : par.scale)
             : symbolM.coinPrecision;
     final openPrice = _openPriceController.text.decimal;
     final balance = _balanceController.text.decimal * _leverValue;
@@ -162,10 +166,10 @@ class MSX_FuturesCalculatorOpenMaxPageState extends ConsumerState<MSXFuturesCalc
 
     if (widget.coinType.isUBased) {
       // 张数=可开金额/(单张价值*开仓价格)
-      zhang = openMoney | (par * openPrice);
+      zhang = openMoney.divideExact(par * openPrice);
     } else {
       // 张数=可开金额*开仓价格单张价值/单张价值
-      zhang = openMoney * openPrice | par;
+      zhang = (openMoney * openPrice).divideExact(par);
       // 币转U
       openMoney = zhang * par;
     }

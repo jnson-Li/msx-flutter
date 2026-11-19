@@ -54,33 +54,24 @@ class MSX_FuturesCalculatorHeaderWidgetState
     extends ConsumerState<MSXFuturesCalculatorHeaderWidget> {
   late MSXFuturesSymbolModel _symbolM;
   var _leverType = MSXLeverageType.ISOLATED;
-  String _maxNominalText = ""; // 当前杠杆倍数最高可持有净头寸
-  int _lever = 20;
+  late int _lever;
 
-  void _leverChanged(int lever) {
-    final leverList = MSXFuturesDataCenter.getLeverList(
-        coinType: widget.coinType, symbol: _symbolM.symbol);
-    var list =
-        leverList.where((e) => lever.decimal <= e.maxLeverage.decimal).toList();
-    list.sort((a, b) =>
-        Decimal.parse(a.maxLeverage).compareTo(Decimal.parse(b.maxLeverage)));
-
-    final maxNominal = list.firstOrNull?.maxNominalValue.decimal ?? 0.decimal;
-    final maxNominalText = maxNominal.toDouble().toDecimalString();
-    final coinUnit = _symbolM.coinUnit;
+  void _leverChanged(int requested, List<MSXFuturesLeverageModel> brackets) {
+    final lever = requested.clamp(1, calculatorMaxLeverage(brackets));
     setState(() {
-      _maxNominalText = "$maxNominalText $coinUnit";
+      _lever = lever;
     });
-    widget.maxNominalCallback?.call(maxNominal);
+    // 页面重算前先同步新杠杆对应的净头寸上限。
+    widget.maxNominalCallback?.call(calculatorMaxNominal(brackets, lever));
+    widget.leverCallback(lever);
   }
 
   @override
   void initState() {
     super.initState();
     _symbolM = ref.read(calculatorSymbolMProvider(widget.coinType));
-    Future.delayed(const Duration(microseconds: 200)).then((value) {
-      _leverChanged(_lever);
-    });
+    _lever =
+        calculatorInitialLeverage(ref, widget.coinType, _symbolM.symbol).leverage;
   }
 
   @override
@@ -89,6 +80,16 @@ class MSX_FuturesCalculatorHeaderWidgetState
   }
 
   Widget _body() {
+    final bracketsProvider =
+        calculatorLeverageBrackets(widget.coinType, _symbolM.symbol);
+    final brackets = widget.isShowLever == true
+        ? ref.watch(bracketsProvider)
+        : const <MSXFuturesLeverageModel>[];
+    if (widget.isShowLever == true) {
+      ref.listen(bracketsProvider, (_, next) => _leverChanged(_lever, next));
+    }
+    final maxNominal = calculatorMaxNominal(brackets, _lever);
+    final maxNominalText = maxNominal.toString().toDecimalString();
     final maxColor = widget.isShowRedMaxNominal == true
         ? context.cvColors().red
         : context.cvColors().textThird;
@@ -104,20 +105,20 @@ class MSX_FuturesCalculatorHeaderWidgetState
                 .read(calculatorSymbolMProvider(widget.coinType).notifier)
                 .update((state) => p0);
             widget.symbolCallback.call(p0);
-            _leverChanged(_lever);
+            if (widget.isShowLever == true) {
+              final nextBrackets =
+                  ref.read(calculatorLeverageBrackets(widget.coinType, p0.symbol));
+              _leverChanged(_lever, nextBrackets);
+            }
           },
         ),
         calculatorLongShortWidget(context),
         const SizedBox(height: 16),
         if (widget.isShowLever == true) ...[
           MSXFuturesCalculatorLeverSlider(
-            coinType: widget.coinType,
-            symbolM: _symbolM,
-            leverChanged: (lever) {
-              _lever = lever;
-              _leverChanged(lever);
-              widget.leverCallback.call(lever);
-            },
+            maxLever: calculatorMaxLeverage(brackets),
+            currentLever: _lever,
+            leverChanged: (lever) => _leverChanged(lever, brackets),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -132,7 +133,7 @@ class MSX_FuturesCalculatorHeaderWidgetState
                   ),
                 ),
                 Text(
-                  _maxNominalText,
+                  "$maxNominalText ${_symbolM.coinUnit}",
                   style: context.font12().copyWith(
                         fontWeight: MSXFontWeightXT.w500,
                         color: maxColor,

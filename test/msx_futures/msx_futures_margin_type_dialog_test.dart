@@ -12,6 +12,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_margin_type_dialog.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_adjust_lever_dialog.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 
 class _Environment {
   _Environment(this.container, this.router, this.strings);
@@ -40,6 +41,8 @@ void main() {
     bool isCross = false,
     bool advanced = false,
     bool withToast = false,
+    String maxLeverage = '20',
+    MSXFuturesPositionModel? position,
     required MarginTypeSubmit submit,
     Future<List<MSXFuturesPositionModel>> Function()? positions,
     Future<MSXJCLeverageMode?> Function()? mode,
@@ -75,7 +78,7 @@ void main() {
     notifier.updateAllLeverList([
       MSXFuturesLeverageResult(symbol: symbol.symbol, leverageBrackets: [
         MSXFuturesLeverageModel(
-            maxLeverage: '20',
+            maxLeverage: maxLeverage,
             maxNominalValue: '9007199254740993.12345678',
             maintMarginRate: '0.01'),
       ]),
@@ -96,6 +99,7 @@ void main() {
                         coinType: market,
                         symbolM: symbol,
                         longShortType: MSXLongShortDirection.LONG,
+                        positionM: position,
                         isShowMarginType: true)
                     : MSXFuturesMarginTypeDialog(
                         coinType: market, symbolM: symbol, isCross: isCross),
@@ -122,6 +126,33 @@ void main() {
         advanced ? MSXFuturesAdjustLeverDialog : MSXFuturesMarginTypeDialog));
     return _Environment(container, router, Lt.of(context));
   }
+
+  testWidgets('历史持仓杠杆高于新档位时，调整弹窗仍在轨道内绘制', (tester) async {
+    final env = await mount(
+      tester,
+      market: MSXKlineMarketType.rwaFutures,
+      advanced: true,
+      maxLeverage: '5',
+      position: MSXFuturesPositionModel.fromMap({
+        'symbol': 'btc_usdt',
+        'positionType': 'ISOLATED',
+        'leverage': 20,
+      }),
+      submit: (_, __, ___, ____) async {},
+    );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        '20');
+    final track = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is MSXSliderPainter,
+    );
+    final rect = tester.getRect(track);
+    expect(rect.right, lessThan(430));
+    expect(tester.renderObject(track),
+        paints..line(p1: const Offset(0, 1), p2: Offset(rect.width, 1)));
+    env.router.pop();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   for (final support in ['ISOLATED', '', 'NOT_CROSSED']) {
     testWidgets('$support 不支持全仓时禁止选择和提交该类型', (tester) async {

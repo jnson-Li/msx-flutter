@@ -1,4 +1,5 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_header_widget.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_helper.dart';
 import 'package:msx/msx_futures/msx_calculator/msx_futures_calculator_math_result.dart';
@@ -11,8 +12,8 @@ class MSXFuturesCalculatorProfitPage extends ConsumerStatefulWidget {
 }
 
 class MSX_FuturesCalculatorProfitPageState extends ConsumerState<MSXFuturesCalculatorProfitPage> {
-  Decimal _leverValue = 20.decimal;
-  Decimal _maxNominal = 0.decimal;
+  late Decimal _leverValue;
+  late Decimal _maxNominal;
   bool _isShowRedMaxNominal = false;
 
   late MSXFuturesSymbolModel _symbolM;
@@ -28,6 +29,9 @@ class MSX_FuturesCalculatorProfitPageState extends ConsumerState<MSXFuturesCalcu
   void initState() {
     super.initState();
     _symbolM = ref.read(calculatorSymbolMProvider(widget.coinType));
+    final initial = calculatorInitialLeverage(ref, widget.coinType, _symbolM.symbol);
+    _leverValue = initial.leverage.decimal;
+    _maxNominal = initial.maxNominal;
     _amountsController.addListener(() {
       _mathResult();
     });
@@ -143,7 +147,7 @@ class MSX_FuturesCalculatorProfitPageState extends ConsumerState<MSXFuturesCalcu
     final unitType = ref.read(futuresStateProvider(type: widget.coinType)).unitType;
     final sideType = ref.read(calcSideProvider);
 
-    final par = symbolM.contractSize.decimal;
+    final par = symbolM.tradeContractSize.decimal;
     final maxF = symbolM.coinPrecision;
     final isLong = sideType == MSXLongShortDirection.LONG;
 
@@ -167,17 +171,17 @@ class MSX_FuturesCalculatorProfitPageState extends ConsumerState<MSXFuturesCalcu
     var profit = 0.decimal;
     var profitRate = 0.decimal;
     if (symbolM.isUBased) {
-      margins = zhang * par * openPrice | _leverValue;
+      margins = (zhang * par * openPrice).divideExact(_leverValue);
       final priceDiff = isLong ? (closePrice - openPrice) : (openPrice - closePrice);
       profit = zhang * par * priceDiff;
     } else {
-      margins = zhang * par | openPrice | _leverValue;
+      margins = (zhang * par).divideExact(openPrice * _leverValue);
       final priceDiff = isLong
-          ? ((1.decimal | openPrice) - (1.decimal | closePrice))
-          : ((1.decimal | closePrice) - (1.decimal | openPrice));
+          ? (Decimal.one.divideExact(openPrice) - Decimal.one.divideExact(closePrice))
+          : (Decimal.one.divideExact(closePrice) - Decimal.one.divideExact(openPrice));
       profit = zhang * par * priceDiff;
     }
-    profitRate = (profit | margins) * 100.decimal;
+    profitRate = profit.divideExact(margins) * 100.decimal;
     final marginsText = margins.toString().toDecimalString(minDigits: maxF, scale: maxF);
     final profitText = profit.toString().toDecimalString(minDigits: maxF, scale: maxF);
     final profitRateText = profitRate.toString().toDecimalString(minDigits: 2, scale: 2);

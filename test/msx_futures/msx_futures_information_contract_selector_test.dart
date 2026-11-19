@@ -32,6 +32,10 @@ void main() {
           'contractType': 'PERPETUAL',
           'underlyingType': market.isCoinMode ? 'COIN_BASED' : 'U_BASED',
         }),
+        MSXFuturesSymbolModel.fromMap({
+          'symbol': 'eth_usdt',
+          'contractType': 'PERPETUAL',
+        }),
       ];
       final positions = [
         MSXFuturesPositionModel.fromMap({
@@ -53,6 +57,7 @@ void main() {
         ..updateBalanceModelList(balances);
       final before = container.read(provider);
       var changes = 0;
+      final selected = <MSXFuturesSymbolModel>[];
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MSXAppTheme(
@@ -67,6 +72,7 @@ void main() {
                 coinType: market,
                 symbol: 'btc_usdt',
                 coinTypeOnChanged: (_) => changes++,
+                symbolOnChanged: selected.add,
               ),
             ),
           ),
@@ -100,11 +106,20 @@ void main() {
       expect(changes, 0);
       expect(container.read(provider), same(before));
       expect(container.read(provider).allSymbolList, same(symbols));
-      expect(symbols, hasLength(1));
+      expect(symbols, hasLength(2));
       expect(container.read(provider).allPositionList, same(positions));
       expect(container.read(provider).balanceModelList, same(balances));
       expect(balances.single.availableBalance, '1.25');
       expect(balances.single.walletBalance, '2.50');
+      await tester.tap(find.text('BTCUSDT 永续'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'ETH_USDT');
+      await tester.pumpAndSettle();
+      expect(find.text('ETHUSDT 永续'), findsOneWidget);
+      await tester.tap(find.text('ETHUSDT 永续'));
+      await tester.pumpAndSettle();
+      expect(selected.single, same(symbols.last));
+      expect(find.text('ETHUSDT 永续'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

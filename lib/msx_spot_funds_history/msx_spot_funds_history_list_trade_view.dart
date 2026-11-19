@@ -81,12 +81,14 @@ class MSX_SpotFundsHistoryListTradeViewState
     });
   }
 
-  void showCurrencySelectedBottomSheet(int type) {
-    final content = MSXSymbolCurrencyChooseSheet(
-      currencyList: listSymbol,
-      defaultSelectedCurrencyId: _currentSymbolID,
-      type: type,
-      onItemTaped: (item) {
+  void showCurrencySelectedBottomSheet() {
+    showMSXSymbolCurrencyChooseSheet(
+      context,
+      options: listSymbol,
+      selectedId: _currentSymbolID,
+      searchCurrency: false,
+      onSelected: (item) {
+        if (!mounted) return;
         _currentSymbolID = item.second ?? "";
         setState(() {
           if (item.first == context.l10n().spot_all_symbol) {
@@ -97,11 +99,8 @@ class MSX_SpotFundsHistoryListTradeViewState
           }
         });
         refreshData();
-        context.pop();
       },
     );
-    showJCModalBottomSheet(
-        context, "", content, MediaQuery.of(context).size.height / 5 * 4);
   }
 
   void _getData({bool isRefresh = false}) async {
@@ -225,7 +224,7 @@ class MSX_SpotFundsHistoryListTradeViewState
               children: [
                 InkWell(
                   onTap: () {
-                    showCurrencySelectedBottomSheet(2);
+                    showCurrencySelectedBottomSheet();
                   },
                   child: Row(
                     children: [

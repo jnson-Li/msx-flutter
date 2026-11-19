@@ -333,7 +333,10 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                     loading: widget.rwaSessionLoading,
                     useServerState: true,
                     changeRate: showCrValue,
-                    changeColor: crColor,
+                    changeColor:
+                        Decimal.tryParse(rawChangeRate ?? '') == Decimal.zero
+                            ? context.cvColors().textSecond
+                            : crColor,
                   )
                 : Text(showCrValue,
                     style: context.font12().semiBold().copyWith(color: crColor)),

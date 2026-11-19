@@ -6,6 +6,7 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_information_contract_type.dart';
 import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
+import 'package:msx/msx_widgets/msx_order_symbol_select_dialog.dart';
 import 'package:msx/msx_widgets/msx_dropdown_button.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
@@ -81,8 +82,8 @@ class MSX_JCFuturesInforsScreenViewState
     late String symbolTitle = "--";
     if (_allSymbolList.isNotEmpty) {
       final infoItem =
-          _allSymbolList.lastWhere((element) => element.symbol == _symbol);
-      symbolTitle = infoItem.historyShowName(context);
+          _allSymbolList.lastWhereOrNull((element) => element.symbol == _symbol);
+      symbolTitle = infoItem?.historyShowName(context) ?? _symbol;
     } else {
       _refreshAllSymbolList();
     }
@@ -237,34 +238,23 @@ class MSX_JCFuturesInforsScreenViewState
     widget.coinTypeOnChanged?.call(coinType);
   }
 
-  // 全部合约 - 选择合约市场
+  // 各合约信息列表按本市场的原始代码选择币对。
   void _allSymbolsChooseDialog() {
-    final List<String> titles = [];
-    late String symbolTitle;
-    for (var element in _allSymbolList) {
-      // 永续 element.isPerpetual
-      final title = element.historyShowName(context);
-      titles.add(
-        title,
-      );
-      if (element.symbol == _symbol) {
-        symbolTitle = title;
-      }
-    }
-    showItemChooseDialog(context,
-            list: titles, selectedText: symbolTitle, enabledSearch: true)
-        .then((value) {
-      setState(() {
-        int index = value["index"];
-        final item = _allSymbolList[index];
-        if (_symbol != item.symbol) {
-          setState(() {
-            _symbol = item.symbol;
-          });
+    showMSXOrderSymbolSelectSheet(
+      context,
+      child: MSXOrderSymbolSelectDialog<MSXFuturesSymbolModel>(
+        symbols: List.of(_allSymbolList),
+        selectedSymbol: _symbol,
+        allLabel: context.l10n().all_symbols,
+        symbolOf: (item) => item.symbol,
+        labelOf: (item) => item.historyShowName(context),
+        onSelected: (item) {
+          if (!mounted || item == null || item.symbol == _symbol) return;
+          setState(() => _symbol = item.symbol);
           widget.symbolOnChanged?.call(item);
-        }
-      });
-    });
+        },
+      ),
+    );
   }
 
   void _priceTypeOnTap() {

@@ -5,6 +5,49 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_widgets/msx_common_textfield_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
+
+const calculatorDefaultLeverage = 20;
+
+ProviderListenable<List<MSXFuturesLeverageModel>> calculatorLeverageBrackets(
+    MSXKlineMarketType market, String symbol) {
+  return futuresStateProvider(type: market).select((state) {
+    final entry = state.allLeverList.firstWhereOrNull((e) => e.symbol == symbol);
+    return entry?.leverageBrackets ?? const <MSXFuturesLeverageModel>[];
+  });
+}
+
+int calculatorMaxLeverage(List<MSXFuturesLeverageModel> brackets) {
+  final maxLeverage = brackets
+      .map((tier) => Decimal.tryParse(tier.maxLeverage) ?? Decimal.zero)
+      .fold<Decimal>(Decimal.zero, MSXDecimalEx.max);
+  return maxLeverage >= Decimal.one ? maxLeverage.toBigInt().toInt() : 75;
+}
+
+Decimal calculatorMaxNominal(
+    List<MSXFuturesLeverageModel> brackets, int leverage) {
+  final tier = brackets
+      .where((tier) => tier.maxLeverage.decimal >= leverage.decimal)
+      .sortedBy((tier) => tier.maxLeverage.decimal)
+      .firstOrNull;
+  return tier?.maxNominalValue.decimal ?? Decimal.zero;
+}
+
+class CalculatorInitialLeverage {
+  const CalculatorInitialLeverage(this.leverage, this.maxNominal);
+
+  final int leverage;
+  final Decimal maxNominal;
+}
+
+CalculatorInitialLeverage calculatorInitialLeverage(
+    WidgetRef ref, MSXKlineMarketType market, String symbol) {
+  final brackets = ref.read(calculatorLeverageBrackets(market, symbol));
+  final leverage =
+      calculatorDefaultLeverage.clamp(1, calculatorMaxLeverage(brackets));
+  return CalculatorInitialLeverage(
+      leverage, calculatorMaxNominal(brackets, leverage));
+}
 
 /// 做多&做空
 Widget calculatorLongShortWidget(BuildContext context) {
@@ -281,5 +324,5 @@ Decimal getCalculatorPositionValue({
   if (isUBased) {
     return zhang * par * price;
   }
-  return zhang * par | price;
+  return (zhang * par).divideExact(price);
 }
