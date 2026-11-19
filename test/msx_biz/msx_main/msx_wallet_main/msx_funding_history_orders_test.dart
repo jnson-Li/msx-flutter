@@ -63,14 +63,31 @@ void main() {
       expect(MSXFundingHistoryTab.withdraw.usesFundRecordsEndpoint, isFalse);
       expect(MSXFundingHistoryTab.transfer.usesFundRecordsEndpoint, isFalse);
       expect(MSXFundingHistoryTab.airdrop.usesFundRecordsEndpoint, isFalse);
+
+      expect(MSXFundingHistoryTab.visibleTabs, const [
+        MSXFundingHistoryTab.overview,
+        MSXFundingHistoryTab.deposit,
+        MSXFundingHistoryTab.withdraw,
+        MSXFundingHistoryTab.transfer,
+        MSXFundingHistoryTab.xcard,
+        MSXFundingHistoryTab.preIpo,
+        MSXFundingHistoryTab.activityReward,
+        MSXFundingHistoryTab.rebate,
+      ]);
+      expect(
+        MSXFundingHistoryTab.airdrop.visibleOrDefault,
+        MSXFundingHistoryTab.overview,
+      );
     });
 
-    test('fromQuery 校验查询参数缺失、大小写、别名与非法值并安全回退 overview', () {
-      for (final tab in MSXFundingHistoryTab.values) {
+    test('fromQuery 校验查询参数缺失、大小写、别名、已隐藏 Tab 与非法值并安全回退 overview', () {
+      for (final tab in MSXFundingHistoryTab.visibleTabs) {
         expect(MSXFundingHistoryTab.fromQuery(tab.queryName), tab);
         expect(MSXFundingHistoryTab.fromQuery(' ${tab.queryName.toUpperCase()} '),
             tab);
       }
+      expect(MSXFundingHistoryTab.fromQuery('airdrop'),
+          MSXFundingHistoryTab.overview);
       expect(MSXFundingHistoryTab.fromQuery('pre_ipo'),
           MSXFundingHistoryTab.preIpo);
       expect(

@@ -50,16 +50,32 @@ enum MSXFundingHistoryTab {
     }
   }
 
+  /// 页面顶部当前可见的 8 个业务 Tab（隐藏末尾「空投」Tab）。
+  static const List<MSXFundingHistoryTab> visibleTabs = [
+    MSXFundingHistoryTab.overview,
+    MSXFundingHistoryTab.deposit,
+    MSXFundingHistoryTab.withdraw,
+    MSXFundingHistoryTab.transfer,
+    MSXFundingHistoryTab.xcard,
+    MSXFundingHistoryTab.preIpo,
+    MSXFundingHistoryTab.activityReward,
+    MSXFundingHistoryTab.rebate,
+  ];
+
+  /// 若当前 Tab 处于隐藏状态（如 `airdrop`），安全回退至「总览」Tab。
+  MSXFundingHistoryTab get visibleOrDefault =>
+      visibleTabs.contains(this) ? this : MSXFundingHistoryTab.overview;
+
   /// 路由查询参数 `tab` 使用的稳定标识。
   String get queryName => name;
 
-  /// 解析路由查询参数 `tab`：校验缺失、大小写及非法值，无法识别时安全回退至「总览」。
+  /// 解析路由查询参数 `tab`：校验缺失、大小写、已隐藏 Tab 及非法值，无法识别时安全回退至「总览」。
   static MSXFundingHistoryTab fromQuery(String? raw) {
     final normalized = raw?.trim().toLowerCase();
     if (normalized == null || normalized.isEmpty) {
       return MSXFundingHistoryTab.overview;
     }
-    for (final tab in MSXFundingHistoryTab.values) {
+    for (final tab in visibleTabs) {
       if (tab.name.toLowerCase() == normalized) {
         return tab;
       }

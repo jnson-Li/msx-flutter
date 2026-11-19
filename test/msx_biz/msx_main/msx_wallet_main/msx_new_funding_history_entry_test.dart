@@ -532,8 +532,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(openedDetails, hasLength(2));
 
-    // 5. 横滑顶部 TabBar 至「活动奖励」与末尾「空投」Tab：
-    // 活动奖励右下角固定展示「盲盒」（忽略接口 remark），空投直接显示「暂无资金记录」。
+    // 5. 横滑顶部 TabBar 至末尾：展示「活动奖励」「返佣」，隐藏末尾「空投」Tab；
+    // 活动奖励右下角固定展示「盲盒」（忽略接口 remark）。
     await tester.drag(find.byType(TabBar), const Offset(-500, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, '活动奖励'));
@@ -541,11 +541,12 @@ void main() {
     expect(find.text('活动奖励-福利中心'), findsOneWidget);
     expect(find.text('盲盒'), findsOneWidget);
     expect(find.text('盲盒-刷卡任务'), findsNothing);
-
-    expect(find.widgetWithText(Tab, '空投'), findsOneWidget);
-    await tester.tap(find.widgetWithText(Tab, '空投'));
-    await tester.pumpAndSettle();
-    expect(find.text('暂无资金记录'), findsWidgets);
+    expect(find.widgetWithText(Tab, '返佣'), findsOneWidget);
+    expect(find.widgetWithText(Tab, '空投'), findsNothing);
+    expect(
+      tester.widget<TabBar>(find.byType(TabBar)).tabs,
+      hasLength(MSXFundingHistoryTab.visibleTabs.length),
+    );
   });
 
   testWidgets('活动奖励右下角固定展示盲盒并覆盖 11 语种本地化文案', (tester) async {

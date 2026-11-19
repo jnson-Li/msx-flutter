@@ -49,24 +49,25 @@ class _MSXWalletNewFundingHistoryPageState
   late final TabController _tabController;
   late final MSXWalletNewFundingHistoryController _controller;
 
-  /// 各业务 Tab 独立维护下拉刷新与上拉加载控件，避免横滑切换时刷新状态互相串扰。
+  /// 各可见业务 Tab 独立维护下拉刷新与上拉加载控件，避免横滑切换时刷新状态互相串扰。
   final Map<MSXFundingHistoryTab, RefreshController> _refreshControllers = {
-    for (final tab in MSXFundingHistoryTab.values)
+    for (final tab in MSXFundingHistoryTab.visibleTabs)
       tab: RefreshController(initialRefresh: false),
   };
 
   @override
   void initState() {
     super.initState();
+    final initialTab = widget.initialTab.visibleOrDefault;
     _tabController = TabController(
-      length: MSXFundingHistoryTab.values.length,
-      initialIndex: widget.initialTab.index,
+      length: MSXFundingHistoryTab.visibleTabs.length,
+      initialIndex: MSXFundingHistoryTab.visibleTabs.indexOf(initialTab),
       vsync: this,
     )..addListener(_handleTabControllerChanged);
     _controller = Get.put(
       MSXWalletNewFundingHistoryController(
         repository: widget.repository,
-        initialTab: widget.initialTab,
+        initialTab: initialTab,
         onLoadSettled: _onLoadSettled,
       ),
     );
@@ -88,7 +89,7 @@ class _MSXWalletNewFundingHistoryPageState
     if (!mounted) {
       return;
     }
-    final nextTab = MSXFundingHistoryTab.values[_tabController.index];
+    final nextTab = MSXFundingHistoryTab.visibleTabs[_tabController.index];
     if (_controller.activeTab.value != nextTab) {
       _controller.selectTab(nextTab);
     }
@@ -221,7 +222,7 @@ class _MSXWalletNewFundingHistoryPageState
               controller: _tabController,
               physics: const BouncingScrollPhysics(),
               children: [
-                for (final tab in MSXFundingHistoryTab.values)
+                for (final tab in MSXFundingHistoryTab.visibleTabs)
                   _FundingHistoryTabBody(
                     key: PageStorageKey<MSXFundingHistoryTab>(tab),
                     tab: tab,
@@ -265,7 +266,7 @@ class _MSXWalletNewFundingHistoryPageState
           ),
         ),
         tabs: [
-          for (final tab in MSXFundingHistoryTab.values)
+          for (final tab in MSXFundingHistoryTab.visibleTabs)
             Tab(text: _tabTitle(context, tab), height: 36),
         ],
       ),
