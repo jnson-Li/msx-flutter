@@ -27,6 +27,7 @@ import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_reminder.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_fast_setting.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_order_confirm.dart';
@@ -76,6 +77,9 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
   int _fundBalanceRequestId = 0;
 
   int _coinRequestId = 0;
+
+  /// 白名单判定请求序，旧结果晚到时丢弃。
+  int _whiteListRequestId = 0;
 
   ///提现输入框
   TextEditingController inputAmountC = TextEditingController();
@@ -167,10 +171,10 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
   @override
   void initState() {
     super.initState();
-    openFastSetting = true;
+    // 快捷提现默认关闭，等服务端明确返回开启后再放行免 2FA。
+    openFastSetting = false;
     // userAreaCode = MSXUserInfoManager().getUserInfo()?.userAreaCode ?? '';
     _coin = widget.coin;
-    openFastSetting = true;
     _getCoinListAndBalance();
     _getOpenFastSetting();
     selectAddressEvent = eventBus.on<MSXWalletsAddressListItem>().listen((event) {
@@ -277,18 +281,24 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     }
   }
 
-  ///打开快捷提币设置
+  ///打开快捷提币设置；失败或非明确开启时保持关闭。
   void _getOpenFastSetting() async {
     try {
       final open = await MSXWithdrawRepository().fastWithdrawStatus();
-      if (open == 0) {
-        openFastSetting = false;
-      } else {
-        openFastSetting = true;
+      if (!mounted) {
+        return;
       }
-      setState(() {});
+      setState(() {
+        openFastSetting = msxIsFastWithdrawOpen(open);
+      });
     } catch (e) {
       logger.e(e.toString());
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        openFastSetting = false;
+      });
     }
   }
 
@@ -701,10 +711,9 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     if (inputAccountC.text.isEmpty) {
       can = false;
     } else {
-      String inputAmount = inputAmountC.text;
-      double dInputAmount = double.tryParse(inputAmount) ?? 0;
       if (MSXNewFundingWithdraw.isInsufficient(
-              available: fundAvailable, amount: dInputAmount) ||
+              available: fundAvailable,
+              amount: inputAmountC.text.reverseFormatNormalString()) ||
           MSXNewFundingBalanceDisplay.isZero(fundAvailable)) {
         can = false;
       }
@@ -899,25 +908,34 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
     if (selectCoin == null) {
       return;
     }
+    final requestId = ++_whiteListRequestId;
+    // 新请求开始时先按非白名单处理，避免旧白名单结果继续免 2FA。
+    isWhiteList = false;
+    containAddress = false;
 
     String currency = selectCoin?.currency ?? '';
 
     final addressList = await MSXWithdrawRepository().getWithdrawAddressList(
         null, currency, address, 1, 100, MSXWalletsWithdrawType.innnrt);
+    if (!mounted || requestId != _whiteListRequestId) {
+      return;
+    }
 
     final addressItems = addressList.items ?? [];
-    isWhiteList = false;
+    bool white = false;
     bool contain = false;
     for (var item in addressItems) {
       if ((item.address ?? '').toLowerCase() == address.toLowerCase()) {
         int itemIsWhite = item.isWhiteList ?? 0;
         contain = true;
-        isWhiteList = itemIsWhite == 0 ? false : true;
+        white = itemIsWhite != 0;
         break;
       }
     }
-    containAddress = contain;
-    setState(() {});
+    setState(() {
+      isWhiteList = white;
+      containAddress = contain;
+    });
   }
 
   Widget _buildNewAccountTypeSelect() {
@@ -1084,7 +1102,8 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       int maxPrecision = selectCoin?.maxPrecision ?? 1;
       double dValue = value.reverseFormat() ?? 0;
       if (MSXNewFundingWithdraw.isInsufficient(
-          available: fundAvailable, amount: dValue)) {
+          available: fundAvailable,
+          amount: value.reverseFormatNormalString())) {
         setState(() {
           inputAmountErrorText = context.l10n().insufficient_balance;
         });

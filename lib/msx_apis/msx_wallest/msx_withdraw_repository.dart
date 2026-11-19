@@ -12,7 +12,14 @@ class MSXWithdrawRepository {
     return _singleton;
   }
 
-  MSXWithdrawRepository._internal();
+  /// 仅供测试注入请求客户端，不进入单例；生产调用方继续用 [MSXWithdrawRepository]。
+  MSXWithdrawRepository.forTesting(MSXRequest request) : _request = request;
+
+  MSXWithdrawRepository._internal() : _request = null;
+
+  final MSXRequest? _request;
+
+  MSXRequest get _client => _request ?? MSXRequest();
 
   static String walletUrl = '/ex/spot/wallet/';
   static String walletWithdrawUrl = "/ex/spot/wallet/withdraw/";
@@ -39,7 +46,7 @@ class MSXWithdrawRepository {
 
   Future<List<MSXWalletsWithdrawFee>> getWithdrawFree(String currencyId) async {
     String url = '${walletWithdrawUrl}fee';
-    final json = await MSXRequest()
+    final json = await _client
         .get(path: url, queryParameters: {'currencyId': currencyId});
     List<MSXWalletsWithdrawFee> list = [];
     if (json is List) {
@@ -56,8 +63,8 @@ class MSXWithdrawRepository {
       'chainId': chainId
     };
     parameters.removeWhere((key, value) => value == null);
-    final json = await MSXRequest()
-        .post(path: matchAddressUrl, queryParameters: parameters);
+    final json =
+        await _client.post(path: matchAddressUrl, queryParameters: parameters);
     List<MSXWalletsMatchAddressModel> list = [];
     if (json is List) {
       list = json.map((e) => MSXWalletsMatchAddressModel.fromJson(e)).toList();
@@ -70,7 +77,7 @@ class MSXWithdrawRepository {
 
     Map<String, dynamic> p = {'address': address, 'id': currencyId};
 
-    final json = await MSXRequest().post(path: url, data: p);
+    final json = await _client.post(path: url, data: p);
 
     if (json['addrType'].toString() == '0') {
       return false;
@@ -100,28 +107,28 @@ class MSXWithdrawRepository {
         withdrawType == MSXWalletsWithdrawType.outter ? "0" : "1";
     String url = '${walletWithdrawUrl}addresses';
 
-    final json = await MSXRequest().get(path: url, queryParameters: p);
+    final json = await _client.get(path: url, queryParameters: p);
     return MSXWalletsAddressList.fromJson(json);
   }
 
   Future<MSXWalletsWithdrawLimitModel> getWithdrawLimit(
       String currencyId) async {
     String url = '${walletWithdrawUrl}limit/$currencyId';
-    final json = await MSXRequest().get(path: url);
+    final json = await _client.get(path: url);
 
     return MSXWalletsWithdrawLimitModel.fromJson(json);
   }
 
   Future<int> fastWithdrawStatus() async {
     String url = '${walletWithdrawUrl}fast-withdraw-status';
-    final json = await MSXRequest().get(path: url);
+    final json = await _client.get(path: url);
     return json;
   }
 
   Future<dynamic> fastWithdrawChangeStatus(
       String status, String faResultId) async {
     String url = '${walletWithdrawUrl}fast-withdraw-status';
-    final json = await MSXRequest().post(
+    final json = await _client.post(
         path: url,
         data: {'fastWithdrawStatus': status, 'faResultId': faResultId});
     return json;
@@ -137,8 +144,8 @@ class MSXWithdrawRepository {
     }
     param['name'] = name;
 
-    final json = await MSXRequest()
-        .get(path: url, queryParameters: param, apiErrorHandler: handle);
+    final json = await _client.get(
+        path: url, queryParameters: param, apiErrorHandler: handle);
     return MSXUserInfoModel.fromJson(json);
     // return json['userId'];
   }
@@ -169,8 +176,8 @@ class MSXWithdrawRepository {
     }
     String withdrawUrl = "${walletUrl}withdraw";
 
-    final json = await MSXRequest()
-        .post(path: withdrawUrl, data: params, apiErrorHandler: handle);
+    final json = await _client.post(
+        path: withdrawUrl, data: params, apiErrorHandler: handle);
 
     return json;
   }
@@ -204,8 +211,8 @@ class MSXWithdrawRepository {
     }
     String withdrawUrl = "${walletUrl}withdraw";
     print("45天护航接口接口请求参数${params}");
-    final json = await MSXRequest()
-        .post(path: withdrawUrl, data: params, apiErrorHandler: handle);
+    final json = await _client.post(
+        path: withdrawUrl, data: params, apiErrorHandler: handle);
 
     return json;
   }
@@ -234,15 +241,15 @@ class MSXWithdrawRepository {
     }
     String withdrawUrl = "/ex/spot/asset/safety-wallet/deposit";
 
-    final json = await MSXRequest()
-        .post(path: withdrawUrl, data: params, apiErrorHandler: handle);
+    final json = await _client.post(
+        path: withdrawUrl, data: params, apiErrorHandler: handle);
 
     return json;
   }
 
   Future<dynamic> countryInfos() async {
     String url = "${userURL}user/country/countryInfos";
-    final json = await MSXRequest()
+    final json = await _client
         .get(path: url, queryParameters: {'userBehaviorEnum': "All"});
     return MSXCountry.fromJson(json);
   }
@@ -258,14 +265,14 @@ class MSXWithdrawRepository {
     if (name.isNotEmpty) {
       params['name'] = name;
     }
-    final json = await MSXRequest().put(path: edit, data: params);
+    final json = await _client.put(path: edit, data: params);
     return json;
   }
 
   Future<dynamic> deleteWithdrawAddress(String id) async {
     String edit = "$editAddressUrl$id";
 
-    final json = await MSXRequest().delete(path: edit, data: {'id': id});
+    final json = await _client.delete(path: edit, data: {'id': id});
     return json;
   }
 
@@ -288,8 +295,7 @@ class MSXWithdrawRepository {
     };
     param.removeWhere((key, value) => value == null);
 
-    final json =
-        await MSXRequest().post(path: addWithdrawAddressUrl, data: param);
+    final json = await _client.post(path: addWithdrawAddressUrl, data: param);
     return json;
   }
 
@@ -316,18 +322,18 @@ class MSXWithdrawRepository {
     if (countryCode != null) {
       param['countryCode'] = countryCode;
     }
-    final json = await MSXRequest().post(path: url, data: param);
+    final json = await _client.post(path: url, data: param);
     return json;
   }
 
   Future<MSXRiskFreezeTotal> riskTotal() async {
-    final json = await MSXRequest().get(path: freezeTotalUrl);
+    final json = await _client.get(path: freezeTotalUrl);
     return MSXRiskFreezeTotal.fromJson(json);
   }
 
   ///withdrawalWay 是1，为提现业务。目前固定死的
   Future<MSXRiskLimitModel?> riskLimit(int withdrawalWay) async {
-    final json = await MSXRequest().get(
+    final json = await _client.get(
         path: riskLimitUrl, queryParameters: {'withdrawalWay': withdrawalWay});
     return json == null ? null : MSXRiskLimitModel.fromJson(json);
   }
@@ -345,7 +351,7 @@ class MSXWithdrawRepository {
     if (memo != null) {
       param['memo'] = memo;
     }
-    final json = await MSXRequest().get(path: url, queryParameters: param);
+    final json = await _client.get(path: url, queryParameters: param);
     return json;
   }
 
@@ -357,7 +363,7 @@ class MSXWithdrawRepository {
       'address': address,
     };
     parameters.removeWhere((key, value) => value == null);
-    final requestJSON = await MSXRequest().get(
+    final requestJSON = await _client.get(
         path: getWalletsWithdrawAddressChainUrl, queryParameters: parameters);
     List<MSXWalletsChainInfoModel> list = [];
     if (requestJSON is List) {

@@ -52,33 +52,75 @@ void main() {
   group('MSXNewFundingWithdraw.isInsufficient', () {
     test('amount within fund available is allowed', () {
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: 95.5),
+        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: '95.5'),
         isFalse,
       );
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: 2),
+        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: '2'),
         isFalse,
       );
     });
 
     test('amount above fund available is insufficient', () {
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: 95.6),
+        MSXNewFundingWithdraw.isInsufficient(available: '95.5', amount: '95.6'),
         isTrue,
       );
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: '0', amount: 1),
+        MSXNewFundingWithdraw.isInsufficient(available: '0', amount: '1'),
         isTrue,
       );
     });
 
     test('unloaded or failed balance blocks withdraw', () {
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: null, amount: 1),
+        MSXNewFundingWithdraw.isInsufficient(available: null, amount: '1'),
         isTrue,
       );
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: '', amount: 0),
+        MSXNewFundingWithdraw.isInsufficient(available: '', amount: '0'),
+        isTrue,
+      );
+    });
+
+    test('high-precision balance is compared without double rounding', () {
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(
+          available: '0.00000001',
+          amount: '0.00000001',
+        ),
+        isFalse,
+      );
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(
+          available: '0.00000001',
+          amount: '0.00000002',
+        ),
+        isTrue,
+      );
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(
+          available: '9007199254740993',
+          amount: '9007199254740993',
+        ),
+        isFalse,
+      );
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(
+          available: '9007199254740993',
+          amount: '9007199254740994',
+        ),
+        isTrue,
+      );
+    });
+
+    test('invalid amount text blocks withdraw', () {
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(available: '10', amount: 'abc'),
+        isTrue,
+      );
+      expect(
+        MSXNewFundingWithdraw.isInsufficient(available: '10', amount: null),
         isTrue,
       );
     });

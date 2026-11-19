@@ -379,7 +379,7 @@ void main() {
       final available = await wallet.getWithdrawAvailableOf('tsm');
       expect(available, isNull);
       expect(
-        MSXNewFundingWithdraw.isInsufficient(available: available, amount: 1),
+        MSXNewFundingWithdraw.isInsufficient(available: available, amount: '1'),
         isTrue,
       );
     });
@@ -524,7 +524,8 @@ void main() {
       final en = await Lt.load(const Locale('en'));
       expect(MSXWithdrawBalanceSource.depositAccountName('usdt', en),
           en.wallet_new_funding_account);
-      expect(MSXWithdrawBalanceSource.depositAccountName('aapl', en), 'RWA Spot');
+      expect(
+          MSXWithdrawBalanceSource.depositAccountName('aapl', en), 'RWA Spot');
     });
   });
 

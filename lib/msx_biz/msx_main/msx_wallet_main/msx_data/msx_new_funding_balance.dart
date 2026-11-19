@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 
 /// 资金账户单币种。数量是 [totalAmount]，可用是 [walletBalance]，冻结单独存放。
 class MSXFundAccountAsset {
@@ -129,16 +130,17 @@ class MSXFundAccountBalances {
 
 /// 提现可用额规则。提现扣资金账户，[available] 为 null 表示未加载或查询失败。
 class MSXNewFundingWithdraw {
-  /// 未加载或失败一律算不足，避免按 0 或旧值放行提交。
+  /// 未加载、失败或金额无法解析一律算不足，避免按 0 或浮点误差放行提交。
   static bool isInsufficient({
     required String? available,
-    required double amount,
+    required String? amount,
   }) {
-    final balance = double.tryParse(available ?? '');
-    if (balance == null) {
+    final balance = msxMoneyDecimal(available);
+    final requested = msxMoneyDecimal(amount);
+    if (balance == null || requested == null) {
       return true;
     }
-    return amount > balance;
+    return requested > balance;
   }
 }
 

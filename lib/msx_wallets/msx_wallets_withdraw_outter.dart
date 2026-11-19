@@ -20,7 +20,10 @@ import 'package:msx/msx_shared/msx_components/msx_Tag/msx_comm_tip_text.dart';
 import 'package:msx/msx_shared/msx_components/msx_Tag/msx_common_tip_widget.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_recharge_model.dart';
+import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_fast_setting.dart';
+import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_fee_math.dart';
 import 'package:msx/msx_wallets/msx_models/msx_wallets_withdraw_model.dart';
 import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_order_confirm.dart';
@@ -88,6 +91,9 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   int _fundBalanceRequestId = 0;
 
   int _coinRequestId = 0;
+
+  /// 白名单判定请求序，旧结果晚到时丢弃。
+  int _whiteListRequestId = 0;
 
   ///提现输入框
   TextEditingController inputAmountC = TextEditingController();
@@ -375,7 +381,8 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   void initState() {
     super.initState();
 
-    openFastSetting = true;
+    // 快捷提现默认关闭，等服务端明确返回开启后再放行免 2FA。
+    openFastSetting = false;
     _coin = widget.coin;
 
     loadInitialWithdrawData();
@@ -495,18 +502,24 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
   }
 
-  ///打开快捷提币设置
+  ///打开快捷提币设置；失败或非明确开启时保持关闭。
   void _getOpenFastSetting() async {
     try {
-      final open = await MSXWithdrawRepository().fastWithdrawStatus();
-      if (open == 0) {
-        openFastSetting = false;
-      } else {
-        openFastSetting = true;
+      final open = await _addressRepository.fastWithdrawStatus();
+      if (!mounted) {
+        return;
       }
-      setState(() {});
+      setState(() {
+        openFastSetting = msxIsFastWithdrawOpen(open);
+      });
     } catch (e) {
       logger.e(e.toString());
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        openFastSetting = false;
+      });
     }
   }
 
@@ -597,10 +610,12 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
       });
       return;
     }
-    double dValue = value.reverseFormat() ?? 0;
+    final amountText = value.reverseFormatNormalString();
+    final amountValue = msxMoneyDecimal(amountText);
 
+    // 余额不足用精确十进制比较，避免 double 边界误放行。
     if (MSXNewFundingWithdraw.isInsufficient(
-        available: fundAvailable, amount: dValue)) {
+        available: fundAvailable, amount: amountText)) {
       setState(() {
         calculatorFee();
         inputAmountErrorText = context.l10n().insufficient_balance;
@@ -609,9 +624,9 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     }
 
     if (selectChain != null) {
-      double minWithdraw = double.parse(selectChain!.withdrawMinAmount ?? '0');
-      // double dValue = double.parse(value);
-      if (dValue < minWithdraw) {
+      final minWithdraw =
+          msxMoneyDecimal(selectChain!.withdrawMinAmount ?? '0') ?? Decimal.zero;
+      if (amountValue == null || amountValue < minWithdraw) {
         setState(() {
           calculatorFee();
           inputAmountErrorText =
@@ -624,12 +639,10 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
         if (currentFee != null &&
             currentFee?.currency == currentFee?.feeCurrency) {
           calculatorFee();
-          String f = calFee?['f'] ?? '';
-          if (f.isEmpty) {
-            f = '0';
-          }
-          double fvalue = double.parse(f);
-          if (dValue <= fvalue) {
+          final feeValue =
+              msxMoneyDecimal((calFee?['f']?.isEmpty ?? true) ? '0' : calFee!['f']) ??
+                  Decimal.zero;
+          if (amountValue <= feeValue) {
             setState(() {
               inputAmountErrorText =
                   context.l10n().wallet_withdraw_fee_no_enough;
@@ -779,83 +792,25 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     });
   }
 
-  ///计算费率 {'a': 提现数量, 'f': 提现费率}
+  ///计算费率 {'a': 到账数量, 'f': 手续费}
   Map<String, String> calculatorFee() {
-    if (isInnerTransfer) {
-      calFee = {
-        'f': '0',
-        'a': inputAmountC.text.reverseFormatNormalString() ?? '0'
-      };
-      return {
-        'f': '0',
-        'a': inputAmountC.text.reverseFormatNormalString() ?? '0'
-      };
-    }
-    if (currentFee == null || inputAmountC.text.isEmpty) {
-      if (currentFee != null) {
-        calFee = {
-          'f': widget.type == 3
-              ? escortFee.toString() ?? ''
-              : currentFee!.fee?.toString() ?? '',
-          'a': ''
-        };
-        return {
-          'f': widget.type == 3
-              ? escortFee.toString() ?? ''
-              : currentFee!.fee?.toString() ?? '',
-          'a': ''
-        };
-      }
-      calFee = {'f': '', 'a': ''};
-      return {'f': '', 'a': ''};
-    }
-    String amount = inputAmountC.text;
-
-    double dAmount = amount.reverseFormat() ?? 0;
-
-    Decimal value = Decimal.parse(dAmount.toString());
-
-    String feeString =
-        widget.type == 3 ? escortFee.toString() : currentFee?.fee ?? '0';
-    String feeRateString = widget.type == 3 ? "0" : currentFee?.feeRate ?? '0';
-
-    Decimal fee = Decimal.parse(feeString);
-    int withdrawPresion = selectChain?.withdrawPrecision?.toInt() ?? 8;
-    int feePresion = currentFee?.precision?.toInt() ?? 8;
-    print("计算手速费数值判断${fee} 。。。 ${value}");
-    if (currentFee?.currency != currentFee?.feeCurrency) {
-      calFee = {
-        'f': fee.ceil(scale: feePresion).toString(),
-        'a': value.floor(scale: withdrawPresion).toString()
-      };
-      print("计算手速费数值判断one ${calFee?['f']} 。。。 ${calFee?['a']}");
-      return {
-        'f': fee.ceil(scale: feePresion).toString(),
-        'a': value.floor(scale: withdrawPresion).toString()
-      };
-    }
-    if (widget.type == 3) {
-      fee = Decimal.tryParse(escortFee ?? "0") ?? Decimal.zero;
-    } else {
-      fee = Decimal.parse(feeString) + value * Decimal.parse(feeRateString);
-    }
-    print("计算手速费数值判断two ${fee} 进度${feePresion}");
-    value = value - fee.ceil(scale: feePresion);
-    if (value.toDouble() < 0) {
-      value = Decimal.zero;
-    }
-    if (fee.toDouble() < 0) {
-      fee = Decimal.zero;
-    }
-    calFee = {
-      'f': fee.ceil(scale: feePresion).toString(),
-      'a': value.floor(scale: withdrawPresion).toString()
-    };
-    print("计算手速费数值判断two ${calFee?['f']} 。。。 ${calFee?['a']}");
-    return {
-      'f': fee.ceil(scale: feePresion).toString(),
-      'a': value.floor(scale: withdrawPresion).toString()
-    };
+    final result = msxCalculateWithdrawFee(
+      isInnerTransfer: isInnerTransfer,
+      inputAmountNormal: inputAmountC.text.isEmpty
+          ? null
+          : inputAmountC.text.reverseFormatNormalString(),
+      hasFeeConfig: currentFee != null,
+      isEscort: widget.type == 3,
+      escortFee: escortFee,
+      fee: currentFee?.fee,
+      feeRate: currentFee?.feeRate,
+      currency: currentFee?.currency,
+      feeCurrency: currentFee?.feeCurrency,
+      feePrecision: currentFee?.precision?.toInt(),
+      withdrawPrecision: selectChain?.withdrawPrecision?.toInt(),
+    );
+    calFee = result;
+    return result;
   }
 
   Widget getOutterWithdraw() {
@@ -1608,18 +1563,24 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     if (selectCoin == null) {
       return;
     }
+    final requestId = ++_whiteListRequestId;
+    // 新请求开始时先按非白名单处理，避免旧白名单结果继续免 2FA。
+    isWhiteList = false;
+    containAddress = false;
     isWhiteLoading = true;
-    // String? chain = selectChain?.chain;
     String currency = selectCoin?.currency ?? '';
 
-    final addressList = await MSXWithdrawRepository().getWithdrawAddressList(
+    final addressList = await _addressRepository.getWithdrawAddressList(
         null, currency, address, 1, 100, MSXWalletsWithdrawType.outter);
+    if (!mounted || requestId != _whiteListRequestId) {
+      return;
+    }
 
     final addressItems = addressList.items ?? [];
     String tempMemo = inputMemoC.text;
     String tempChain = selectChain?.chain ?? '';
     num tempChainId = selectChain?.chainId ?? -1;
-    isWhiteList = false;
+    bool white = false;
     bool contain = false;
     for (var item in addressItems) {
       if (tempChain.isNotEmpty) {
@@ -1628,25 +1589,25 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
             item.chain == tempChain &&
             item.chainId == tempChainId) {
           int itemIsWhite = item.isWhiteList ?? 0;
-          isWhiteList = itemIsWhite == 0 ? false : true;
+          white = itemIsWhite != 0;
           contain = true;
           break;
         }
       } else {
         if ((item.address ?? '') == address && item.memo == tempMemo) {
           int itemIsWhite = item.isWhiteList ?? 0;
-          isWhiteList = itemIsWhite == 0 ? false : true;
+          white = itemIsWhite != 0;
           contain = true;
           break;
         }
       }
     }
 
-    isWhiteLoading = false;
-
-    containAddress = contain;
-
-    setState(() {});
+    setState(() {
+      isWhiteList = white;
+      containAddress = contain;
+      isWhiteLoading = false;
+    });
   }
 
   Widget _buildCurrencyChain() {
