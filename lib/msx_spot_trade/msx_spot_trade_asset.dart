@@ -36,6 +36,21 @@ bool msxHasVisibleSpotAsset(MSXWalletUserBalanceModel? asset) {
   });
 }
 
+/// 空资产「增加资产 / 划转」入口：未登录只跳登录，已登录再执行充值或划转。
+/// [isLogin] / [onNeedLogin] 仅供单测注入，生产路径默认走用户态与 [pushToLogin]。
+void msxHandleEmptySpotAssetsTap({
+  required VoidCallback onAuthorized,
+  bool Function()? isLogin,
+  VoidCallback? onNeedLogin,
+}) {
+  final loggedIn = (isLogin ?? () => MSXUserInfoManager().isLogin())();
+  if (!loggedIn) {
+    (onNeedLogin ?? pushToLogin)();
+    return;
+  }
+  onAuthorized();
+}
+
 ///现货交易页面中的资产页面
 class MSXSpotTradeAsset extends StatefulWidget {
   const MSXSpotTradeAsset(
@@ -141,15 +156,23 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
             icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
             top: 40,
             bottom: 40,
-            onTapIncrease: () => showHomeAddFoundsBottomSheet(context),
+            onTapIncrease: () {
+              msxHandleEmptySpotAssetsTap(
+                onAuthorized: () => showHomeAddFoundsBottomSheet(context),
+              );
+            },
             onTapTransfer: () {
               // 空资产划转和交易页更多菜单同一方向：资金账户转入当前现货账户。
-              final direction =
-                  MSXTradePageTransferDirection.forSpot(widget.product);
-              pushToTransfer(
-                from: direction.from,
-                to: direction.to,
-                currency: direction.currency,
+              msxHandleEmptySpotAssetsTap(
+                onAuthorized: () {
+                  final direction =
+                      MSXTradePageTransferDirection.forSpot(widget.product);
+                  pushToTransfer(
+                    from: direction.from,
+                    to: direction.to,
+                    currency: direction.currency,
+                  );
+                },
               );
             },
           );
