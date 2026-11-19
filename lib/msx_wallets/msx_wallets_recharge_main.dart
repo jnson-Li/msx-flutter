@@ -28,6 +28,7 @@ import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
+import 'package:msx/msx_wallets/msx_recharge_chain_loader.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 /// 充值时地址选择的是不是充值地址（true:充值地址，false:域名地址）
@@ -55,7 +56,13 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
   MSXWalletsChainInfoModel? selectChain;
   MSXWalletsCoinAddressModel? coinAddressModel;
 
-  List<String> coinTipsContracts = [];
+  /// 选链后提示和地址的加载流程，见 [MSXRechargeChainLoader]。
+  late final MSXRechargeChainLoader _chainLoader = MSXRechargeChainLoader(
+    fetchTips: (coinId, chainId) =>
+        MSXWalletsReposity().getCoinTips('1', coinId, chainId),
+    fetchAddress: (relationId) =>
+        MSXWalletsReposity().getAddress(relationId, false),
+  );
 
   bool hasFuturesCoin = false;
 
@@ -375,8 +382,13 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     }
   }
 
+  /// 选中链后加载提示和地址。
+  ///
+  /// 请求流程交给 [_chainLoader]：提示只在请求成功后才记录，快速切链时旧链结果会被丢弃，
+  /// 因此只有最新一次请求的结果才会更新页面，也只有它负责关闭 Loading。
   void _getCoinTips(bool needShowLoding) async {
-    if (selectChain == null) {
+    final chain = selectChain;
+    if (chain == null) {
       return;
     }
 
@@ -384,62 +396,63 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
       MSXLoading.show();
     }
 
-    String chainString = selectChain?.chainId?.toString() ?? '';
-    String currency = coinItem?.currency ?? '';
-    String value = '$currency---$chainString';
-    if (coinTipsContracts.contains(value)) {
-      _getCoinAddress('no more');
-    } else {
-      coinTipsContracts.add(value);
-
-      try {
-        final coinTips = await MSXWalletsReposity().getCoinTips(
-            '1',
-            coinItem?.id?.toString() ?? '',
-            selectChain?.chainId?.toString() ?? '');
-        logger.i(coinTips);
-        if (coinTips.content != null) {
-          _coinTipsPromt(coinTips);
-        }
-        _getCoinAddress(coinTips.content ?? '');
-      } catch (e) {
-        logger.i(e);
-      }
+    final result = await _chainLoader.load(
+      currency: coinItem?.currency ?? '',
+      coinId: coinItem?.id?.toString() ?? '',
+      chainId: chain.chainId?.toString() ?? '',
+      relationId: chain.id?.toString() ?? '',
+    );
+    // 已被新的选链请求取代：不更新页面，也不关闭新请求的 Loading。
+    if (result.isStale) {
+      return;
     }
-  }
-
-  void _getCoinAddress(String tips) async {
-    try {
-      final addressModel = await MSXWalletsReposity()
-          .getAddress(selectChain?.id?.toString() ?? '', false);
-      String memo = addressModel.memo ?? '';
-      resetUpdateAddressProvide();
-      if (tips.isEmpty && memo.isNotEmpty) {
-        showDialoag(
-            context.l10n().jc_notices,
-            context
-                .l10n()
-                .wallet_network_china_memo_tips
-                .format([_coin.toUpperCase()]),
-            positiveText: context.l10n().jc_i_know);
-      }
-      setState(() {
-        error = null;
-        MSXLoading.dismiss();
-        coinAddressModel = addressModel;
-      });
-
-      /// 根据条件设置地址
-      dealShowAddress();
-    } catch (e) {
+    // 页面已销毁：只关闭 Loading，不再 setState 或弹窗。
+    if (!mounted) {
       MSXLoading.dismiss();
-      if (e is MSXJCBizError) {
-        error = e;
+      return;
+    }
+
+    final failure = result.error;
+    if (failure != null) {
+      // 提示或地址失败都要关闭 Loading，并保留业务错误供页面展示。
+      logger.i(failure);
+      MSXLoading.dismiss();
+      if (failure is MSXJCBizError) {
+        error = failure;
       }
       setState(() {});
-
-      // XCMToast.error(e)
+      return;
     }
+
+    final tips = result.tips;
+    if (tips?.content != null) {
+      _coinTipsPromt(tips!);
+    }
+    // 提示此前已请求过时（tips 为 null）沿用原行为传入非空占位，避免重复弹出 memo 提醒。
+    _applyCoinAddress(result.address!, tips == null ? 'no more' : tips.content ?? '');
+  }
+
+  /// 应用最新一次请求得到的充值地址。
+  void _applyCoinAddress(MSXWalletsCoinAddressModel addressModel, String tips) {
+    String memo = addressModel.memo ?? '';
+    resetUpdateAddressProvide();
+    if (tips.isEmpty && memo.isNotEmpty) {
+      showDialoag(
+          context.l10n().jc_notices,
+          context
+              .l10n()
+              .wallet_network_china_memo_tips
+              .format([_coin.toUpperCase()]),
+          positiveText: context.l10n().jc_i_know);
+    }
+    setState(() {
+      error = null;
+      MSXLoading.dismiss();
+      coinAddressModel = addressModel;
+    });
+
+    /// 根据条件设置地址
+    dealShowAddress();
   }
 
   void settingDepositAddressType() async {
@@ -612,7 +625,8 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     coinItem = null;
     chainList = [];
     selectChain = null;
-    coinTipsContracts = [];
+    // 切币或清空页面时让进行中的选链请求失效，并重新请求提示。
+    _chainLoader.reset();
     hasFuturesCoin = false;
   }
 
