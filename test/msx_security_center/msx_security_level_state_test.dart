@@ -168,7 +168,7 @@ void main() {
     eventBus.fire(MSXUserInfoUpdateEvent());
     await Future<void>.delayed(Duration.zero);
     expect(calls, before);
-    expect(state.snapshot, isNull);
+    expect(state.snapshot?.score, 4);
   });
 
   testWidgets('两个展示入口同步刷新，退出隐藏旧分数，重新登录后更新', (tester) async {

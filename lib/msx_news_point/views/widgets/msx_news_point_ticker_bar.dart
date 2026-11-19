@@ -3,6 +3,51 @@ import 'package:msx/msx_apis/msx_news_point/msx_news_point_quote_model.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_widgets/msx_quota_coin_icon.dart';
 
+/// 首次加载时模拟图标、标的代码和价格，超出视口的占位在边缘裁切。
+class MSXNewsPointTickerSkeleton extends StatelessWidget {
+  const MSXNewsPointTickerSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final placeholder = colors.borderSubtle;
+
+    Widget block(double width, double height, double radius) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: placeholder,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        );
+
+    return ColoredBox(
+      color: colors.bgSecond,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: AlignmentDirectional.centerStart,
+          minWidth: 0,
+          maxWidth: double.infinity,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                const SizedBox(width: 12),
+                block(24, 24, 12),
+                const SizedBox(width: 8),
+                block(44, 12, 4),
+                const SizedBox(width: 16),
+                block(48, 12, 4),
+                const SizedBox(width: 12),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 涨跌方向对应颜色：涨跌色跟随用户「绿涨红跌 / 红涨绿跌」设置，平盘为中性色
 Color msxNewsPointTrendColor(BuildContext context, MSXNewsPointTrend trend) {
   final colors = context.cvColors();

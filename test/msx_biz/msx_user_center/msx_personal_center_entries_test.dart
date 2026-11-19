@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,14 +33,14 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'personal_center_security_fixture.dart';
 
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
-  const _PersonalCenterWithoutNetwork();
+  const _PersonalCenterWithoutNetwork({super.securityState});
 
   @override
   MSXPersonalCenterPageState createState() => _PersonalCenterState();
 }
 
 class _PersonalCenterState extends MSXPersonalCenterPageState {
-  // 保留真实页面与导航生命周期，只隔离可见时无关的版本和用户信息请求。
+  // 保留真实页面与导航生命周期，只隔离可见时无关的版本请求。
   @override
   void onLifecycleEvent(LifecycleEvent event) {}
 }
@@ -76,6 +78,7 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     bool dark = false,
+    bool settle = true,
   }) async {
     final observer = LifecycleObserver();
     final router = GoRouter(
@@ -93,7 +96,8 @@ void main() {
             path: '/', builder: (_, __) => const Scaffold(body: Text('home'))),
         GoRoute(
             path: '/personal-center',
-            builder: (_, __) => const _PersonalCenterWithoutNetwork()),
+            builder: (_, __) =>
+                _PersonalCenterWithoutNetwork(securityState: security.state)),
         GoRoute(
             path: MSXLoginRouters.loginPage,
             builder: (_, __) => const Scaffold(body: Text('login'))),
@@ -110,12 +114,80 @@ void main() {
           localizationsDelegates: Lt.localizationsDelegates,
           supportedLocales: Lt.supportedLocales),
     )));
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
     return router;
   }
 
   Finder entry(MSXUserCenterRowType type) =>
       find.byKey(ValueKey('personal_center_${type.name}'));
+
+  testWidgets('首页已预加载时，个人中心首帧同时展示UID和安全等级且不重复请求', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(
+        token: 'fixture', userId: 88, userAccountLevel: 1);
+    await tester.runAsync(() => security.state.refreshIfNeeded());
+    security.expectLoaded();
+    expect(
+        security.requestedPaths
+            .where((path) => path == PersonalCenterSecurityFixture.userPath),
+        hasLength(1));
+    final router = await pumpPage(tester, settle: false);
+    // GoRouter 完成初始路由及本地化挂载，不等待任何等级网络请求。
+    await tester.pump();
+    expect(find.text('UID:88'), findsOneWidget);
+    expect(find.text('Medium Safety'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(
+        security.requestedPaths
+            .where((path) => path == PersonalCenterSecurityFixture.userPath),
+        hasLength(1));
+    router.push('/');
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('UID:88'), findsOneWidget);
+    expect(find.text('Medium Safety'), findsOneWidget);
+    expect(
+        security.requestedPaths
+            .where((path) => path == PersonalCenterSecurityFixture.userPath),
+        hasLength(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('首次加载等待配置时保留UID，等级返回后徽标宽度不变且复用预加载请求', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(
+        token: 'fixture', userId: 88, userAccountLevel: 1);
+    late Completer<void> gate;
+    late Future<void> preload;
+    await tester.runAsync(() async {
+      gate = Completer<void>();
+      security.configsGate = gate.future;
+      preload = security.state.refreshIfNeeded();
+      await Future<void>.delayed(Duration.zero);
+    });
+    await pumpPage(tester);
+    expect(find.text('UID:88'), findsOneWidget);
+    expect(find.text('--'), findsOneWidget);
+    final badge = find
+        .ancestor(of: find.text('--'), matching: find.byType(Container))
+        .first;
+    final width = tester.getSize(badge).width;
+    await tester.runAsync(() async {
+      gate.complete();
+      await preload;
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Medium Safety'), findsOneWidget);
+    final loaded = find
+        .ancestor(of: find.text('Medium Safety'), matching: find.byType(Container))
+        .first;
+    expect(tester.getSize(loaded).width, width);
+    expect(tester.getSize(find.text('Medium Safety')).height, lessThan(24));
+    expect(
+        security.requestedPaths
+            .where((path) => path == PersonalCenterSecurityFixture.userPath),
+        hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   // 以真实点击验证 H5 地址和语言路径，目标页用占位页面隔离 WebView 插件。
   for (final language in ['en', 'zh_CN', 'zh_TW', 'ja']) {

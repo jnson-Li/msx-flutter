@@ -28,7 +28,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 ///
 /// 结构自上而下：AppBar → 行情跑马灯 → 分类选择行 → Hero 轮播 → 区块列表。
 /// 分类为聚合分类时展示全部区块，选择其他分类时展示该分类返回的区块；
-/// 切换分类只重建区块区域，分类行与 Hero 不随之重建。
+/// 分类行与资讯首屏同步展示，后续切换分类只更新选中标题和区块区域。
 class MSXNewsPointPage extends StatefulWidget {
   /// 外部直达某个分类时传入分类 key，缺省为聚合分类
   final String initialClassKey;
@@ -182,30 +182,42 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // 行情跑马灯：标的列表为空时整条隐藏（连同上下留白）；
-            // 设计稿导航栏与信息条间距 4、信息条与分类行间距 8
+            // 空态只保留高度，后续轮询恢复时行情原位显示。
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: SizedBox(
+                  height: MSXNewsPointTickerBar.height,
+                  child: Obx(() {
+                    final symbols = controller.tickerSymbols.toList();
+                    if (symbols.isNotEmpty) {
+                      return MSXNewsPointTickerBar(
+                        symbols: symbols,
+                        onTap: _onTickerTap,
+                      );
+                    }
+                    if (controller.isTickerInitialLoading.value) {
+                      return const MSXNewsPointTickerSkeleton();
+                    }
+                    return const SizedBox.shrink();
+                  }),
+                ),
+              ),
+            ),
+            // 分类与搜索跟随资讯首屏，骨架和真实栏位的高度一致。
             SliverToBoxAdapter(
               child: Obx(() {
-                final symbols = controller.tickerSymbols.toList();
-                if (symbols.isEmpty) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 8),
-                  child: MSXNewsPointTickerBar(
-                    symbols: symbols,
-                    onTap: _onTickerTap,
-                  ),
+                if (controller.isInitialSectionsLoading.value) {
+                  return const MSXNewsPointCategoryBarSkeleton();
+                }
+                return MSXNewsPointCategoryBar(
+                  key: _categoryBarKey,
+                  title: msxNewsPointClassifyName(
+                      context, controller.currentClassify),
+                  onCategoryTap: _openCategoryPanel,
+                  onSearchTap: () => MSXNewsPointRouters.openSearch(context),
                 );
               }),
-            ),
-            // 分类选择行：只监听当前分类与分类列表
-            SliverToBoxAdapter(
-              child: Obx(() => MSXNewsPointCategoryBar(
-                    key: _categoryBarKey,
-                    title: msxNewsPointClassifyName(
-                        context, controller.currentClassify),
-                    onCategoryTap: _openCategoryPanel,
-                    onSearchTap: () => MSXNewsPointRouters.openSearch(context),
-                  )),
             ),
             // Hero 轮播：两种模式都展示，无数据时整块隐藏
             SliverToBoxAdapter(

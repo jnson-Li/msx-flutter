@@ -10,7 +10,6 @@ import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_text_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_user_center_unlogin_widget.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_manager/msx_user_vip_info_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_personal_center_header_cards.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_agent_center/msx_agent_center_config.dart';
@@ -49,7 +48,9 @@ import 'package:msx/main.dart';
 
 /// 个人中心页面
 class MSXPersonalCenterPage extends ConsumerStatefulWidget {
-  const MSXPersonalCenterPage({super.key});
+  const MSXPersonalCenterPage({super.key, this.securityState});
+
+  final MSXSecurityLevelState? securityState;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -239,9 +240,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     super.initState();
     _userInfoSubscription = eventBus.on<MSXUserInfoUpdateEvent>().listen((event) {
       if (mounted) setState(() {});
-      if (event.accessToken != null) {
-        _getUserInfo(accessToken: event.accessToken);
-      }
     });
     // 登录、退出和资料刷新后重建入口资格，页面释放时取消订阅。
     _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
@@ -261,18 +259,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
-      _getUserInfo(accessToken: MSXUserInfoManager().getUserInfo()?.token);
       _checkVersion();
-    }
-  }
-
-  Future<void> _getUserInfo({String? accessToken}) async {
-    if (accessToken != null) {
-      await MSXUserInfoManager().getUserInfoFromApi(token: accessToken);
-      await MSXUserVipInfoManager().fetchUserVipInfo();
-      if (mounted) {
-        setState(() {});
-      }
     }
   }
 
@@ -357,7 +344,11 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
         ]));
   }
 
+  MSXSecurityLevelState get _securityState =>
+      widget.securityState ?? MSXSecurityLevelState.instance;
+
   Widget _body() => MSXSecurityLevelBuilder(
+    state: _securityState,
     builder: (context, snapshot) => _securityBody(),
   );
 
@@ -422,6 +413,29 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
       MSXCommonEvent.pageId.name: 'my_account',
       MSXCommonEvent.objId.name: 'rewards_hub_entrance',
     });
+  }
+
+  // 根据本地化和系统字号预留最长等级的宽度，未知占位和刷新均不挤动相邻徽标。
+  double _securityBadgeWidth(BuildContext context) {
+    var width = 40.0;
+    for (final label in [
+      context.l10n().tfa_low_safety,
+      context.l10n().tfa_middle_safety,
+      context.l10n().tfa_high_safety,
+    ]) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(context).style
+                .merge(context.cvColors().textSecond.s12W400)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final badgeWidth = painter.width.ceilToDouble() + 14;
+      if (badgeWidth > width) width = badgeWidth;
+      painter.dispose();
+    }
+    return width;
   }
 
   /// 用户信息
@@ -529,22 +543,22 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                                 // const SizedBox(width: 8),
                                 IntrinsicWidth(
                                   child: Container(
-                                    constraints:
-                                        const BoxConstraints(minWidth: 40),
+                                    width: _securityBadgeWidth(context),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6),
                                     height: 24,
                                     decoration: BoxDecoration(
                                         border: Border.all(
                                             width: 0.5,
-                                            color:
-                                                getSecurityLevelColor(context)),
+                                            color: getSecurityLevelColor(
+                                                context, state: _securityState)),
                                         borderRadius: BorderRadius.circular(4)),
                                     alignment: Alignment.center,
                                     child: buildSecurityLevelText(context,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w400,
-                                        isLabel: true),
+                                        isLabel: true,
+                                        state: _securityState),
                                   ),
                                 ),
                                 // const SizedBox(width: 8),
@@ -640,7 +654,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   /// 提升安全等级
   Widget _enhanceSecurityTipWidget() {
-    final securityLevel = MSXSecurityLevelState.instance.snapshot?.score;
+    final securityLevel = _securityState.snapshot?.score;
     return StatefulBuilder(
       builder: (context, setState) {
         return FutureBuilder<bool>(

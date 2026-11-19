@@ -42,8 +42,9 @@ Widget buildSecurityLevelText(
           color.s12W400.copyWith(fontSize: fontSize, fontWeight: fontWeight));
 }
 
-Color getSecurityLevelColor(BuildContext context, {int? securityLevel}) {
-  securityLevel ??= MSXSecurityLevelState.instance.snapshot?.score;
+Color getSecurityLevelColor(BuildContext context,
+    {int? securityLevel, MSXSecurityLevelState? state}) {
+  securityLevel ??= (state ?? MSXSecurityLevelState.instance).snapshot?.score;
   if (securityLevel == null) return context.cvColors().textSecond;
   switch (securityLevelGrade(securityLevel)) {
     case MSXSecurityLevelGrade.low:

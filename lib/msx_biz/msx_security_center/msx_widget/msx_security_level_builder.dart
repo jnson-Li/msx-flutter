@@ -16,6 +16,8 @@ class _MSXSecurityLevelBuilderState extends State<MSXSecurityLevelBuilder>
     with LifecycleAware, LifecycleMixin {
   late final state = widget.state ?? MSXSecurityLevelState.instance;
 
+  bool _wasVisible = false;
+
   @override
   void initState() {
     super.initState();
@@ -25,12 +27,21 @@ class _MSXSecurityLevelBuilderState extends State<MSXSecurityLevelBuilder>
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
-    if (event == LifecycleEvent.visible) _refreshWhenMounted();
+    if (event == LifecycleEvent.visible) {
+      _refreshWhenMounted(refresh: _wasVisible);
+      _wasVisible = true;
+    }
   }
 
-  void _refreshWhenMounted() {
+  void _refreshWhenMounted({bool refresh = false}) {
     Future.microtask(() {
-      if (mounted) state.refresh();
+      if (mounted) {
+        if (refresh) {
+          state.refresh();
+        } else {
+          state.refreshIfNeeded();
+        }
+      }
     });
   }
 

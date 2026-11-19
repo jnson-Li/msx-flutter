@@ -53,6 +53,9 @@ class MSXNewsPointListController extends GetxController
   /// 页面加载状态
   final RxBool isLoading = true.obs;
 
+  /// 首次资讯请求结束后显示分类和搜索，后续分类切换保留入口。
+  final RxBool isInitialSectionsLoading = true.obs;
+
   /// 网络或业务异常状态
   final RxBool isError = false.obs;
 
@@ -69,6 +72,9 @@ class MSXNewsPointListController extends GetxController
   /// 行情跑马灯标的
   final RxList<MSXNewsPointTickerSymbol> tickerSymbols =
       <MSXNewsPointTickerSymbol>[].obs;
+
+  /// 仅首次可见的请求完成前展示骨架，后续刷新保留当前展示。
+  final RxBool isTickerInitialLoading = true.obs;
 
   /// 当前选中分类 key（聚合分类为空字符串）
   final RxString currentClassKey;
@@ -156,6 +162,7 @@ class MSXNewsPointListController extends GetxController
 
   @override
   void onClose() {
+    _tickerTicket++;
     WidgetsBinding.instance.removeObserver(this);
     _stopTickerPolling();
     super.onClose();
@@ -194,6 +201,7 @@ class MSXNewsPointListController extends GetxController
     } finally {
       if (currentTicket == _ticket) {
         isLoading.value = false;
+        isInitialSectionsLoading.value = false;
       }
     }
   }
@@ -353,6 +361,7 @@ class MSXNewsPointListController extends GetxController
     } finally {
       if (currentTicket == _tickerTicket) {
         _fetchingTicker = false;
+        if (_active) isTickerInitialLoading.value = false;
       }
     }
   }

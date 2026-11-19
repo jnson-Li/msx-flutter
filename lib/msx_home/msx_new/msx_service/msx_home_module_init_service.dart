@@ -1,6 +1,7 @@
 import 'package:msx/msx_home/msx_new/msx_controller/msx_vajra_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_community_controller.dart';
 import 'package:get/get.dart';
+import 'msx_home_security_preload_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_card_storage_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_community_service.dart';
@@ -58,6 +59,12 @@ class MSXHomeModuleInitService extends GetxService {
     // 首先初始化首页仓库，因为其他服务都依赖它
     if (!Get.isRegistered<MSXHomeRepository>()) {
       Get.put<MSXHomeRepository>(MSXHomeRepository(), permanent: true);
+    }
+
+    // 首页常驻持有安全等级，进入个人中心可直接复用同账号快照和在途请求。
+    if (!Get.isRegistered<MSXHomeSecurityPreloadService>()) {
+      Get.put<MSXHomeSecurityPreloadService>(
+          MSXHomeSecurityPreloadService(), permanent: true);
     }
 
     // 初始化首页卡片存储服务

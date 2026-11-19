@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,12 +8,16 @@ import 'package:msx/msx_apis/msx_news_point/msx_news_point_classify_model.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_model.dart';
 import 'package:msx/msx_news_point/views/msx_news_point_page.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_article_card.dart';
+import 'package:msx/msx_news_point/views/widgets/msx_news_point_category_bar.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_category_panel.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_cover_image.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_hero_carousel.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_meta_line.dart';
+import 'package:msx/msx_news_point/views/widgets/msx_news_point_refresh.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_section_view.dart';
+import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_text_group.dart';
+import 'package:msx/msx_news_point/views/widgets/msx_news_point_ticker_bar.dart';
 import 'package:msx/msx_apis/msx_news_point/mock/msx_news_point_mock_data.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_banner_model.dart';
 import 'package:msx/msx_apis/msx_news_point/msx_news_point_repository.dart';
@@ -237,6 +243,200 @@ void main() {
   });
 
   group('MSXNewsPointPage with mock data', () {
+    testWidgets('行情晚于资讯返回时分类栏和资讯位置不变', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final ticker = Completer<List<Map<String, Object>>>();
+      final repo = MSXNewsPointRepository(
+        requestExecutor: ({required path, data, apiErrorHandler}) {
+          if (path == MSXNewsPointRepository.tickerSymbolsPath) {
+            return ticker.future;
+          }
+          return MSXNewsPointMockData.execute(path: path, data: data);
+        },
+      );
+      await pumpNewsPointApp(
+        tester,
+        wrapNewsPointTestApp(MSXNewsPointPage(
+          repository: repo,
+          tickerPollInterval: null,
+        )),
+      );
+      final category = find.byType(MSXNewsPointCategoryBar);
+      final categorySkeleton = find.byType(MSXNewsPointCategoryBarSkeleton);
+      expect(category, findsNothing);
+      expect(categorySkeleton, findsOneWidget);
+      expect(find.byIcon(Icons.search), findsNothing);
+      final categoryRect = tester.getRect(categorySkeleton);
+      final skeleton = find.byType(MSXNewsPointTickerSkeleton);
+      expect(skeleton, findsOneWidget);
+      expect(tester.getSize(skeleton).height, MSXNewsPointTickerBar.height);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      final featured = find.text('Featured Insights');
+      expect(featured, findsOneWidget);
+      expect(category, findsOneWidget);
+      expect(categorySkeleton, findsNothing);
+      expect(find.byIcon(Icons.search), findsOneWidget);
+      expect(tester.getRect(category), categoryRect);
+      final articleTop = tester.getTopLeft(featured).dy;
+      expect(skeleton, findsOneWidget);
+      expect(find.text('AAPL.M'), findsNothing);
+
+      ticker.complete([{'symbol': 'AAPL', 'price': '100'}]);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('AAPL.M'), findsOneWidget);
+      expect(skeleton, findsNothing);
+      expect(tester.getRect(category), categoryRect);
+      expect(tester.getTopLeft(featured).dy, articleTop);
+    });
+
+    for (final fails in [false, true]) {
+      testWidgets('行情先返回时分类栏等待资讯，资讯结束后开放搜索，失败=$fails',
+          (tester) async {
+        final firstSections = Completer<List<Object>>();
+        final retrySections = Completer<List<Object>>();
+        var sectionRequests = 0;
+        final repo = MSXNewsPointRepository(
+          requestExecutor: ({required path, data, apiErrorHandler}) async {
+            if (path == MSXNewsPointRepository.classifyPositionPath) {
+              return ++sectionRequests == 1
+                  ? firstSections.future
+                  : retrySections.future;
+            }
+            if (path == MSXNewsPointRepository.tickerSymbolsPath) {
+              return [
+                {'symbol': 'AAPL', 'price': '100'}
+              ];
+            }
+            return const [];
+          },
+        );
+        await pumpNewsPointApp(
+          tester,
+          wrapNewsPointTestApp(MSXNewsPointPage(
+            repository: repo,
+            tickerPollInterval: null,
+          )),
+        );
+        await tester.pump();
+        final categorySkeleton = find.byType(MSXNewsPointCategoryBarSkeleton);
+        final search = find.byIcon(Icons.search);
+        expect(find.text('AAPL.M'), findsOneWidget);
+        expect(categorySkeleton, findsOneWidget);
+        expect(search, findsNothing);
+
+        if (fails) {
+          firstSections.completeError(StateError('offline'));
+        } else {
+          firstSections.complete(const []);
+        }
+        await tester.pump();
+        await tester.pump();
+        final stateView = find.byType(MSXNewsPointStateView);
+        expect(stateView, findsOneWidget);
+        expect(categorySkeleton, findsNothing);
+        expect(search, findsOneWidget);
+
+        if (fails) {
+          tester.widget<MSXNewsPointStateView>(stateView).onRetry!();
+          await tester.pump();
+          expect(sectionRequests, 2);
+          expect(categorySkeleton, findsNothing);
+          expect(search, findsOneWidget);
+          retrySections.complete(const []);
+          await tester.pump();
+        }
+      });
+    }
+
+    for (final firstRequestFails in [false, true]) {
+      testWidgets('首次行情为空或失败时隐藏提示，后续原位恢复，失败=$firstRequestFails',
+          (tester) async {
+        final requests = <Completer<List<Map<String, Object>>>>[];
+        final repo = MSXNewsPointRepository(
+          requestExecutor: ({required path, data, apiErrorHandler}) async {
+            if (path == MSXNewsPointRepository.tickerSymbolsPath) {
+              final result = Completer<List<Map<String, Object>>>();
+              requests.add(result);
+              return result.future;
+            }
+            if (path == MSXNewsPointRepository.bannerPath) return const [];
+            return MSXNewsPointMockData.respond(
+              path,
+              data is Map ? data : const {},
+              now: DateTime(2026, 11, 19),
+            );
+          },
+        );
+        const interval = Duration(seconds: 2);
+        await pumpNewsPointApp(
+          tester,
+          wrapNewsPointTestApp(MSXNewsPointPage(
+            repository: repo,
+            tickerPollInterval: interval,
+          )),
+        );
+        final category = find.byType(MSXNewsPointCategoryBar);
+        final skeleton = find.byType(MSXNewsPointTickerSkeleton);
+        final tickerBar = find.byType(MSXNewsPointTickerBar);
+        final empty = find.text('No Data');
+        await tester.pump();
+        expect(find.text('Featured Insights'), findsOneWidget);
+        final categoryTop = tester.getTopLeft(category).dy;
+        expect(skeleton, findsOneWidget);
+        if (firstRequestFails) {
+          requests.single.completeError(StateError('offline'));
+        } else {
+          requests.single.complete(const []);
+        }
+        await tester.pump();
+        expect(skeleton, findsNothing);
+        expect(tickerBar, findsNothing);
+        expect(empty, findsNothing);
+        expect(tester.getTopLeft(category).dy, categoryTop);
+
+        await tester.pump(interval);
+        expect(requests, hasLength(2));
+        expect(skeleton, findsNothing);
+        expect(tickerBar, findsNothing);
+        expect(empty, findsNothing);
+        requests.last.complete([{'symbol': 'AAPL', 'price': '100'}]);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('AAPL.M'), findsOneWidget);
+        expect(empty, findsNothing);
+        expect(tester.getTopLeft(category).dy, categoryTop);
+
+        await tester.pump(interval);
+        expect(requests, hasLength(3));
+        expect(find.text('AAPL.M'), findsOneWidget);
+        expect(skeleton, findsNothing);
+        requests.last.completeError(StateError('offline'));
+        await tester.pump();
+        expect(find.text('AAPL.M'), findsOneWidget);
+        expect(tester.getTopLeft(category).dy, categoryTop);
+
+        final refresh = tester
+            .widget<MSXNewsPointRefresh>(find.byType(MSXNewsPointRefresh))
+            .onRefresh();
+        await tester.pump();
+        expect(requests, hasLength(4));
+        expect(find.text('AAPL.M'), findsOneWidget);
+        expect(skeleton, findsNothing);
+        requests.last.complete([{'symbol': 'NVDA', 'price': '110'}]);
+        await refresh;
+        await tester.pump();
+        expect(find.text('NVDA.M'), findsOneWidget);
+        expect(tester.getTopLeft(category).dy, categoryTop);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
     testWidgets('renders aggregate sections and switches classify',
         (tester) async {
       tester.view.physicalSize = const Size(1170, 2532);

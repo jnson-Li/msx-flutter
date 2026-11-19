@@ -20,14 +20,14 @@ import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'personal_center_security_fixture.dart';
 
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
-  const _PersonalCenterWithoutNetwork();
+  const _PersonalCenterWithoutNetwork({super.securityState});
 
   @override
   MSXPersonalCenterPageState createState() => _PersonalCenterState();
 }
 
 class _PersonalCenterState extends MSXPersonalCenterPageState {
-  // 保留真实页面与导航生命周期，只隔离可见时无关的版本和用户信息请求。
+  // 保留真实页面与导航生命周期，只隔离可见时无关的版本请求。
   @override
   void onLifecycleEvent(LifecycleEvent event) {}
 }
@@ -68,7 +68,8 @@ void main() {
         routes: [
           GoRoute(
             path: MSXUserCenterRouters.personalCenterPath,
-            builder: (_, __) => const _PersonalCenterWithoutNetwork(),
+            builder: (_, __) =>
+                _PersonalCenterWithoutNetwork(securityState: security.state),
           ),
           applicationRoute,
         ],

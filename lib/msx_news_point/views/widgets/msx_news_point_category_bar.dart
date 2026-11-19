@@ -70,3 +70,35 @@ class MSXNewsPointCategoryBar extends StatelessWidget {
     );
   }
 }
+
+/// 首屏加载时为分类标题和搜索入口预留同样的空间。
+class MSXNewsPointCategoryBarSkeleton extends StatelessWidget {
+  const MSXNewsPointCategoryBarSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.cvColors().borderSubtle;
+    return SizedBox(
+      height: MSXNewsPointCategoryBar.height,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 18),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const SizedBox(width: 76, height: 14),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: const SizedBox.square(dimension: 20),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
