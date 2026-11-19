@@ -26,6 +26,9 @@ class MSXWalletsBillDetailModel {
 
   String? countryCode;
 
+  /// 转出方地址（充值详情展示用；用户内部转账时为对方收款账号）
+  String? fromAddr;
+
   /// 手续费
   double? fee;
 
@@ -57,9 +60,18 @@ class MSXWalletsBillDetailModel {
       this.internalTransferType,
       this.countryCode,
       this.accountType,
+      this.fromAddr,
       this.fee,
       this.unLockConfirmations,
       this.unLockMaxConfirmations});
+
+  /// 充值详情“转出地址 / 账号”行的展示值：优先取 fromAddr，为空时退回 address；
+  /// 有国家码时补上 +国家码 前缀（用户内部转账的手机号账号）。
+  String get depositFromDisplay {
+    final from = (fromAddr ?? '').isNotEmpty ? fromAddr! : (address ?? '');
+    final code = countryCode ?? '';
+    return code.isEmpty ? from : '+$code $from';
+  }
 
   MSXWalletsBillDetailModel.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -83,6 +95,7 @@ class MSXWalletsBillDetailModel {
     internalTransferType = json['internalTransferType'];
     countryCode = json['countryCode'];
     accountType = json['accountType'];
+    fromAddr = json['fromAddr'];
     fee = json['fee'];
     unLockConfirmations = json['unLockConfirmations'];
     unLockMaxConfirmations = json['unLockMaxConfirmations'];
@@ -111,6 +124,7 @@ class MSXWalletsBillDetailModel {
     data['internalTransferType'] = internalTransferType;
     data['countryCode'] = countryCode;
     data['accountType'] = accountType;
+    data['fromAddr'] = fromAddr;
     data['fee'] = fee;
     data['unLockConfirmations'] = unLockConfirmations;
     data['unLockMaxConfirmations'] = unLockMaxConfirmations;

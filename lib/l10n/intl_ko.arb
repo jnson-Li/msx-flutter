@@ -7576,6 +7576,14 @@
     "@wallet_deposit_failure": {
         "description": "充值状态 失败"
     },
+    "wallet_deposit_from_address": "보내는 주소",
+    "@wallet_deposit_from_address": {
+        "description": "充值详情 转出地址"
+    },
+    "wallet_deposit_internal_account": "계정",
+    "@wallet_deposit_internal_account": {
+        "description": "充值详情 用户内部转账 账号"
+    },
     "wallet_deposit_pending": "진행중",
     "@wallet_deposit_pending": {
         "description": "充值状态 进行中"

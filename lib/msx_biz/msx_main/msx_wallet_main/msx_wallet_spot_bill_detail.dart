@@ -22,6 +22,12 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_apis/msx_common/msx_common_repository.dart';
 
+// 充值/提币详情中暂时隐藏“确认数”行；改为 true 即可恢复展示。
+const bool _kShowConfirmations = false;
+
+// 充值详情底部暂时隐藏“资金状态”行；改为 true 即可恢复展示。
+const bool _kShowFundUnlockStatus = false;
+
 class MSXWalletSpotBillDetail extends StatefulWidget {
   const MSXWalletSpotBillDetail(
       {super.key,
@@ -538,11 +544,13 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
       items.add(MSXCustomWalletsBillDetailItemMode(
           context.l10n().withdraw_type_title, type, false, false));
 
-      items.add(MSXCustomWalletsBillDetailItemMode(
-          context.l10n().wallet_confirmations_number,
-          "${withdrawDetail!.confirmations?.toString() ?? ''}/${withdrawDetail!.maxConfirmations?.toString() ?? ''}",
-          false,
-          false));
+      if (_kShowConfirmations) {
+        items.add(MSXCustomWalletsBillDetailItemMode(
+            context.l10n().wallet_confirmations_number,
+            "${withdrawDetail!.confirmations?.toString() ?? ''}/${withdrawDetail!.maxConfirmations?.toString() ?? ''}",
+            false,
+            false));
+      }
       items.add(MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_transfer_network,
           withdrawDetail!.chain ?? '',
@@ -572,8 +580,9 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
       items.add(MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_recharge_save_data, saveData, false, false));
       if (status == MSXWithdrawStatus.success) {
+        // 交易哈希插在提币地址之后；确认数隐藏时前面少一项，位置随之前移。
         items.insert(
-            5,
+            _kShowConfirmations ? 5 : 4,
             MSXCustomWalletsBillDetailItemMode(
                 context.l10n().wallet_transaction_hashing,
                 withdrawDetail!.transactionId ?? '',
@@ -667,10 +676,8 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
     }
     int statusValue = detail!.status ?? -1;
     bool showUnderLine = (detail?.type == 0 || detail?.accountType == null);
-    String countryCode = detail!.countryCode ?? '';
-    String account = countryCode.isEmpty
-        ? detail!.address ?? ''
-        : '+${detail!.countryCode ?? ''} ${detail!.address ?? ''}';
+    // 转出地址：优先使用 fromAddr（转出方），为空时退回 address。
+    String account = detail!.depositFromDisplay;
     String currency = detail?.currency ?? '';
     String fee = (detail?.fee?.toString().toDecimalString() ?? '0') +
         currency.toUpperCase();
@@ -697,18 +704,22 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
           detail?.chain ?? '',
           false,
           false),
-      MSXCustomWalletsBillDetailItemMode(
-          context.l10n().wallet_confirmations_number,
-          "${detail?.confirmations ?? 0}/${detail?.maxConfirmations ?? 0}",
-          false,
-          false),
+      if (_kShowConfirmations)
+        MSXCustomWalletsBillDetailItemMode(
+            context.l10n().wallet_confirmations_number,
+            "${detail?.confirmations ?? 0}/${detail?.maxConfirmations ?? 0}",
+            false,
+            false),
       MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_top_up_account,
           depositAccount,
           false,
           false),
       MSXCustomWalletsBillDetailItemMode(
-          context.l10n().wallet_withdraw_address, account, true, showUnderLine),
+          context.l10n().wallet_deposit_from_address,
+          account,
+          true,
+          showUnderLine),
       MSXCustomWalletsBillDetailItemMode(
           context.l10n().wallet_transaction_hashing,
           detail?.transactionId ?? '',
@@ -738,7 +749,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(
-              context.l10n().wallet_withdraw_address,
+              context.l10n().wallet_deposit_from_address,
               account,
               true,
               showUnderLine),
@@ -763,15 +774,16 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
               false,
               false),
           MSXCustomWalletsBillDetailItemMode(
-              context.l10n().wallet_withdraw_address,
+              context.l10n().wallet_deposit_internal_account,
               account,
               true,
               showUnderLine),
-          MSXCustomWalletsBillDetailItemMode(
-              context.l10n().wallet_transaction_hashing,
-              detail?.transactionId ?? '',
-              true,
-              showUnderLine),
+          // 用户内部转账暂时隐藏“交易哈希”行；需要恢复时取消下面注释即可。
+          // MSXCustomWalletsBillDetailItemMode(
+          //     context.l10n().wallet_transaction_hashing,
+          //     detail?.transactionId ?? '',
+          //     true,
+          //     showUnderLine),
           MSXCustomWalletsBillDetailItemMode(
               context.l10n().wallet_recharge_save_data, saveData, false, false),
         ];
@@ -779,13 +791,15 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
     }
 
     ///解锁数量
-    items.add(
-      MSXCustomWalletsBillDetailItemMode(
-          context.l10n().deposite_wallets_status,
-          '$unlockTile(${unLockConfirmations.toString()}/${unLockMaxConfirmations.toString()})',
-          false,
-          false),
-    );
+    if (_kShowFundUnlockStatus) {
+      items.add(
+        MSXCustomWalletsBillDetailItemMode(
+            context.l10n().deposite_wallets_status,
+            '$unlockTile(${unLockConfirmations.toString()}/${unLockMaxConfirmations.toString()})',
+            false,
+            false),
+      );
+    }
 
     MSXDepositStatus status = MSXDepositStatusExtension.value(statusValue);
     return Column(
@@ -895,7 +909,10 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
           Expanded(
             child: InkWell(
               onTap: () {
-                if (item.title == context.l10n().wallet_withdraw_address) {
+                // 提币地址（提币详情）与转出地址（充值详情）均可点击跳转区块浏览器；
+                // 用户内部转账的“收款账号”没有区块链地址，不跳转。
+                if (item.title == context.l10n().wallet_withdraw_address ||
+                    item.title == context.l10n().wallet_deposit_from_address) {
                   if (detailType == MSXBillDetailEnum.deposite) {
                     String? url = detail?.completeBlockLink;
 
