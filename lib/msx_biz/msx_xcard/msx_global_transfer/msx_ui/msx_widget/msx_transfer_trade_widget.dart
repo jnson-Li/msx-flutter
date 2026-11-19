@@ -393,13 +393,18 @@ class MSXTransferTradeWidget extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      rateDisplay,
-                      style: context.font18().copyWith(
-                            fontWeight: MSXFontWeightXT.w500,
-                            color: context.cvColors().textFirst,
-                          ),
+                    Expanded(
+                      child: Text(
+                        rateDisplay,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.font18().copyWith(
+                              fontWeight: MSXFontWeightXT.w500,
+                              color: context.cvColors().textFirst,
+                            ),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     InkWell(
                       borderRadius: BorderRadius.circular(6),
                       onTap: () => controller.showFeeDetail.toggle(),

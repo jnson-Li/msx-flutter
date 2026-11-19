@@ -9,7 +9,6 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_payee_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_purpose_step_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_global_tabs_widget.dart';
-import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 全球速汇 (Global Transfer) 移动端主页面
 ///
@@ -128,10 +127,6 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: Obx(() {
-          if (controller.isLoading.value) {
-            return const Center(child: MSXLogoLoadingIndicator());
-          }
-
           final currentStep = controller.currentStep.value;
 
           return Column(
@@ -156,10 +151,6 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
       // 固定在底部的操作按钮导航栏：无论页面如何滚动，按钮均固定在屏幕最底部
       // 步骤一展示单“下一步”按钮；步骤二至四展示左右并排的“上一步”与“下一步”（确认转账）按钮
       bottomNavigationBar: Obx(() {
-        if (controller.isLoading.value) {
-          return const SizedBox.shrink();
-        }
-
         final currentStep = controller.currentStep.value;
         final isDark = _isDarkTheme(context);
 
@@ -473,6 +464,11 @@ class _MSXGlobalTransferPageState extends State<MSXGlobalTransferPage> {
     final colors = context.cvColors();
     final isDark = Get.isDarkMode;
     final payers = controller.payerList;
+
+    // 付款人列表首次异步加载中且尚无数据时，暂不展示未认证横幅，避免接口返回前闪烁
+    if (payers.isEmpty && controller.isPayerListLoading.value) {
+      return const SizedBox.shrink();
+    }
 
     // 判断当前币种下付款人 KYC 状态：无记录为未认证；无通过记录但存在待审核记录为审核中
     final bool isUnauthenticated = payers.isEmpty;

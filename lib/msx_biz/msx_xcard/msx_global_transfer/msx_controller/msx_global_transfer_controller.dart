@@ -136,6 +136,7 @@ class MSXGlobalTransferController extends GetxController {
 
   /// 历史记录分页加载状态与页码信息（对齐 XCard 底部分页器状态契约）
   final isHistoryLoading = false.obs;
+  final hasLoadedHistory = false.obs;
   final hasMoreHistory = true.obs;
   final historyCurrentPage = 1.obs;
   final historyTotalPages = 1.obs;
@@ -143,18 +144,21 @@ class MSXGlobalTransferController extends GetxController {
 
   /// 底部 Tab 付款人列表分页加载状态与页码信息
   final isPayerTabLoading = false.obs;
+  final hasLoadedAllPayers = false.obs;
   final payerCurrentPage = 1.obs;
   final payerTotalPages = 1.obs;
   final payerTotalCount = 0.obs;
 
   /// 底部 Tab 收款人列表分页加载状态与页码信息
   final isPayeeTabLoading = false.obs;
+  final hasLoadedAllPayees = false.obs;
   final payeeCurrentPage = 1.obs;
   final payeeTotalPages = 1.obs;
   final payeeTotalCount = 0.obs;
 
-  /// 各子模块加载与异常状态标识，供页面展示错误提示与重试入口
+  /// 各子模块加载与异常状态标识，供页面展示局部加载态、错误提示与重试入口
   final isLoading = false.obs;
+  final isPayerListLoading = false.obs;
   final isFieldParamsLoading = false.obs;
   final currencyLoadError = false.obs;
   final balanceLoadError = false.obs;
@@ -299,6 +303,7 @@ class MSXGlobalTransferController extends GetxController {
     payerList.clear();
     allPayerList.clear();
     isPayerTabLoading.value = false;
+    hasLoadedAllPayers.value = false;
     payerCurrentPage.value = 1;
     payerTotalPages.value = 1;
     payerTotalCount.value = 0;
@@ -306,12 +311,14 @@ class MSXGlobalTransferController extends GetxController {
     payeeList.clear();
     allPayeeList.clear();
     isPayeeTabLoading.value = false;
+    hasLoadedAllPayees.value = false;
     payeeCurrentPage.value = 1;
     payeeTotalPages.value = 1;
     payeeTotalCount.value = 0;
     selectedPayee.value = null;
     historyList.clear();
     isHistoryLoading.value = false;
+    hasLoadedHistory.value = false;
     hasMoreHistory.value = true;
     historyLoadError.value = false;
     historyCurrentPage.value = 1;
@@ -320,41 +327,47 @@ class MSXGlobalTransferController extends GetxController {
     purposeFormValues.clear();
     purposeFormErrors.clear();
     isLoading.value = false;
+    isPayerListLoading.value = false;
     isSubmitting.value = false;
   }
 
-  /// 初始化主页面数据：先并行拉取币种、账户余额、转账历史及底部 Tab 全量付款人/收款人，
-  /// 拿到初始选中币种后再按 payoutCurrency 过滤拉取转账步骤的付款人、收款人及动态表单配置
+  /// 初始化主页面数据：不阻塞页面首屏渲染，并发拉取币种、账户余额、转账历史及底部 Tab 全量付款人/收款人；
+  /// 拿到初始选中币种后立即异步预加载按 payoutCurrency 过滤的付款人、收款人及动态表单配置
   Future<void> initData() async {
-    isLoading.value = true;
+    isLoading.value = false;
+    isPayerListLoading.value = true;
     final int payerSeqBefore = _payerRequestSeq;
     final int payeeSeqBefore = _payeeRequestSeq;
     final int fieldSeqBefore = _fieldParamsRequestSeq;
     try {
-      // 第一阶段：并行拉取币种、账户余额、转账历史以及底部 Tab 全量付款人/收款人列表
-      await Future.wait([
-        fetchCurrencies(),
-        fetchAccountBalance(),
-        fetchHistory(refresh: true),
-        fetchPayers(refresh: true, filterByCurrency: false),
-        fetchPayees(refresh: true, filterByCurrency: false),
-      ]);
-      // 第二阶段：确定当前选中币种后，仅对第一阶段期间未被用户手动切币种触发刷新的子项拉取初始配置
+      // 第一阶段：异步并发拉取次要数据，仅等待币种列表以确定默认 payoutCurrency
+      unawaited(fetchAccountBalance());
+      unawaited(fetchHistory(refresh: true));
+      unawaited(fetchPayers(refresh: true, filterByCurrency: false));
+      unawaited(fetchPayees(refresh: true, filterByCurrency: false));
+      await fetchCurrencies();
+
+      // 第二阶段：确定当前选中币种后，异步并发预加载步骤 2/3/4 所需数据，不阻塞主界面交互
       if (selectedCurrency.value != null) {
-        await Future.wait([
-          if (_payerRequestSeq == payerSeqBefore)
-            fetchPayers(refresh: true, filterByCurrency: true),
-          if (_payeeRequestSeq == payeeSeqBefore)
-            fetchPayees(refresh: true, filterByCurrency: true),
-          if (_fieldParamsRequestSeq == fieldSeqBefore) fetchFieldParams(),
-        ]);
+        if (_payerRequestSeq == payerSeqBefore) {
+          unawaited(fetchPayers(refresh: true, filterByCurrency: true));
+        }
+        if (_payeeRequestSeq == payeeSeqBefore) {
+          unawaited(fetchPayees(refresh: true, filterByCurrency: true));
+        }
+        if (_fieldParamsRequestSeq == fieldSeqBefore) {
+          unawaited(fetchFieldParams());
+        }
+      } else if (_payerRequestSeq == payerSeqBefore) {
+        isPayerListLoading.value = false;
       }
     } catch (e) {
+      if (_payerRequestSeq == payerSeqBefore) {
+        isPayerListLoading.value = false;
+      }
       debugPrint(
         '[MSXGlobalTransferController] initData error: ${e.runtimeType}',
       );
-    } finally {
-      isLoading.value = false;
     }
   }
 
@@ -551,11 +564,14 @@ class MSXGlobalTransferController extends GetxController {
     bool refresh = false,
     bool filterByCurrency = true,
     int? page,
+    bool showLoading = true,
   }) async {
     final int targetPage = page ?? (refresh ? 1 : payerCurrentPage.value);
     final int reqSeq =
         filterByCurrency ? ++_payerRequestSeq : ++_allPayerRequestSeq;
-    if (!filterByCurrency) {
+    if (filterByCurrency) {
+      isPayerListLoading.value = true;
+    } else if (showLoading) {
       isPayerTabLoading.value = true;
     }
 
@@ -581,6 +597,7 @@ class MSXGlobalTransferController extends GetxController {
       if (!filterByCurrency) {
         final int totalCount = _extractTotalCount(res, list.length);
         allPayerList.value = list;
+        hasLoadedAllPayers.value = true;
         payerCurrentPage.value = targetPage;
         payerTotalCount.value = totalCount;
         payerTotalPages.value = _computeTotalPages(totalCount);
@@ -600,7 +617,9 @@ class MSXGlobalTransferController extends GetxController {
         '[MSXGlobalTransferController] fetchPayers error: ${e.runtimeType}',
       );
     } finally {
-      if (!filterByCurrency && reqSeq == _allPayerRequestSeq) {
+      if (filterByCurrency && reqSeq == _payerRequestSeq) {
+        isPayerListLoading.value = false;
+      } else if (!filterByCurrency && reqSeq == _allPayerRequestSeq) {
         isPayerTabLoading.value = false;
       }
     }
@@ -622,11 +641,12 @@ class MSXGlobalTransferController extends GetxController {
     bool refresh = false,
     bool filterByCurrency = true,
     int? page,
+    bool showLoading = true,
   }) async {
     final int targetPage = page ?? (refresh ? 1 : payeeCurrentPage.value);
     final int reqSeq =
         filterByCurrency ? ++_payeeRequestSeq : ++_allPayeeRequestSeq;
-    if (!filterByCurrency) {
+    if (!filterByCurrency && showLoading) {
       isPayeeTabLoading.value = true;
     }
 
@@ -652,6 +672,7 @@ class MSXGlobalTransferController extends GetxController {
       if (!filterByCurrency) {
         final int totalCount = _extractTotalCount(res, list.length);
         allPayeeList.value = list;
+        hasLoadedAllPayees.value = true;
         payeeCurrentPage.value = targetPage;
         payeeTotalCount.value = totalCount;
         payeeTotalPages.value = _computeTotalPages(totalCount);
@@ -818,12 +839,15 @@ class MSXGlobalTransferController extends GetxController {
   Future<void> fetchHistory({
     bool refresh = false,
     int? page,
+    bool showLoading = true,
   }) async {
     final int targetPage = page ?? (refresh ? 1 : historyCurrentPage.value);
     if (!refresh && page == null && !hasMoreHistory.value) return;
 
     final int reqSeq = ++_historyRequestSeq;
-    isHistoryLoading.value = true;
+    if (showLoading) {
+      isHistoryLoading.value = true;
+    }
     historyLoadError.value = false;
     try {
       final res = await _repository.getTransactionList({
@@ -837,6 +861,7 @@ class MSXGlobalTransferController extends GetxController {
       final int totalPages = _computeTotalPages(totalCount);
 
       historyList.value = list;
+      hasLoadedHistory.value = true;
       historyCurrentPage.value = targetPage;
       historyTotalCount.value = totalCount;
       historyTotalPages.value = totalPages;
@@ -858,6 +883,38 @@ class MSXGlobalTransferController extends GetxController {
     } finally {
       if (reqSeq == _historyRequestSeq) {
         isHistoryLoading.value = false;
+      }
+    }
+  }
+
+  /// 底部 Tab 切换时按需刷新对应列表：首次尚未加载时展示局部 Loading，已加载过则保留当前页静默刷新（不触发重复 Loading 闪烁）
+  void refreshActiveTabOnSwitch(int tabIndex) {
+    activeTabIndex.value = tabIndex;
+    if (tabIndex == 0) {
+      if (hasLoadedHistory.value) {
+        fetchHistory(page: historyCurrentPage.value, showLoading: false);
+      } else if (!isHistoryLoading.value) {
+        fetchHistory(refresh: true);
+      }
+    } else if (tabIndex == 1) {
+      if (hasLoadedAllPayers.value) {
+        fetchPayers(
+          filterByCurrency: false,
+          page: payerCurrentPage.value,
+          showLoading: false,
+        );
+      } else if (!isPayerTabLoading.value) {
+        fetchPayers(refresh: true, filterByCurrency: false);
+      }
+    } else if (tabIndex == 2) {
+      if (hasLoadedAllPayees.value) {
+        fetchPayees(
+          filterByCurrency: false,
+          page: payeeCurrentPage.value,
+          showLoading: false,
+        );
+      } else if (!isPayeeTabLoading.value) {
+        fetchPayees(refresh: true, filterByCurrency: false);
       }
     }
   }

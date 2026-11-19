@@ -114,15 +114,7 @@ class _MSXGlobalTabsViewWidgetState extends State<MSXGlobalTabsViewWidget> {
   void _onTabChanged() {
     if (_tabController != null && !_tabController!.indexIsChanging) {
       final controller = Get.find<MSXGlobalTransferController>();
-      controller.activeTabIndex.value = _tabController!.index;
-      // 切换 Tab 时主动刷新对应列表（付款人和收款人展示全部历史数据，不按币种做强筛选）
-      if (_tabController!.index == 0) {
-        controller.fetchHistory(refresh: true);
-      } else if (_tabController!.index == 1) {
-        controller.fetchPayers(refresh: true, filterByCurrency: false);
-      } else if (_tabController!.index == 2) {
-        controller.fetchPayees(refresh: true, filterByCurrency: false);
-      }
+      controller.refreshActiveTabOnSwitch(_tabController!.index);
     }
   }
 

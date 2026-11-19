@@ -65,6 +65,32 @@ class _ControllableXCardRepository extends MSXXCardRepository {
       cashbackCompleter.future;
 }
 
+class _CountingAuthXCardRepository extends MSXXCardRepository {
+  _CountingAuthXCardRepository({required this.onAuthFetch})
+      : super(
+          getHandler: ({required path, queryParameters}) async => null,
+          postHandler: ({required path, data}) async => null,
+        );
+
+  final VoidCallback onAuthFetch;
+
+  @override
+  Future<dynamic> xcardCardAuthTransaction(Map<String, dynamic> data) async {
+    onAuthFetch();
+    return <String, dynamic>{'list': <dynamic>[], 'count': 0};
+  }
+
+  @override
+  Future<dynamic> cardOperationTransaction(Map<String, dynamic> data) async {
+    return <String, dynamic>{'list': <dynamic>[], 'count': 0};
+  }
+
+  @override
+  Future<dynamic> getCardCashback(Map<String, dynamic> data) async {
+    return <String, dynamic>{'list': <dynamic>[], 'count': 0};
+  }
+}
+
 Widget _buildHostApp(Widget home) {
   return MaterialApp(
     locale: const Locale('zh', 'CN'),
@@ -166,6 +192,62 @@ void main() {
       repo.cashbackCompleter.complete(<String, dynamic>{'list': []});
       await tester.pumpAndSettle();
 
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+    });
+
+    testWidgets('XCard 底部 TabBarView 来回切换 Tab 时保活不销毁，不再重复触发 initLoad 与 Loading',
+        (tester) async {
+      const cardNo = 'CARD_KEEP_ALIVE_001';
+      int authLoadCount = 0;
+      final countingRepo = _CountingAuthXCardRepository(
+        onAuthFetch: () => authLoadCount++,
+      );
+      Get.put(
+        MSXXCardAuthTransactionsController(repository: countingRepo),
+        tag: cardNo,
+      );
+      Get.put(
+        MSXXCardTransactionRecordsController(repository: countingRepo),
+        tag: cardNo,
+      );
+      Get.put(
+        MSXXCardCashbackRecordsController(repository: countingRepo),
+        tag: cardNo,
+      );
+
+      late TabController tabController;
+      await tester.pumpWidget(
+        _buildHostApp(
+          DefaultTabController(
+            length: 3,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  tabController = DefaultTabController.of(context);
+                  return const TabBarView(
+                    children: [
+                      MSXXCardAuthTransactionsWidget(cardNo: cardNo),
+                      MSXXCardTransactionRecordsWidget(cardNo: cardNo),
+                      MSXXCardCashbackRecordsWidget(cardNo: cardNo),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(authLoadCount, 1);
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+
+      // 切换至充提记录 Tab 再切回授权交易 Tab
+      tabController.animateTo(1);
+      await tester.pumpAndSettle();
+      tabController.animateTo(0);
+      await tester.pump();
+
+      expect(authLoadCount, 1);
       expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     });
   });

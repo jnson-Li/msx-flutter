@@ -44,20 +44,79 @@ void main() {
 
   group('全球速汇 (Global Transfer) 页面与 Tab 通用 MSXLogoLoadingIndicator 加载效果测试', () {
     testWidgets(
-        'MSXGlobalTransferPage 页面级 isLoading 展示 MSXLogoLoadingIndicator',
+        'MSXGlobalTransferPage 进入页面无全屏阻塞 Loading，立即渲染主界面并异步加载各模块数据且不提前闪现未认证横幅',
         (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final currenciesCompleter = Completer<dynamic>();
+      final balanceCompleter = Completer<dynamic>();
+      final historyCompleter = Completer<dynamic>();
+      final sendersCompleter = Completer<dynamic>();
+      final receiversCompleter = Completer<dynamic>();
+      final fieldParamsCompleter = Completer<dynamic>();
+
       final mockRepo = MockGlobalTransferRepository();
+      mockRepo.onGetAvailableCurrencies = ([_]) => currenciesCompleter.future;
+      mockRepo.onGetFundAccountBalances = ([_]) => balanceCompleter.future;
+      mockRepo.onGetTransactionList = (_) => historyCompleter.future;
+      mockRepo.onGetSenders = (_) => sendersCompleter.future;
+      mockRepo.onGetReceivers = (_) => receiversCompleter.future;
+      mockRepo.onGetFieldParams = ([_]) => fieldParamsCompleter.future;
+
       final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
-      await tester.pump();
-      ctrl.isLoading.value = true;
 
       await tester.pumpWidget(
         _buildHostApp(MSXGlobalTransferPage(controller: ctrl)),
       );
       await tester.pump();
 
+      // 1. 首屏所有接口均未返回时：主界面步骤条、交易输入框与底部下一步按钮立即呈现，不被全屏 Loading 遮罩阻塞
+      expect(ctrl.isLoading.value, isFalse);
+      expect(find.byKey(const Key('transfer_send_input')), findsOneWidget);
+      expect(find.text('下一步'), findsOneWidget);
+      // 付款人列表仍在加载中，不提前闪出未认证 KYC 横幅
+      expect(
+        find.byKey(const Key('global_transfer_kyc_unauth_banner')),
+        findsNothing,
+      );
+      // 仅底部正在加载的汇款记录 Tab 展示局部 MSXLogoLoadingIndicator
       expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      // 2. 币种接口率先返回后：即使余额/历史记录/动态字段等次要接口仍未返回，默认币种已可用
+      currenciesCompleter.complete({
+        'currencies': [
+          {
+            'payoutCurrency': 'CAD',
+            'currencyNameZh': '加元',
+            'currencyNameEn': 'Canadian Dollar',
+            'exchangeRate': '1.35',
+          }
+        ],
+      });
+      await tester.pump();
+      expect(ctrl.selectedCurrency.value?['payoutCurrency'], 'CAD');
+
+      // 3. 其余异步请求陆续完成（含空付款人列表）：局部 Loading 消失，随后正确显示未认证 KYC 横幅
+      balanceCompleter.complete({
+        'totalUsdtAmount': '1000.0000',
+        'assets': [
+          {'currency': 'usdt', 'walletBalance': '1000.00000000'},
+        ],
+      });
+      historyCompleter.complete({'records': []});
+      sendersCompleter.complete({'records': []});
+      receiversCompleter.complete({'records': []});
+      fieldParamsCompleter.complete({'fields': []});
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+      expect(
+        find.byKey(const Key('global_transfer_kyc_unauth_banner')),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -113,6 +172,56 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets(
+        'MSXGlobalTabsViewWidget 已完成首次加载后，切换 Tab 静默刷新且保留当前页码，不闪烁 MSXLogoLoadingIndicator',
+        (tester) async {
+      final mockRepo = MockGlobalTransferRepository();
+      mockRepo.transactionListResponse = {'records': [], 'total': 0};
+      mockRepo.sendersResponse = {'records': [], 'total': 10};
+      mockRepo.receiversResponse = {'records': [], 'total': 0};
+
+      final ctrl = Get.put(MSXGlobalTransferController(repository: mockRepo));
+      await tester.pumpAndSettle();
+
+      // 模拟用户曾将付款人列表翻到第 2 页
+      ctrl.payerCurrentPage.value = 2;
+
+      late TabController tabController;
+      await tester.pumpWidget(
+        _buildHostApp(
+          DefaultTabController(
+            length: 3,
+            child: Builder(
+              builder: (context) {
+                tabController = DefaultTabController.of(context);
+                return const Scaffold(
+                  body: MSXGlobalTabsViewWidget(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 挂起切换 Tab 后的静默刷新请求，校验不会展示局部 MSXLogoLoadingIndicator，且保留第 2 页页码
+      final sendersCompleter = Completer<dynamic>();
+      mockRepo.onGetSenders = (params) {
+        expect(params?['pageNum'], 2);
+        return sendersCompleter.future;
+      };
+      tabController.animateTo(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(ctrl.isPayerTabLoading.value, isFalse);
+      expect(ctrl.payerCurrentPage.value, 2);
+      expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+
+      sendersCompleter.complete({'records': [], 'total': 10});
+      await tester.pumpAndSettle();
     });
 
     testWidgets('MSXPurposeStepWidget 动态字段加载中展示带 key 的 MSXLogoLoadingIndicator',

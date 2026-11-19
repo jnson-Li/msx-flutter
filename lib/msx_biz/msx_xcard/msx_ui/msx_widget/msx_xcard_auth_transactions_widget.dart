@@ -21,8 +21,12 @@ class MSXXCardAuthTransactionsWidget extends StatefulWidget {
 }
 
 class _MSXXCardAuthTransactionsWidgetState
-    extends State<MSXXCardAuthTransactionsWidget> {
+    extends State<MSXXCardAuthTransactionsWidget>
+    with AutomaticKeepAliveClientMixin {
   late final MSXXCardAuthTransactionsController _controller;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -46,6 +50,7 @@ class _MSXXCardAuthTransactionsWidgetState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Obx(() {
       if (_controller.isLoading.value && _controller.transactions.isEmpty) {
         return const Center(child: MSXLogoLoadingIndicator());

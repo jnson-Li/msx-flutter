@@ -20,8 +20,12 @@ class MSXXCardCashbackRecordsWidget extends StatefulWidget {
 }
 
 class _MSXXCardCashbackRecordsWidgetState
-    extends State<MSXXCardCashbackRecordsWidget> {
+    extends State<MSXXCardCashbackRecordsWidget>
+    with AutomaticKeepAliveClientMixin {
   late final MSXXCardCashbackRecordsController _controller;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -35,6 +39,7 @@ class _MSXXCardCashbackRecordsWidgetState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Obx(() {
       if (_controller.isLoading.value && _controller.records.isEmpty) {
         return const Center(child: MSXLogoLoadingIndicator());
