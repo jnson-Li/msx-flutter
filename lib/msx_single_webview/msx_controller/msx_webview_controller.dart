@@ -1,7 +1,6 @@
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_performance/msx_web_performance_origins.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsbridge_flutter/dsbridge_flutter.dart';
@@ -242,51 +241,49 @@ class MSXWebViewController extends MSXBaseController {
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
   Rx<int> loadProgress = 0.obs;
-  final _firstScreenReady = false.obs;
+  final _documentFinished = false.obs;
   int _documentVersion = 0;
+  int _startedNavigationVersion = 0;
 
   bool get showLoadingOverlay =>
-      loadProgress.value < 100 && !_firstScreenReady.value;
+      needHideNav.value ? !_documentFinished.value : loadProgress.value < 100;
 
-  @visibleForTesting
-  void resetFirstScreenReady() {
-    _documentVersion++;
-    _firstScreenReady.value = false;
-  }
+  bool get showNativeClose =>
+      needHideNav.value && (!_documentFinished.value || hasPageLoadError);
 
-  Future<void> handleFirstScreenReady(String message) async {
+  Future<void> _finishDocument(String url) async {
     if (_navigationClosed ||
         _documentVersion == 0 ||
-        !showLoadingOverlay ||
-        _hasFirstScreenLoadError) {
+        _startedNavigationVersion != _navigationVersion ||
+        _pendingNavigation != null ||
+        hasPageLoadError) {
       return;
     }
+    if (url == currentProcessUri.value) {
+      _documentFinished.value = true;
+      return;
+    }
+
+    // 部分平台在重定向后只回调最终 URL，核对它是否为 WebView 当前页面。
     final version = _documentVersion;
+    final navigation = _navigationVersion;
     try {
-      final matches = await matchesFirstScreenDocument(message);
-      if (matches &&
+      final visibleUrl = await webViewController.currentUrl();
+      if (url == visibleUrl &&
           !_navigationClosed &&
           version == _documentVersion &&
-          !_hasFirstScreenLoadError) {
-        _firstScreenReady.value = true;
+          navigation == _navigationVersion &&
+          !hasPageLoadError) {
+        _documentFinished.value = true;
       }
     } catch (error) {
-      debugPrint('WebView 首屏信号校验失败: ${error.runtimeType}');
+      debugPrint('WebView 加载完成 URL 校验失败: ${error.runtimeType}');
     }
   }
 
-  bool get _hasFirstScreenLoadError => shouldShowWebViewErrorPage(
+  bool get hasPageLoadError => shouldShowWebViewErrorPage(
       currentProcessUriRespError.value,
       isIOS: Platform.isIOS);
-
-  @protected
-  Future<bool> matchesFirstScreenDocument(String message) async {
-    final result = await webViewController.runJavaScriptReturningResult(
-      'JSON.stringify([location.href, performance.timeOrigin]) === '
-      '${jsonEncode(message)}',
-    );
-    return result == true || result == 'true';
-  }
 
   /// 导航栏当前展示的标题（配置标题或 H5 document.title），页面加载完成后刷新。
   /// 若调用方传入了 configuredTitle，构造时直接预填，避免加载期间标题空白闪烁；
@@ -402,7 +399,9 @@ class MSXWebViewController extends MSXBaseController {
           }
         }
       }, onPageStarted: (url) {
-        resetFirstScreenReady();
+        _documentVersion++;
+        _startedNavigationVersion = _navigationVersion;
+        _documentFinished.value = false;
         this.pageLoadTracker.started(url);
         currentProcessUri.value = url;
         preProcessUri.value = null;
@@ -422,6 +421,7 @@ class MSXWebViewController extends MSXBaseController {
       }, onPageFinished: (url) {
         this.pageLoadTracker.finished(url);
         loadProgress.value = 100;
+        unawaited(_finishDocument(url));
         webViewController.canGoBack().then((canBack) {
           this.canBack.value = !canBack;
         });

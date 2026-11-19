@@ -112,19 +112,43 @@ class MSX_DAppAppBarState extends State<MSXWebViewAppBar> {
   }
 
   Widget _buildClose() {
-    return InkWell(
-      onTap: () {
-        context.popHybrid();
-      },
-      child: Container(
-        padding: const EdgeInsetsDirectional.all(10),
-        child: SvgPicture.asset(
-          context.assetNoDark(MsximageAsset.assetSvgMsxIconsClose),
-          width: 20,
-          height: 20,
-          colorFilter: ColorFilter.mode(
-            context.cvColors().textFirst,
-            BlendMode.srcATop,
+    return MSXWebViewCloseButton(onPressed: () => context.popHybrid());
+  }
+}
+
+class MSXWebViewCloseButton extends StatelessWidget {
+  const MSXWebViewCloseButton({
+    super.key,
+    required this.onPressed,
+    this.color,
+    this.useBackIcon = false,
+  });
+
+  final VoidCallback onPressed;
+  final Color? color;
+  final bool useBackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = useBackIcon
+        ? MsximageAsset.assetSvgMsxIconsIconBack
+        : MsximageAsset.assetSvgMsxIconsClose;
+    final size = useBackIcon ? MSXUIConstants.px_24 : MSXUIConstants.px_20;
+    return Semantics(
+      button: true,
+      label: context.l10n().close,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: SvgPicture.asset(
+            context.assetNoDark(icon),
+            width: size,
+            height: size,
+            colorFilter: ColorFilter.mode(
+              color ?? context.cvColors().textFirst,
+              BlendMode.srcATop,
+            ),
           ),
         ),
       ),

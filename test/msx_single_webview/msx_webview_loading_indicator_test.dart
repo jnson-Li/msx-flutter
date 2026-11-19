@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,39 +8,21 @@ import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_logo_refresh_header.dart';
 
 void main() {
-  test('当前文档的首屏信号只关闭遮罩，不改进度', () async {
-    final controller = _FirstScreenController();
-    controller.resetFirstScreenReady();
+  test('显示原生导航栏的页面仍按浏览器进度撤掉遮罩', () {
+    final controller = MSXWebViewController.withoutPlatformView();
     controller.loadProgress.value = 35;
     expect(controller.showLoadingOverlay, isTrue);
-
-    await controller.handleFirstScreenReady('current');
-
-    expect(controller.showLoadingOverlay, isFalse);
-    expect(controller.loadProgress.value, 35);
-    controller.resetFirstScreenReady();
-    expect(controller.showLoadingOverlay, isTrue);
-  });
-
-  test('非当前文档的信号不关遮罩，仍可用进度 100 兜底', () async {
-    final controller = _FirstScreenController();
-    controller.resetFirstScreenReady();
-    await controller.handleFirstScreenReady('previous');
-    expect(controller.showLoadingOverlay, isTrue);
-
     controller.loadProgress.value = 100;
     expect(controller.showLoadingOverlay, isFalse);
+    expect(controller.showNativeClose, isFalse);
   });
 
-  test('切换文档后忽略上一轮仍在校验的首屏信号', () async {
-    final verification = Completer<bool>();
-    final controller = _FirstScreenController(verification: verification);
-    controller.resetFirstScreenReady();
-    final pending = controller.handleFirstScreenReady('current');
-    controller.resetFirstScreenReady();
-    verification.complete(true);
-    await pending;
+  test('隐藏原生导航栏的页面在进度已满时继续等待文档完成', () {
+    final controller = MSXWebViewController.withoutPlatformView();
+    controller.needHideNav.value = true;
+    controller.loadProgress.value = 100;
     expect(controller.showLoadingOverlay, isTrue);
+    expect(controller.showNativeClose, isTrue);
   });
 
   // 挂载页面实际使用的动画组件，隔离原生 WebView 和网络，只验证加载样式与释放。
@@ -102,14 +82,4 @@ void main() {
     expect(
         EasyLoading.instance.indicatorWidget, isA<MSXLogoLoadingIndicator>());
   });
-}
-
-class _FirstScreenController extends MSXWebViewController {
-  _FirstScreenController({this.verification}) : super.withoutPlatformView();
-
-  final Completer<bool>? verification;
-
-  @override
-  Future<bool> matchesFirstScreenDocument(String message) async =>
-      verification?.future ?? Future.value(message == 'current');
 }

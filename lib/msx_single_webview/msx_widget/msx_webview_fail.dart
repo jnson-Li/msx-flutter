@@ -5,8 +5,9 @@ import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dar
 
 class MSXWebViewFail extends StatelessWidget {
   final String? initUri;
+  final bool showBackButton;
 
-  MSXWebViewFail({super.key, this.initUri});
+  MSXWebViewFail({super.key, this.initUri, this.showBackButton = true});
 
   final controller = Get.find<MSXWebViewController>();
 
@@ -19,21 +20,21 @@ class MSXWebViewFail extends StatelessWidget {
         color: context.cvColors().bgFirst,
         child: Stack(
           children: [
-            // hidNav=true 时原生导航栏也会隐藏，失败页自行提供返回入口。
-            Positioned(
-              top: 0,
-              left: 0,
-              child: SafeArea(
-                bottom: false,
-                child: IconButton(
-                  onPressed: () => context.popHybrid(),
-                  icon: Icon(
-                    Icons.arrow_back,
-                    color: context.cvColors().textFirst,
+            if (showBackButton)
+              Positioned(
+                top: 0,
+                left: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: IconButton(
+                    onPressed: () => context.popHybrid(),
+                    icon: Icon(
+                      Icons.arrow_back,
+                      color: context.cvColors().textFirst,
+                    ),
                   ),
                 ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.all(6),
               child: Column(
@@ -53,10 +54,10 @@ class MSXWebViewFail extends StatelessWidget {
                   ),
                   const Spacer(),
                   MSXCommonButton(
-                    context.l10n().jc_sure,
+                    context.l10n().auth_retry,
                     onTap: () {
-                      controller.currentProcessUriRespError.value = null;
-                      controller.loadUrl(controller.currentProcessUri.value);
+                      controller.loadUrl(controller.currentProcessUri.value ??
+                          controller.sourceUrl);
                     },
                   )
                 ],

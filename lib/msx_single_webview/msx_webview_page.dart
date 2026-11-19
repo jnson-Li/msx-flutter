@@ -37,6 +37,8 @@ class MSXWebViewPage extends StatefulWidget {
 class MSX_DappPageState
     extends MSXBaseState<MSXWebViewPage, MSXWebViewController>
     with LifecycleAware, LifecycleMixin {
+  static const _loadingFadeDuration = Duration(milliseconds: 400);
+
   /// 页面当前是否对用户可见（被其他页面覆盖或 App 退到后台时为 false）。
   bool _isVisible = false;
 
@@ -53,6 +55,7 @@ class MSX_DappPageState
 
   @override
   void onReady() {
+    if (!mounted) return;
     final webViewBridge = MSXWebViewBridge(
         context: context,
         controller: controller,
@@ -63,12 +66,7 @@ class MSX_DappPageState
         onMessageReceived: (message) {
       webViewBridge.handleOldVersionJs(message.message);
     });
-    // Pre-IPO H5 目前未发送 firstScreenReady，撤罩仍由 onProgress(100) 或
-    // onPageFinished 触发；当前真机样本中 onProgress(100) 先到，顺序不保证。
-    controller.webViewController.addJavaScriptChannel('firstScreenReady',
-        onMessageReceived: (message) {
-      controller.handleFirstScreenReady(message.message);
-    });
+    // H5 尚未支持 firstScreenReady，暂不注册该通道，由 onPageFinished 交接关闭入口。
     controller.webViewController
         .setBackgroundColor(_pageBackgroundColor(context));
     // 原生导航栏显隐变化会改变状态栏区域的背景来源，需同步状态栏内容颜色。
@@ -170,12 +168,20 @@ class MSX_DappPageState
 
   @override
   Widget buildBody(BuildContext context) {
-    var url = widget.initRequest.url;
+    final url = widget.initRequest.url;
     return Obx(() {
-      bool isOffstage = !controller.isBadWebUrl();
+      final hideNavigation = controller.needHideNav.value;
+      final hasError = controller.hasPageLoadError;
+      final showLoading = !hasError && controller.showLoadingOverlay;
+      final showNativeClose = controller.showNativeClose;
       return PopScope(
-          canPop: controller.canBack.value,
+          canPop: showNativeClose || controller.canBack.value,
           onPopInvokedWithResult: (didPop, result) {
+            if (didPop || !mounted) return;
+            if (controller.showNativeClose) {
+              _onClose();
+              return;
+            }
             controller.webViewController.goBack();
             controller.needFullScreen.value = false;
             // goBack() 时将 hidNav 状态重置回入口 URL 的初始值，与 AppBar.onWillPop 保持一致。
@@ -185,8 +191,7 @@ class MSX_DappPageState
           child: Stack(
             children: [
               MSXWebView(initUri: url),
-              // 遮罩位于进度条和错误页下方，保留加载反馈及失败后的重试入口。
-              if (controller.showLoadingOverlay)
+              if (showLoading)
                 Positioned.fill(
                   child: AbsorbPointer(
                     child: ColoredBox(
@@ -199,32 +204,92 @@ class MSX_DappPageState
                     ),
                   ),
                 ),
-              _buildLoadProgressUI(),
-              Offstage(offstage: isOffstage, child: MSXWebViewFail())
+              if (!hideNavigation) _buildLoadProgressUI(),
+              if (hasError) MSXWebViewFail(showBackButton: !hideNavigation),
+              if (hideNavigation)
+                _buildLoadingControls(
+                  visible: showNativeClose,
+                  hasError: hasError,
+                ),
             ],
           ));
     });
   }
 
+  Widget _buildLoadingControls({required bool visible, required bool hasError}) {
+    return Positioned.fill(
+      key: const Key('msx-webview-loading-controls'),
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: visible ? Duration.zero : _loadingFadeDuration,
+            curve: Curves.easeOut,
+            child: Stack(
+              children: [
+                if (!hasError) _buildLoadProgressUI(documentFinished: !visible),
+                _buildNativeClose(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNativeClose() {
+    return Positioned(
+      top: 0,
+      left: 0,
+      child: SafeArea(
+        bottom: false,
+        right: false,
+        minimum: const EdgeInsets.only(top: 8, left: 8),
+        child: Material(
+          type: MaterialType.transparency,
+          child: MSXWebViewCloseButton(
+            key: const Key('msx-webview-native-close'),
+            useBackIcon: true,
+            color: controller.isDarkOnlyPage ? MSXColors.dark().textFirst : null,
+            onPressed: _onClose,
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 网页加载进度条
-  Widget _buildLoadProgressUI() {
+  Widget _buildLoadProgressUI({bool? documentFinished}) {
     return Obx(() {
       var progress = controller.loadProgress.value;
+      if (documentFinished == true) {
+        progress = 100;
+      } else if (documentFinished == false && progress == 100) {
+        progress = 99;
+      }
+      final bar = Container(
+        key: const Key('msx-webview-progress-bar'),
+        color: _progressColor(context),
+        height: 2,
+        width: MediaQuery.of(context).size.width * (progress / 100.0),
+      );
+      if (documentFinished != null) return bar;
+
       return AnimatedOpacity(
         curve: Curves.easeOut,
         opacity: progress == 100 ? 0 : 1.0,
-        duration: progress == 100 ? 400.milliseconds : 0.milliseconds,
-        child: Container(
-          color: _progressColor(context),
-          height: 2,
-          width: MediaQuery.of(context).size.width * (progress / 100.0),
-        ),
+        duration: progress == 100 ? _loadingFadeDuration : Duration.zero,
+        child: bar,
       );
     });
   }
 
-  _onClose() async {
-    context.pop();
+  void _onClose() {
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      context.popHybrid();
+    }
   }
 }
 

@@ -66,13 +66,13 @@ abstract class MSXBaseState<T extends StatefulWidget,
 
   @override
   void dispose() {
-    super.dispose();
     if (autoRemoveController && Get.isRegistered<C>(tag: controllerTag)) {
       Get.delete<C>(tag: controllerTag);
     }
     _isLoading.close();
     _error.close();
     onClose();
+    // 页面清理完成后只调用一次，避免重复释放 State。
     super.dispose();
   }
 

@@ -1,0 +1,349 @@
+// 测试在 WebView 平台接口边界隔离原生视图与网络。
+// ignore_for_file: depend_on_referenced_packages
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lifecycle/lifecycle.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_performance/msx_page_performance.dart';
+import 'package:msx/msx_performance/msx_web_load_tracker.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+import 'package:msx/msx_single_webview/msx_webview_page.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+
+const _url = 'https://fixture.example/preipo?hidNav=true';
+const _homeKey = Key('fixture-home');
+const _closeKey = Key('msx-webview-native-close');
+const _progressKey = Key('msx-webview-progress-bar');
+
+void main() {
+  late _WebViewPlatform platform;
+  late GoRouter router;
+
+  setUp(Lokalise.initMock);
+
+  Future<void> open(WidgetTester tester) async {
+    final previous = WebViewPlatform.instance;
+    platform = _WebViewPlatform();
+    WebViewPlatform.instance = platform;
+    addTearDown(() {
+      if (previous != null) WebViewPlatform.instance = previous;
+    });
+    final observer = LifecycleObserver();
+    addTearDown(observer.dispose);
+    router = GoRouter(
+      observers: [observer],
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const SizedBox(key: _homeKey)),
+        GoRoute(path: '/web', builder: (_, __) => _TestWebViewPage()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: ThemeData(platform: TargetPlatform.android),
+      locale: const Locale('en'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+    router.push('/web');
+    // 页面有循环加载动画，推进路由转场而不等待动画停止。
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(platform.controller.requests, [Uri.parse(_url)]);
+  }
+
+  testWidgets('等待 H5 首屏期间可以立即通过左上角退出', (tester) async {
+    await open(tester);
+    expect(find.byKey(_closeKey), findsOneWidget);
+    platform.navigation.started(_url);
+    platform.navigation.progress(40);
+    await tester.pump();
+
+    expect(find.byKey(_closeKey), findsOneWidget);
+    expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
+    final progressBar = find.byKey(_progressKey);
+    expect(progressBar, findsOneWidget);
+    final pageWidth = MediaQuery.sizeOf(tester.element(progressBar)).width;
+    expect(tester.getSize(progressBar), Size(pageWidth * 0.4, 2));
+    final closeIcon = tester.widget<SvgPicture>(find.descendant(
+      of: find.byKey(_closeKey),
+      matching: find.byType(SvgPicture),
+    ));
+    expect((closeIcon.bytesLoader as SvgAssetLoader).assetName,
+        MsximageAsset.assetSvgMsxIconsIconBack);
+    expect(closeIcon.width, 24);
+    await tester.tap(find.byKey(_closeKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+    expect(Get.isRegistered<MSXWebViewController>(), isFalse);
+  });
+
+  testWidgets('加载中 Android 返回退出容器，即使 WebView 已有历史', (tester) async {
+    await open(tester);
+    final state =
+        tester.state<MSX_DappPageState>(find.byType(_TestWebViewPage));
+    state.controller.canBack.value = false;
+    platform.navigation.started(_url);
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+  });
+
+  testWidgets('浏览器进度先满时显示 99%，当前主文档完成后进度条和箭头一起淡出', (tester) async {
+    await open(tester);
+    platform.navigation.started(_url);
+    platform.navigation.progress(100);
+    await tester.pump();
+    final arrow = find.byKey(_closeKey);
+    final progressBar = find.byKey(_progressKey);
+    final controls = find.byType(AnimatedOpacity);
+    final fade =
+        find.descendant(of: controls, matching: find.byType(FadeTransition));
+    final pageWidth = MediaQuery.sizeOf(tester.element(progressBar)).width;
+    expect(arrow.hitTestable(), findsOneWidget);
+    expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
+    expect(tester.getSize(progressBar), Size(pageWidth * 0.99, 2));
+    expect(tester.widget<FadeTransition>(fade).opacity.value, 1);
+    expect(platform.controller.hasChannel('firstScreenReady'), isFalse);
+
+    platform.navigation.finished(_url);
+    await tester.pump();
+    expect(arrow.hitTestable(), findsNothing);
+    expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
+    expect(tester.getSize(progressBar), Size(pageWidth, 2));
+    expect(find.descendant(of: controls, matching: arrow), findsOneWidget);
+    expect(
+        find.descendant(of: controls, matching: progressBar), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.widget<FadeTransition>(fade).opacity.value,
+        allOf(greaterThan(0), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.widget<FadeTransition>(fade).opacity.value, 0);
+    platform.controller.send('jc_h5', '{"type":"webClose"}');
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+  });
+
+  testWidgets('文档完成后恢复网页历史返回，新文档忽略上一页的完成回调', (tester) async {
+    await open(tester);
+    platform.navigation.started(_url);
+    platform.navigation.finished(_url);
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+    final webContext = tester.element(find.byType(_TestWebViewPage));
+    expect(ModalRoute.of(webContext)?.isCurrent, isTrue);
+
+    const next = '$_url&next=1';
+    platform.navigation.started(next);
+    platform.controller.visibleUrl = next;
+    platform.navigation.finished(_url);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsOneWidget);
+    platform.navigation.finished(next);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsNothing);
+  });
+
+  testWidgets('重定向后的实际当前文档完成时交接', (tester) async {
+    await open(tester);
+    platform.navigation.started(_url);
+    const redirected = '$_url&redirected=1';
+    platform.controller.visibleUrl = redirected;
+    platform.navigation.finished(redirected);
+    await tester.pump();
+    expect(find.byKey(_closeKey).hitTestable(), findsNothing);
+  });
+
+  testWidgets('失败页面可以重试，重试和再次失败期间都能退出', (tester) async {
+    await open(tester);
+    void fail() {
+      platform.navigation.error(const WebResourceError(
+        errorCode: -1009,
+        description: 'fixture',
+        errorType: WebResourceErrorType.connect,
+        isForMainFrame: true,
+        url: _url,
+      ));
+    }
+
+    platform.navigation.started(_url);
+    fail();
+    platform.navigation.finished(_url);
+    await tester.pump();
+    expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
+    expect(find.byKey(_closeKey), findsOneWidget);
+    expect(find.byKey(_progressKey), findsNothing);
+
+    final l10n = Lt.of(tester.element(find.byKey(_closeKey)));
+    await tester.tap(find.text(l10n.auth_retry));
+    await tester.pump();
+    expect(platform.controller.requests, [Uri.parse(_url), Uri.parse(_url)]);
+    platform.navigation.started(_url);
+    await tester.pump();
+    expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
+    expect(find.byKey(_closeKey), findsOneWidget);
+
+    fail();
+    await tester.pump();
+    await tester.tap(find.byKey(_closeKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+  });
+}
+
+class _TestWebViewPage extends MSXWebViewPage {
+  _TestWebViewPage() : super(initRequest: MSXInitRequest(_url));
+
+  @override
+  MSX_DappPageState createState() => _TestWebViewPageState();
+}
+
+class _TestWebViewPageState extends MSX_DappPageState {
+  @override
+  MSXWebViewController createController() => _TestController();
+}
+
+class _TestController extends MSXWebViewController {
+  _TestController()
+      : super(
+          sourceUrl: _url,
+          platformCreationParams:
+              const PlatformWebViewControllerCreationParams(),
+          pageLoadTracker: MSXWebLoadTracker(
+            performance: MSXPagePerformance(
+              enabled: () => false,
+              traceFactory: (_) => throw StateError('采集已关闭'),
+            ),
+          ),
+        );
+
+  @override
+  Future<void> initCookie(String? url) async {}
+}
+
+class _WebViewPlatform extends WebViewPlatform {
+  late _Navigation navigation;
+  late _PlatformController controller;
+
+  @override
+  PlatformWebViewController createPlatformWebViewController(
+    PlatformWebViewControllerCreationParams params,
+  ) =>
+      controller = _PlatformController(params);
+
+  @override
+  PlatformNavigationDelegate createPlatformNavigationDelegate(
+    PlatformNavigationDelegateCreationParams params,
+  ) =>
+      navigation = _Navigation(params);
+
+  @override
+  PlatformWebViewWidget createPlatformWebViewWidget(
+    PlatformWebViewWidgetCreationParams params,
+  ) =>
+      _PlatformWidget(params);
+}
+
+class _PlatformWidget extends PlatformWebViewWidget {
+  _PlatformWidget(super.params) : super.implementation();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}
+
+class _Navigation extends PlatformNavigationDelegate {
+  _Navigation(super.params) : super.implementation();
+  late PageEventCallback started;
+  late PageEventCallback finished;
+  late ProgressCallback progress;
+  late WebResourceErrorCallback error;
+
+  @override
+  Future<void> setOnPageStarted(PageEventCallback callback) async =>
+      started = callback;
+  @override
+  Future<void> setOnPageFinished(PageEventCallback callback) async =>
+      finished = callback;
+  @override
+  Future<void> setOnProgress(ProgressCallback callback) async =>
+      progress = callback;
+  @override
+  Future<void> setOnWebResourceError(WebResourceErrorCallback callback) async =>
+      error = callback;
+  @override
+  Future<void> setOnHttpError(HttpResponseErrorCallback callback) async {}
+  @override
+  Future<void> setOnNavigationRequest(
+      NavigationRequestCallback callback) async {}
+}
+
+class _PlatformController extends PlatformWebViewController {
+  _PlatformController(super.params) : super.implementation();
+  final requests = <Uri>[];
+  final _channels = <String, JavaScriptChannelParams>{};
+  int goBackCalls = 0;
+  String visibleUrl = _url;
+
+  bool hasChannel(String channel) => _channels.containsKey(channel);
+
+  void send(String channel, String message) {
+    _channels[channel]!.onMessageReceived(JavaScriptMessage(message: message));
+  }
+
+  @override
+  Future<void> addJavaScriptChannel(JavaScriptChannelParams params) async =>
+      _channels[params.name] = params;
+  @override
+  Future<void> loadRequest(LoadRequestParams params) async =>
+      requests.add(params.uri);
+  @override
+  Future<void> goBack() async => goBackCalls++;
+  @override
+  Future<bool> canGoBack() async => true;
+  @override
+  Future<String?> currentUrl() async => visibleUrl;
+  @override
+  Future<String?> getTitle() async => 'fixture';
+  @override
+  Future<Object> runJavaScriptReturningResult(String javaScript) async => 0;
+  @override
+  Future<void> runJavaScript(String javaScript) async {}
+  @override
+  Future<void> setJavaScriptMode(JavaScriptMode mode) async {}
+  @override
+  Future<void> setUserAgent(String? userAgent) async {}
+  @override
+  Future<void> setVerticalScrollBarEnabled(bool enabled) async {}
+  @override
+  Future<void> setHorizontalScrollBarEnabled(bool enabled) async {}
+  @override
+  Future<void> setBackgroundColor(Color color) async {}
+  @override
+  Future<void> setPlatformNavigationDelegate(
+      PlatformNavigationDelegate handler) async {}
+  @override
+  Future<void> setOnJavaScriptAlertDialog(
+    Future<void> Function(JavaScriptAlertDialogRequest) callback,
+  ) async {}
+  @override
+  Future<void> setOnJavaScriptConfirmDialog(
+    Future<bool> Function(JavaScriptConfirmDialogRequest) callback,
+  ) async {}
+  @override
+  Future<void> setOnJavaScriptTextInputDialog(
+    Future<String> Function(JavaScriptTextInputDialogRequest) callback,
+  ) async {}
+}
