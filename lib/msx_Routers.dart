@@ -73,7 +73,6 @@ import 'package:msx/msx_transfer/msx_transfer_market_select.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_router/msx_retired_web3_routes.dart';
-import 'package:msx/msx_welfare_center/msx_welfare_center_main_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:mmkv/mmkv.dart';
@@ -328,9 +327,6 @@ class MSXRouterManifest {
 
   /// 红包领取历史详情
   static const redPacketHistoryDetailPath = '/red-packet-history-detail';
-
-  /// 福利中心首页
-  static const welfareCenterMainPath = '/benefit-center';
 
   //邀请返佣
   static const invitationCommissionPath = '/invitation_commission';
@@ -854,13 +850,6 @@ final GoRouter routers = GoRouter(
       path: MSXRouterManifest.klineTimeZoneSetting,
       builder: (BuildContext context, GoRouterState state) {
         return const MSXTimeZoneSettingPage();
-      },
-    ),
-    GoRoute(
-      path: MSXRouterManifest.welfareCenterMainPath,
-      builder: (context, state) {
-        return MSXWelfareCenterMainPage(
-            defaultIndex: state.queryParams['index']?.toIntOrNull());
       },
     ),
     GoRoute(

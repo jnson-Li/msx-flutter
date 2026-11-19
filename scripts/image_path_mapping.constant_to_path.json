@@ -854,8 +854,6 @@
   "ImageresAsset.assetSvgCoinvexThirdPayRechargeCrypto": "assets/msxImage/msx_third_pay_recharge_crypto.svg",
   "ImageresAsset.assetSvgCoinvexThirdPaySelf": "assets/msxImage/msx_third_pay_self.svg",
   "ImageresAsset.assetSvgCoinvexUserAboutJc": "assets/msxImage/msx_user_about_jc.svg",
-  "ImageresAsset.assetSvgCoinvexUserAppLogoName": "assets/msxImage/msx_user_app_logo_name.svg",
-  "ImageresAsset.assetSvgCoinvexUserAppLogoNameDark": "assets/msxImage/msx_user_app_logo_name_dark.svg",
   "ImageresAsset.assetSvgCoinvexUserArrowRight": "assets/msxImage/msx_user_arrow_right.svg",
   "ImageresAsset.assetSvgCoinvexUserArrowRightDark": "assets/msxImage/msx_user_arrow_right_dark.svg",
   "ImageresAsset.assetSvgCoinvexUserCheckValid": "assets/msxImage/msx_user_check_valid.svg",
@@ -1090,9 +1088,6 @@
   "ImageresAsset.assetSvgCoinvexWeb3WhitePhotoImg": "assets/msxImage/msx_web3_white_photo_img.svg",
   "ImageresAsset.assetSvgCoinvexWeb3WhiteQrImg": "assets/msxImage/msx_web3_white_qr_img.svg",
   "ImageresAsset.assetSvgCoinvexWeb3WhiteWalletConnectImg": "assets/msxImage/msx_web3_white_wallet_connect_img.svg",
-  "ImageresAsset.assetSvgCoinvexWelfareCenterImage": "assets/msxImage/msx_welfare_center_image.svg",
-  "ImageresAsset.assetSvgCoinvexWelfareCouponAvailable": "assets/msxImage/msx_welfare_coupon_available.svg",
-  "ImageresAsset.assetSvgCoinvexWelfareCouponUnavailable": "assets/msxImage/msx_welfare_coupon_unavailable.svg",
   "ImageresAsset.assetSvgCvUserPartner": "assets/msxImage/msx_cv_user_partner.svg",
   "ImageresAsset.assetVideoCoinvexVideoCoinsRotate": "assets/msxImage/msx_video_coins_rotate.mp4",
   "ImageresAsset.assetWebpCoinvexFinanceQuestionMark": "assets/msxImage/msx_finance_question_mark.webp",
@@ -1127,7 +1122,5 @@
   "ImageresAsset.assetWebpCoinvexSecurityTwoFaLevelMiddle": "assets/msxImage/msx_security_two_fa_level_middle.webp",
   "ImageresAsset.assetWebpCoinvexSpotCopyIcon": "assets/msxImage/msx_spot_copy_icon.webp",
   "ImageresAsset.assetWebpCoinvexSpotDepthBg": "assets/msxImage/msx_spot_depth_bg.webp",
-  "ImageresAsset.assetWebpCoinvexSpotDepthBgDark": "assets/msxImage/msx_spot_depth_bg_dark.webp",
-  "ImageresAsset.assetWebpCoinvexWelfareStar": "assets/msxImage/msx_welfare_star.webp",
-  "ImageresAsset.assetWebpCoinvexWelfareTaskAvailable": "assets/msxImage/msx_welfare_task_available.webp"
+  "ImageresAsset.assetWebpCoinvexSpotDepthBgDark": "assets/msxImage/msx_spot_depth_bg_dark.webp"
 }

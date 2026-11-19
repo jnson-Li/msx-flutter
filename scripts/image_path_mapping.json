@@ -834,8 +834,6 @@
   "assets/imageRes/coinvex_third_pay_recharge_crypto.svg": "assets/msxImage/msx_third_pay_recharge_crypto.svg",
   "assets/imageRes/coinvex_third_pay_self.svg": "assets/msxImage/msx_third_pay_self.svg",
   "assets/imageRes/coinvex_user_about_jc.svg": "assets/msxImage/msx_user_about_jc.svg",
-  "assets/imageRes/coinvex_user_app_logo_name.svg": "assets/msxImage/msx_user_app_logo_name.svg",
-  "assets/imageRes/coinvex_user_app_logo_name_dark.svg": "assets/msxImage/msx_user_app_logo_name_dark.svg",
   "assets/imageRes/coinvex_user_arrow_right.svg": "assets/msxImage/msx_user_arrow_right.svg",
   "assets/imageRes/coinvex_user_arrow_right_dark.svg": "assets/msxImage/msx_user_arrow_right_dark.svg",
   "assets/imageRes/coinvex_user_check_valid.svg": "assets/msxImage/msx_user_check_valid.svg",
@@ -1122,12 +1120,7 @@
   "assets/imageRes/coinvex_web3_white_photo_img.svg": "assets/msxImage/msx_web3_white_photo_img.svg",
   "assets/imageRes/coinvex_web3_white_qr_img.svg": "assets/msxImage/msx_web3_white_qr_img.svg",
   "assets/imageRes/coinvex_web3_white_wallet_connect_img.svg": "assets/msxImage/msx_web3_white_wallet_connect_img.svg",
-  "assets/imageRes/coinvex_welfare_center_image.svg": "assets/msxImage/msx_welfare_center_image.svg",
-  "assets/imageRes/coinvex_welfare_coupon_available.svg": "assets/msxImage/msx_welfare_coupon_available.svg",
-  "assets/imageRes/coinvex_welfare_coupon_unavailable.svg": "assets/msxImage/msx_welfare_coupon_unavailable.svg",
-  "assets/imageRes/coinvex_welfare_star.webp": "assets/msxImage/msx_welfare_star.webp",
   "assets/imageRes/coinvex_welfare_tab_bubble_available_trial.png": "assets/msxImage/msx_welfare_tab_bubble_available_trial.png",
   "assets/imageRes/coinvex_welfare_tab_bubble_zero_fee.png": "assets/msxImage/msx_welfare_tab_bubble_zero_fee.png",
-  "assets/imageRes/coinvex_welfare_task_available.webp": "assets/msxImage/msx_welfare_task_available.webp",
   "assets/imageRes/cv_user_partner.svg": "assets/msxImage/msx_cv_user_partner.svg"
 }

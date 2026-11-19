@@ -86,21 +86,6 @@ routes:
     added_time: "2024-01-01"
     version: "1.0"
 
-  # 福利相关
-  welfare_center:
-    path: "/welfare-center"
-    parameters:
-      index:
-        type: "int"
-        required: false
-        description: "类型（0：待激活，1：待使用，2：已使用，3：已过期）"
-    url_example: "msxpro://app.com/welfare-center?index=0"
-    module: "福利"
-    description: "福利中心页面"
-    auth_required: true
-    added_time: "2024-01-01"
-    version: "1.0"
-
   # 行情相关
   market_spot:
     path: "/market/spot"

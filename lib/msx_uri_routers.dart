@@ -321,11 +321,6 @@ class MSXUriRouter {
       case "/invitation-partner":
         context.push(MSXRouterManifest.jcPlanPath);
         break;
-      // 原生福利中心为旧版本已不可用，暂时关闭该深链，恢复时取消注释
-      // case "/welfare-center":
-      //   context.push(
-      //       '${MSXRouterManifest.welfareCenterMainPath}?index=${queries?['index']}');
-      //   break;
       case "/coupon-center":
         context.push(MSXCouponCenterRouters.couponCenterPath);
         break;

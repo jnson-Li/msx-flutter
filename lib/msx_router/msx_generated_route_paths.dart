@@ -8,7 +8,6 @@ enum MSXGeneratedRoutePaths {
   SecurityCenter,
   SuperPartner,
   InvitationPartner,
-  WelfareCenter,
   MarketSpot,
   MarketFutures,
   TradeSpot,
@@ -46,8 +45,6 @@ extension MSXGeneratedRoutePathsExtension on MSXGeneratedRoutePaths {
         return '/super-partner';
       case MSXGeneratedRoutePaths.InvitationPartner:
         return '/invitation-partner';
-      case MSXGeneratedRoutePaths.WelfareCenter:
-        return '/welfare-center';
       case MSXGeneratedRoutePaths.MarketSpot:
         return '/market/spot';
       case MSXGeneratedRoutePaths.MarketFutures:

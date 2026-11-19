@@ -854,8 +854,6 @@
   "ImageresAsset.assetSvgCoinvexThirdPayRechargeCrypto": "MsximageAsset.assetSvgMsxThirdPayRechargeCrypto",
   "ImageresAsset.assetSvgCoinvexThirdPaySelf": "MsximageAsset.assetSvgMsxThirdPaySelf",
   "ImageresAsset.assetSvgCoinvexUserAboutJc": "MsximageAsset.assetSvgMsxUserAboutJc",
-  "ImageresAsset.assetSvgCoinvexUserAppLogoName": "MsximageAsset.assetSvgMsxUserAppLogoName",
-  "ImageresAsset.assetSvgCoinvexUserAppLogoNameDark": "MsximageAsset.assetSvgMsxUserAppLogoNameDark",
   "ImageresAsset.assetSvgCoinvexUserArrowRight": "MsximageAsset.assetSvgMsxUserArrowRight",
   "ImageresAsset.assetSvgCoinvexUserArrowRightDark": "MsximageAsset.assetSvgMsxUserArrowRightDark",
   "ImageresAsset.assetSvgCoinvexUserCheckValid": "MsximageAsset.assetSvgMsxUserCheckValid",
@@ -1090,9 +1088,6 @@
   "ImageresAsset.assetSvgCoinvexWeb3WhitePhotoImg": "MsximageAsset.assetSvgMsxWeb3WhitePhotoImg",
   "ImageresAsset.assetSvgCoinvexWeb3WhiteQrImg": "MsximageAsset.assetSvgMsxWeb3WhiteQrImg",
   "ImageresAsset.assetSvgCoinvexWeb3WhiteWalletConnectImg": "MsximageAsset.assetSvgMsxWeb3WhiteWalletConnectImg",
-  "ImageresAsset.assetSvgCoinvexWelfareCenterImage": "MsximageAsset.assetSvgMsxWelfareCenterImage",
-  "ImageresAsset.assetSvgCoinvexWelfareCouponAvailable": "MsximageAsset.assetSvgMsxWelfareCouponAvailable",
-  "ImageresAsset.assetSvgCoinvexWelfareCouponUnavailable": "MsximageAsset.assetSvgMsxWelfareCouponUnavailable",
   "ImageresAsset.assetSvgCvUserPartner": "MsximageAsset.assetSvgMsxCvUserPartner",
   "ImageresAsset.assetVideoCoinvexVideoCoinsRotate": "MsximageAsset.assetVideoMsxVideoCoinsRotate",
   "ImageresAsset.assetWebpCoinvexFinanceQuestionMark": "MsximageAsset.assetWebpMsxFinanceQuestionMark",
@@ -1127,7 +1122,5 @@
   "ImageresAsset.assetWebpCoinvexSecurityTwoFaLevelMiddle": "MsximageAsset.assetWebpMsxSecurityTwoFaLevelMiddle",
   "ImageresAsset.assetWebpCoinvexSpotCopyIcon": "MsximageAsset.assetWebpMsxSpotCopyIcon",
   "ImageresAsset.assetWebpCoinvexSpotDepthBg": "MsximageAsset.assetWebpMsxSpotDepthBg",
-  "ImageresAsset.assetWebpCoinvexSpotDepthBgDark": "MsximageAsset.assetWebpMsxSpotDepthBgDark",
-  "ImageresAsset.assetWebpCoinvexWelfareStar": "MsximageAsset.assetWebpMsxWelfareStar",
-  "ImageresAsset.assetWebpCoinvexWelfareTaskAvailable": "MsximageAsset.assetWebpMsxWelfareTaskAvailable"
+  "ImageresAsset.assetWebpCoinvexSpotDepthBgDark": "MsximageAsset.assetWebpMsxSpotDepthBgDark"
 }

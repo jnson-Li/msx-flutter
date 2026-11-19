@@ -205,7 +205,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       'msxpro://app.com/security-center',
       'msxpro://app.com/super-partner',
       'msxpro://app.com/invitation-partner',
-      'msxpro://app.com/welfare-center?index=0',
       'msxpro://app.com/market/spot?index=ju',
       'msxpro://app.com/market/futures',
       'msxpro://app.com/trade/spot?market=btc_usdt&side=SELL',
@@ -279,7 +278,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/security-center')) return '安全中心页面';
     if (url.contains('/super-partner')) return '超级合伙人页面';
     if (url.contains('/invitation-partner')) return '合伙人页面';
-    if (url.contains('/welfare-center')) return '福利中心页面';
     if (url.contains('/market/spot')) return '行情-现货';
     if (url.contains('/market/futures')) return '行情-合约';
     if (url.contains('/trade/spot')) return '现货交易页面';
@@ -409,15 +407,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'urlExample': 'msxpro://app.com/invitation-partner',
         'authRequired': true,
         'parameters': 0,
-      },
-      {
-        'key': 'welfare_center',
-        'path': '/welfare-center',
-        'description': '福利中心页面',
-        'module': '福利',
-        'urlExample': 'msxpro://app.com/welfare-center?index=0',
-        'authRequired': true,
-        'parameters': 1,
       },
       {
         'key': 'market_spot',
@@ -708,9 +697,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       case 'invitation_partner':
         _testInvitationPartnerRoute(context);
         break;
-      case 'welfare_center':
-        _testWelfareCenterRoute(context);
-        break;
       case 'market_spot':
         _testMarketSpotRoute(context);
         break;
@@ -833,18 +819,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     try {
       MSXGeneratedRouteNavigation.navigateToInvitationPartner(context);
       _showSuccessSnackBar('成功跳转到合伙人页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试福利中心页面
-  void _testWelfareCenterRoute(BuildContext context) {
-    try {
-      // 创建测试参数
-      final params = _createWelfareCenterTestParams();
-      MSXGeneratedRouteNavigation.navigateToWelfareCenter(context, params);
-      _showSuccessSnackBar('成功跳转到福利中心页面');
     } catch (e) {
       _showErrorSnackBar('跳转失败: $e');
     }
@@ -1041,13 +1015,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     return const MSXKlineFuturesParams(
       market: 'btc_usdt', // 测试币对（如：btc_usdt）
       type: 'futures-u', // 测试类型（futures-u：U本位合约，futures-c：币本位合约，futures-u-delivery：U本位交割合约，futures-c-delivery：币本位交割合约）
-    );
-  }
-
-  /// 创建福利中心页面的测试参数
-  MSXWelfareCenterParams _createWelfareCenterTestParams() {
-    return const MSXWelfareCenterParams(
-      index: 0, // 测试类型（0：待激活，1：待使用，2：已使用，3：已过期）
     );
   }
 

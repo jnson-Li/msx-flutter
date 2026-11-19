@@ -46,13 +46,6 @@ class MSXGeneratedRouteNavigation {
     context.push(MSXGeneratedRoutePaths.InvitationPartner.path);
   }
 
-  /// 跳转到福利中心页面
-  static void navigateToWelfareCenter(BuildContext context, MSXWelfareCenterParams params) {
-    final queryString = _buildQueryString(params.toMap());
-    final path = '/welfare-center$queryString';
-    context.push(path);
-  }
-
   /// 跳转到行情-现货
   static void navigateToMarketSpot(BuildContext context, MSXMarketSpotParams params) {
     final queryString = _buildQueryString(params.toMap());

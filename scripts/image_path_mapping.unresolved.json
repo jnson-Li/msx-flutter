@@ -2,23 +2,23 @@
   "counts": {
     "image_path_mapping.constant_mapping.json": {
       "input": 1327,
-      "resolved": 1131,
-      "unresolved": 196
+      "resolved": 1124,
+      "unresolved": 203
     },
     "image_path_mapping.constant_to_path.json": {
       "input": 1327,
-      "resolved": 1131,
-      "unresolved": 196
+      "resolved": 1124,
+      "unresolved": 203
     },
     "image_path_mapping.json": {
       "input": 1327,
-      "resolved": 1131,
-      "unresolved": 196
+      "resolved": 1124,
+      "unresolved": 203
     },
     "image_path_mapping.md5.json": {
       "input": 1325,
-      "resolved": 1129,
-      "unresolved": 196
+      "resolved": 1122,
+      "unresolved": 203
     }
   },
   "description": "未找到现有文件或唯一生成常量的记录；不参与有效映射，补齐资源后可重新刷新。",
@@ -184,6 +184,8 @@
       "ImageresAsset.assetSvgCoinvexStakingProductIntroduceIcon": "MsximageAsset.assetSvgMsxStakingProductIntroduceIcon",
       "ImageresAsset.assetSvgCoinvexThirdPayBill": "MsximageAsset.assetSvgMsxThirdPayBill",
       "ImageresAsset.assetSvgCoinvexUserAppLogo": "MsximageAsset.assetSvgMsxUserAppLogo",
+      "ImageresAsset.assetSvgCoinvexUserAppLogoName": "MsximageAsset.assetSvgMsxUserAppLogoName",
+      "ImageresAsset.assetSvgCoinvexUserAppLogoNameDark": "MsximageAsset.assetSvgMsxUserAppLogoNameDark",
       "ImageresAsset.assetSvgCoinvexUserCoinDeposit": "MsximageAsset.assetSvgMsxUserCoinDeposit",
       "ImageresAsset.assetSvgCoinvexUserCoinDepositDark": "MsximageAsset.assetSvgMsxUserCoinDepositDark",
       "ImageresAsset.assetSvgCoinvexUserCoinWithdraw": "MsximageAsset.assetSvgMsxUserCoinWithdraw",
@@ -209,6 +211,9 @@
       "ImageresAsset.assetSvgCoinvexWalletsFaqExpandIconDark": "MsximageAsset.assetSvgMsxWalletsFaqExpandIconDark",
       "ImageresAsset.assetSvgCoinvexWalletsFaqMergeIconDark": "MsximageAsset.assetSvgMsxWalletsFaqMergeIconDark",
       "ImageresAsset.assetSvgCoinvexWalletsNoAvalibleToRight": "MsximageAsset.assetSvgMsxWalletsNoAvalibleToRight",
+      "ImageresAsset.assetSvgCoinvexWelfareCenterImage": "MsximageAsset.assetSvgMsxWelfareCenterImage",
+      "ImageresAsset.assetSvgCoinvexWelfareCouponAvailable": "MsximageAsset.assetSvgMsxWelfareCouponAvailable",
+      "ImageresAsset.assetSvgCoinvexWelfareCouponUnavailable": "MsximageAsset.assetSvgMsxWelfareCouponUnavailable",
       "ImageresAsset.assetSvgCvInviteFriend": "MsximageAsset.assetSvgMsxCvInviteFriend",
       "ImageresAsset.assetSvgCvInviteFriendDark": "MsximageAsset.assetSvgMsxCvInviteFriendDark",
       "ImageresAsset.assetSvgCvRewardsCenter": "MsximageAsset.assetSvgMsxCvRewardsCenter",
@@ -220,7 +225,9 @@
       "ImageresAsset.assetWebpCoinvexCopySpotShareIcon": "MsximageAsset.assetWebpMsxCopySpotShareIcon",
       "ImageresAsset.assetWebpCoinvexCopyTradeShareBg": "MsximageAsset.assetWebpMsxCopyTradeShareBg",
       "ImageresAsset.assetWebpCoinvexCopyTradeShareText": "MsximageAsset.assetWebpMsxCopyTradeShareText",
-      "ImageresAsset.assetWebpCoinvexUserAppLogoRound": "MsximageAsset.assetWebpMsxUserAppLogoRound"
+      "ImageresAsset.assetWebpCoinvexUserAppLogoRound": "MsximageAsset.assetWebpMsxUserAppLogoRound",
+      "ImageresAsset.assetWebpCoinvexWelfareStar": "MsximageAsset.assetWebpMsxWelfareStar",
+      "ImageresAsset.assetWebpCoinvexWelfareTaskAvailable": "MsximageAsset.assetWebpMsxWelfareTaskAvailable"
     },
     "image_path_mapping.constant_to_path.json": {
       "ImageresAsset.assetJsonCoinvexJsonJcRefreshAnimation": "assets/msxImage/msx_json_jc_refresh_animation.json",
@@ -382,6 +389,8 @@
       "ImageresAsset.assetSvgCoinvexStakingProductIntroduceIcon": "assets/msxImage/msx_staking_product_introduce_icon.svg",
       "ImageresAsset.assetSvgCoinvexThirdPayBill": "assets/msxImage/msx_third_pay_bill.svg",
       "ImageresAsset.assetSvgCoinvexUserAppLogo": "assets/msxImage/msx_user_app_logo.svg",
+      "ImageresAsset.assetSvgCoinvexUserAppLogoName": "assets/msxImage/msx_user_app_logo_name.svg",
+      "ImageresAsset.assetSvgCoinvexUserAppLogoNameDark": "assets/msxImage/msx_user_app_logo_name_dark.svg",
       "ImageresAsset.assetSvgCoinvexUserCoinDeposit": "assets/msxImage/msx_user_coin_deposit.svg",
       "ImageresAsset.assetSvgCoinvexUserCoinDepositDark": "assets/msxImage/msx_user_coin_deposit_dark.svg",
       "ImageresAsset.assetSvgCoinvexUserCoinWithdraw": "assets/msxImage/msx_user_coin_withdraw.svg",
@@ -407,6 +416,9 @@
       "ImageresAsset.assetSvgCoinvexWalletsFaqExpandIconDark": "assets/msxImage/msx_wallets_faq_expand_icon_dark.svg",
       "ImageresAsset.assetSvgCoinvexWalletsFaqMergeIconDark": "assets/msxImage/msx_wallets_faq_merge_icon_dark.svg",
       "ImageresAsset.assetSvgCoinvexWalletsNoAvalibleToRight": "assets/msxImage/msx_wallets_no_avalible_to_right.svg",
+      "ImageresAsset.assetSvgCoinvexWelfareCenterImage": "assets/msxImage/msx_welfare_center_image.svg",
+      "ImageresAsset.assetSvgCoinvexWelfareCouponAvailable": "assets/msxImage/msx_welfare_coupon_available.svg",
+      "ImageresAsset.assetSvgCoinvexWelfareCouponUnavailable": "assets/msxImage/msx_welfare_coupon_unavailable.svg",
       "ImageresAsset.assetSvgCvInviteFriend": "assets/msxImage/msx_cv_invite_friend.svg",
       "ImageresAsset.assetSvgCvInviteFriendDark": "assets/msxImage/msx_cv_invite_friend_dark.svg",
       "ImageresAsset.assetSvgCvRewardsCenter": "assets/msxImage/msx_cv_rewards_center.svg",
@@ -418,7 +430,9 @@
       "ImageresAsset.assetWebpCoinvexCopySpotShareIcon": "assets/msxImage/msx_copy_spot_share_icon.webp",
       "ImageresAsset.assetWebpCoinvexCopyTradeShareBg": "assets/msxImage/msx_copy_trade_share_bg.webp",
       "ImageresAsset.assetWebpCoinvexCopyTradeShareText": "assets/msxImage/msx_copy_trade_share_text.webp",
-      "ImageresAsset.assetWebpCoinvexUserAppLogoRound": "assets/msxImage/msx_user_app_logo_round.webp"
+      "ImageresAsset.assetWebpCoinvexUserAppLogoRound": "assets/msxImage/msx_user_app_logo_round.webp",
+      "ImageresAsset.assetWebpCoinvexWelfareStar": "assets/msxImage/msx_welfare_star.webp",
+      "ImageresAsset.assetWebpCoinvexWelfareTaskAvailable": "assets/msxImage/msx_welfare_task_available.webp"
     },
     "image_path_mapping.json": {
       "assets/imageRes/coinvex_copy_alarm_clock.svg": "assets/msxImage/msx_copy_alarm_clock.svg",
@@ -585,6 +599,8 @@
       "assets/imageRes/coinvex_user_about_app_logo.png": "assets/msxImage/msx_user_about_app_logo.png",
       "assets/imageRes/coinvex_user_about_app_logo_dark.png": "assets/msxImage/msx_user_about_app_logo_dark.png",
       "assets/imageRes/coinvex_user_app_logo.svg": "assets/msxImage/msx_user_app_logo.svg",
+      "assets/imageRes/coinvex_user_app_logo_name.svg": "assets/msxImage/msx_user_app_logo_name.svg",
+      "assets/imageRes/coinvex_user_app_logo_name_dark.svg": "assets/msxImage/msx_user_app_logo_name_dark.svg",
       "assets/imageRes/coinvex_user_app_logo_round.webp": "assets/msxImage/msx_user_app_logo_round.webp",
       "assets/imageRes/coinvex_user_coin_deposit.svg": "assets/msxImage/msx_user_coin_deposit.svg",
       "assets/imageRes/coinvex_user_coin_deposit_dark.svg": "assets/msxImage/msx_user_coin_deposit_dark.svg",
@@ -612,6 +628,11 @@
       "assets/imageRes/coinvex_wallets_faq_merge_icon_dark.svg": "assets/msxImage/msx_wallets_faq_merge_icon_dark.svg",
       "assets/imageRes/coinvex_wallets_no_avalible_to_right.svg": "assets/msxImage/msx_wallets_no_avalible_to_right.svg",
       "assets/imageRes/coinvex_wallets_wallet_recharge_img.png": "assets/msxImage/msx_wallets_wallet_recharge_img.png",
+      "assets/imageRes/coinvex_welfare_center_image.svg": "assets/msxImage/msx_welfare_center_image.svg",
+      "assets/imageRes/coinvex_welfare_coupon_available.svg": "assets/msxImage/msx_welfare_coupon_available.svg",
+      "assets/imageRes/coinvex_welfare_coupon_unavailable.svg": "assets/msxImage/msx_welfare_coupon_unavailable.svg",
+      "assets/imageRes/coinvex_welfare_star.webp": "assets/msxImage/msx_welfare_star.webp",
+      "assets/imageRes/coinvex_welfare_task_available.webp": "assets/msxImage/msx_welfare_task_available.webp",
       "assets/imageRes/cv_invite_friend.svg": "assets/msxImage/msx_cv_invite_friend.svg",
       "assets/imageRes/cv_invite_friend_dark.svg": "assets/msxImage/msx_cv_invite_friend_dark.svg",
       "assets/imageRes/cv_rewards_center.svg": "assets/msxImage/msx_cv_rewards_center.svg",
@@ -621,6 +642,7 @@
     "image_path_mapping.md5.json": {
       "00f0e6f0b0d69fc2f8ebf1c552e70beb": "assets/msxImage/msx_user_spot_trade_dark.svg",
       "01288d6472054a2dfe98eca64a3ea2f7": "assets/msxImage/msx_home_scaning_login.png",
+      "019bb1dc8ce89ea5457a67ab0f5dfdd9": "assets/msxImage/msx_user_app_logo_name.svg",
       "031270804f00f7fc57072ede01348fcc": "assets/msxImage/msx_cv_invite_friend.svg",
       "0324e0026ac378280929865612aa8a7d": "assets/msxImage/msx_copy_alarm_clock.svg",
       "03e31c1d4e448d7fa0ae20c5e5e4f173": "assets/msxImage/msx_home_founds_buy_dark.svg",
@@ -640,6 +662,7 @@
       "0f3e2df70aaa4a25d86f90e588538655": "assets/msxImage/msx_home_balance_dropdown.svg",
       "0f9adf8c5c6599aed6ce94bb72fd9c27": "assets/msxImage/msx_copy_vip_level_card_png_3.png",
       "0fbb403fe519e7f5c1d1ed3d77500d0b": "assets/msxImage/msx_icons_stock_convert_icon.svg",
+      "115467218b230f6937c106d1d3850324": "assets/msxImage/msx_welfare_coupon_unavailable.svg",
       "14790be2d5e7fea0db9630954bc30f43": "assets/msxImage/msx_copy_users.svg",
       "155621476b900d45c874c035949322b0": "assets/msxImage/msx_futures_sim_add.svg",
       "16047bc3651c85ce8044e6954b3507c1": "assets/msxImage/msx_copy_trade_setting_arrow_down.svg",
@@ -672,6 +695,7 @@
       "3ebac51f967d3a271af66f30831c6b20": "assets/msxImage/msx_copy_arrow_right.svg",
       "40b482611e5d7e35c00b9a2ac4064f73": "assets/msxImage/msx_staking_copy.svg",
       "40dfcb2c1e720fc5f1d4a9fb857ea053": "assets/msxImage/msx_user_future_trade_dark.svg",
+      "42a616c9b965d47ae84545684c93ecda": "assets/msxImage/msx_user_app_logo_name_dark.svg",
       "430c9fbcb399b8929a81edbee42c820d": "assets/msxImage/msx_copy_delay.svg",
       "4320ff83b9c8b03a6293b10a28591956": "assets/msxImage/msx_copy_trade_vip4.svg",
       "439c57f601f146a8a0f3d4b5331b5e0f": "assets/msxImage/msx_user_safe_center.svg",
@@ -704,6 +728,7 @@
       "6c11caa079d67761572d60cb2401c0f5": "assets/msxImage/msx_user_copy.svg",
       "6c43cd72d42c86de3a28ae5a367caa77": "assets/msxImage/msx_copy_collapse.svg",
       "6c6c96f62b67640bec72e96de0df3579": "assets/msxImage/msx_invitation_invite_login_gift.svg",
+      "6e0757c5cbd84b2c010d877593564209": "assets/msxImage/msx_welfare_star.webp",
       "6e90d78528f7c95a84d2e8eb613b93c2": "assets/msxImage/msx_copy_follow_how_1_dark.svg",
       "6eadb809dd2da695aaf3dc60afd83ec0": "assets/msxImage/msx_icons_main_active_tab_futures_dark.svg",
       "6eddc6f86d2c30ed1d373c4c6af2add6": "assets/msxImage/msx_cv_rewards_center_dark.svg",
@@ -745,6 +770,7 @@
       "932ec3f73f1ba80cbeb4774081b3fe37": "assets/msxImage/msx_home_help.svg",
       "94d2a5ded837e9f91b1f240b26516a72": "assets/msxImage/msx_copy_trade_share_text.webp",
       "959328c6bc20eacde494ad5f3bacbf98": "assets/msxImage/msx_copy_user_management.svg",
+      "970891d93b6b5a8ad00ffc2194e5ceba": "assets/msxImage/msx_welfare_center_image.svg",
       "97962649dbcf9b8ea7a210bd75759f2c": "assets/msxImage/msx_staking_product_introduce_icon.svg",
       "97a4cd8c963e89bb38b9ceb3c36315d2": "assets/msxImage/msx_copy_vip_level_card_png_2.png",
       "97bceb95b7dcdcbcfb43e792e871accf": "assets/msxImage/msx_logo_and_appname.svg",
@@ -772,6 +798,7 @@
       "bb5d516e21a21b7b7e597e7090f31698": "assets/msxImage/msx_copy_icon_arrow_down.svg",
       "bc88c1a6ad6a5e162439ffa5c4c9cecc": "assets/msxImage/msx_icons_no_data_icon_dark.svg",
       "c122f417b6e99bcf0ca09c4bc17bdf66": "assets/msxImage/msx_copy_pen_edit.svg",
+      "c1aca3b84c2261e7481b82bd7cf9535c": "assets/msxImage/msx_welfare_task_available.webp",
       "c3423b6379c998bc61e75f5160ebd1d2": "assets/msxImage/msx_k_whitepaper.svg",
       "c7cf184049df002df7f4f328433df1ea": "assets/msxImage/msx_copy_camera.svg",
       "cad4a7abdb01e0a7e849dc2815976fed": "assets/msxImage/msx_copy_share_bg.svg",
@@ -797,6 +824,7 @@
       "e29d9def2788837ebe13967548c87dab": "assets/msxImage/msx_copy_transfer.svg",
       "e40f05b3c8662a8313d1ef29bc4b5149": "assets/msxImage/msx_red-packet_share_bg.svg",
       "e63592eec7d50e435dba0cbc8cc00a75": "assets/msxImage/msx_copy_symbol_unselect_cb.svg",
+      "e6fd1613fdea57cf5c0fa466fc9bbf48": "assets/msxImage/msx_welfare_coupon_available.svg",
       "e90a2fea7e8b87a0021fe4544ac49fea": "assets/msxImage/msx_copy_vip_level_card_png_5.png",
       "ea6c854992b42cd8ce08833a5b0878cd": "assets/msxImage/msx_copy_trade_share_bg.webp",
       "eb3c3d80c704f79c2a877c41ccbe9d30": "assets/msxImage/msx_user_about_app_logo.png",

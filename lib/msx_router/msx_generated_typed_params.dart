@@ -51,27 +51,6 @@ class MSXKlineFuturesParams {
   }
 }
 
-/// 福利中心页面参数
-class MSXWelfareCenterParams {
-  final int? index;
-
-  const MSXWelfareCenterParams({
-    this.index,
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'index': index,
-    };
-  }
-
-  factory MSXWelfareCenterParams.fromMap(Map<String, dynamic> map) {
-    return MSXWelfareCenterParams(
-      index: map['index'] as int?,
-    );
-  }
-}
-
 /// 行情-现货参数
 class MSXMarketSpotParams {
   final String? index;

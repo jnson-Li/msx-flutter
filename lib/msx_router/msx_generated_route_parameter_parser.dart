@@ -23,14 +23,6 @@ class MSXRouteParameterParser {
     );
   }
 
-  /// 解析福利中心页面参数
-  static MSXWelfareCenterParams parseWelfareCenterParams(GoRouterState state) {
-    final params = state.queryParams;
-    return MSXWelfareCenterParams(
-      index: params['index'] != null ? int.tryParse(params['index']!) : null,
-    );
-  }
-
   /// 解析行情-现货参数
   static MSXMarketSpotParams parseMarketSpotParams(GoRouterState state) {
     final params = state.queryParams;
@@ -129,8 +121,6 @@ class MSXRouteParameterParser {
         return parseKlineSpotParams(state);
       case '/kline/futures':
         return parseKlineFuturesParams(state);
-      case '/welfare-center':
-        return parseWelfareCenterParams(state);
       case '/market/spot':
         return parseMarketSpotParams(state);
       case '/trade/spot':

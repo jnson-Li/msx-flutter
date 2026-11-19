@@ -661,8 +661,9 @@ void pushToAddressVerification(BuildContext context) {
 /// 也不在 JS Bridge 暴露 token 方法；打开第三方页面时必须传 false。
 void pushToWebView(
     {String? url, String? title, bool injectPlatformCredential = true}) {
-  url = handleWebViewUrl(url);
-  if (url?.toLowerCase().endsWith('.pdf') ?? false) {
+  final resolvedUrl = handleWebViewUrl(url);
+  if (resolvedUrl == null || resolvedUrl.isEmpty) return;
+  if (resolvedUrl.toLowerCase().endsWith('.pdf')) {
     if (Platform.isAndroid) {
       BuildContext? context = Global.navigatorKey.currentState?.context;
       context?.let((self) {
@@ -670,7 +671,7 @@ void pushToWebView(
           self,
           MSXPerformancePageRoute(
             builder: (context) => MSXPdfScreen(
-              pdfPath: url!,
+              pdfPath: resolvedUrl,
               title: title ?? ' ',
             ), // 或者使用本地文件路径
           ),
@@ -682,18 +683,13 @@ void pushToWebView(
   BuildContext? context = Global.navigatorKey.currentState?.context;
   context?.let((self) {
     context.push(MSXRouterManifest.webViewPage,
-        extra: MSXInitRequest(url!,
+        extra: MSXInitRequest(resolvedUrl,
             title: title, injectPlatformCredential: injectPlatformCredential));
   });
 }
 
 void pushToWebViewDelHandleMethod({String? url, String? title}) {
   pushToWebView(url: url, title: title);
-}
-
-/// 福利中心
-void pushToWelfareCenter() {
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/welfare-center');
 }
 
 /// 福利中心 使用券
