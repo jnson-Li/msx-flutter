@@ -33,6 +33,7 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
+import 'package:msx/msx_transfer/msx_transfer_account_sheet.dart';
 import 'package:msx/msx_transfer/msx_transfer_amount_poller.dart';
 
 class MSXTransferMainPage extends StatefulWidget {
@@ -213,6 +214,24 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         error.mc == 'contract_not_open';
   }
 
+  /// 是否为币币 U/币本位合约账户（不含 RWA 合约）。
+  static bool _isClassicFuturesAccount(String? account) {
+    return account == MSXTransferAccountTag.USDTFutures.value ||
+        account == MSXTransferAccountTag.CoinFutures.value;
+  }
+
+  /// 转出账户是币币合约且未开通时，不再请求余额/持仓。
+  /// 页面黄条已承接未开通状态；继续请求只会反复触发全局 toast。
+  bool get _shouldSkipClassicFuturesAmountRequest =>
+      _isClassicFuturesAccount(fromAccount) && !_futuresIsOpen;
+
+  /// 转出账户是 RWA 合约且尚未确认已开通时，不再请求余额。
+  /// null（查询中/失败）与 false 都短路，避免状态落地前打出失败接口弹 toast；
+  /// 开通状态查询完成后会再刷新一次可转数量。
+  bool get _shouldSkipRwaContractAmountRequest =>
+      fromAccount == MSXTransferAccountTag.RwaContract.value &&
+      _rwaContractOpened != true;
+
   /// 合约开通币种和杠杆币种
   Future _getCurrencyList() async {
     bool? isOpen;
@@ -271,6 +290,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   }
 
   /// RWA 合约开通状态，用于账户弹框标签和黄条提示。查询失败保持 null，不把失败当成未开通。
+  /// 状态落地后若转出是 RWA 合约，再刷新可转数量：未开通短路，已开通才请求余额。
   Future<void> _getRwaContractOpenState() async {
     try {
       final account = await _walletRepository.getRwaContractAccountInfo();
@@ -281,6 +301,10 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         _rwaContractOpened =
             MSXRwaContractBalanceDisplay.isAccountOpened(account);
       });
+      if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
+        // 只刷新数量，不清输入框；避免开通状态晚于账户初始化时冲掉用户输入。
+        unawaited(_loadTransferAmount(delayed: false, polling: false));
+      }
     } catch (error, stackTrace) {
       debugPrint(
         'MSXTransferMainPage rwa contract open state failed: ${error.runtimeType}\n$stackTrace',
@@ -876,6 +900,23 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       });
     }
 
+    // 币币合约未开通：可转数量按 0，跳过 balance/position，避免全局 toast。
+    // 轮询同样跳过，防止每 3 秒重复打失败接口。
+    if (_shouldSkipClassicFuturesAmountRequest) {
+      if (!polling) {
+        applyAmount("0", bonus: "0");
+      }
+      return;
+    }
+
+    // RWA 合约尚未确认已开通：可转数量按 0，跳过余额请求，避免「RWA合约未开通」toast。
+    if (_shouldSkipRwaContractAmountRequest) {
+      if (!polling) {
+        applyAmount("0");
+      }
+      return;
+    }
+
     if (fromAccount == MSXTransferAccountTag.Spot.value) {
       try {
         final value =
@@ -1063,8 +1104,11 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     }
   }
 
-  /// 持仓列表
+  /// 持仓列表。未开通时不请求，页面黄条已提示开通。
   void fetchPositionList() {
+    if (_shouldSkipClassicFuturesAmountRequest) {
+      return;
+    }
     MSXFuturesRepository(
         type: fromAccount == MSXTransferAccountTag.USDTFutures.value
             ? MSXKlineMarketType.uType
@@ -1195,25 +1239,137 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     });
   }
 
+  /// 账户弹框选中项文字色，与划转页「全部」一致，避免 main 荧光绿在白底难辨。
+  Color _accountSheetSelectedColor(BuildContext context) =>
+      context.cvColors().textBrand;
+
   /// 账户弹框里合约选项后的「未开通」标签，币币合约和 RWA 合约共用。
+  /// 背景用 mainA40，避免 mainA10 在白底几乎看不见；左侧留 6pt 与账户名分开。
   Widget _notActivatedTag(BuildContext context) {
     return Container(
       height: 20,
       alignment: Alignment.center,
-      padding: const EdgeInsets.only(left: 3, right: 3),
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-          color: context.cvColors().mainA10,
+          color: context.cvColors().mainA40,
           borderRadius: const BorderRadius.all(Radius.circular(3))),
       child: Text(
         context.l10n().wallet_no_activated,
         style: context.font12().copyWith(
-            color: context.cvColors().main,
+            color: _accountSheetSelectedColor(context),
             fontWeight: MSXFontWeightXT.medium),
       ),
     );
   }
 
-  /// 账户弹框
+  /// 新版选择账户浮层：左对齐列表 + 灰标签「未开通」+ 选中对勾，对齐 Figma。
+  /// 旧 [showAccountSheet] 保留不改，供对照或回退。
+  void showNewTransferAccountSheet(BuildContext context, int type) {
+    final current =
+        type == 1 ? fromAccount : toAccount;
+    final options = <MSXTransferAccountOption>[];
+
+    void addOption(
+      String accountValue,
+      String label, {
+      bool showNotActivatedTag = false,
+    }) {
+      options.add(MSXTransferAccountOption(
+        accountValue: accountValue,
+        label: label,
+        showNotActivatedTag: showNotActivatedTag,
+        selected: current == accountValue,
+      ));
+    }
+
+    // 可见项规则与旧 showAccountSheet 保持一致，仅换展示样式。
+    if ((type == 1 && toAccount != MSXTransferAccountTag.Spot.value) ||
+        (type == 2 && fromAccount != MSXTransferAccountTag.Spot.value)) {
+      addOption(
+        MSXTransferAccountTag.Spot.value,
+        context.l10n().wallet_crypto_spot_account,
+      );
+    }
+    if ((type == 1 &&
+            (toAccount == MSXTransferAccountTag.Spot.value ||
+                toAccount == MSXTransferAccountTag.USDTFutures.value ||
+                toAccount == MSXTransferAccountTag.RwaSpot.value ||
+                toAccount == MSXTransferAccountTag.RwaContract.value)) ||
+        (type == 2 &&
+            (fromAccount == MSXTransferAccountTag.Spot.value ||
+                fromAccount == MSXTransferAccountTag.USDTFutures.value ||
+                fromAccount == MSXTransferAccountTag.RwaSpot.value ||
+                fromAccount == MSXTransferAccountTag.RwaContract.value))) {
+      addOption(
+        MSXTransferAccountTag.Fund.value,
+        context.l10n().wallet_new_funding_account,
+      );
+    }
+    if (MSXFundingTransferRule.showsRwaSpotChoice(
+      pickingFrom: type == 1,
+      from: fromAccount,
+      to: toAccount,
+    )) {
+      addOption(
+        MSXTransferAccountTag.RwaSpot.value,
+        context.l10n().wallet_rwa_spot_tab,
+      );
+    }
+    if (MSXFundingTransferRule.showsRwaContractChoice(
+      pickingFrom: type == 1,
+      from: fromAccount,
+      to: toAccount,
+    )) {
+      addOption(
+        MSXTransferAccountTag.RwaContract.value,
+        context.l10n().wallet_rwa_contract_tab,
+        showNotActivatedTag: _rwaContractOpened == false,
+      );
+    }
+    if ((type == 1 &&
+            toAccount != MSXTransferAccountTag.USDTFutures.value &&
+            toAccount != MSXTransferAccountTag.CoinFutures.value &&
+            toAccount != MSXTransferAccountTag.CeDefi.value &&
+            toAccount != MSXTransferAccountTag.Stock.value) ||
+        (type == 2 &&
+            fromAccount != MSXTransferAccountTag.USDTFutures.value &&
+            fromAccount != MSXTransferAccountTag.CoinFutures.value &&
+            fromAccount != MSXTransferAccountTag.CeDefi.value &&
+            fromAccount != MSXTransferAccountTag.Stock.value)) {
+      addOption(
+        MSXTransferAccountTag.USDTFutures.value,
+        context.l10n().wallet_crypto_contract_account,
+        showNotActivatedTag: !_futuresIsOpen,
+      );
+    }
+    if (((type == 1 && toAccount == MSXTransferAccountTag.Spot.value) ||
+            (type == 2 && fromAccount == MSXTransferAccountTag.Spot.value)) &&
+        showOnline) {
+      addOption(
+        MSXTransferAccountTag.CeDefi.value,
+        context.l10n().wallet_b_chain_account_f,
+      );
+    }
+    if (((type == 1 &&
+                toAccount == MSXTransferAccountTag.Spot.value &&
+                stockTransferLimit?.transferOutEnabled == true) ||
+            (type == 2 && fromAccount == MSXTransferAccountTag.Spot.value)) &&
+        isStockTransferEnable()) {
+      addOption(
+        MSXTransferAccountTag.Stock.value,
+        context.l10n().wallet_b_stock_account_f,
+      );
+    }
+
+    showMSXTransferAccountSheet(
+      context,
+      options: options,
+      onSelected: (account) => _manualChangeAccount(type, account),
+    );
+  }
+
+  /// 账户弹框（旧版居中选项样式，保留不改）。
   void showAccountSheet(BuildContext context, int type) {
     showModalBottomSheet(
       context: context,
@@ -1253,9 +1409,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                               (type == 2 &&
                                   toAccount ==
                                       MSXTransferAccountTag.Spot.value))
-                              ? context
-                              .cvColors()
-                              .main
+                              ? _accountSheetSelectedColor(context)
                               : context
                               .cvColors()
                               .textFirst),
@@ -1291,7 +1445,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                                   (type == 2 &&
                                       toAccount ==
                                           MSXTransferAccountTag.Fund.value))
-                              ? context.cvColors().main
+                              ? _accountSheetSelectedColor(context)
                               : context.cvColors().textFirst),
                     ),
                   ),
@@ -1321,7 +1475,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                                   (type == 2 &&
                                       toAccount ==
                                           MSXTransferAccountTag.RwaSpot.value))
-                              ? context.cvColors().main
+                              ? _accountSheetSelectedColor(context)
                               : context.cvColors().textFirst),
                     ),
                   ),
@@ -1355,7 +1509,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                                           toAccount ==
                                               MSXTransferAccountTag
                                                   .RwaContract.value))
-                                  ? context.cvColors().main
+                                  ? _accountSheetSelectedColor(context)
                                   : context.cvColors().textFirst),
                         ),
                         if (_rwaContractOpened == false)
@@ -1441,9 +1595,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                                           toAccount ==
                                               MSXTransferAccountTag
                                                   .USDTFutures.value))
-                                      ? context
-                                      .cvColors()
-                                      .main
+                                      ? _accountSheetSelectedColor(context)
                                       : context
                                       .cvColors()
                                       .textFirst),
@@ -1537,9 +1689,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                               (type == 2 &&
                                   toAccount ==
                                       MSXTransferAccountTag.CeDefi.value))
-                              ? context
-                              .cvColors()
-                              .main
+                              ? _accountSheetSelectedColor(context)
                               : context
                               .cvColors()
                               .textFirst),
@@ -1569,9 +1719,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                               (type == 2 &&
                                   toAccount ==
                                       MSXTransferAccountTag.Stock.value))
-                              ? context
-                              .cvColors()
-                              .main
+                              ? _accountSheetSelectedColor(context)
                               : context
                               .cvColors()
                               .textFirst),
@@ -1897,7 +2045,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
             children: [
               InkWell(
                 onTap: () {
-                  showAccountSheet(context, 1);
+                  showNewTransferAccountSheet(context, 1);
                 },
                 child: Row(
                   children: [
@@ -1953,7 +2101,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
               const SizedBox(height: 4),
               InkWell(
                 onTap: () {
-                  showAccountSheet(context, 2);
+                  showNewTransferAccountSheet(context, 2);
                 },
                 child: Row(
                   children: [

@@ -13,6 +13,7 @@ import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show Global;
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contract_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
@@ -285,6 +286,68 @@ void main() {
       expect(find.text(strings.transfer_futures_error), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('转出币币合约未开通：不请求余额，轮询也不请求，黄条仍展示', (tester) async {
+      final futures = _Futures()..info = accountOf({'open': false});
+      final transfers = _Transfers();
+      final strings = await _mount(
+        tester,
+        _Wallet(),
+        transfers,
+        from: 'FUTURES_U',
+        to: 'FUND',
+        futures: futures,
+      );
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      expect(transfers.usdtFuturesBalanceCalls, 0);
+      expect(transfers.coinFuturesBalanceCalls, 0);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(transfers.usdtFuturesBalanceCalls, 0);
+      expect(transfers.coinFuturesBalanceCalls, 0);
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('RWA 合约未开通不请求余额', () {
+    testWidgets('转出 RWA 合约未开通：不请求余额，轮询也不请求，黄条仍展示',
+        (tester) async {
+      final balances = _Wallet()..rwaOpened = false;
+      final strings = await _mount(
+        tester,
+        balances,
+        _Transfers(),
+        from: 'FUTURES_RWA_U',
+        to: 'FUND',
+      );
+      expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
+      expect(balances.rwaContractCalls, 0);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(balances.rwaContractCalls, 0);
+      expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('转出 RWA 合约已开通：请求可转余额', (tester) async {
+      final balances = _Wallet()
+        ..rwaOpened = true
+        ..rwaContract = () async => '8';
+      final strings = await _mount(
+        tester,
+        balances,
+        _Transfers(),
+        from: 'FUTURES_RWA_U',
+        to: 'FUND',
+      );
+      expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
+      expect(balances.rwaContractCalls, greaterThan(0));
+      expect(find.text('8.00000000 USDT'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
 
@@ -333,6 +396,7 @@ class _Wallet extends MSXWalletRepository {
   Future<String?> Function() rwaContract = () async => null;
   bool rwaOpened = false;
   int fundCalls = 0;
+  int rwaContractCalls = 0;
 
   @override
   Future<String?> getFundAccountAvailableAmount() {
@@ -344,7 +408,10 @@ class _Wallet extends MSXWalletRepository {
   Future<String?> getRwaSpotAvailableAmount() => rwaSpot();
 
   @override
-  Future<String?> getRwaContractAvailableAmount() => rwaContract();
+  Future<String?> getRwaContractAvailableAmount() {
+    rwaContractCalls++;
+    return rwaContract();
+  }
 
   @override
   Future<MSXRwaContractAccountInfo?> getRwaContractAccountInfo() async =>
@@ -370,11 +437,27 @@ class _Futures extends MSXFuturesPublicRepository {
 
 class _Transfers extends MSXTransferRepository {
   final submissions = <MSXTransferReq>[];
+  List<MSXWalletContractModel?>? usdtFuturesBalances;
+  List<MSXWalletContractModel?>? coinFuturesBalances;
+  int usdtFuturesBalanceCalls = 0;
+  int coinFuturesBalanceCalls = 0;
 
   @override
   Future<MSXWalletSpotViewModel?> getSpotSingleAmount(String? currency) async =>
       MSXWalletSpotViewModel(
           assets: [MSXAsset(currency: currency, availableAmount: '1')]);
+
+  @override
+  Future<List<MSXWalletContractModel?>?> getUSDTFuturesAssetDataList() async {
+    usdtFuturesBalanceCalls++;
+    return usdtFuturesBalances;
+  }
+
+  @override
+  Future<List<MSXWalletContractModel?>?> getCoinFuturesAssetDataList() async {
+    coinFuturesBalanceCalls++;
+    return coinFuturesBalances;
+  }
 
   @override
   Future<int?> doTransfer(MSXTransferReq bean) async {
