@@ -71,14 +71,19 @@ void main() {
       expect(MSXPageLoad.traceName(page, 'web'), 'page_web_new_page_unknown');
     }
     final known = msxSanitizedWebPerformancePath(
-        'https://fixture.example/community/post/42', allowUrlFallback: true);
+        'https://fixture.example/community/post/42',
+        allowUrlFallback: true);
     expect(known, '/community/post/:id');
     expect(MSXPageLoad.traceName(known, 'web'), 'page_web_community_post_id');
-    expect(msxSanitizedWebPerformancePath('https://fixture.example/alice',
-        allowUrlFallback: true), '/unknown');
-    expect(msxSanitizedWebPerformancePath(
-        'https://fixture.example/new-page/42/private-value',
-        allowUrlFallback: true), '/new-page/unknown/unknown');
+    expect(
+        msxSanitizedWebPerformancePath('https://fixture.example/alice',
+            allowUrlFallback: true),
+        '/unknown');
+    expect(
+        msxSanitizedWebPerformancePath(
+            'https://fixture.example/new-page/42/private-value',
+            allowUrlFallback: true),
+        '/new-page/unknown/unknown');
   });
 
   test('单词、凭证、数字、邮箱、地址、Unicode 和超长首段不放行', () {

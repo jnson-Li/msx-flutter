@@ -148,7 +148,7 @@ class _MSXDashboardInviteSharePanelState
                 children: [
                   // 品牌标识：新版 Logo + MSX 字样，随主题切换深色版本
                   SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxUserAppLogoName),
+                    context.asset(ImagesLogoAsset.assetSvgMsxUserAppLogoName),
                     height: MSXUIConstants.px_24,
                     fit: BoxFit.contain,
                   ),

@@ -172,7 +172,7 @@ Widget futuresPositionShareWidget({
                   children: [
                     // 1. MSX 白色 Logo
                     SvgPicture.asset(
-                      MsximageAsset.assetSvgMsxUserAppLogoNameDark,
+                      ImagesLogoAsset.assetSvgMsxUserAppLogoNameDark,
                       height: 22,
                     ),
                     const SizedBox(height: 28),

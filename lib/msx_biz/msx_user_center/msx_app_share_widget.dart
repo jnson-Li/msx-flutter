@@ -282,19 +282,6 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
                       ),
                       child: _buildPartnerContent(), // ── 内容层：顶部 logo + 大标题 + 副标题 + 中间海报插图
                       ),
-                  // 中层：绿色渐变光晕切图，定位在卡片底部
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: IgnorePointer(
-                      child: Image.asset(
-                        'assets/msxImage/msx_invitation_share_gradient_bg.png',
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                      ),
-                    ),
-                  ),
                   // 最上层：底部信息栏，确保不被渐变切图遮挡
                   Positioned(
                     left: 0,
@@ -338,14 +325,10 @@ class MSXAppShareWidgetState extends State<MSXAppShareWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 两种分享统一使用紧凑 Logo：84px 图片按 28 逻辑像素展示，覆盖 3 倍屏。
-              Align(
-                alignment: Alignment.topRight,
-                child: Image.asset(
-                  ImagesLogoAsset.assetPngMsxShareIcon,
-                  width: 28,
-                  height: 28,
-                ),
+              // 两种分享统一使用紧凑 Logo：logo + name。
+              SvgPicture.asset(
+                ImagesLogoAsset.assetSvgMsxUserAppLogoNameDark,
+                height: 22,
               ),
               const SizedBox(height: 12),
               // 大标题：加粗白色，支持换行，超出自动缩小字号

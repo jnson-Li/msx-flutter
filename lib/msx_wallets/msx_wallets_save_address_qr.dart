@@ -159,7 +159,7 @@ class _MSXWalletsSaveAddressQrState extends State<MSXWalletsSaveAddressQr> {
           Align(
             alignment: Alignment.centerLeft,
             child: SvgPicture.asset(
-              MsximageAsset.assetSvgMsxUserAppLogoName,
+              ImagesLogoAsset.assetSvgMsxUserAppLogoName,
               width: 66,
               height: 24,
               fit: BoxFit.contain,

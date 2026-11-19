@@ -14,8 +14,8 @@ class MSXAppLogoName extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
         darkBackground
-            ? MsximageAsset.assetSvgMsxUserAppLogoNameDark
-            : MsximageAsset.assetSvgMsxUserAppLogoName,
+            ? ImagesLogoAsset.assetSvgMsxUserAppLogoNameDark
+            : ImagesLogoAsset.assetSvgMsxUserAppLogoName,
         width: width,
         height: height,
         fit: BoxFit.contain,

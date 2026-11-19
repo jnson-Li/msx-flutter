@@ -344,7 +344,7 @@ Widget _buildBottomSection(bool showUserInfo, MSXUserInfoModel? userInfo,
           : Image.asset(
               width: MSXUIConstants.px_44,
               height: MSXUIConstants.px_44,
-              context.assetNoDark(MsximageAsset.assetPngMsxUserAppLogo),
+              context.assetNoDark(ImagesLogoAsset.assetPngMsxUserAppLogo),
             ),
       const SizedBox(width: 12),
       Expanded(

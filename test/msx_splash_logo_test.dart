@@ -20,7 +20,7 @@ void main() {
         child: const SplashAnimeWidget(),
       ));
       await tester.runAsync(() => const SvgAssetLoader(
-            MsximageAsset.assetSvgMsxUserAppLogoNameDark,
+            ImagesLogoAsset.assetSvgMsxUserAppLogoNameDark,
           ).loadBytes(null));
       await tester.pumpAndSettle();
 
@@ -63,8 +63,8 @@ void main() {
         await tester.binding.setSurfaceSize(size);
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final asset = darkBackground
-            ? MsximageAsset.assetSvgMsxUserAppLogoNameDark
-            : MsximageAsset.assetSvgMsxUserAppLogoName;
+            ? ImagesLogoAsset.assetSvgMsxUserAppLogoNameDark
+            : ImagesLogoAsset.assetSvgMsxUserAppLogoName;
         await tester.runAsync(() => SvgAssetLoader(asset).loadBytes(null));
         final key = GlobalKey();
         await tester.pumpWidget(RepaintBoundary(

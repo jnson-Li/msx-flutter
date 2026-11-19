@@ -109,6 +109,9 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
   Widget _buildHeader() {
     return Column(
       children: [
+        const SizedBox(
+          height: 36,
+        ),
         Center(
           child: Image.asset(
             context
@@ -116,6 +119,9 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
             width: 188,
             height: 184,
           ),
+        ),
+        const SizedBox(
+          height: 24,
         ),
         Align(
           alignment: Alignment.center,
