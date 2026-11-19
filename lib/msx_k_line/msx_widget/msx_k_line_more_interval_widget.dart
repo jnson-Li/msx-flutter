@@ -114,20 +114,24 @@ class MSXKlineMoreIntervalWidget extends StatelessWidget {
                   onSelect?.call(interval);
                   context.popHybrid();
                 },
+                // 周期选项：按设计稿 Selector（Fill）样式，圆角 6、底色为输入框底色。
+                // 选中态仅增加 1px 的 text primary 描边，文字颜色与未选中一致；
+                // 描边画在装饰层，不会改变网格单元的尺寸。
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(3),
-                    color: isSelected
-                        ? context.cvColors().mainA20
-                        : context.cvColors().inputBackground,
+                    borderRadius: BorderRadius.circular(6),
+                    color: context.cvColors().inputBackground,
+                    border: isSelected
+                        ? Border.all(
+                            color: context.cvColors().borderInput, width: 1)
+                        : null,
                   ),
                   child: Text(
                     interval.l10n(context),
-                    style: context.h4().copyWith(
-                        color: isSelected
-                            ? context.cvColors().main
-                            : context.cvColors().textFirst),
+                    style: context
+                        .h4()
+                        .copyWith(color: context.cvColors().textFirst),
                   ),
                 ),
               );

@@ -658,7 +658,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
       _rowItem(context,
           isLoading: isLoading,
           title: context.l10n().k_line_introduction_market_rank,
-          value: (currencyOverview?.marketRank != null) ? 'No.${currencyOverview?.marketRank}' : '--', valueColor: context.cvColors().main),
+          value: (currencyOverview?.marketRank != null) ? 'No.${currencyOverview?.marketRank}' : '--'),
       const SizedBox(height: 24),
       _rowItem(context,
           isLoading: isLoading,

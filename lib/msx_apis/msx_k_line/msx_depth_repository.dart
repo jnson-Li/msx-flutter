@@ -119,12 +119,19 @@ class MSX_DepthModel {
     symbol = model.symbol ?? '';
   }
 
-  MSX_DepthModel.fromFuturesDepth(MSXFuturesDepth model) {
+  /// [fallbackSymbol] 为本次请求的交易对。无盘口的合约（如 RWA）快照会返回
+  /// HTTP 200 但 s/u/b/a 全是 null，此时用请求的交易对补齐，
+  /// 否则 [MSXDepthProducer.historyCome] 会把它当成其他交易对丢弃，
+  /// 页面收不到任何回调而一直显示骨架。
+  MSX_DepthModel.fromFuturesDepth(MSXFuturesDepth model, {String? fallbackSymbol}) {
     timestamp = model.timestamp ?? 0;
     lastUpdateId = model.lastUpdateId ?? 0;
     bids = model.bids ?? <String, String>{};
     asks = model.asks ?? <String, String>{};
-    symbol = model.symbol ?? '';
+    final responseSymbol = model.symbol;
+    symbol = (responseSymbol == null || responseSymbol.isEmpty)
+        ? (fallbackSymbol ?? '')
+        : responseSymbol;
   }
 
   MSX_DepthModel.fromFuturesDepthUpdate(MSXFuturesDepthUpdate model) {
@@ -532,7 +539,9 @@ class MSXFuturesDepthRepository extends MSXDepthRepository with FuturesListener 
   @override
   Future<MSX_DepthModel?> _getDepth({required String symbol, required int limit}) async {
     final result = await MSXFuturesRepository(type: type).depth(symbol: symbol, level: limit);
-    return result != null ? MSX_DepthModel.fromFuturesDepth(result) : null;
+    return result != null
+        ? MSX_DepthModel.fromFuturesDepth(result, fallbackSymbol: symbol)
+        : null;
   }
 
   @override
