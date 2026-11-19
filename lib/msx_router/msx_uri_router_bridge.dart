@@ -52,14 +52,22 @@ class MSXUriRouterBridge {
     return null;
   }
 
-  static Future<bool> handlePushLink(String? value) async {
+  static Future<bool> handlePushLink(
+    String? value, {
+    int retryCount = 0,
+  }) async {
     final link = validPushLink(value);
     if (link == null) return false;
     // 所有内部 scheme 均进入统一鉴权路由，不能将新 scheme 当作网页打开。
     if (MSXRouteScheme.isInternalUri(Uri.parse(link))) {
       return handleInternalUri(link, false);
     }
-    if (Global.navigatorKey.currentState == null) return false;
+    if (Global.navigatorKey.currentState == null) {
+      // 冷启动时导航器可能尚未完成首帧挂载，短暂延后重试避免丢失外部推送链接。
+      if (retryCount >= 10) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      return handlePushLink(link, retryCount: retryCount + 1);
+    }
     pushToWebView(url: link);
     return true;
   }

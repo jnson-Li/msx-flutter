@@ -43,8 +43,15 @@ class DeepLinkActivity : AppCompatActivity() {
             val host = data.host
             val path = data.path
             Log.e("FlutterChannel","scheme:${scheme}host:${host}path:${path}")
+            val methodName = if (scheme.equals("http", ignoreCase = true) ||
+                scheme.equals("https", ignoreCase = true)
+            ) {
+                "handlePushLink"
+            } else {
+                "handleInternalUri"
+            }
             FlutterChannelManager.callFlutterMethod(
-                methodName = "handleInternalUri",
+                methodName = methodName,
                 args = mapOf("uri" to data.toString(), "isPresent" to false),
                 callback = { result, errorCode, errorMsg ->
                     if (errorCode != null) {

@@ -10,8 +10,10 @@ import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_notifications/msx_notifications_main_page.dart';
 import 'package:msx/msx_notifications/msx_notifications_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart';
+import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 
 class _Repository extends MSXNotificationsRepository {
   int loads = 0;
@@ -19,11 +21,23 @@ class _Repository extends MSXNotificationsRepository {
   final writes = <Completer<bool?>>[];
   final listCalls = <Map<String, Object?>>[];
   bool includeDynamicGroup = false;
+  Completer<List<MSXUserLetterGroupModel>?>? pendingGroup;
+  bool returnNullGroup = false;
+  bool throwGroupError = false;
 
   @override
   Future<List<MSXUserLetterGroupModel>?> getUserLetterGroup(
       {String? tag}) async {
     loads++;
+    if (pendingGroup != null) {
+      return pendingGroup!.future;
+    }
+    if (throwGroupError) {
+      throw StateError('simulated group load failure');
+    }
+    if (returnNullGroup) {
+      return null;
+    }
     return [
       MSXUserLetterGroupModel(
         type: MSXNotificationType.important,
@@ -162,5 +176,52 @@ void main() {
     expect(find.byType(MSXNotificationsPage), findsOneWidget);
     expect(repository.listCalls.last['typeCode'], 'XCARD');
     expect(repository.listCalls.last['type'], isNull);
+  });
+
+  testWidgets('请求分组期间展示骨架占位，返回后展示接口分组', (tester) async {
+    final completer = Completer<List<MSXUserLetterGroupModel>?>();
+    final repository = _Repository()..pendingGroup = completer;
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationsMainPage(repository: repository),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(MSXNotificationShimmerWidget), findsWidgets);
+    expect(find.byType(MSXNotificationTypeItemWidget), findsNothing);
+    expect(find.byType(MSXEmptyDataWidget), findsNothing);
+
+    completer.complete([
+      MSXUserLetterGroupModel(
+        type: MSXNotificationType.system,
+        typeCode: '1',
+        unreadNum: 2,
+        content: 'loaded preview',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MSXNotificationShimmerWidget), findsNothing);
+    expect(find.byType(MSXNotificationTypeItemWidget), findsOneWidget);
+    expect(find.text('loaded preview'), findsOneWidget);
+  });
+
+  testWidgets('分组接口返回 null 或异常时降级展示空态', (tester) async {
+    final nullRepo = _Repository()..returnNullGroup = true;
+    await open(tester, nullRepo);
+    expect(find.byType(MSXEmptyDataWidget), findsOneWidget);
+    expect(find.byType(MSXNotificationTypeItemWidget), findsNothing);
+
+    final errorRepo = _Repository()..throwGroupError = true;
+    await open(tester, errorRepo);
+    expect(find.byType(MSXEmptyDataWidget), findsOneWidget);
+    expect(find.byType(MSXNotificationTypeItemWidget), findsNothing);
   });
 }

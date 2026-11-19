@@ -11,7 +11,9 @@ import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_notifications/msx_notifications_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart'; // 新增
+import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/generated/jc_assets.dart';
@@ -31,12 +33,14 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
   List<MSXUserLetterGroupModel>? _list;
   late final _repository = widget.repository ?? MSXNotificationsRepository();
   int _loadId = 0;
+  bool _isLoading = false;
   bool _readingAll = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.tag != MSXNotificationTag.copyTrading) {
+      _isLoading = true;
       _getData();
     }
   }
@@ -89,25 +93,15 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
 
   Widget _buildGroupList(BuildContext context) {
     final groups = _list;
-    if (groups == null) {
-      final defaultTypes = _getNotificationTypes();
+    if (_isLoading && (groups == null || groups.isEmpty)) {
       return ListView.builder(
         padding: const EdgeInsets.only(top: 8),
-        itemCount: defaultTypes.length,
-        itemBuilder: (context, index) {
-          final type = defaultTypes[index];
-          return MSXNotificationTypeItemWidget(
-            type: type,
-            typeCode: type.value.toString(),
-            unreadCount: 0,
-            content: '',
-            createTime: 0,
-            onTap: () {
-              _navigateToNotificationsPage(type: type, typeCode: type.value.toString());
-            },
-          );
-        },
+        itemCount: 4,
+        itemBuilder: (context, index) => const MSXNotificationShimmerWidget(),
       );
+    }
+    if (groups == null || groups.isEmpty) {
+      return const Center(child: MSXEmptyDataWidget());
     }
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8),
@@ -135,15 +129,6 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
     );
   }
 
-  List<MSXNotificationType> _getNotificationTypes() {
-    return [
-      MSXNotificationType.system,
-      MSXNotificationType.latestOnline,
-      MSXNotificationType.popularActivity,
-      MSXNotificationType.important
-    ];
-  }
-
   Future<void> _navigateToNotificationsPage({
     MSXNotificationType? type,
     String? typeCode,
@@ -166,12 +151,22 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
 
   Future<void> _getData() async {
     final id = ++_loadId;
+    if (_list == null && !_isLoading && mounted) {
+      setState(() => _isLoading = true);
+    }
     try {
       final groups = await _repository.getUserLetterGroup();
-      if (!mounted || id != _loadId || groups == null) return;
-      setState(() => _list = groups);
+      if (!mounted || id != _loadId) return;
+      setState(() {
+        _isLoading = false;
+        if (groups != null) {
+          _list = groups;
+        }
+      });
     } catch (error) {
       logger.e('Notification groups failed: ${error.runtimeType}');
+      if (!mounted || id != _loadId) return;
+      setState(() => _isLoading = false);
     }
   }
 
