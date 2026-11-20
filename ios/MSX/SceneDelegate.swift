@@ -39,6 +39,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             appDelegate.pushUIReady = true
             appDelegate.flushPendingPushTap()
             if let response = connectionOptions.notificationResponse {
+                appDelegate.reportRemoteNotificationOpenedIfNeeded(response)
                 appDelegate.handleNotification(userInfo: response.notification.request.content.userInfo)
             }
         }

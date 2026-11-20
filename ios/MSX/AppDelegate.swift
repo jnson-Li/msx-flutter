@@ -364,10 +364,18 @@ extension AppDelegate {
         completionHandler([.banner, .badge, .sound])
     }
 
+    func reportRemoteNotificationOpenedIfNeeded(_ response: UNNotificationResponse) {
+        guard response.notification.request.trigger is UNPushNotificationTrigger else { return }
+        let userInfo = response.notification.request.content.userInfo
+        if !Intercom.isIntercomPushNotification(userInfo) {
+            MTPushService.handleRemoteNotification(userInfo)
+        }
+    }
+
     override func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         if response.notification.request.trigger is UNPushNotificationTrigger {
             let userInfo = response.notification.request.content.userInfo
-            if !Intercom.isIntercomPushNotification(userInfo) { MTPushService.handleRemoteNotification(userInfo) }
+            reportRemoteNotificationOpenedIfNeeded(response)
             handleNotification(userInfo: userInfo)
         }
         completionHandler()

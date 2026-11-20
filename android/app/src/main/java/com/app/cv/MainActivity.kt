@@ -28,11 +28,13 @@ import com.app.cv.flutter.HostAppInfoHandler
 import com.app.cv.flutter.HostContainerDelegate
 import com.app.cv.flutter.IFlutterMainPageLifecycleDelegate
 import com.app.cv.util.isNotificationEnabled
+import com.engagelab.privates.push.api.MTPushPrivatesApi
 import com.tamsiree.rxkit.RxTool
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugins.GeneratedPluginRegistrant
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 object FlutterRoutes {
 
@@ -101,6 +103,8 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
                 entrypoint = "main",
                 initRoute = initRouter
             )
+        // 厂商/FCM 通道直接拉起 MainActivity 时补报 EngageLab 点击统计。
+        reportVendorPushOpenedIfNeeded(intent)
         // 在 super.onCreate 之前消费推送 Intent，避免 FlutterFragmentActivity 默认深链把外部 URL 当成 GoRouter 路径（如 "/"）覆盖路由栈。
         val pendingPushUri = consumePushIntentUri(intent)
         super.onCreate(savedInstanceState)
@@ -132,6 +136,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
 
 
     override fun onNewIntent(intent: Intent) {
+        reportVendorPushOpenedIfNeeded(intent)
         // 在 super.onNewIntent 之前消费推送 Intent，防止 Flutter 自带 NavigationChannel 发送 pushRouteInformation 重置 GoRouter 栈。
         val pendingPushUri = consumePushIntentUri(intent)
         super.onNewIntent(intent)
@@ -140,6 +145,45 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
             dispatchNativeRoute(uri = pendingPushUri, isPush = true)
         } else {
             handleDeepLink(intent)
+        }
+    }
+
+    private fun reportVendorPushOpenedIfNeeded(intent: Intent?) {
+        if (intent == null) return
+        if (intent.getBooleanExtra("msxPushNotification", false)) return
+        if (intent.getBooleanExtra("msxVendorPushReported", false)) return
+        val rawPayload = try {
+            val extras = intent.extras
+            val fromExtras = extras?.getString("JMessageExtra")
+                ?: extras?.getString("MTMessageExtra")
+            if (!fromExtras.isNullOrBlank()) {
+                fromExtras
+            } else {
+                val fromData = intent.data?.toString()?.trim()
+                if (fromData != null && fromData.startsWith("{")) fromData else null
+            }
+        } catch (error: Exception) {
+            Log.w("MainActivity", "Read vendor push payload failed: ${error.javaClass.simpleName}")
+            null
+        } ?: return
+
+        try {
+            val json = JSONObject(rawPayload)
+            val messageId = json.optString("msg_id").trim()
+            val romType = json.optInt("rom_type", -1)
+            if (messageId.isNotEmpty() && romType >= 0) {
+                MTPushPrivatesApi.reportNotificationOpened(
+                    applicationContext,
+                    messageId,
+                    romType.toByte(),
+                    ""
+                )
+                intent.putExtra("msxVendorPushReported", true)
+                intent.removeExtra("JMessageExtra")
+                intent.removeExtra("MTMessageExtra")
+            }
+        } catch (error: Exception) {
+            Log.w("MainActivity", "Report vendor push opened failed: ${error.javaClass.simpleName}")
         }
     }
 

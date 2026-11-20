@@ -15,6 +15,7 @@ class PushReceiver : MTCommonReceiver() {
     }
 
     override fun onNotificationClicked(context: Context, message: NotificationMessage) {
+        super.onNotificationClicked(context, message)
         val clickUrl = try {
             message.extras?.getString("click_link") ?: message.extras?.getString("clickUrl") ?: ""
         } catch (error: Exception) {
