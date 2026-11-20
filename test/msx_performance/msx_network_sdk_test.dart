@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
@@ -7,6 +10,8 @@ import 'package:firebase_performance_platform_interface/src/pigeon/messages.pige
     as pigeon;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_performance/msx_config_network_performance.dart';
 import 'package:msx/msx_performance/msx_network_clients.dart';
 import 'package:http/http.dart' as http;
@@ -15,10 +20,42 @@ import 'package:http/testing.dart';
 class _Adapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options,
-          Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
-      ResponseBody.fromString('abc', 200, headers: {
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.uri.path == '/api/order') {
+      return ResponseBody.fromString('abc', 200, headers: {
         Headers.contentLengthHeader: ['3']
       });
+    }
+    const bodies = <String, Object>{
+      '/api/rejected': {'code': 1001, 'msg': 'fixture message'},
+      '/api/gzip-rejected': {'rc': 1, 'mc': 'ORDER_REJECTED', 'ma': <String>[]},
+      '/api/futures-rejected': {
+        'biz': 'future',
+        'code': 400,
+        'msgInfo': {'code': 'contract_not_open'},
+      },
+      '/api/return-code': {'returnCode': 8001},
+      '/api/gzip-http-error': {'code': 1002},
+      '/api/gateway-error': {'code': 502},
+      '/api/unsafe-code': {'code': 'person@example.invalid'},
+      '/api/download-error': {'error': {'code': 'EXPORT_FAILED'}},
+      '/api/success': {'code': 0, 'data': {'code': 1003}},
+    };
+    const errorStatuses = {'/api/gzip-http-error': 422, '/api/gateway-error': 502};
+    final path = options.uri.path;
+    final data = bodies[path];
+    final status = errorStatuses[path] ?? 200;
+    final compressed = path.startsWith('/api/gzip-');
+    final bytes = utf8.encode(jsonEncode(data));
+    return ResponseBody.fromBytes(
+      compressed ? gzip.encode(bytes) : bytes,
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+        if (compressed) 'content-encoding': ['gzip'],
+      },
+    );
+  }
   @override
   void close({bool force = false}) {}
 }
@@ -36,6 +73,7 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final starts = <pigeon.HttpMetricOptions>[];
     final stops = <pigeon.HttpMetricAttributes>[];
+    final stoppedByUrl = <String, pigeon.HttpMetricAttributes>{};
     messenger.setMockDecodedMessageHandler<Object?>(
       const BasicMessageChannel<Object?>('$prefix.startHttpMetric',
           pigeon.FirebasePerformanceHostApi.pigeonChannelCodec),
@@ -49,8 +87,11 @@ void main() {
       const BasicMessageChannel<Object?>('$prefix.stopHttpMetric',
           pigeon.FirebasePerformanceHostApi.pigeonChannelCodec),
       (message) async {
-        stops
-            .add((message as List<Object?>)[1]! as pigeon.HttpMetricAttributes);
+        final args = message as List<Object?>;
+        final index = args[0]! as int;
+        final attributes = args[1]! as pigeon.HttpMetricAttributes;
+        stops.add(attributes);
+        stoppedByUrl[starts[index - 1].url] = attributes;
         return <Object?>[null];
       },
     );
@@ -87,5 +128,69 @@ void main() {
     expect(stops.last.attributes!['trigger'], 'startup');
     expect(stops.last.responsePayloadSize, 6);
     expect(stops.last.httpResponseCode, 200);
+
+    final request = MSXRequest.forTesting(dio, host: 'fixture.invalid');
+    bool handleError(MSXJCBizError _) => true;
+    pigeon.HttpMetricAttributes metricFor(String path) =>
+        stoppedByUrl['https://fixture.invalid$path']!;
+
+    Future<void> expectBusinessError(
+        String path, Future<dynamic> response, String? expectedCode) async {
+      await expectLater(response, throwsA(isA<MSXJCBizError>()));
+      final metric = metricFor(path);
+      expect(metric.httpResponseCode, 200);
+      expect(metric.attributes!['outcome'], 'complete');
+      expect(metric.attributes!['business_error_code'], expectedCode);
+    }
+
+    await Future.wait([
+      expectBusinessError(
+        '/api/rejected',
+        request.get(path: '/api/rejected', apiErrorHandler: handleError),
+        '1001',
+      ),
+      expectBusinessError(
+        '/api/gzip-rejected',
+        request.getGzipJson(
+            path: '/api/gzip-rejected', apiErrorHandler: handleError),
+        'ORDER_REJECTED',
+      ),
+      expectBusinessError(
+        '/api/futures-rejected',
+        request.post(
+            path: '/api/futures-rejected', apiErrorHandler: handleError),
+        'contract_not_open',
+      ),
+      expectBusinessError(
+        '/api/return-code',
+        request.get(path: '/api/return-code', apiErrorHandler: handleError),
+        '8001',
+      ),
+      expectBusinessError(
+        '/api/unsafe-code',
+        request.get(path: '/api/unsafe-code', apiErrorHandler: handleError),
+        null,
+      ),
+      expectBusinessError(
+        '/api/download-error',
+        request.getBytes(
+            path: '/api/download-error', apiErrorHandler: handleError),
+        'EXPORT_FAILED',
+      ),
+    ]);
+    await expectLater(
+      request.getGzipJson(path: '/api/gzip-http-error'),
+      throwsA(isA<DioException>().having((error) => error.response?.data,
+          'decoded error body', {'code': 1002})),
+    );
+    expect(metricFor('/api/gzip-http-error').httpResponseCode, 422);
+    expect(metricFor('/api/gzip-http-error').attributes!['business_error_code'],
+        '1002');
+    await expectLater(request.get(path: '/api/gateway-error'),
+        throwsA(isA<DioException>()));
+    expect(metricFor('/api/gateway-error').attributes!['business_error_code'],
+        isNull);
+    expect(await request.get(path: '/api/success'), {'code': 1003});
+    expect(metricFor('/api/success').attributes!['business_error_code'], isNull);
   });
 }

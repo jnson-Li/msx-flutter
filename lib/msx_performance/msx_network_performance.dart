@@ -6,7 +6,7 @@ import 'package:firebase_performance/firebase_performance.dart';
 import 'msx_firebase_trace_context.dart';
 import 'msx_page_performance.dart';
 
-/// 只上传请求元数据；不读取请求体、鉴权头、Cookie 或响应正文。
+/// 只上传请求元数据和已校验的业务错误码。
 abstract class MSXNetworkMetric {
   Future<void> start();
   void attribute(String name, String value);
@@ -174,7 +174,7 @@ class MSXNetworkSpan {
   String? contentType;
   int? bytes;
 
-  void finish({String outcome = 'complete'}) {
+  void finish({String outcome = 'complete', String? businessErrorCode}) {
     if (_finished) return;
     _finished = true;
     _timer?.cancel();
@@ -182,6 +182,9 @@ class MSXNetworkSpan {
     try {
       metric.attribute('outcome', outcome);
       metric.response(status, bytes, contentType);
+      if (businessErrorCode != null) {
+        metric.attribute('business_error_code', businessErrorCode);
+      }
     } catch (error) {
       MSXPagePerformance.reportFailure(error);
     }

@@ -177,10 +177,14 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 - 两个 Dio 入口共享统计预算：同一方法及归一化 URL 每 5 秒最多一条、每个单调时钟分钟窗口最多 60 条、同时最多 16 条。预算不足仍发送全部业务请求，采样发生在创建 SDK 指标前。端点记录最多 256 项，满后淘汰最早项。
 - `config.json` 继续使用独立 HTTP 监控，不占上述预算，也不会重复计数。新增 HTTP 包装客户端只作为显式接入能力提供，不替换全局 `http.Client` 或 Zone；当前明确排除的直接 HTTP 线路测速不使用它。
 - 按要求排除 RPC、WebGame、图片/分享下载、诊断上传、线路测速，各入口保留原客户端。本次不扩展 WebView 内部资源、JavaScript 请求或 WebSocket 消息采集。
-- 指标属性为 `build_mode`、`app_env`、`request_source`、`outcome`，不上传业务请求头或正文。统计 URL 去除 userinfo、query、fragment，数字 ID、长串和地址类路径段归一化；实际业务 URL 保持不变。
+- 指标属性为 `build_mode`、`app_env`、`request_source`、`outcome`。采样到的 `MSXRequest` 业务错误还会带上 `business_error_code`，从协议约定的 `mc`、合约 `msgInfo.code`、`rc`、`code`、`error.code` 或 `returnCode` 中提取一个符合格式的稳定错误码。成功响应、仅有 HTTP 状态的错误及无响应的网络异常均省略该属性。不上传业务请求头、完整响应、错误文案或参数。统计 URL 去除 userinfo、query、fragment，数字 ID、长串和地址类路径段归一化；实际业务 URL 保持不变。
 - 普通 Dio 响应计时包含其响应接收与 Dio 解码阶段；大小仅使用已知 Content-Length，不重新序列化业务对象。流式响应逐块计数，不复制或缓冲正文，并透传暂停、继续、错误与取消。
-- SDK start 是本地跨平台调用，采样请求开始前等待完成以保证计时顺序；SDK stop 异步执行，不等待服务器上传，也不阻塞业务响应。SDK 异常仅记录错误类型，不覆盖业务成功或原始异常。
+- SDK start 是本地跨平台调用，采样请求开始前等待完成以保证计时顺序。为补业务错误码，采样的 `MSXRequest` 在原有业务解包后结束指标，普通 JSON 或 gzip 解包耗时计入该请求指标。SDK stop 异步执行，不等待服务器上传。SDK 异常仅记录错误类型，不覆盖业务成功或原始异常。
 - 统计最多保留 60 秒，超时标记 `outcome=timeout` 并释放统计资源；它不取消业务请求，该样本不能视为完整长请求耗时。完成、错误和取消分别标记 `complete`、`error`、`cancelled`，重复回调不会重复停止。
+
+业务错误码与 HTTP 状态码分开记录。例如 HTTP `200` 携带业务错误 `1001` 时，网络指标的 HTTP 状态仍为 `200`，并附带 `business_error_code=1001`。Firebase 的内置网络成功率仍按 HTTP 状态计算。业务失败样本可按 `business_error_code` 属性筛选，统计范围受原有采样预算限制。
+
+接入业务错误码时运行了 8 个 Firebase 和 HTTP 请求相关测试文件，68 项通过。SDK 通道测试覆盖普通 JSON、gzip、文件接口、HTTP 失败及成功响应，并确认 HTTP 状态和业务错误码独立上报。Firebase 后台实际入库待真机验证。
 
 ### config.json 后台定位
 

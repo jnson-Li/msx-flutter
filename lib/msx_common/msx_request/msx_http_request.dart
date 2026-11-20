@@ -1,6 +1,7 @@
 import 'package:msx/msx_performance/msx_network_clients.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_common/msx_request/msx_platform_headers.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'package:msx/msx_common/msx_request/msx_biz_error_debug.dart';
@@ -94,6 +95,75 @@ class MSXRequest {
     return "${_getSchemata()}://$baseHost$path";
   }
 
+  /// 将业务解包结果交给同一次 HTTP 采样，避免重复上报或重复请求。
+  Future<R> _withBusinessTrace<T, R>(
+    Future<Response<T>> Function(Map<String, dynamic> extra) send,
+    FutureOr<R> Function(Response<T> response) decode, {
+    void Function(DioException)? decodeHttpError,
+  }) async {
+    final trace = MSXBusinessNetworkTrace();
+    Response<T>? response;
+    String? errorCode;
+    try {
+      response = await send(trace.requestExtra);
+      return await decode(response);
+    } on MSXJCBizError catch (error) {
+      if (trace.isTracked && response?.statusCode == 200) {
+        errorCode = _businessErrorCode(error.responseBody ?? response?.data);
+        if (errorCode == null && error.type == MSXJCErrorType.unauthorized) {
+          errorCode = _safeBusinessErrorCode(error.code);
+        }
+      }
+      rethrow;
+    } on DioException catch (error) {
+      decodeHttpError?.call(error);
+      if (trace.isTracked && error.type == DioExceptionType.badResponse) {
+        errorCode = _businessErrorCode(error.response?.data,
+            httpStatus: error.response?.statusCode);
+      }
+      rethrow;
+    } finally {
+      trace.finish(errorCode: errorCode);
+    }
+  }
+
+  static final _businessErrorCodePattern = RegExp(
+      r'^(?:-?[0-9]{1,9}|[A-Za-z]{2,24}(?:_(?:[A-Za-z][A-Za-z0-9]{0,15}|[0-9]{1,6}))+)$');
+
+  static String? _safeBusinessErrorCode(Object? value) {
+    if (value is! String && value is! int) return null;
+    final code = value.toString();
+    if (code.length > 64 || code == '0' || code == '200') return null;
+    return _businessErrorCodePattern.stringMatch(code) == code ? code : null;
+  }
+
+  /// 仅统计已知协议字段中的短错误标识，排除文案、参数和重复的 HTTP 状态码。
+  static String? _businessErrorCode(Object? body, {int? httpStatus}) {
+    Object? envelope = body;
+    if (body is String && body.length <= 4096) {
+      try {
+        envelope = jsonDecode(body);
+      } on FormatException {
+        return null;
+      }
+    }
+    if (envelope is! Map) return null;
+    final detail = envelope['error'];
+    final messageInfo = envelope['msgInfo'];
+    for (final candidate in [
+      envelope['mc'],
+      if (envelope['biz'] == 'future' && messageInfo is Map) messageInfo['code'],
+      envelope['rc'],
+      envelope['code'],
+      if (detail is Map) detail['code'],
+      envelope['returnCode'],
+    ]) {
+      final code = _safeBusinessErrorCode(candidate);
+      if (code != null && code != httpStatus?.toString()) return code;
+    }
+    return null;
+  }
+
   /// post 发送 api 接口请求
   Future post({
     required String path,
@@ -112,13 +182,16 @@ class MSXRequest {
     }
     final url = _buildUrl(path);
     try {
-      final response = await _dio.post(url,
-          data: formData ?? data,
-          options: Options(headers: headers),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.post(url,
+            data: formData ?? data,
+            options: Options(extra: extra, headers: headers),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
       // if (kDebugMode) {
       //   logger.i(
@@ -180,12 +253,17 @@ class MSXRequest {
     logger.e(
         "==========> post url = ${Uri.tryParse(url)?.path}, queryParameters = ${msxAuthLogValue(queryParameters)}");
     try {
-      final response = await _dio.post(url,
-          data: formData ?? data,
-          options: Options(headers: headers, contentType: "application/json"),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.post(url,
+            data: formData ?? data,
+            options: Options(
+              extra: extra, headers: headers, contentType: "application/json"),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       if (isBehaviorTracker) {
         // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
         // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
@@ -241,12 +319,17 @@ class MSXRequest {
     }
     final url = _buildUrl(path);
     try {
-      final response = await _dio.post(url,
-          data: formData ?? data,
-          options: Options(headers: headers, contentType: "application/json"),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.post(url,
+            data: formData ?? data,
+            options: Options(
+              extra: extra, headers: headers, contentType: "application/json"),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       if (isBehaviorTracker) {
         // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
         // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
@@ -303,12 +386,16 @@ class MSXRequest {
     }
     final url = _buildUrl(path);
     try {
-      final response = await _dio.get(url,
-          data: data,
-          options: Options(headers: headers),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.get(url,
+            data: data,
+            options: Options(extra: extra, headers: headers),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       if (isBehaviorTracker) {
         // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
         // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
@@ -366,14 +453,22 @@ class MSXRequest {
     final url = _buildUrl(path);
     int? diagnosticHttpStatus;
     try {
-      final response = await _dio.get(url,
-          data: data,
-          options: Options(headers: headers),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      diagnosticHttpStatus = response.statusCode;
-      final dataJSON =
-          (responseDecoder ?? MSXDioWrapper.responseWrapper)(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.get(url,
+            data: data,
+            options: Options(extra: extra, headers: headers),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) {
+          diagnosticHttpStatus = response.statusCode;
+          return Pair(
+            response,
+            (responseDecoder ?? MSXDioWrapper.responseWrapper)(response),
+          );
+        },
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
       // if (kDebugMode || kEnableDevTool) {
       //   logger.i(
@@ -442,38 +537,43 @@ class MSXRequest {
     final timing = MSXGzipJsonTiming();
     Object? failure;
     try {
-      final response = await _dio.get<List<int>>(url,
-          queryParameters: queryParameters,
-          // 第一次下载进度回调即第一块响应体到达，用来拆分“等待”和“下载”。
-          onReceiveProgress: (_, __) => timing.markFirstByte(),
-          options: Options(
-            headers: {'accept-encoding': 'gzip'},
-            responseType: ResponseType.bytes,
+      return await _withBusinessTrace(
+        (extra) => _dio.get<List<int>>(url,
+            queryParameters: queryParameters,
+            // 第一次下载进度回调即第一块响应体到达，用来拆分“等待”和“下载”。
+            onReceiveProgress: (_, __) => timing.markFirstByte(),
+            options: Options(
+              extra: extra,
+              headers: {'accept-encoding': 'gzip'},
+              responseType: ResponseType.bytes,
+            )),
+        (response) async {
+          timing
+            ..statusCode = response.statusCode
+            ..contentEncoding = response.headers.value('content-encoding')
+            ..receivedBytes = response.data?.length
+            ..markDownloaded();
+          // 压缩体较小时主线程解析只需几毫秒，开 isolate 的往返反而更慢（实测 626KB 目录
+          // 约 4ms 对 8ms）；只有超过阈值的大响应才放到后台 isolate，避免卡主线程。
+          final bytes = response.data ?? const <int>[];
+          final body = bytes.length >= msxGzipJsonIsolateThreshold
+              ? await compute(msxDecodeJsonBytes, bytes)
+              : msxDecodeJsonBytes(bytes);
+          timing.markDecoded();
+          return MSXDioWrapper.responseWrapper(Response(
+            requestOptions: response.requestOptions,
+            data: body,
+            statusCode: response.statusCode,
+            statusMessage: response.statusMessage,
+            headers: response.headers,
           ));
-      timing
-        ..statusCode = response.statusCode
-        ..contentEncoding = response.headers.value('content-encoding')
-        ..receivedBytes = response.data?.length
-        ..markDownloaded();
-      // 压缩体较小时主线程解析只需几毫秒，开 isolate 的往返反而更慢（实测 626KB 目录
-      // 约 4ms 对 8ms）；只有超过阈值的大响应才放到后台 isolate，避免卡主线程。
-      final bytes = response.data ?? const <int>[];
-      final body = bytes.length >= msxGzipJsonIsolateThreshold
-          ? await compute(msxDecodeJsonBytes, bytes)
-          : msxDecodeJsonBytes(bytes);
-      timing.markDecoded();
-      return MSXDioWrapper.responseWrapper(Response(
-        requestOptions: response.requestOptions,
-        data: body,
-        statusCode: response.statusCode,
-        statusMessage: response.statusMessage,
-        headers: response.headers,
-      ));
+        },
+        decodeHttpError: _decodeGzipErrorBody,
+      );
     } catch (error) {
       failure = error;
       if (error is DioException) {
         timing.statusCode ??= error.response?.statusCode;
-        _decodeGzipErrorBody(error);
       }
       if (error is MSXJCBizError) {
         logger.e(
@@ -541,43 +641,46 @@ class MSXRequest {
   }) async {
     final url = _buildUrl(path);
     try {
-      final response = await _dio.get<List<int>>(url,
-          queryParameters: queryParameters,
-          options: Options(
-            responseType: ResponseType.bytes,
-            // 与 Web 导出一致；默认的 application/json 会让服务端把二进制当文本输出而损坏文件
-            headers: {'Accept': 'application/vnd.ms-excel'},
-          ));
-      final bytes = response.data ?? const <int>[];
-      final contentType =
-          response.headers.value(Headers.contentTypeHeader) ?? '';
-      // xlsx 是 zip（PK\x03\x04 开头），即使响应头标成 json 也不能按 JSON 解码
-      final isZipFile = bytes.length >= 4 &&
-          bytes[0] == 0x50 &&
-          bytes[1] == 0x4b &&
-          bytes[2] == 0x03 &&
-          bytes[3] == 0x04;
-      final looksJson = !isZipFile &&
-          (contentType.contains('json') ||
-              (bytes.isNotEmpty && bytes.first == 0x7b));
-      if (looksJson) {
-        MSXDioWrapper.responseWrapper(Response(
-          requestOptions: response.requestOptions,
-          data: msxDecodeJsonBytes(bytes),
-          statusCode: response.statusCode,
-          statusMessage: response.statusMessage,
-          headers: response.headers,
-        ));
-        throw const FormatException('文件接口返回了 JSON 而非文件内容');
-      }
-      if (bytes.isEmpty) {
-        throw const FormatException('文件内容为空');
-      }
-      return Uint8List.fromList(bytes);
+      return await _withBusinessTrace(
+        (extra) => _dio.get<List<int>>(url,
+            queryParameters: queryParameters,
+            options: Options(
+              extra: extra,
+              responseType: ResponseType.bytes,
+              // 与 Web 导出一致；默认的 application/json 会让服务端把二进制当文本输出而损坏文件
+              headers: {'Accept': 'application/vnd.ms-excel'},
+            )),
+        (response) {
+          final bytes = response.data ?? const <int>[];
+          final contentType =
+              response.headers.value(Headers.contentTypeHeader) ?? '';
+          // xlsx 是 zip（PK\x03\x04 开头），即使响应头标成 json 也不能按 JSON 解码
+          final isZipFile = bytes.length >= 4 &&
+              bytes[0] == 0x50 &&
+              bytes[1] == 0x4b &&
+              bytes[2] == 0x03 &&
+              bytes[3] == 0x04;
+          final looksJson = !isZipFile &&
+              (contentType.contains('json') ||
+                  (bytes.isNotEmpty && bytes.first == 0x7b));
+          if (looksJson) {
+            MSXDioWrapper.responseWrapper(Response(
+              requestOptions: response.requestOptions,
+              data: msxDecodeJsonBytes(bytes),
+              statusCode: response.statusCode,
+              statusMessage: response.statusMessage,
+              headers: response.headers,
+            ));
+            throw const FormatException('文件接口返回了 JSON 而非文件内容');
+          }
+          if (bytes.isEmpty) {
+            throw const FormatException('文件内容为空');
+          }
+          return Uint8List.fromList(bytes);
+        },
+        decodeHttpError: _decodeGzipErrorBody,
+      );
     } catch (error) {
-      if (error is DioException) {
-        _decodeGzipErrorBody(error);
-      }
       if (error is MSXJCBizError) {
         logger.e(
             "==========> ⛔ getBytes url = ${Uri.tryParse(url)?.path} ,error_code = ${msxAuthLogValue(error.code, response: true, key: "code")}, error_type = ${error.runtimeType}, reason = ${error.message}");
@@ -621,12 +724,16 @@ class MSXRequest {
     }
     final url = _buildUrl(path);
     try {
-      final response = await _dio.put(url,
-          data: data,
-          options: Options(headers: headers),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.put(url,
+            data: data,
+            options: Options(extra: extra, headers: headers),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       if (isBehaviorTracker) {
         // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
         // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
@@ -662,11 +769,16 @@ class MSXRequest {
   }) async {
     final url = _buildUrl(path);
     try {
-      final response = await _dio.delete(url,
-          data: data,
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
+      final tracedResponse = await _withBusinessTrace(
+        (extra) => _dio.delete(url,
+            data: data,
+            options: Options(extra: extra),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+      );
+      final response = tracedResponse.first;
+      final dataJSON = tracedResponse.second;
       if (isBehaviorTracker) {
         // 开启行为追踪的请求在返回前等待 SQLite 接收；日志失败只作独立诊断，
         // 不将已成功的交易响应改成失败，避免调用方误重试业务请求。
@@ -702,16 +814,17 @@ class MSXRequest {
   }) async {
     final url = _buildUrl(path);
     try {
-      final response = await _dio.post(
-        url,
-        data: formData,
-        options: Options(headers: headers),
-        queryParameters: queryParameters,
-        cancelToken: cancelToken,
-        onSendProgress: onSendProgress,
+      return await _withBusinessTrace(
+        (extra) => _dio.post(
+          url,
+          data: formData,
+          options: Options(extra: extra, headers: headers),
+          queryParameters: queryParameters,
+          cancelToken: cancelToken,
+          onSendProgress: onSendProgress,
+        ),
+        MSXDioWrapper.responseWrapper,
       );
-      final dataJSON = MSXDioWrapper.responseWrapper(response);
-      return dataJSON;
     } catch (e) {
       _resolveResponseError(url: url, e: e, apiErrorHandler: apiErrorHandler);
       rethrow;

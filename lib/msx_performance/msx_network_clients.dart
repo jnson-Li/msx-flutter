@@ -13,6 +13,23 @@ Dio msxCreateMonitoredDio(
   return dio;
 }
 
+/// 由业务解包方持有，接收已采样的 HTTP 指标并在解包后补充错误码。
+class MSXBusinessNetworkTrace {
+  static const _key = 'msx.businessNetworkTrace';
+  MSXNetworkSpan? _span;
+  String _outcome = 'complete';
+
+  Map<String, dynamic> get requestExtra => {_key: this};
+
+  bool get isTracked => _span != null;
+
+  void finish({String? errorCode}) {
+    final span = _span;
+    _span = null;
+    span?.finish(outcome: _outcome, businessErrorCode: errorCode);
+  }
+}
+
 class MSXNetworkInterceptor extends Interceptor {
   MSXNetworkInterceptor(this.performance);
   final MSXNetworkPerformance performance;
@@ -31,6 +48,18 @@ class MSXNetworkInterceptor extends Interceptor {
     return values == null || values.isEmpty ? null : values.first;
   }
 
+  void _finishResponse(RequestOptions options, MSXNetworkSpan span,
+      {String outcome = 'complete', bool deferForBusinessCode = true}) {
+    final trace = options.extra[MSXBusinessNetworkTrace._key];
+    if (deferForBusinessCode && trace is MSXBusinessNetworkTrace) {
+      trace
+        .._span = span
+        .._outcome = outcome;
+    } else {
+      span.finish(outcome: outcome);
+    }
+  }
+
   // 普通响应已由 Dio 收完正文；stream 响应等待消费结束/取消再结束计时。
   void _complete(RequestOptions options, Response<dynamic>? response) {
     final span = _spans[options];
@@ -46,7 +75,7 @@ class MSXNetworkInterceptor extends Interceptor {
       final length = int.tryParse(
           _firstHeader(response, Headers.contentLengthHeader) ?? '');
       if (length != null && length >= 0) span.bytes = length;
-      span.finish();
+      _finishResponse(options, span);
     }
   }
 
@@ -63,13 +92,19 @@ class MSXNetworkInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    // 非 2xx/取消等错误必须立即结束；不能等待调用方消费错误响应的流。
+    // 无响应和取消立即结束。有正文的 HTTP 错误可由业务解包方补错误码。
     final span = _spans[err.requestOptions];
     _spans[err.requestOptions] = null;
     if (span != null) {
       span.status = err.response?.statusCode;
-      span.finish(
-          outcome: err.type == DioExceptionType.cancel ? 'cancelled' : 'error');
+      _finishResponse(
+        err.requestOptions,
+        span,
+        outcome: err.type == DioExceptionType.cancel ? 'cancelled' : 'error',
+        deferForBusinessCode: err.type == DioExceptionType.badResponse &&
+            err.response?.data is! ResponseBody &&
+            err.response?.data != null,
+      );
     }
     handler.next(err);
   }
