@@ -18,6 +18,9 @@ String msxQuotaCelebrityDetailH5Path(int id) =>
 /// 美股总览只展示前两位名人。
 const int msxQuotaCelebrityPageSize = 2;
 
+/// 列表接口的 status 过滤参数，固定传 1（只返回上线的人物）。
+const int msxQuotaCelebrityListStatus = 1;
+
 /// 卡片是 250 日收益，曲线按同样天数请求。
 const int msxQuotaCelebrityChartDays = 250;
 
@@ -200,6 +203,7 @@ class MSXQuotaCelebrityRepository implements MSXQuotaCelebritySource {
       queryParameters: {
         'pageSize': msxQuotaCelebrityPageSize,
         'pageIndex': 1,
+        'status': msxQuotaCelebrityListStatus,
       },
     );
     return MSXQuotaCelebrity.parseList(raw)

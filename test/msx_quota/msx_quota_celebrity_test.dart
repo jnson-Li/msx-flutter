@@ -42,7 +42,11 @@ void main() {
       final items = await repo.fetchTop();
 
       expect(captured['path'], '/ex/spot/market/public/celebrity/list');
-      expect(captured['query'], {'pageSize': 2, 'pageIndex': 1});
+      // 列表只取 status=1 的名人，query 必须带上该参数。
+      expect(
+        captured['query'],
+        {'pageSize': 2, 'pageIndex': 1, 'status': 1},
+      );
       expect(items.map((item) => item.id), [28, 33]);
       expect(items.first.avatar, startsWith('https://'));
       expect(items.first.name, 'Buffett Holdings');
