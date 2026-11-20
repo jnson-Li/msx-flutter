@@ -1,3 +1,4 @@
+import 'package:msx/msx_apis/msx_k_line/msx_trade_repository.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
@@ -209,6 +210,64 @@ void main() {
     MSXKlineMarketType.uType,
     MSXKlineMarketType.rwaFutures
   ]) {
+    testWidgets('${market.name} K 线查看另一币对时使用该持仓的杠杆',
+        (tester) async {
+      await tester.pumpWidget(ProviderScope(
+        child: Consumer(builder: (_, ref, __) {
+          kGlobalRef = ref;
+          return const SizedBox();
+        }),
+      ));
+      final provider = futuresStateProvider(type: market);
+      final tradingSymbol = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'other_usdt',
+        'underlyingType': 'U_BASED',
+        'initLeverage': 5,
+      });
+      final chartSymbol = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'aapl_usdt',
+        'underlyingType': 'U_BASED',
+        'contractSize': '0.001',
+        'initLeverage': 10,
+      });
+      kGlobalRef.read(provider.notifier)
+        ..updateSymbol(tradingSymbol)
+        ..updateAllPositionList([
+          MSXFuturesPositionModel.fromMap({
+            'symbol': chartSymbol.symbol,
+            'positionSide': 'LONG',
+            'positionSize': '1000',
+            'leverage': 20,
+          }),
+        ]);
+      final state = kGlobalRef.read(provider);
+      final chartState = MSXKlineDataRepository.quantityLeverageState(
+          state, symbol: chartSymbol.symbol, config: chartSymbol);
+      expect(chartState!.getLeverage(MSXLongShortDirection.LONG), BigInt.from(20));
+      expect(state.getLeverage(MSXLongShortDirection.LONG), BigInt.from(5));
+      expect(MSXKlineDataRepository.quantityLeverageState(
+        state, symbol: chartSymbol.symbol, config: tradingSymbol,
+      ), isNull);
+      String tradeAmount(int? leverage, {
+        String quantity = '1000',
+        MSXUnitType unit = MSXUnitType.costValue,
+      }) =>
+          MSXKlineDataRepository.tradeRecordQuantity(
+            MSXTradeModel(amount: quantity, price: '350'),
+            unit: unit,
+            market: market,
+            config: chartSymbol,
+            leverage: leverage,
+            precision: 2,
+          );
+      expect(tradeAmount(20), '17.5');
+      expect(tradeAmount(null), '--');
+      expect(tradeAmount(null,
+          quantity: '1.0000000000000001', unit: MSXUnitType.amount),
+          '0.0010000000000000001');
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('${market.name} chart order preserves fractional contracts',
         (tester) async {
       await Lokalise.initMock();

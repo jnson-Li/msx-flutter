@@ -2,6 +2,7 @@ import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_futures/msx_math/msx_home/msx_futures_home_math.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_diamond_node_slisder.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
@@ -42,7 +43,9 @@ Future<void> showCloseBottomSheet(
   final limitOnly = await loadRwaFuturesLimitOnly(context, market: coinType,
       symbols: [MSXFuturesDataCenter.getSymbolModel(coinType: coinType, symbol: data.symbol)]);
   if (limitOnly == null || !context.mounted ||
-      account != MSXUserInfoManager().getUserInfo()?.token) return;
+      account != MSXUserInfoManager().getUserInfo()?.token) {
+    return;
+  }
   MSXUserBehaviorTracker().trackPageView('仓位平仓弹框', isDialog: true, extraData: {
     "symbol": data.symbol,
     "origQty": data.positionSize,
@@ -125,12 +128,14 @@ class MSXJCFuturesClosePopWidgetState
   ///
   final _focusNode = FocusNode();
 
-  /// 持仓数量
-  Decimal get _maxZhang {
-    return widget.positionModel.positionSize.decimal;
-  }
+  /// 已被平仓委托占用的张数不能再次用于平仓。
+  Decimal get _maxZhang => MSXFuturesMath.closableQuantity(widget.positionModel);
 
-  late Decimal _maxAmounts;
+  Decimal get _minimum =>
+      MSXFuturesOrderQuantity.minimum(_symbolModel.tradeMinQty.decimal);
+
+  Decimal get _maxOrderQuantity =>
+      MSXFuturesOrderQuantity.floor(_maxZhang, minQty: _minimum);
 
   ///
   final _floatMarginsProvider =
@@ -156,14 +161,35 @@ class MSXJCFuturesClosePopWidgetState
     return ref.read(futuresStateProvider(type: _coinType)).unitType;
   }
 
-  ///
-  // 保存滑杆已经对齐的张数，避免显示金额再反算百分比产生二次舍入。
-  Decimal? _sliderOrderQuantity;
-  bool _updatingSliderQuantity = false;
+  // 默认 100%、滑杆和超限回填都保留原始张数，手动编辑才按显示单位反算。
+  Decimal? _selectedOrderQuantity;
+
+  Decimal get _inputZhang =>
+      _selectedOrderQuantity ?? _manualInputZhang(_unitType);
+
+  Decimal _manualInputZhang(MSXUnitType unit) {
+    final price = _latestPrice;
+    final zhang = MSXUnitConverter.getDecimalZhang(
+      unitType: unit,
+      sideType: widget.positionModel.isLong
+          ? MSXLongShortDirection.LONG
+          : MSXLongShortDirection.SHORT,
+      isUBased: _coinType.isUBased,
+      par: _symbolModel.tradeContractSize,
+      amounts: _countController?.text ?? '',
+      inputPrice: price,
+      newestPrice: price,
+      leverage: BigInt.from(widget.positionModel.leverage),
+    );
+    if (unit == MSXUnitType.cont || unit == MSXUnitType.amount) return zhang;
+    return MSXFuturesOrderQuantity.floor(zhang, minQty: _minimum);
+  }
 
   int get _countF {
     if (_unitType == MSXUnitType.cont) return 0;
-    if (_unitType == MSXUnitType.amount) return _symbolModel.contractSize.decimal.scale;
+    if (_unitType == MSXUnitType.amount) {
+      return _symbolModel.tradeContractSize.decimal.scale;
+    }
     return MSXFuturesDataCenter.getCountPrecision(
         coinType: _coinType, symbolM: _symbolModel);
   }
@@ -174,65 +200,66 @@ class MSXJCFuturesClosePopWidgetState
   //
   static const double _inputViewHeight = 40;
 
-  //
-  String getQty({Decimal? zhang}) {
-    zhang ??= MSXFuturesOrderQuantity.floor(_maxZhang, minQty: _symbolModel.minQty.decimal);
-    final price = _latestPrice.decimal
-        .formatString(digits: _symbolModel.pricePrecision)
-        .removeGroupingSeparator()
-        .toString();
+  String? _displayQuantity(Decimal zhang) {
     final qty = MSXUnitConverter.getShowDecimalAmounts(
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: zhang,
-      par: _symbolModel.contractSize.toString(),
-      price: price,
+      par: _symbolModel.tradeContractSize,
+      price: _latestPrice,
       lever: widget.positionModel.leverage,
     );
-    return qty.decimal.scaleString(digits: _countF);
+    final amount = Decimal.tryParse(qty);
+    if (amount == null) return null;
+    final formatted = amount.scaleString(digits: _countF).decimal;
+    return (formatted == Decimal.zero ? amount : formatted).toString();
+  }
+
+  void _selectQuantity(Decimal zhang) {
+    _selectedOrderQuantity = zhang;
+    final text = _displayQuantity(zhang) ?? '';
+    final controller = _countController!;
+    if (text != controller.text) {
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+    _updateQuantityProgress();
+  }
+
+  void _updateQuantityProgress() {
+    final percent = MSXUnitConverter.amountPercent(
+      amount: _inputZhang,
+      maximum: _maxOrderQuantity,
+    );
+    _slisderStateKey.currentState?.updateValue(percent.shift(-2).toDouble());
+    _updateFloatMargins();
+  }
+
+  void _onQuantityChanged(String _) {
+    _selectedOrderQuantity = null;
+    final controller = _countController!;
+    final maximum = _displayQuantity(_maxOrderQuantity);
+    if (maximum != null &&
+        clampFuturesCloseQuantityInput(controller.value, maximum) !=
+            controller.value) {
+      _selectQuantity(_maxOrderQuantity);
+      return;
+    }
+    _updateQuantityProgress();
   }
 
   void _initUIData() {
     _textController = TextEditingController();
-    _textController?.addListener(() {
-      _updateFloatMargins();
-    });
-
-    _countController = TextEditingController();
-    _countController?.addListener(() {
-      if (!_updatingSliderQuantity) _sliderOrderQuantity = null;
-      final controller = _countController!;
-      final qty = getQty();
-      final limited = clampFuturesCloseQuantityInput(controller.value, qty);
-      // 超限输入立即回填可交易上限，缓存对应张数；嵌套监听同步滑杆和盈亏。
-      // 写回期间保留缓存，避免金额显示值反算时再次舍入；后续手动编辑会清除缓存。
-      if (limited != controller.value) {
-        _sliderOrderQuantity = MSXFuturesOrderQuantity.floor(
-            _maxZhang, minQty: _symbolModel.minQty.decimal);
-        _updatingSliderQuantity = true;
-        try {
-          controller.value = limited;
-        } finally {
-          _updatingSliderQuantity = false;
-        }
-        return;
-      }
-      final text = controller.text;
-      double progress = qty.decimal > Decimal.zero
-          ? (text.decimal | qty.decimal).toDouble() : 0;
-      if (progress > 1) progress = 1;
-      _slisderStateKey.currentState?.updateValue(progress);
-      _updateFloatMargins();
-    });
+    _textController?.addListener(_updateFloatMargins);
+    _selectedOrderQuantity = _maxOrderQuantity;
+    _countController = TextEditingController(
+      text: _displayQuantity(_maxOrderQuantity),
+    );
   }
 
   void _initData() {
-    ///
-    _updateFloatMargins();
-
-    /// 设置输入框最大值
-    _countController!.text = _maxAmounts.toString();
-
     /// 设置市价的输入框
     // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
     final latestPrice = ref.read(futuresStateProvider(type: _coinType)
@@ -250,10 +277,9 @@ class MSXJCFuturesClosePopWidgetState
 
   /// 更新预计盈亏的值和颜色
   void _updateFloatMargins() {
-    final progress = _slisderStateKey.currentState?.value.decimal ?? 1.decimal;
-
+    final zhang = _inputZhang;
     if ((!_isSelectedMarketPrice && _textController!.text.isEmpty) ||
-        progress == Decimal.zero) {
+        zhang <= Decimal.zero) {
       Color valueColor = context.cvColors().textFirst;
       ref.read(_floatMarginsProvider.notifier).update((state) => '--');
       ref
@@ -263,11 +289,6 @@ class MSXJCFuturesClosePopWidgetState
     }
 
     /// 预计盈亏
-    /// 张数
-    final zhang = _sliderOrderQuantity ?? MSXFuturesDataCenter.getZhang(
-        coinType: _coinType,
-        symbol: _symbolModel.symbol,
-        count: _countController?.text ?? '');
     final expectedPl = MSXFuturesPositionMath(
             coinType: _coinType, position: widget.positionModel)
         .mathFloatProfit_isolated(
@@ -302,37 +323,15 @@ class MSXJCFuturesClosePopWidgetState
     _isSelectedMarketPrice = !_limitOnly;
     _initUIData();
     _addListener();
-    _maxAmounts = getQty().decimal;
-    Future.delayed(Duration.zero).then((value) {
-      if (mounted) _initData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _initData();
+        _updateQuantityProgress();
+      }
     });
   }
 
   void _addListener() {
-    _focusNode.addListener(() {
-      if (_focusNode.hasFocus == false) {
-        final amounts = _countController!.text.decimal;
-        double progress = 0;
-        Decimal zhang = Decimal.zero;
-        final maxAmounts = getQty().decimal;
-        String text = "";
-        if (amounts > maxAmounts) {
-          progress = 1;
-          zhang = progress.decimal * _maxZhang;
-          text = getQty(zhang: zhang);
-        } else if (amounts <= 0.decimal) {
-          progress = 0;
-          zhang = progress.decimal * _maxZhang;
-          text = getQty(zhang: zhang);
-        } else {
-          progress = (amounts | maxAmounts).toDouble();
-          text = amounts.formatString(digits: _countF);
-        }
-        _slisderStateKey.currentState?.updateValue(progress);
-        _updateFloatMargins();
-      }
-    });
-
     _textFocusNode.addListener(() {
       if (_textFocusNode.hasFocus == false) {
         if (_isSelectedMarketPrice) {
@@ -361,6 +360,10 @@ class MSXJCFuturesClosePopWidgetState
 
   @override
   void dispose() {
+    _textController?.dispose();
+    _countController?.dispose();
+    _textFocusNode.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -369,9 +372,20 @@ class MSXJCFuturesClosePopWidgetState
     ref.listen(
         futuresStateProvider(type: _coinType)
             .select((v) => v.latestTradeOrTickerPriceFor(_symbolModel.symbol)), (previous, next) {
-      // 最新价变化同时刷新价值单位下的可平上限，输入框保留用户当前输入。
-      setState(() => _maxAmounts = getQty().decimal);
-      _updateFloatMargins();
+      // 行情变化只更新所选张数的显示值，手动输入继续按最新行情计算。
+      final selected = _selectedOrderQuantity;
+      if (selected != null) {
+        _selectQuantity(selected);
+      } else {
+        _updateQuantityProgress();
+      }
+      setState(() {});
+    });
+    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
+        (previous, next) {
+      // 单位切换时先保留旧单位对应的张数，再按新单位回填。
+      _selectQuantity(_selectedOrderQuantity ?? _manualInputZhang(previous ?? next));
+      setState(() {});
     });
     ref.listen(
         futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap),
@@ -388,18 +402,10 @@ class MSXJCFuturesClosePopWidgetState
             scale: _symbolModel.pricePrecision) ??
         "--";
 
-    /// 持仓数量
-    bool foreType = _symbolModel.contractType != "PREDICT" ? false : true;
-
-    ///
-    final amountsUnit = foreType == true
-        ? "USDT"
-        : _coinType.amountsUnit(
-            ref: ref, unitType: _unitType, symbolModel: _symbolModel);
-
-    ///
-    final singleShowName = widget.positionModel.singleShowName(context) ?? "";
-    final futureType = widget.positionModel.futureType(context) ?? "";
+    final amountsUnit = _coinType.amountsUnit(
+        ref: ref, unitType: _unitType, symbolModel: _symbolModel);
+    final singleShowName = widget.positionModel.singleShowName(context);
+    final futureType = widget.positionModel.futureType(context);
 
     ///
     final direction =
@@ -494,20 +500,12 @@ class MSXJCFuturesClosePopWidgetState
                         /// 滑竿
                         _customSlider(),
 
-                        /// 持仓数量
+                        /// 可平数量
                         _getTitleValueWidget(
                           16,
-                          context.l10n().futures_size,
-                          value: "${_maxAmounts.toString()} $amountsUnit",
-                          // buttonCallBack: () {
-                          //   /// 全部
-                          //   _slisderStateKey.currentState?.selectedAll();
-                          //   BigInt zhang =
-                          //       (1.decimal * _maxZhang.decimal).toBigInt();
-                          //   _countController!.text = getQty(zhang: zhang);
-                          //   FocusManager.instance.primaryFocus?.unfocus();
-                          //   _updateFloatMargins();
-                          // },
+                          context.l10n().futures_avail_size,
+                          value:
+                              "${_displayQuantity(_maxOrderQuantity) ?? '--'} $amountsUnit",
                         ),
 
                         /// 预计盈亏
@@ -640,13 +638,15 @@ class MSXJCFuturesClosePopWidgetState
 
   /// 数量
   Widget _numberInputWidget() {
-    final unit = _coinType.amountsUnit(ref: ref, symbolModel: _symbolModel);
+    final unit = _coinType.amountsUnit(
+        ref: ref, unitType: _unitType, symbolModel: _symbolModel);
     return MSXCommonTradeTextfieldWidget(
       inputFormatters: [MSXFuturesQuantityFormatter(
         digits: _countF,
         onRejected: () => XCMToast.error(context.l10n().futures_quantity_precision_error.format(['$_countF'])),
       )],
       controller: _countController!,
+      onChanged: _onQuantityChanged,
       focusNode: _focusNode,
       hintText: context.l10n().count,
       rightText: unit,
@@ -671,15 +671,11 @@ class MSXJCFuturesClosePopWidgetState
         isEnabled: true,
         isShowBubble: false,
         valueChanged: (value) {
-          final zhang = MSXFuturesOrderQuantity.floor(
-            _maxZhang * value.decimal | 100.decimal,
-            minQty: _symbolModel.minQty.decimal,
-          );
-          _sliderOrderQuantity = zhang;
-          _updatingSliderQuantity = true;
-          _countController!.text = getQty(zhang: zhang);
-          _updatingSliderQuantity = false;
-          _updateFloatMargins();
+          _selectQuantity(MSXUnitConverter.getSliderZhang(
+            maximum: _maxZhang,
+            percent: value,
+            minimum: _minimum,
+          ));
         },
       ),
     );
@@ -730,7 +726,9 @@ class MSXJCFuturesClosePopWidgetState
     final limitOnly = await loadRwaFuturesLimitOnly(context,
         market: _coinType, symbols: [_symbolModel]);
     if (limitOnly == null || !mounted ||
-        _account != MSXUserInfoManager().getUserInfo()?.token) return;
+        _account != MSXUserInfoManager().getUserInfo()?.token) {
+      return;
+    }
     if (limitOnly && widget.positionModel.welfareAccount == true) {
       showRwaFuturesMarketClosedTip(context);
       return;
@@ -745,14 +743,9 @@ class MSXJCFuturesClosePopWidgetState
       return;
     }
     final symbol = widget.positionModel.symbol;
-    // 滑杆数量直接复用已对齐的张数；手动输入按当前单位换算，不再由百分比反算。
-    final inputZhang = _sliderOrderQuantity ?? MSXFuturesDataCenter.getZhang(
-      coinType: _coinType,
-      symbol: symbol,
-      count: _countController?.text ?? '0',
-    );
+    final inputZhang = _inputZhang;
     // 输入阶段已限制上限；提交仍复核整数张、最小量和可平数量，超限时不静默改单。
-    if (!MSXFuturesOrderQuantity.isValid(inputZhang, minQty: _symbolModel.minQty.decimal)) {
+    if (!MSXFuturesOrderQuantity.isValid(inputZhang, minQty: _minimum)) {
       XCMToast.error(MSXFuturesQuantityText.error(context, _symbolModel, inputZhang));
       return;
     }
@@ -760,7 +753,7 @@ class MSXJCFuturesClosePopWidgetState
       XCMToast.error(context.l10n().toast_num_can_close_max_error);
       return;
     }
-    final orderQuantity = MSXFuturesOrderQuantity.serialize(inputZhang, minQty: _symbolModel.minQty.decimal);
+    final orderQuantity = MSXFuturesOrderQuantity.serialize(inputZhang, minQty: _minimum);
 
     final positionSide = widget.positionModel.positionSide;
     final orderSide = widget.positionModel.isLong ? "SELL" : "BUY";

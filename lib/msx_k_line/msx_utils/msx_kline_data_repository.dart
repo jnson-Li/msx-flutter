@@ -37,6 +37,7 @@ import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_ws_helper.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
+import 'package:msx/msx_k_line/msx_order_book_quantity_format.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_interval_enum.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_displayed_bars.dart';
 import 'package:msx/msx_k_line/msx_utils/msx_kline_header_price.dart';
@@ -218,6 +219,55 @@ class MSXKlineDataRepository
     }
     final shared = state.latestTradeOrTickerPriceFor(symbol);
     return shared.isEmpty ? null : shared;
+  }
+
+  // 独立 K 线可以浏览其他币对。复用交易页杠杆规则，但使用当前详情的配置和分层。
+  static MSXFuturesState? quantityLeverageState(
+    MSXFuturesState state, {
+    required String symbol,
+    MSXFuturesSymbolModel? config,
+  }) {
+    final key = symbol.trim().toLowerCase();
+    if (state.symbolM.symbol.trim().toLowerCase() == key) return state;
+    if (config == null || config.symbol.trim().toLowerCase() != key) return null;
+    final brackets = state.allLeverList.firstOrNullWhere(
+        (item) => item.symbol.trim().toLowerCase() == key);
+    return state.copyWith(
+      symbolM: config,
+      symbolLeverList: brackets?.leverageBrackets ?? [],
+    );
+  }
+
+  static String tradeRecordQuantity(
+    MSXTradeModel trade, {
+    required MSXUnitType unit,
+    required MSXKlineMarketType market,
+    required MSXFuturesSymbolModel? config,
+    required int? leverage,
+    required int? precision,
+  }) {
+    final value = MSXContractQuantityDisplay.convert(
+      contracts: trade.amount,
+      contractSize: config?.tradeContractSize,
+      unit: unit,
+      isUBased: market.isUBased,
+      price: trade.price,
+      leverage: leverage,
+    );
+    if (value == null) return '--';
+    final digits = unit == MSXUnitType.cont || unit == MSXUnitType.amount
+        ? max(precision ?? 0, value.scale)
+        : precision ?? 18;
+    final app = MSXAppInfoManager();
+    final isChinese = app.languageIsChinese();
+    return formatOrderBookQuantity(
+      value.toString(),
+      scale: digits,
+      mode: MSXRoundingMode.floor,
+      mDecimalSeparator: app.decimalSeparator(),
+      mGroupingSeparator: app.groupSeparator(),
+      abbreviations: isChinese ? const {8: '亿', 4: '万'} : null,
+    ) ?? '--';
   }
 
   String? _latestPrice(String? fallback) {
@@ -1168,8 +1218,14 @@ class MSXKlineDataRepository
       return;
     }
     final currentPrice = _ticker?.price;
-    final state = _marketType.futuresType == null ? null
-        : kGlobalRef.read(futuresStateProvider(type: _marketType));
+    final state = _marketType.futuresType == null ||
+            _futuresUnitType != MSXUnitType.costValue
+        ? null
+        : quantityLeverageState(
+            kGlobalRef.read(futuresStateProvider(type: _marketType)),
+            symbol: _symbol,
+            config: _futuresMarketConfig,
+          );
     final message = MSXJCDepthComputeMessage(
       marketType: _marketType,
       bidLeverage: state?.getLeverage(MSXLongShortDirection.LONG).toInt(),
@@ -1243,22 +1299,29 @@ class MSXKlineDataRepository
     _rawTradeRecords = (isFull ? datas : [...datas, ..._rawTradeRecords])
         .where((e) => e.symbol == null || e.symbol?.toLowerCase() == _symbol.toLowerCase())
         .sortedByDescending((e) => e.time ?? 0).take(30).toList();
+    final leverageState = _marketType.futuresType == null ||
+            _futuresUnitType != MSXUnitType.costValue
+        ? null
+        : quantityLeverageState(
+            kGlobalRef.read(futuresStateProvider(type: _marketType)),
+            symbol: _symbol,
+            config: _futuresMarketConfig,
+          );
     final values = _rawTradeRecords.map((data) {
       String? amount;
       if (_marketType.futuresType != null) {
         final buyerTakes = _marketType == MSXKlineMarketType.rwaFutures
             ? data.isBuy == false : data.isBuy == true;
-        final leverage = kGlobalRef.read(futuresStateProvider(type: _marketType))
-            .getLeverage(buyerTakes ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT).toInt();
-        final value = MSXContractQuantityDisplay.convert(
-          contracts: data.amount, contractSize: _futuresMarketConfig?.contractSize.toString(),
-          unit: _futuresUnitType, isUBased: _marketType.isUBased,
-          price: data.price, leverage: leverage,
+        final leverage = leverageState?.getLeverage(
+            buyerTakes ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT);
+        amount = tradeRecordQuantity(
+          data,
+          unit: _futuresUnitType,
+          market: _marketType,
+          config: _futuresMarketConfig,
+          leverage: leverage?.toInt(),
+          precision: precision,
         );
-        amount = value?.toDouble().toAbbreviationString(
-            scale: (_futuresUnitType == MSXUnitType.cont || _futuresUnitType == MSXUnitType.amount)
-                ? max(precision ?? 0, value.scale) : precision ?? 18,
-            mode: MSXRoundingMode.floor) ?? '--';
       } else {
         final rawScale = Decimal.tryParse(data.amount ?? '')?.scale ?? 0;
         amount = data.amount?.toDouble().toAbbreviationString(scale: max(precision ?? 18, rawScale));

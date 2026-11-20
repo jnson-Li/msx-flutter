@@ -50,7 +50,7 @@ class MSXJCFuturesWSHelper {
         final price = levelPrice != null && levelPrice > Decimal.zero
             ? data.price : message.currentPrice;
         final value = MSXContractQuantityDisplay.convert(
-          contracts: raw, contractSize: config?.contractSize.toString(),
+          contracts: raw, contractSize: config?.tradeContractSize,
           unit: unit, isUBased: message.marketType.isUBased,
           price: price, leverage: leverage,
         );

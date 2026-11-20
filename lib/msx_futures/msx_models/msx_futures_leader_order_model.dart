@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_position_model.dart';
 
 extension MSXFuturesLeaderOrderModelEx on MSXFuturesLeaderOrderModel {
@@ -6,21 +7,13 @@ extension MSXFuturesLeaderOrderModelEx on MSXFuturesLeaderOrderModel {
     var m = MSXFuturesPositionModel.init();
     m.symbol = symbolName;
     m.openMargin = "$openMargin";
-    m.isolatedMargin = "$isolatedMargin";
+    m.isolatedMargin = positionMargin;
     m.positionType = positionType;
     m.positionSide = positionSide;
-    int lever = openLeverage;
-    if (lever == 0) {
-      lever = leverage;
-    }
-    m.leverage = lever;
-    double price = entryPrice;
-    if (price == 0.0) {
-      price = openPrice;
-    }
-    m.entryPrice = "$price";
+    m.leverage = positionLeverage;
+    m.entryPrice = positionEntryPrice;
     m.openOrderMarginFrozen = "$openMargin";
-    m.positionSize = "$positionSize";
+    m.positionSize = positionContracts;
     m.closeOrderSize = "$closeOrderSize";
     m.triggerProfitPrice = triggerProfitPrice;
     m.triggerStopPrice = triggerStopPrice;
@@ -131,6 +124,23 @@ class MSXFuturesLeaderOrderModel {
   /// 平仓订单占用
   double closeOrderSize = 0.0;
 
+  // 保留 HTTP/WS 的原始张数供交易使用，旧展示调用仍可读取数值字段。
+  final String? _positionSizeText;
+  final String? _entryPriceText;
+  final String? _openPriceText;
+  final String? _isolatedMarginText;
+
+  String get positionEntryPrice {
+    final raw = _entryPriceText ?? entryPrice.toString();
+    return Decimal.tryParse(raw) == Decimal.zero
+        ? _openPriceText ?? openPrice.toString()
+        : raw;
+  }
+
+  String get positionMargin => _isolatedMarginText ?? isolatedMargin.toString();
+  String get positionContracts => _positionSizeText ?? positionSize.toString();
+  int get positionLeverage => openLeverage > 0 ? openLeverage : leverage;
+
   MSXFuturesLeaderOrderModel({
     required this.vailableCloseSize,
     required this.avatar,
@@ -139,6 +149,7 @@ class MSXFuturesLeaderOrderModel {
     required this.closeSize,
     required this.closeTime,
     required this.entryPrice,
+    String? entryPriceText,
     required this.fee,
     required this.followOrderCount,
     required this.id,
@@ -150,12 +161,15 @@ class MSXFuturesLeaderOrderModel {
     required this.leverage,
     required this.openMargin,
     required this.isolatedMargin,
+    String? isolatedMarginText,
     required this.openPrice,
+    String? openPriceText,
     required this.openSize,
     required this.openTime,
     required this.orderId,
     required this.positionSide,
     required this.positionSize,
+    String? positionSizeText,
     required this.positionType,
     required this.profitRate,
     required this.realizedPnl,
@@ -167,7 +181,10 @@ class MSXFuturesLeaderOrderModel {
     required this.triggerStopPrice,
     required this.contractType,
     required this.realizedProfit,
-  });
+  })  : _positionSizeText = positionSizeText,
+        _entryPriceText = entryPriceText,
+        _openPriceText = openPriceText,
+        _isolatedMarginText = isolatedMarginText;
 
   MSXFuturesLeaderOrderModel copyWith({
     double? vailableCloseSize,
@@ -214,6 +231,7 @@ class MSXFuturesLeaderOrderModel {
       closeSize: closeSize ?? this.closeSize,
       closeTime: closeTime ?? this.closeTime,
       entryPrice: entryPrice ?? this.entryPrice,
+      entryPriceText: entryPrice == null ? _entryPriceText : null,
       fee: fee ?? this.fee,
       followOrderCount: followOrderCount ?? this.followOrderCount,
       id: id ?? this.id,
@@ -225,12 +243,15 @@ class MSXFuturesLeaderOrderModel {
       leverage: leverage ?? this.leverage,
       openMargin: openMargin ?? this.openMargin,
       isolatedMargin: isolatedMargin ?? this.isolatedMargin,
+      isolatedMarginText: isolatedMargin == null ? _isolatedMarginText : null,
       openPrice: openPrice ?? this.openPrice,
+      openPriceText: openPrice == null ? _openPriceText : null,
       openSize: openSize ?? this.openSize,
       openTime: openTime ?? this.openTime,
       orderId: orderId ?? this.orderId,
       positionSide: positionSide ?? this.positionSide,
       positionSize: positionSize ?? this.positionSize,
+      positionSizeText: positionSize == null ? _positionSizeText : null,
       positionType: positionType ?? this.positionType,
       profitRate: profitRate ?? this.profitRate,
       realizedPnl: realizedPnl ?? this.realizedPnl,
@@ -254,6 +275,7 @@ class MSXFuturesLeaderOrderModel {
       closeSize: double.tryParse('${map['closeSize']}') ?? 0.0,
       closeTime: int.tryParse('${map['closeTime']}') ?? 0,
       entryPrice: double.tryParse('${map['entryPrice']}') ?? 0.0,
+      entryPriceText: map['entryPrice']?.toString(),
       fee: double.tryParse('${map['fee']}') ?? 0.0,
       followOrderCount: int.tryParse('${map['followOrderCount']}') ?? 0,
       id: int.tryParse('${map['id']}') ?? 0,
@@ -265,12 +287,15 @@ class MSXFuturesLeaderOrderModel {
       leverage: int.tryParse('${map['leverage']}') ?? 0,
       openMargin: double.tryParse('${map['openMargin']}') ?? 0.0,
       isolatedMargin: double.tryParse('${map['isolatedMargin']}') ?? 0.0,
+      isolatedMarginText: map['isolatedMargin']?.toString(),
       openPrice: double.tryParse('${map['openPrice']}') ?? 0.0,
+      openPriceText: map['openPrice']?.toString(),
       openSize: double.tryParse('${map['openSize']}') ?? 0.0,
       openTime: int.tryParse('${map['openTime']}') ?? 0,
       orderId: int.tryParse('${map['orderId']}') ?? 0,
       positionSide: map['positionSide'] ?? '',
       positionSize: double.tryParse('${map['positionSize']}') ?? 0.0,
+      positionSizeText: map['positionSize']?.toString(),
       positionType: map['positionType'] ?? '',
       profitRate: double.tryParse('${map['profitRate']}') ?? 0.0,
       realizedPnl: double.tryParse('${map['realizedPnl']}') ?? 0.0,
@@ -293,7 +318,7 @@ class MSXFuturesLeaderOrderModel {
       'closePrice': closePrice,
       'closeSize': closeSize,
       'closeTime': closeTime,
-      'entryPrice': entryPrice,
+      'entryPrice': _entryPriceText ?? entryPrice,
       'fee': fee,
       'followOrderCount': followOrderCount,
       'id': id,
@@ -304,13 +329,13 @@ class MSXFuturesLeaderOrderModel {
       'openLeverage': openLeverage,
       'leverage': leverage,
       'openMargin': openMargin,
-      'isolatedMargin': isolatedMargin,
-      'openPrice': openPrice,
+      'isolatedMargin': _isolatedMarginText ?? isolatedMargin,
+      'openPrice': _openPriceText ?? openPrice,
       'openSize': openSize,
       'openTime': openTime,
       'orderId': orderId,
       'positionSide': positionSide,
-      'positionSize': positionSize,
+      'positionSize': _positionSizeText ?? positionSize,
       'positionType': positionType,
       'profitRate': profitRate,
       'realizedPnl': realizedPnl,

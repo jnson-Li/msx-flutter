@@ -20,11 +20,15 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_close_pop_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_reveres_dialog.dart';
+import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_session.dart';
 import 'package:msx/msx_rwa/msx_rwa_futures_close_policy.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 
 MSXFuturesSymbolModel symbol(int id) => MSXFuturesSymbolModel.fromMap({
       'id': id,
@@ -127,6 +131,7 @@ void main() {
       WidgetTester tester, MSXKlineMarketType market, Widget child,
       {MSXUnitType unit = MSXUnitType.cont,
       MSXFuturesSymbolModel? config,
+      String? latestPrice,
       MSXStopPLType stopType = MSXStopPLType.updown,
       List<MSXFuturesPositionModel> positions = const [],
       bool sliver = false,
@@ -175,6 +180,14 @@ void main() {
       ..updateSymbol(config ?? symbol(104))
       ..updateUnitType(unit)
       ..updateAllPositionList(positions);
+    if (latestPrice != null) {
+      container.read(futuresStateProvider(type: market).notifier).updateTicker(
+            MSXFuturesTickertModel.fromMap({
+              's': (config ?? symbol(104)).symbol,
+              'c': latestPrice,
+            }),
+          );
+    }
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MSXAppTheme(
@@ -303,6 +316,110 @@ void main() {
     });
   }
 
+  // 实际弹窗与请求序列化一起验证，拦截 HTTP 请求以避免真实下单。
+  for (final market in [MSXKlineMarketType.uType, rwa]) {
+    for (final scenario in [
+      const _CloseQuantityCase(MSXUnitType.cont, '350', '1000', '1000'),
+      const _CloseQuantityCase(MSXUnitType.amount, null, '1', '1000'),
+      const _CloseQuantityCase(MSXUnitType.nominalValue, '350', '350', '1000'),
+      const _CloseQuantityCase(MSXUnitType.costValue, '350', '17.5', '1000'),
+      const _CloseQuantityCase(MSXUnitType.costValue, '350', '17.5', '500',
+          entered: '8.75'),
+      const _CloseQuantityCase(MSXUnitType.costValue, null, '', '800',
+          frozen: '200'),
+      const _CloseQuantityCase(MSXUnitType.costValue, '350', '14', '800',
+          frozen: '200', entered: '100'),
+      const _CloseQuantityCase(MSXUnitType.amount, '350', '1', '500',
+          entered: '0.5', switchToCostValue: true),
+    ]) {
+      testWidgets(
+          '${market.name} 平仓 ${scenario.unit.name} 行情 ${scenario.price} '
+          '手动数量 ${scenario.entered} 冻结 ${scenario.frozen}', (tester) async {
+        final dio = Dio();
+        addTearDown(dio.close);
+        final requests = <Object?>[];
+        dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+          requests.add(options.data['origQty']);
+          handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'rc': 0, 'result': true},
+          ));
+        }));
+        final config = MSXFuturesSymbolModel.fromMap({
+          ...symbol(104).toMap(),
+          'contractSize': '0.001',
+          'contractSizeString': '0.001',
+          'quoteCoinDisplayPrecision': 2,
+        });
+        final snapshot = {
+          'symbol': config.symbol,
+          'positionSide': 'LONG',
+          'positionSize': '1000',
+          'closeOrderSize': scenario.frozen,
+          'entryPrice': '100',
+          'leverage': 20,
+        };
+        // HTTP 和 WS 持仓都保留原始张数；价值单位验证同一提交契约。
+        final closePosition = scenario.unit == MSXUnitType.nominalValue
+            ? MSXFuturesPositionModel.fromPosition(
+                MSXFuturesPosition.fromJson(snapshot))
+            : parseFuturesPositionSnapshot([snapshot]).single;
+        final container = await mount(
+          tester,
+          market,
+          MSXJCFuturesClosePopWidget(
+            coinType: market,
+            positionModel: closePosition,
+            closePositionCallback: () {},
+            dealPosition: () {},
+            repository: MSXFuturesRepository(
+              type: market,
+              orderWebSocketStatus: () => 'fixture',
+              positionOrderRequest:
+                  MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+            ),
+          ),
+          unit: scenario.unit,
+          config: config,
+          latestPrice: scenario.price,
+          loading: true,
+        );
+        await tester.pumpAndSettle();
+        final quantity = find.byType(TextField).last;
+        String inputText() =>
+            tester.widget<TextField>(quantity).controller!.text;
+        expect(inputText(), scenario.display);
+        if (scenario.unit == MSXUnitType.nominalValue) {
+          // 模拟停留在弹窗期间行情上涨，100% 仍应提交相同张数。
+          container.read(futuresStateProvider(type: market).notifier).updateTicker(
+                MSXFuturesTickertModel.fromMap({'s': config.symbol, 'c': '700'}),
+              );
+          await tester.pumpAndSettle();
+        }
+        final entered = scenario.entered;
+        if (entered != null) {
+          await tester.enterText(quantity, entered);
+          await tester.pumpAndSettle();
+        }
+        if (scenario.switchToCostValue) {
+          container.read(futuresStateProvider(type: market).notifier)
+              .updateUnitType(MSXUnitType.costValue);
+          await tester.pumpAndSettle();
+          expect(inputText(), '8.75');
+        }
+        final context = tester.element(find.byType(MSXJCFuturesClosePopWidget));
+        final confirm = find.text(Lt.of(context).confirm);
+        await tester.ensureVisible(confirm);
+        await tester.tap(confirm);
+        await tester.pumpAndSettle();
+        expect(requests, [scenario.expected]);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
   // 挂载真实平仓弹窗，验证默认限价和点击锁定，普通合约保持市价且可以切换。
   for (final market in [rwa, MSXKlineMarketType.uType]) {
     testWidgets('close dialog price lock for ${market.name}', (tester) async {
@@ -377,15 +494,55 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('${market.name} 反手二次确认显示请求采用的整仓张数和杠杆',
+        (tester) async {
+      final previous = MSXUserInfoCase().getUserInfoCase;
+      MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture-session');
+      addTearDown(() => MSXUserInfoCase().setUserInfoCase = previous);
+      final withPendingClose = MSXFuturesPositionModel.fromMap({
+        ...position.toMap(),
+        'positionSize': '1000',
+        'closeOrderSize': '200',
+        'leverage': 20,
+      });
+      await mount(
+        tester,
+        market,
+        MSXJCFuturesReveresSecondDialog(
+          coinType: market,
+          showReveresDialogType: MSXJCShowReveresDialogType.all,
+          positionModel: withPendingClose,
+        ),
+        unit: MSXUnitType.costValue,
+        latestPrice: '350',
+        config: MSXFuturesSymbolModel.fromMap({
+          ...symbol(104).toMap(),
+          'contractSize': '0.001',
+          'contractSizeString': '0.001',
+          'quoteCoinDisplayPrecision': 2,
+        }),
+      );
+      expect(find.text('17.50 USDT'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('${market.name} 反手和全平在途时拦截重复持仓操作', (tester) async {
       final dio = Dio();
       addTearDown(dio.close);
       final paths = <String>[];
+      final quantities = <Object?>[];
       final requests = <RequestInterceptorHandler>[];
       dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        if (options.uri.path.endsWith('/order/create')) {
+          quantities.add(options.data['origQty']);
+        }
         paths.add(options.uri.path);
         requests.add(handler);
       }));
+      final withPendingClose = MSXFuturesPositionModel.fromMap({
+        ...position.toMap(), 'closeOrderSize': '2',
+      });
       await mount(tester, market, MSXJCFuturesPositionPageWidget(
         coinType: market,
         symbolChangeCallBack: (_) {},
@@ -396,18 +553,19 @@ void main() {
           orderWebSocketStatus: () => 'fixture',
           positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
         ),
-      ), positions: [position], sliver: true, loading: true);
+      ), positions: [withPendingClose], sliver: true, loading: true);
 
       final row = tester.widget<MSXJCPositionListCell>(find.byType(MSXJCPositionListCell));
       final title = tester.widget<MSXJCPositionTitleView>(find.byType(MSXJCPositionTitleView));
       var reverseFinished = false;
-      final first = row.backHandOrderBlock(position).whenComplete(() {
+      final first = row.backHandOrderBlock(withPendingClose).whenComplete(() {
         reverseFinished = true;
       });
-      await row.backHandOrderBlock(position);
+      await row.backHandOrderBlock(withPendingClose);
       title.closeAllBlock();
       await tester.pump(const Duration(milliseconds: 10));
       expect(paths, [endsWith('/order/create')]);
+      expect(quantities, ['5']);
       expect(EasyLoading.isShow, isTrue);
       requests[0].resolve(Response(
         requestOptions: RequestOptions(path: '/order/create'),
@@ -426,7 +584,7 @@ void main() {
       await tester.tap(find.text(l10n.jc_sure));
       await tester.pump();
       title.closeAllBlock();
-      await row.backHandOrderBlock(position);
+      await row.backHandOrderBlock(withPendingClose);
       await tester.pump(const Duration(milliseconds: 10));
       expect(paths, [endsWith('/order/create'), endsWith('/position/close-all')]);
       expect(EasyLoading.isShow, isTrue);
@@ -539,6 +697,67 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
+  }
+
+  for (final market in [rwa, MSXKlineMarketType.uType]) {
+    for (final unit in MSXUnitType.values) {
+      testWidgets('${market.name} 止盈止损 ${unit.name} 保留回填张数并换算手动数量',
+          (tester) async {
+        final restored = MSXFuturesPositionModel.fromMap({
+          'symbol': 'spcx_usdt',
+          'positionSide': 'LONG',
+          'positionSize': '1000',
+          'origQty': '100',
+          'entryPrice': '350.01',
+          'leverage': 20,
+        });
+        final config = MSXFuturesSymbolModel.fromMap({
+          ...symbol(104).toMap(),
+          'contractSize': '0.001',
+          'contractSizeString': '0.001',
+          'quoteCoinDisplayPrecision': 2,
+        });
+        final key = GlobalKey<MSX_FuturesStopPLSettingsFormWidgetState>();
+        const tab = MSXFuturesStopPLSettingsTabType.fixed;
+        final container = await mount(
+          tester,
+          market,
+          MSXFuturesStopPLSettingsFormWidget(
+            key: key,
+            coinType: market,
+            tabType: tab,
+            isUpdate: true,
+            positionM: restored,
+          ),
+          unit: unit,
+          config: config,
+        );
+        final provider = stopPLProvider(coinType: market, stopPLType: tab);
+        key.currentState!.syncQuantityInputToState();
+        expect(container.read(provider).amounts, '100');
+
+        final entered = {
+          MSXUnitType.cont: '200',
+          MSXUnitType.amount: '0.2',
+          MSXUnitType.nominalValue: '70.01',
+          MSXUnitType.costValue: '3.51',
+        };
+        await tester.enterText(find.byType(TextField).last, entered[unit]!);
+        await tester.pumpAndSettle();
+        key.currentState!.syncQuantityInputToState();
+        expect(container.read(provider).amounts, '200');
+        container.read(futuresStateProvider(type: market).notifier).updateUnitType(
+            unit == MSXUnitType.cont ? MSXUnitType.amount : MSXUnitType.cont);
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(find.byType(TextField).last);
+        expect(field.controller!.text.decimal,
+            (unit == MSXUnitType.cont ? '0.2' : '200').decimal);
+        key.currentState!.syncQuantityInputToState();
+        expect(container.read(provider).amounts, '200');
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   testWidgets('order TPSL is locked to limit orders when the session is closed',
@@ -669,4 +888,17 @@ void main() {
     expect(cell.substring(cell.indexOf('Future<void> showReveresDialog()')),
         contains('loadRwaFuturesLimitOnly'));
   });
+}
+
+class _CloseQuantityCase {
+  const _CloseQuantityCase(this.unit, this.price, this.display, this.expected,
+      {this.entered, this.frozen = '0', this.switchToCostValue = false});
+
+  final MSXUnitType unit;
+  final String? price;
+  final String display;
+  final String expected;
+  final String? entered;
+  final String frozen;
+  final bool switchToCostValue;
 }

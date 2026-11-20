@@ -20,6 +20,7 @@ class MSXJCFuturesPositionHistoryCell extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.model,
+    this.marketDataRepository,
   });
 
   //
@@ -27,6 +28,7 @@ class MSXJCFuturesPositionHistoryCell extends ConsumerStatefulWidget {
 
   //
   final MSXJCPositionHistoryModel model;
+  final MSXFuturesMarketDataRepository? marketDataRepository;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -85,7 +87,8 @@ class MSX_JCFuturesHistoryTrackCellState
   }
 
   void _initData() {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, _model.symbol!);
+    final repository = widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance;
+    final symbolModel = repository.symbol(_coinType, _model.symbol);
     setState(() {
       _symbolModel = symbolModel;
     });
@@ -246,9 +249,9 @@ class MSX_JCFuturesHistoryTrackCellState
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: closePositionSize,
-      par: (_symbolModel?.contractSize ?? 0.0).toString(),
+      par: _symbolModel?.tradeContractSize ?? '',
       price: _model.closeOpenPrice ?? "0.0",
-      lever: _model.startLeverage ?? 1,
+      lever: _model.startLeverage ?? 0,
     );
     final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return Row(
@@ -287,9 +290,9 @@ class MSX_JCFuturesHistoryTrackCellState
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: maxPositionSize,
-      par: (_symbolModel?.contractSize ?? '0.0').toString(),
+      par: _symbolModel?.tradeContractSize ?? '',
       price: _model.closeOpenPrice ?? "0.0",
-      lever: _model.startLeverage ?? 1,
+      lever: _model.startLeverage ?? 0,
     );
     final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return Row(

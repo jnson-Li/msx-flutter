@@ -3,6 +3,7 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 
 void main() {
   testWidgets('币本位循环小数余额能恰好支付两张合约的保证金', (tester) async {
@@ -174,6 +175,11 @@ void main() {
       expect(math.mathForcePrice(), expected);
       expect(math.mathMaintainMargins(), linear ? '5' : '0.05');
       expect(math.mathMarginsRate(), '0.05');
+      isolated.isolatedMargin = linear
+          ? '99.99999999999999999999'
+          : '0.9999999999999999999999';
+      expect(formatFuturesRiskRate(math.mathMarginsRate(exact: true)), '5.01%');
+      isolated.isolatedMargin = linear ? '100' : '1';
       // 切换盈亏显示后，风控值不变；更新标记价才会改变当前维持保证金。
       kGlobalRef.read(priceTypeProvider.notifier).state =
           MSXJCCoinSelectedPrice.NEW;

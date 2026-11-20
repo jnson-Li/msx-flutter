@@ -24,9 +24,11 @@ void showFuturesCloseProfitDialog(
 
 class MSXFuturesCloseProfitDialog extends ConsumerStatefulWidget {
   const MSXFuturesCloseProfitDialog(
-      {super.key, required this.coinType, required this.historyModel});
+      {super.key, required this.coinType, required this.historyModel,
+      this.marketDataRepository});
 
   final MSXJCPositionHistoryModel historyModel;
+  final MSXFuturesMarketDataRepository? marketDataRepository;
 
   final MSXKlineMarketType coinType;
 
@@ -42,7 +44,8 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
   }
 
   MSXFuturesSymbolModel? get _symbolModel {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(widget.coinType, _historyModel.symbol ?? '');
+    final repository = widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance;
+    final symbolModel = repository.symbol(widget.coinType, _historyModel.symbol);
     return symbolModel;
   }
 
@@ -80,9 +83,9 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
       unitType: _unitType,
       isUBased: widget.coinType.isUBased,
       zhang: closePositionSize,
-      par: _symbolModel!.contractSize.toString(),
+      par: _symbolModel!.tradeContractSize,
       price: _historyModel.closeOpenPrice ?? "0.0",
-      lever: _historyModel.startLeverage ?? 1,
+      lever: _historyModel.startLeverage ?? 0,
     );
     final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
     return origQtyValue;

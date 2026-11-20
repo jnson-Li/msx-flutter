@@ -155,12 +155,6 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
       );
     }
 
-    // 计算张，市价&名义价值取最新价
-    var finalPrice = getMathPrice(longshortType);
-    if (orderType == MSXFuturesOrderType.MARKET &&
-        unitType == MSXUnitType.nominalValue) {
-      finalPrice = newestPrice;
-    }
     // count转为张数
     final rawZhang = MSXUnitConverter.getDecimalZhang(
       unitType: unitType,
@@ -168,7 +162,7 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
       isUBased: symbolM.isUBased,
       par: par,
       amounts: count,
-      inputPrice: finalPrice,
+      inputPrice: _orderQuantityPrice(longshortType),
       newestPrice: newestPrice,
       leverage: leverage,
     );
@@ -179,10 +173,19 @@ extension MSXFuturesSateNotifierEx on MSXFuturesState {
     return MSXFuturesOrderQuantity.floor(rawZhang, minQty: symbolM.tradeMinQty.decimal);
   }
 
+  // 市价名义价值用最新成交价，确认回显与输入反算共用这一定价规则。
+  String _orderQuantityPrice(MSXLongShortDirection direction) {
+    if (orderType == MSXFuturesOrderType.MARKET &&
+        unitType == MSXUnitType.nominalValue) {
+      return latestTradeOrTickerPrice;
+    }
+    return getMathPrice(direction);
+  }
+
   // 获取订单交易的数量(当前选中单位)
   String getFinalOrderCount(MSXLongShortDirection longshortType) {
     return getShowDecimalAmounts(getZhang(longshortType),
-        isLong: longshortType.isLong);
+        isLong: longshortType.isLong, price: _orderQuantityPrice(longshortType));
   }
 
   // 整数张步长对应一张的币数量精度，不能被市场展示精度放宽。
@@ -376,7 +379,9 @@ extension MSXFuturesStateValidator on MSXFuturesState {
         return false;
       }
     }
-    final orderCount = getFinalOrderCount(longshortType);
+    // 风控阈值继续使用既有校验价格，确认页的金额按输入换算价格回显。
+    final orderCount = getShowDecimalAmounts(getZhang(longshortType),
+        isLong: longshortType.isLong);
     final countUnit = coinType.amountsUnit(ref: (context as WidgetRef));
     // 最小名义价值校验
     final min = getValidAmounts(

@@ -80,6 +80,7 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
     required this.orderModel,
     required this.reloadDataBlcok,
     this.marketDataRepository,
+    this.orderRepository,
     this.selectedPriceLoader,
   });
 
@@ -94,6 +95,7 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
 
   // 配置和偏好允许注入，以便在无 HTTP、WS 或原生存储的环境中验证完整弹窗。
   final MSXFuturesMarketDataRepository? marketDataRepository;
+  final MSXFuturesRepository? orderRepository;
   final int? Function()? selectedPriceLoader;
 
   @override
@@ -111,7 +113,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 接口
   MSXFuturesRepository get _apiServer {
-    return MSXFuturesRepository(type: _coinType);
+    return widget.orderRepository ?? MSXFuturesRepository(type: _coinType);
   }
 
   //
@@ -176,6 +178,8 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   // 数量
   late Decimal _zhangOrigQty = 0.decimal;
+  Decimal _quantityPrice = Decimal.zero;
+  bool _quantityEdited = false;
 
   // 按钮是否可以点击
   late bool _isEnable = false;
@@ -267,6 +271,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
       _configReady = true;
       _configFailed = false;
       _priceController.text = priceText;
+      _quantityPrice = priceText.decimal;
     });
     _isInitializing = false;
     // 价格和数量变化了
@@ -280,33 +285,6 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   }
 
   void _initListener() {
-    _countFocusNode.addListener(() {
-      if (_countFocusNode.hasFocus == false) {
-        if (_countController.text.isEmpty) {
-          _countController.text = "";
-        } else {
-          final inputCount = _countController.text;
-          final price = _priceController.text;
-          // 输入的数量转化为张
-          late Decimal inputZhang = MSXFuturesDataCenter.getZhang(
-            coinType: _coinType,
-            symbol: _symbolModel.symbol,
-            count: inputCount,
-            inputPrice: price,
-            leverage: BigInt.from(_orderModel.leverage),
-          );
-          setState(() {
-            _zhangOrigQty = inputZhang;
-          });
-          // final showAmounts = MSXFuturesDataCenter.zhangToShowAmounts(coinType: _coinType, symbolM: _symbolModel, zhang: inputZhang.toBigInt());
-          // _countController.text = showAmounts.decimal.scaleString(digits: _countPrecision);
-          _refreshConfirmButtonState();
-        }
-      }
-    });
-    _countController.addListener(() {
-      _inputValueChanged(inputType: MSXJCInputType.count, text: _countController.text);
-    });
     _priceController.addListener(() {
       _inputValueChanged(inputType: MSXJCInputType.price, text: _priceController.text);
     });
@@ -356,6 +334,19 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
               child: Text(context.l10n().load_error))
           : const CircularProgressIndicator()));
     }
+    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
+        (previous, next) {
+      // 单位切换只重建显示值，保留此次改单已确定的张数。
+      _countController.text = futuresDialogQuantity(
+        symbol: _symbolModel,
+        unit: next,
+        contracts: _zhangOrigQty.toString(),
+        price: _quantityPrice.toString(),
+        leverage: _orderModel.leverage,
+        digits: _countPrecision,
+      );
+      _refreshConfirmButtonState();
+    });
     _initBuildData();
     // _addBuildListen();
     final newKeyboardHeight = MediaQuery.of(context).viewInsets.bottom;
@@ -451,6 +442,10 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
                   // rightButtonTitle: context.l10n().all,
                   focusNode: _countFocusNode,
                   controller: _countController,
+                  onChanged: (text) {
+                    _quantityEdited = true;
+                    _inputValueChanged(inputType: MSXJCInputType.count, text: text);
+                  },
                   inputFormatters: [MSXFuturesQuantityFormatter(
                     digits: _countPrecision,
                     onRejected: () => XCMToast.error(context.l10n().futures_quantity_precision_error.format(['$_countPrecision'])),
@@ -552,23 +547,36 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   void _inputValueChanged({required MSXJCInputType inputType, required String text}) {
     if (_isInitializing || !_configReady) return;
-    if (inputType == MSXJCInputType.price) {
-      ref.read(modifyOrderPriceProvider.notifier).update((state) => text.decimal);
-      // 价值单位的数量依赖委托价；价格改变时同步反算张数，避免提交旧价格下的数量。
-      if (_countController.text.isNotEmpty) {
-        _inputValueChanged(inputType: MSXJCInputType.count, text: _countController.text);
-      }
+    final unit = _futuresState.unitType;
+    final price = _priceController.text.decimal;
+    final usesPrice =
+        unit == MSXUnitType.nominalValue || unit == MSXUnitType.costValue;
+    final priceChanged = price != _quantityPrice;
+    _quantityPrice = price;
+    if (inputType == MSXJCInputType.price && priceChanged) {
+      ref.read(modifyOrderPriceProvider.notifier).state = price;
     }
-    if (inputType == MSXJCInputType.count) {
-      Decimal inputZhang = MSXFuturesDataCenter.getZhang(
-        coinType: _coinType,
-        symbol: _symbolModel.symbol,
-        count: text,
-        inputPrice: _priceController.text,
-        leverage: BigInt.from(_orderModel.leverage),
-      );
-      _zhangOrigQty = inputZhang;
-      ref.read(modifyOrderZhangProvider.notifier).update((state) => inputZhang);
+    if (inputType == MSXJCInputType.count || (usesPrice && priceChanged)) {
+      // 委托数量未编辑且价格回到原值时，保留接口原始张数。
+      if (!_quantityEdited && price == _orderModel.price.decimal) {
+        _zhangOrigQty = _orderModel.origQty.decimal;
+      } else {
+        final raw = MSXUnitConverter.getDecimalZhang(
+          unitType: unit,
+          sideType: _direction,
+          isUBased: _symbolModel.isUBased,
+          par: _symbolModel.tradeContractSize,
+          amounts: _countController.text,
+          inputPrice: price.toString(),
+          newestPrice: price.toString(),
+          leverage: BigInt.from(_orderModel.leverage),
+        );
+        _zhangOrigQty = usesPrice
+            ? MSXFuturesOrderQuantity.floor(raw,
+                minQty: _symbolModel.tradeMinQty.decimal)
+            : raw;
+      }
+      ref.read(modifyOrderZhangProvider.notifier).state = _zhangOrigQty;
     }
 
     // 刷新确认按钮状态
@@ -629,21 +637,20 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
       return false;
     }
     final countUnit = _coinType.amountsUnit(ref: ref, symbolModel: _symbolModel);
-    // 最小名义价值校验
-    Decimal nominalValue = _symbolModel.minNotional.decimal;
-    Decimal par = _symbolModel.contractSizeString.decimal;
-    Decimal zhangValue;
-    if (_symbolModel.isUBased) {
-      zhangValue = (nominalValue / price / par.toRational()).toDecimal(scaleOnInfinitePrecision: 32);
-    } else {
-      zhangValue = (nominalValue * price / par).toDecimal(scaleOnInfinitePrecision: 32);
-    }
-    final minZhang = zhangValue.scaleString(digits: 0, mode: MSXRoundingMode.ceil);
+    // 以精确名义价值算出最低整张门槛，避免显示精度参与交易校验。
+    final nominalValue = _symbolModel.tradeMinNotional.decimal;
+    if (nominalValue <= Decimal.zero) return true;
+    final par = _symbolModel.tradeContractSize.decimal;
+    if (par <= Decimal.zero) return false;
+    final ratio = _symbolModel.isUBased
+        ? nominalValue / (price * par)
+        : (nominalValue * price) / par;
+    final minZhang = ratio.ceil();
     final minCount = MSXUnitConverter.getShowAmounts(
         unitType: _futuresState.unitType,
         isUBased: _symbolModel.isUBased,
-        zhang: BigInt.parse(minZhang),
-        par: _symbolModel.contractSizeString,
+        zhang: minZhang,
+        par: _symbolModel.tradeContractSize,
         price: priceText,
         lever: _orderModel.leverage);
     // 最大名义价值校验
@@ -659,7 +666,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     //   return false;
     // }
     // 是否低于最小名义价值数量 - 数量不能低于
-    if (inputCount < minCount.decimal) {
+    if (_zhangOrigQty < Decimal.fromBigInt(minZhang)) {
       var text = context.l10n().toast_num_min_error.format([minCount, countUnit]);
       XCMToast.error(text);
       return false;
@@ -749,6 +756,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
 
 
+    final orderQuantity = _zhangOrigQty;
     final value = MSXMMKVUtil.getBool(kJCFuturesModifyOrderDialog);
     final modifyOrderIsOn = value ?? true;
     if (modifyOrderIsOn) {
@@ -759,20 +767,21 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
         orderModel: _orderModel,
         confirmTap: () {
           Navigator.of(context).pop();
-          _fetchUpdateOrder(model: updateOrderModel);
+          _fetchUpdateOrder(model: updateOrderModel, quantity: orderQuantity);
         },
       );
     } else {
-      _fetchUpdateOrder(model: updateOrderModel);
+      _fetchUpdateOrder(model: updateOrderModel, quantity: orderQuantity);
     }
 
   }
 
   void _fetchUpdateOrder({
     required MSXJCUpdateOrderModel model,
+    required Decimal quantity,
   }) {
-    if (!MSXFuturesOrderQuantity.isValid(_zhangOrigQty, minQty: _symbolModel.minQty.decimal)) {
-      XCMToast.error(MSXFuturesQuantityText.error(context, _symbolModel, _zhangOrigQty));
+    if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: _symbolModel.minQty.decimal)) {
+      XCMToast.error(MSXFuturesQuantityText.error(context, _symbolModel, quantity));
       return;
     }
     MSXLoading.show();
@@ -782,13 +791,13 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     _isUpdateLoading = true;
     MSXUserBehaviorTracker().trackButtonClick('当前委托修改订单确定点击事件', screenName: '修改订单弹框', extraData: {
       "orderId": _orderModel.id,
-      "origQty": _zhangOrigQty,
+      "origQty": quantity,
       "price": model.price,
     });
     _apiServer
         .updateOrder(
       orderId: _orderModel.id,
-      origQty: _zhangOrigQty,
+      origQty: quantity,
       price: model.price,
       // 止盈
       triggerProfitPrice: model.triggerProfitPrice,

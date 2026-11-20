@@ -1,3 +1,15 @@
+import 'dart:ffi' show Pointer, Void;
+
+import 'package:dio/dio.dart';
+// ignore: depend_on_referenced_packages
+import 'package:ffi/ffi.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+// ignore: depend_on_referenced_packages
+import 'package:mmkv_platform_interface/mmkv_platform_interface.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_tracker/msx_user_tracker.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_dialogs/msx_futures_update_order_dialog.dart';
@@ -116,6 +128,100 @@ void main() {
   });
 
   for (final market in [MSXKlineMarketType.uType, MSXKlineMarketType.rwaFutures]) {
+    testWidgets('${market.name} 数量只聚焦再失焦后仍提交原始张数', (tester) async {
+      final previousMmkv = MMKVPluginPlatform.instance;
+      MMKVPluginPlatform.instance = _ModifyOrderMmkv();
+      addTearDown(() => MMKVPluginPlatform.instance = previousMmkv);
+      await MSXMMKVUtil.initialize(rootDir: 'modify-order-quantity-fixture');
+      final tracker = MSXUserBehaviorTracker();
+      tracker.setQueueWriteHook((_) async => throw StateError('fixture storage'));
+      addTearDown(() => tracker.setQueueWriteHook(null));
+      final dio = Dio();
+      addTearDown(dio.close);
+      final submitted = <String>[];
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        submitted.add(options.uri.queryParameters['origQty']!);
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'rc': 0, 'result': true},
+        ));
+      }));
+      await _pumpDialog(
+        tester,
+        market,
+        unit: MSXUnitType.nominalValue,
+        initialPrice: '350.01',
+        initialQuantity: '100',
+        orderRepository: MSXFuturesRepository(
+          type: market,
+          positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+        ),
+      );
+      final quantity = find.byType(TextField).at(1);
+      final controller = tester.widget<TextField>(quantity).controller!;
+      expect(controller.text.decimal, Decimal.fromInt(35));
+      await tester.tap(quantity);
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      kGlobalRef.read(futuresStateProvider(type: market).notifier)
+          .updateUnitType(MSXUnitType.cont);
+      await tester.pumpAndSettle();
+      expect(controller.text, '100');
+      _confirm(tester).onTap!();
+      await tester.pumpAndSettle();
+      expect(submitted, ['100']);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('改单最小名义价值保留超出浮点有效位的门槛', (tester) async {
+    final previousMmkv = MMKVPluginPlatform.instance;
+    MMKVPluginPlatform.instance = _ModifyOrderMmkv();
+    addTearDown(() => MMKVPluginPlatform.instance = previousMmkv);
+    await MSXMMKVUtil.initialize(rootDir: 'modify-order-quantity-fixture');
+    final tracker = MSXUserBehaviorTracker();
+    tracker.setQueueWriteHook((_) async => throw StateError('fixture storage'));
+    addTearDown(() => tracker.setQueueWriteHook(null));
+    final dio = Dio();
+    addTearDown(dio.close);
+    final submitted = <String>[];
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      submitted.add(options.uri.queryParameters['origQty']!);
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'rc': 0, 'result': true},
+      ));
+    }));
+
+    // 100 张 × 0.001 × 350.01 = 35.001，略高的门槛必须拦截。
+    const market = MSXKlineMarketType.uType;
+    await _pumpDialog(tester, market,
+        unit: MSXUnitType.cont,
+        initialPrice: '350.01',
+        initialQuantity: '100',
+        minNotional: '35.001000000000000000000000001',
+        orderRepository: MSXFuturesRepository(
+          type: market,
+          positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+        ));
+    _confirm(tester).onTap!();
+    await tester.pumpAndSettle();
+    expect(submitted, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RWA 仅独立配置可用时也能按实际杠杆反算手动改单数量', (tester) async {
+    await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
+        unit: MSXUnitType.costValue, loadProvider: false);
+    await tester.enterText(find.byType(TextField).at(1), '8.75');
+    await tester.pump();
+    expect(kGlobalRef.read(modifyOrderZhangProvider), Decimal.fromInt(500));
+  });
+
+  for (final market in [MSXKlineMarketType.uType, MSXKlineMarketType.rwaFutures]) {
     testWidgets('${market.name} 无有效止损反算价时禁止改单确认，恢复后允许确认', (tester) async {
       await _pumpDialog(tester, market, unit: MSXUnitType.cont, orderSide: 'BUY');
       expect(_confirm(tester).enable, isTrue);
@@ -216,7 +322,9 @@ MSXCommonButton _confirm(WidgetTester tester) =>
 // 缺少实时行情时仍能校验张/币数量；使用非 1 面值和 20 倍杠杆回填已有委托。
 Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     {required MSXUnitType unit,
+    MSXFuturesRepository? orderRepository,
     String initialPrice = '350',
+    String minNotional = '0',
     String initialQuantity = '1000', String orderSide = 'SELL', bool loadRepository = true, bool loadProvider = true,
     Completer<void>? configDelay, bool settle = true, bool confirmPage = false, bool failFirstLoad = false}) async {
   tester.view.physicalSize = const Size(430, 1200);
@@ -231,6 +339,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     'contractType': 'PERPETUAL',
     'contractSize': market.isCoinMode ? '100' : '0.001',
     'minQty': '1',
+    'minNotional': minNotional,
     'pricePrecision': 2,
     'minStepPrice': '0.01',
     'baseCoinDisplayPrecision': 8,
@@ -265,6 +374,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
       theme: MSXAppThemeData.light(),
       child: MaterialApp(
         navigatorObservers: [defaultLifecycleObserver],
+        builder: orderRepository != null ? EasyLoading.init() : null,
         theme: MSXJCThemeData.light,
         locale: const Locale('zh', 'CN'),
         localizationsDelegates: Lt.localizationsDelegates,
@@ -297,6 +407,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
             }),
             reloadDataBlcok: null,
             marketDataRepository: repository,
+            orderRepository: orderRepository,
             selectedPriceLoader: () => null,
           );
         })),
@@ -304,4 +415,23 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     ),
   ));
   if (settle) { await tester.pumpAndSettle(); } else { await tester.pump(); }
+}
+
+// 原生存储替身关闭二次确认，使用真实改单弹窗及请求构造。
+class _ModifyOrderMmkv extends MMKVPluginPlatform {
+  @override
+  Future<String> initialize(String rootDir,
+          {String? groupDir, int logLevel = 1}) async =>
+      rootDir;
+
+  @override
+  Pointer<Void> Function(int, Pointer<Utf8>) getDefaultMMKVFunc() =>
+      (_, __) => Pointer<Void>.fromAddress(1);
+
+  @override
+  int Function(Pointer<Void>, Pointer<Utf8>) containsKeyFunc() => (_, __) => 1;
+
+  @override
+  int Function(Pointer<Void>, Pointer<Utf8>, int) decodeBoolFunc() =>
+      (_, __, ___) => 0;
 }

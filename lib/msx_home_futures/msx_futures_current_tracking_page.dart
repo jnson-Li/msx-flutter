@@ -228,7 +228,7 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
   void _fetchCloseOrder(MSXFuturesLeaderOrderModel orderM) {
     final symbolM = MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: orderM.symbolName);
-    final quantity = orderM.positionSize.decimal;
+    final quantity = orderM.positionContracts.decimal;
     if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
       XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
       return;
@@ -238,7 +238,7 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
         .closeCopyTrade(
             isLeader: isLeader,
             trackNo: orderM.trackNo,
-            origQty: orderM.positionSize.toString(),
+            origQty: orderM.positionContracts,
             symbol: orderM.symbolName,
             accountId: MSXUserInfoManager().userId,
             positionSide: orderM.positionSide)
@@ -253,7 +253,7 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
   void _fetchCloseAll(MSXFuturesLeaderOrderModel orderM) {
     final symbolM = MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: orderM.symbolName);
-    final quantity = orderM.positionSize.decimal;
+    final quantity = orderM.positionContracts.decimal;
     if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: symbolM.minQty.decimal)) {
       XCMToast.error(MSXFuturesQuantityText.error(context, symbolM, quantity));
       return;
@@ -262,7 +262,7 @@ class MSXJCFuturesCurrentTrackingPageWidgetState
     _apiServer!
         .closeCopyTrade(
             isLeader: isLeader,
-            origQty: orderM.positionSize.toString(),
+            origQty: orderM.positionContracts,
             symbol: orderM.symbolName,
             accountId: MSXUserInfoManager().userId,
             positionSide: orderM.positionSide)

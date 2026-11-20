@@ -1,8 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+
 
 void main() {
   // 使用真实数量输入格式器验证编辑/粘贴，不允许超精度输入被悄悄改成较小订单。
@@ -253,6 +256,104 @@ void main() {
           0);
     }
   });
+
+  // 使用主交易表单的数量计算和真实 Repository，拦截最终请求中的整数张。
+  for (final market in [
+    MSXKlineMarketType.uType,
+    MSXKlineMarketType.cType,
+    MSXKlineMarketType.rwaFutures,
+  ]) {
+    testWidgets('${market.name} 四种输入单位最终都提交整数张', (tester) async {
+      await tester.pumpWidget(
+          ProviderScope(child: Consumer(builder: (_, ref, __) {
+        kGlobalRef = ref;
+        return const SizedBox();
+      })));
+      final inverse = market.isCoinMode;
+      final symbol = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'fixture_usdt',
+        'underlyingType': inverse ? 'C_BASED' : 'U_BASED',
+        'contractSize': inverse ? '100' : '0.001',
+        'minQty': '1',
+        'initLeverage': 20,
+      });
+      final price = inverse ? '2000' : '350';
+      final state = MSXFuturesState.init(market).copyWith(
+        symbolM: symbol,
+        orderType: MSXFuturesOrderType.LIMIT,
+        priceInputValue: price,
+        tickerM: MSXFuturesTickertModel.fromMap({'s': symbol.symbol, 'c': price}),
+      );
+      final dio = Dio();
+      addTearDown(dio.close);
+      final payloads = <Map<String, dynamic>>[];
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        payloads.add(Map<String, dynamic>.from(options.data as Map));
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'rc': 0, 'result': true},
+        ));
+      }));
+      final repository = MSXFuturesRepository(
+        type: market,
+        orderWebSocketStatus: () => 'fixture',
+        positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+      );
+      final units = {
+        MSXUnitType.cont: '1000',
+        MSXUnitType.amount: inverse ? '100000' : '1',
+        MSXUnitType.nominalValue: inverse ? '50' : '350',
+        MSXUnitType.costValue: inverse ? '2.5' : '17.5',
+      };
+      const side = MSXLongShortDirection.LONG;
+      for (final entry in units.entries) {
+        final order = state.copyWith(
+            unitType: entry.key, countInputValue: entry.value);
+        expect(order.getFinalOrderCount(side), entry.value);
+        final quantity = formatFuturesOrderQuantity(order.getZhang(side));
+        await tester.runAsync(() => repository.createOrder(
+          symbol: symbol.symbol,
+          orderSide: 'BUY',
+          orderType: 'LIMIT',
+          origQty: quantity,
+          positionSide: side.value,
+          timeInForce: 'GTC',
+        ));
+      }
+      expect(payloads.map((body) => body['origQty']), everyElement('1000'));
+      expect(payloads, hasLength(4));
+    });
+  }
+
+  for (final market in [MSXKlineMarketType.uType, MSXKlineMarketType.rwaFutures]) {
+    testWidgets('${market.name} 市价名义价值确认与下单换算使用同一价格',
+        (tester) async {
+      await tester.pumpWidget(
+          ProviderScope(child: Consumer(builder: (_, ref, __) {
+        kGlobalRef = ref;
+        return const SizedBox();
+      })));
+      final symbol = MSXFuturesSymbolModel.fromMap({
+        'symbol': 'fixture_usdt',
+        'underlyingType': 'U_BASED',
+        'contractSize': '0.001',
+        'minQty': '1',
+        'initLeverage': 20,
+      });
+      final state = MSXFuturesState.init(market).copyWith(
+        symbolM: symbol,
+        orderType: MSXFuturesOrderType.MARKET,
+        unitType: MSXUnitType.nominalValue,
+        countInputValue: '350',
+        tickerM: MSXFuturesTickertModel.fromMap({'s': symbol.symbol, 'c': '350'}),
+        markPriceM: MSXFuturesPriceModel.fromMap({'s': symbol.symbol, 'p': '400'}),
+      );
+      const side = MSXLongShortDirection.LONG;
+      expect(formatFuturesOrderQuantity(state.getZhang(side)), '1000');
+      expect(state.getFinalOrderCount(side), '350');
+    });
+  }
 
   // 非法数量在 Repository 构造请求前抛出，所有委托类型都不能绕过输入框直接提交小数。
   test('repositories reject fractional quantity before network access',

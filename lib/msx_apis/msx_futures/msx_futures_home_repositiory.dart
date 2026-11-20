@@ -1737,7 +1737,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (triggerStopPrice != null) {
       params["triggerStopPrice"] = triggerStopPrice;
     }
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _updateOrderPath,
         topDomain: _topDomain,
         queryParameters: params,

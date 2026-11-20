@@ -149,7 +149,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
     // final leverTypeText = _orderModel.positionType == "ISOLATED"
     //     ? context.l10n().futures_isolated
     //     : context.l10n().full_warehouse;
-    final lever = _orderModel.openLeverage;
+    final lever = _orderModel.positionLeverage;
     // BTCUSDT
     final title = _symbolM?.symbol.toUpperCase().replaceAll("_", "");
     // 永续
@@ -330,7 +330,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
   // 第二行数据
   Widget _cellDataSecondRow() {
     final quoteText = _symbolM!.quoteCoin.toUpperCase();
-    final zhang = _orderModel.positionSize.decimal;
+    final zhang = _orderModel.positionContracts.decimal;
     final price = MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM!.symbol);
 
     /// 持仓数量, 张转为对应单位的数量
@@ -339,16 +339,16 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
         symbolM: _symbolM!,
         zhang: zhang,
         price: price,
-        leverage: _orderModel.leverage);
+        leverage: _orderModel.positionLeverage);
     String amountText = '';
 
     /// 持仓均价
-    final avgPrice = _orderModel.entryPrice <= 0 ? _orderModel.openPrice : _orderModel.entryPrice;
+    final avgPrice = _orderModel.positionEntryPrice;
     final openPriceText = avgPrice.decimal.formatString(digits: _symbolM!.pricePrecision);
     // 跟单/带单明细 盈利率 = 未实现盈亏/isolatedMargin
     // 跟单/带单汇总 = 未实现盈亏/isolatedMargin
     final isoMarginText =
-        _orderModel.isolatedMargin.decimal.formatString(digits: _symbolM!.coinPrecision);
+        _orderModel.positionMargin.decimal.formatString(digits: _symbolM!.coinPrecision);
 
     /// 持仓数量
     final futuresSize = context.l10n().futures_size;
@@ -359,7 +359,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM!);
     amountText = ref.read(futuresStateProvider(type: _coinType)).unitType == MSXUnitType.cont
         ? amount
-        : amount.decimal.formatString(digits: maxF);
+        : amount.quantityFormat(digits: maxF);
 
     /// 持仓均价
     final futuresOpenPrice = context.l10n().futures_entry_price;
@@ -415,7 +415,7 @@ class MSX_JCCurrentTrackingCellState extends ConsumerState<MSXJCCurrentTrackingC
     final liqPriceValue = _positionMath!.mathForcePrice();
 
     /// 保证金率值
-    final marginsRate = _positionMath!.mathMarginsRate();
+    final marginsRate = _positionMath!.mathMarginsRate(exact: true);
     final marginRatePosListValue = formatFuturesRiskRate(marginsRate);
 
     if (_listType == MSXJCCurrentTrackType.summary) {

@@ -27,9 +27,15 @@ void showCopyTradeOpenPriceHistoryDialog({
 }
 
 class MSX_FuturesCopyTradeOpenPriceHistoryDialog extends ConsumerStatefulWidget {
-  const MSX_FuturesCopyTradeOpenPriceHistoryDialog({required this.coinType, required this.copyTradeM});
+  const MSX_FuturesCopyTradeOpenPriceHistoryDialog({
+    super.key,
+    required this.coinType,
+    required this.copyTradeM,
+    this.billLoader,
+  });
   final MSXKlineMarketType coinType;
   final MSXFuturesLeaderOrderModel copyTradeM;
+  final Future<List<MSXFuturesPositionBillModel>> Function()? billLoader;
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
       MSX_FuturesCopyTradeOpenPriceHistoryDialogState();
@@ -42,16 +48,17 @@ class MSX_FuturesCopyTradeOpenPriceHistoryDialogState
   late MSXFuturesSymbolModel _symbolM;
   List<MSXFuturesPositionBillModel> _listData = [];
 
-  void _fetchData() {
+  Future<void> _fetchData() async {
     final symbol = widget.copyTradeM.symbolName;
     final positionSide = widget.copyTradeM.positionSide;
-    MSXFuturesRepository(type: _coinType)
-        .copyTradeBillList(symbol: symbol, positionSide: positionSide)
-        .then((value) {
-      setState(() {
-        _listData = value;
-      });
-    });
+    try {
+      final rows = await (widget.billLoader?.call() ??
+          MSXFuturesRepository(type: _coinType)
+              .copyTradeBillList(symbol: symbol, positionSide: positionSide));
+      if (mounted) setState(() => _listData = rows);
+    } catch (error) {
+      logger.e('跟单仓位变更历史加载失败：${error.runtimeType}');
+    }
   }
 
   @override
@@ -147,12 +154,26 @@ class MSX_FuturesCopyTradeOpenPriceHistoryDialogState
         ? context.l10n().flutter_futures_open_position
         : context.l10n().flutter_futures_close_position;
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
-    final positionSize = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM, zhang: model.positionSize.decimal.toBigInt());
-    final closeSize = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM, zhang: model.closePositionSize.decimal.toBigInt());
-    final positionSizeText = positionSize.decimal.formatString(digits: maxF);
-    final closeSizeText = closeSize.decimal.formatString(digits: maxF);
+    // 历史账单只用对应记录的价格和杠杆，数量不可用时显示未知。
+    String displaySize(String contracts, String price) {
+      final size = Decimal.tryParse(contracts);
+      if (size == null) return '--';
+      final converted = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+        coinType: _coinType,
+        symbolM: _symbolM,
+        zhang: size,
+        price: price,
+        leverage: model.leverage ?? 0,
+      );
+      final unit = ref.read(futuresStateProvider(type: _coinType)).unitType;
+      final digits = Decimal.tryParse(converted)?.scale ?? 0;
+      final preservePrecision = unit == MSXUnitType.cont || unit == MSXUnitType.amount;
+      return converted.quantityFormat(
+          digits: preservePrecision && digits > maxF ? digits : maxF);
+    }
+
+    final positionSizeText = displaySize(model.positionSize, model.entryPrice);
+    final closeSizeText = displaySize(model.closePositionSize, model.closePrice ?? '');
 
     return Container(
       margin: const EdgeInsets.only(top: 10),

@@ -9,10 +9,11 @@ String? formatOrderBookQuantity(
   required String mDecimalSeparator,
   required String mGroupingSeparator,
   MSXRoundingMode mode = MSXRoundingMode.truncate,
+  Map<int, String>? abbreviations,
 }) {
   final value = Decimal.tryParse(raw ?? '');
   if (value == null) return null;
-  for (final entry in const {9: 'B', 6: 'M', 3: 'K'}.entries) {
+  for (final entry in (abbreviations ?? const {9: 'B', 6: 'M', 3: 'K'}).entries) {
     if (value.abs() >= Decimal.one.shift(entry.key)) {
       final text = value.shift(-entry.key).toString().toDecimalString(
             scale: 1,

@@ -34,7 +34,7 @@ void showCopyTradeCloseDialog({
 
 class MSX_FuturesCopyTradeCloseDialog extends ConsumerStatefulWidget {
   const MSX_FuturesCopyTradeCloseDialog(
-      {required this.coinType,
+      {super.key, required this.coinType,
       required this.copyTradeM,
       required this.confirmTap,
       required this.isAll});
@@ -65,7 +65,7 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
 
     MSXLongShortDirection direction =
         MSXLongShortDirection.fromSting(widget.copyTradeM.positionSide) ?? MSXLongShortDirection.LONG;
-    final lever = widget.copyTradeM.openLeverage.toString();
+    final lever = widget.copyTradeM.positionLeverage.toString();
     String leverTypeText = widget.copyTradeM.positionType == "ISOLATED"
         ? context.l10n().futures_isolated
         : context.l10n().full_warehouse;
@@ -139,7 +139,7 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
     // final markPriceM = ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
 
     final entryPrice =
-        widget.copyTradeM.entryPrice.decimal.formatString(digits: _symbolM.pricePrecision);
+        widget.copyTradeM.positionEntryPrice.decimal.formatString(digits: _symbolM.pricePrecision);
     final entryPriceText = "$entryPrice ${_symbolM.priceUnit}";
 
     final digits = _symbolM.pricePrecision;
@@ -148,12 +148,16 @@ class MSX_FuturesCopyTradeCloseDialogState extends ConsumerState<MSX_FuturesCopy
     final newestPriceText = "$newestPrice ${_symbolM.priceUnit}";
     // final markPriceText = "$markPrice ${_symbolM.priceUnit}";
 
-    final zhang = widget.copyTradeM.positionSize.decimal;
-    final amount = MSXFuturesDataCenter.zhangToShowAmounts(
-        coinType: _coinType, symbolM: _symbolM, zhang: zhang.toBigInt());
+    final amount = MSXFuturesDataCenter.zhangDecimalToShowAmounts(
+      coinType: _coinType,
+      symbolM: _symbolM,
+      zhang: widget.copyTradeM.positionContracts.decimal,
+      price: latestPrice,
+      leverage: widget.copyTradeM.positionLeverage,
+    );
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
     final amountText =
-        "${amount.decimal.formatString(digits: maxF)} ${_coinType.amountsUnit(ref: ref, symbolModel: _symbolM)}";
+        "${amount.quantityFormat(digits: maxF)} ${_coinType.amountsUnit(ref: ref, symbolModel: _symbolM)}";
 
     final math =
         MSXFuturesPositionMath(coinType: _coinType, position: widget.copyTradeM.toPostionModel());

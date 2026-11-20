@@ -75,17 +75,14 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
     // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
     final latestPrice = ref.watch(futuresStateProvider(type: widget.coinType)
         .select((v) => v.latestTradeOrTickerPriceFor(symbolModel.symbol)));
-    final price = latestPrice.decimal
-        .formatString(digits: symbolModel.pricePrecision)
-        .removeGroupingSeparator()
-        .toString();
-    MSXUnitType unitType = ref.read(futuresStateProvider(type: widget.coinType)).unitType;
+    final unitType = ref.watch(
+        futuresStateProvider(type: widget.coinType).select((v) => v.unitType));
     final qty = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: widget.coinType.isUBased,
-      zhang: widget.positionModel.positionSize.decimal,
-      par: symbolModel.contractSize.toString(),
-      price: price,
+      zhang: position.positionSize.decimal,
+      par: symbolModel.tradeContractSize,
+      price: latestPrice,
       lever: position.leverage,
     );
     int countF =
@@ -475,7 +472,8 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
     TextStyle valueStyle = context.cvColors().textFirst.s14W500;
 
     ///
-    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    final unitType = ref.watch(
+        futuresStateProvider(type: _coinType).select((v) => v.unitType));
 
     ///
     // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
@@ -497,17 +495,18 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
     final amount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _coinType.isUBased,
-      zhang: (widget.positionModel.positionSize.decimal -
-          widget.positionModel.closeOrderSize.decimal),
-      par: _symbolModel.contractSize.toString(),
-      price: MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolModel.symbol),
+      // 反手请求按整仓平仓并反向开仓，两次确认均展示同一份原始持仓张数。
+      zhang: widget.positionModel.positionSize.decimal,
+      par: _symbolModel.tradeContractSize,
+      price: latestPrice,
       lever: widget.positionModel.leverage,
     );
     final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolModel);
     String futuresSizeValue = amount.quantityFormat(digits: maxF);
 
     ///
-    final unitText = _coinType.amountsUnit(ref: ref);
+    final unitText = _coinType.amountsUnit(
+        ref: ref, unitType: unitType, symbolModel: _symbolModel);
 
     /// BTCUSDT 永续
     String singleShowName = widget.positionModel.singleShowName(context) ?? "";

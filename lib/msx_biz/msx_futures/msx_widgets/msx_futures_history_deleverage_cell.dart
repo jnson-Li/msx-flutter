@@ -1,5 +1,4 @@
 
-import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -87,15 +86,18 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: _orderModel.quantity.decimal,
-      par: _symbolModel.contractSize.toString(),
-      price: MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _orderModel.symbol),
+      par: _symbolModel.tradeContractSize,
+      price: _orderModel.quantityDisplayPrice.isNotEmpty
+          ? _orderModel.quantityDisplayPrice
+          : _orderModel.markPrice,
       lever: _orderModel.leverage,
     );
     String amountsText = origQtyAmount.quantityFormat(digits: _maxF);
     Color valueColor = context.cvColors().main;
-    if (_orderModel.realizedProfit.toDouble() > 0) {
+    final realizedProfit = _orderModel.realizedProfit.decimal;
+    if (realizedProfit > Decimal.zero) {
       valueColor = context.cvColors().green;
-    } else if (_orderModel.realizedProfit.toDouble() < 0) {
+    } else if (realizedProfit < Decimal.zero) {
       valueColor = context.cvColors().red;
     }
     List<Widget> childrens = [

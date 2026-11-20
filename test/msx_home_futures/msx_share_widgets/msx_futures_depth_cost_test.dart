@@ -53,6 +53,15 @@ void main() {
         await values(message(bidLeverage: 1, askLeverage: 1)), ['200', '200']);
   });
 
+  test('depth amount uses the exact configured face value', () async {
+    final input = message(unit: MSXUnitType.amount);
+    input.futuresMarketConfig = MSXFuturesSymbolModel.fromMap({
+      'contractSize': '1.000000000000000001',
+    });
+    expect(await values(input),
+        ['2.000000000000000002', '2.000000000000000002']);
+  });
+
   test('coin cost divides coin-denominated value by leverage', () async {
     expect(await values(message(coinBased: true)), ['0.002', '0.001']);
   });

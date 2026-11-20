@@ -1,5 +1,6 @@
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'msx_futures_mark_risk.dart';
+import 'msx_futures_exact_decimal.dart';
 import 'msx_futures_risk_adapter.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -72,14 +73,10 @@ class MSXFuturesPositionMath {
   }
 
   /// 计算收益率： 浮动盈亏 / 仓位保证金
-  // String mathProfitRate(String floatProfit, String positionMargins) {
-  //   Decimal res = floatProfit.decimal | positionMargins.decimal;
-  //   return res.toString();
-  // }
   String mathProfitRate({bool isMathOwn = false}) {
     String floatProfit = mathFloatProfit(isMathOwn: isMathOwn);
     String positionMargins = position.isolatedMargin;
-    Decimal res = floatProfit.decimal | positionMargins.decimal;
+    Decimal res = floatProfit.decimal.divideExact(positionMargins.decimal);
     return res.toString();
   }
 
@@ -180,7 +177,7 @@ class MSXFuturesPositionMath {
   }
 
   /// 计算保证金比率
-  String mathMarginsRate() {
+  String mathMarginsRate({bool exact = false}) {
     // 保证金率属于风控数据，固定使用标记价，与盈亏展示价格选择解耦。
     final risks = position.isIsolated ? [_riskPosition] : _crossRiskPositions();
     if (risks == null || risks.any((p) => !p.valid)) return "--";
@@ -198,7 +195,9 @@ class MSXFuturesPositionMath {
          */
       final a = position.isolatedMargin.decimal + profit.decimal;
       if (a <= Decimal.zero) return "1";
-      final rate = maintainMargins.decimal | a;
+      final rate = exact
+          ? maintainMargins.decimal.divideExact(a)
+          : maintainMargins.decimal | a;
       return rate.toString();
     } else {
       /*
@@ -218,7 +217,9 @@ class MSXFuturesPositionMath {
           balanceM.openOrderMarginFrozen.decimal;
       final dex = availableBalance + profit.decimal;
       if (dex <= Decimal.zero) return "1";
-      final rate = maintainMargins.decimal | dex;
+      final rate = exact
+          ? maintainMargins.decimal.divideExact(dex)
+          : maintainMargins.decimal | dex;
       return rate.toString();
     }
   }
