@@ -48,7 +48,7 @@ void main() {
       MSXCommonlH5Url.rateDiscount,
       MSXCommonlH5Url.DEPOSIT_GUIDE,
       MSXCommonlH5Url.about,
-      MSXCommonlH5Url.guide3DS,
+      'dsAuth?hidNav=true',
       'jupay-bindcard?hidNav=false&backToFinish=true',
       'jupay-order?hidNav=false&backToFinish=true',
     ]) {

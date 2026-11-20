@@ -63,11 +63,9 @@ class MSX_PartnerBottomWidget extends State<MSXPartnerBottomWidget>
           InkWell(
             onTap: () {
               // if (widget.isPartner) {
-              //   MSXInvitationUtils.getPartnerAdmin();
               // } else if (!widget.isLogin) {
               //   pushToLogin();
               // } else if (!widget.isPartner) {
-              //   MSXInvitationUtils.getApplyH5Url();
               // }
               widget.toPartner();
             },

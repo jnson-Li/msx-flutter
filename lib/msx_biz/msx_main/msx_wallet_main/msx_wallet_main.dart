@@ -52,7 +52,6 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     jcTabControl.addListener(() {
       if (jcTabControl.index == 3) {
         // 理财模块申购成功之后，跳转过来不进入费率页面
-        // pushToRateDiscount();
       }
     });
   }

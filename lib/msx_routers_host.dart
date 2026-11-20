@@ -20,7 +20,6 @@ import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
-import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -542,13 +541,6 @@ void pushToPersonalCenter() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/personal-center');
 }
 
-/// 费率折扣
-void pushToRateDiscount() {
-  String rateDiscount =
-      MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.rateDiscount);
-  pushToWebView(url: rateDiscount);
-}
-
 /// 注册
 void pushToRegister() {
   BuildContext? context = Global.navigatorKey.currentState?.context;
@@ -671,10 +663,6 @@ void pushToWebView(
         extra: MSXInitRequest(resolvedUrl,
             title: title, injectPlatformCredential: injectPlatformCredential));
   });
-}
-
-void pushToWebViewDelHandleMethod({String? url, String? title}) {
-  pushToWebView(url: url, title: title);
 }
 
 /// 福利中心 使用券

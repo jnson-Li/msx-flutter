@@ -97,7 +97,6 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
         //   title: context.l10n().user_center_vip,
         //   valueWidget: MSXVipIconWidget(vipLevel),
         //   rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
-        //   itemClickCallBack: pushToRateDiscount,
         // ),
         // UID布局（可复制）
         _itemLayout(

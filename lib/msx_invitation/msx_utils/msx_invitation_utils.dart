@@ -5,7 +5,6 @@ import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_mana
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/msx_routers_host.dart';
 
 class MSXInvitationUtils {
   /// 将接口下发的小数返佣比例格式化为百分比文案：比例 × 100，不再乘全局返佣系数，例如 0.58 -> 58%。
@@ -67,15 +66,6 @@ class MSXInvitationUtils {
     if (selfRate <= Decimal.zero) return Decimal.zero;
     if (selfRate >= totalRate) return Decimal.one;
     return (selfRate / totalRate).toDecimal(scaleOnInfinitePrecision: commissionRateMaxScale);
-  }
-
-  // 跳转到申请合伙人h5页面
-  static void getApplyH5Url() {
-    pushToWebView(url: MSXAppInfoManager().getBaseH5("affiliate/application"));
-  }
-
-  static void getPartnerAdmin() {
-    pushToWebView(url: MSXAppInfoManager().getBaseH5("affiliate/console"));
   }
 
   // 合约分享地址

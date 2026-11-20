@@ -32,7 +32,6 @@ class MSXMainBottomWidget extends StatelessWidget {
               borderRadius: 24,
               onTap: () {
                 // if (MSXUserInfoManager().isLogin()) {
-                //   // MSXInvitationUtils.getApplyH5Url();
                 //   context.push(MSXRouterManifest.jcPlanPath);
                 // } else {
                   pushToLogin();

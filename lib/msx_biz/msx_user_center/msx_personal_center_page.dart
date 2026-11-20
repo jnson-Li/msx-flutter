@@ -565,7 +565,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                                 // VIP 图标（已隐藏）
                                 // InkWell(
                                 //     onTap: () {
-                                //       pushToRateDiscount();
                                 //       MSXEventsTrackUtil.track(
                                 //           MSXCommonEvent.clkEvent.name,
                                 //           properties: {

@@ -27,7 +27,4 @@ class MSXCommonlH5Url {
   /// about US
   static const about = '/about';
 
-  ///引导3ds
-  static const guide3DS = 'dsAuth?hidNav=true';
-
 }
