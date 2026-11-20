@@ -10,7 +10,6 @@ import 'package:msx/msx_apis/msx_pay/msx_pay_respository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
 import 'package:msx/msx_pay/msx_constants/msx_payment_channel_colors.dart';
@@ -311,25 +310,6 @@ class MSXPaySavoDepositController extends MSXBaseController {
     update();
   }
 
-  void getBindCardUrl(BuildContext context) async {
-    MSXPayKycSumsubTool().isSumsubCert(context, (success, type, error) {
-      if (success) {
-        MSXLoading.show();
-        _repositry
-            .getBindCardUrl(
-                this.channel.value.channelId ?? 0,
-                handleWebViewUrl(
-                    MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.msxPayBindCard)))
-            .then((url) {
-          MSXLoading.dismiss();
-          if (url != null) {
-            pushToWebView(url: '${url.url}&hidNav=false&backToFinish=true');
-          }
-        });
-      }
-    });
-  }
-
   void setEdit(bool edit) {
     this.isEdit.value = edit;
     update();
@@ -398,33 +378,6 @@ class MSXPaySavoDepositController extends MSXBaseController {
     }
   }
 
-  void createSavoOrder(BuildContext context, String? fiatAmount, String? fiat,
-      String? crypto, int? channelId, int? cardId, String? returnUrl,{BoolCallback? onSuccess}) {
-    MSXLoading.show();
-    _repositry
-        .createSavoOrder(fiatAmount, fiat, crypto, channelId, cardId, returnUrl)
-        .then((savoOrder) {
-      MSXLoading.dismiss();
-      if (savoOrder != null) {
-        ///有代支付订单提示
-        if (savoOrder.createStatus == 0) {
-          showBasicDialog(
-              context: context,
-              title: context.l10n().msx_pay_savo_hint,
-              content: context.l10n().msx_pay_savo_create_order_hint,
-              positiveText: context.l10n().i_know);
-          onSuccess?.call(false);
-          return;
-        }
-        pushToWebView(
-            url: '${savoOrder.paymentUrl}&hidNav=false&backToFinish=true');
-        onSuccess?.call(true);
-      } else {
-        onSuccess?.call(false);
-      }
-    });
-  }
-
   Decimal? getCryptoFiatRate() {
     return msxMoneyDecimal(channel.value.cryptoFiatRate);
   }
@@ -450,22 +403,6 @@ class MSXPaySavoDepositController extends MSXBaseController {
     payCanNext.value = canNext;
     fiatSavoModel?.refresh();
     update();
-  }
-
-  void toSumsub(BuildContext context,{BoolCallback? onSuccess}) async {
-    MSXPayKycSumsubTool().isSumsubCert(context, (success, type, error) {
-      if (success) {
-        createSavoOrder(
-            context,
-            fiatAmount,
-            fiat.value.currency,
-            crypto.value.currency,
-            channel.value.channelId,
-            savoBankCard.value?.id,
-            handleWebViewUrl(
-                MSXAppInfoManager().getBaseH5(MSXCommonlH5Url.msxPayOrder)),onSuccess: onSuccess);
-      }
-    });
   }
 
   void hanlderDeposit(BuildContext context) {

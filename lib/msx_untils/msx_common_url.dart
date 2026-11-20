@@ -30,9 +30,4 @@ class MSXCommonlH5Url {
   ///引导3ds
   static const guide3DS = 'dsAuth?hidNav=true';
 
-  ///绑卡
-  static const msxPayBindCard = 'jupay-bindcard?hidNav=false&backToFinish=true';
-
-  ///订单成功
-  static const msxPayOrder = 'jupay-order?hidNav=false&backToFinish=true';
 }

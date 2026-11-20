@@ -86,13 +86,11 @@ class MSXPayRepository {
   String get _deletebankCard => '${_msxPay}/fiat/card/delete';
 
   ///获取添加卡片页面地址
-  String get _getBindBankCardUrl => '${_msxPay}/fiat/card/get-add-url';
 
   ///获取法币入金订单预估报价
   String get _quoteBuy => '${_msxPay}/fiat/order/quote-buy';
 
   ///创建订单
-  String get _createOrderSavo => '${_msxPay}/fiat/order/create-buy';
 
   ///payment order list
   String get _paymentOrderList => '${_msxPay}/jupay-order/list';
@@ -635,14 +633,6 @@ extension MSXPayRequest on MSXPayRepository {
     return (result as List).map((e) => MSXSavoChannels.fromJson(e)).toList();
   }
 
-  Future<MSXSavoBindBankCard?> getBindCardUrl(int channelId, String? returnUrl) async {
-    final result = await MSXRequest().post(
-      path: _getBindBankCardUrl,
-      data: {"channelId": channelId, "returnUrl": returnUrl},
-    );
-    return result != null ? MSXSavoBindBankCard.fromJson(result) : null;
-  }
-
   Future<MSXSavoPayLimit?> quoteBuy(
       int? cardID, int? channelId, String? fiat, String? fiatAmount, String? crypto) async {
     final result = await MSXRequest().post(
@@ -676,19 +666,5 @@ extension MSXPayRequest on MSXPayRepository {
     return result != null ? result['success'] : null;
   }
 
-  Future<MSXSavoCreateOrder?> createSavoOrder(String? fiatAmount, String? fiat, String? crypto,
-      int? channelId, int? cardId, String? returnUrl) async {
-    final result = await MSXRequest().post(
-      data: {
-        "fiatAmount": fiatAmount,
-        "fiat": fiat,
-        "crypto": crypto,
-        "channelId": channelId,
-        "cardId": cardId,
-        "returnUrl": returnUrl
-      },
-      path: _createOrderSavo,
-    );
-    return result != null ? MSXSavoCreateOrder.fromJson(result) : null;
-  }
+
 }

@@ -49,8 +49,8 @@ void main() {
       MSXCommonlH5Url.DEPOSIT_GUIDE,
       MSXCommonlH5Url.about,
       MSXCommonlH5Url.guide3DS,
-      MSXCommonlH5Url.msxPayBindCard,
-      MSXCommonlH5Url.msxPayOrder,
+      'jupay-bindcard?hidNav=false&backToFinish=true',
+      'jupay-order?hidNav=false&backToFinish=true',
     ]) {
       final path = Uri.parse(route).path.replaceFirst(RegExp(r'^/'), '');
       expect(

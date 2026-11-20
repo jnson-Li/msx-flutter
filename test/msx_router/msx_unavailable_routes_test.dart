@@ -61,6 +61,8 @@ void main() {
     for (final path in [
       '/ju_pay_home',
       '/ju_pay_home/savo_buy',
+      '/ju_pay_home/savo_order',
+      '/ju_pay_home/savo_bank_card',
       '/ju_pay_home/assets_detail',
       '/ju_pay_home/transfer',
       '/ju_pay_home/deposit_confirm_order?channelCode=ALCHEMY',
