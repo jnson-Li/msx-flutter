@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_untils/msx_push_device_service.dart';
+import 'package:msx/msx_user_center/msx_widget/msx_personal_data_tab_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -115,5 +116,45 @@ void main() {
     currentUserId = null;
     await service.syncDevice();
     expect(registered, hasLength(4));
+  });
+
+  test('退出登录先解绑推送设备再调用退出接口与本地清理', () async {
+    final steps = <String>[];
+
+    await MSX_PersonalDataTabPageState.executeLogoutSequence(
+      unbindDevice: () async {
+        steps.add('unbindDevice');
+        return true;
+      },
+      doLoginOut: () async {
+        steps.add('doLoginOut');
+        return true;
+      },
+      clearLocalSession: () async {
+        steps.add('clearLocalSession');
+      },
+    );
+
+    expect(steps, ['unbindDevice', 'doLoginOut', 'clearLocalSession']);
+  });
+
+  test('设备解绑异常时不阻塞退出登录接口', () async {
+    final steps = <String>[];
+
+    await MSX_PersonalDataTabPageState.executeLogoutSequence(
+      unbindDevice: () async {
+        steps.add('unbindDevice');
+        throw StateError('network error');
+      },
+      doLoginOut: () async {
+        steps.add('doLoginOut');
+        return true;
+      },
+      clearLocalSession: () async {
+        steps.add('clearLocalSession');
+      },
+    );
+
+    expect(steps, ['unbindDevice', 'doLoginOut', 'clearLocalSession']);
   });
 }

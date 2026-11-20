@@ -137,10 +137,12 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   }
 
   @override
-  Future clearUserInfo() async {
-    final logoutToken = getUserInfo()?.token ?? getUserInfoCache()?.token;
-    unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
-        .unbindDevice(authorizationToken: logoutToken));
+  Future clearUserInfo({bool skipPushUnbind = false}) async {
+    if (!skipPushUnbind) {
+      final logoutToken = getUserInfo()?.token ?? getUserInfoCache()?.token;
+      unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
+          .unbindDevice(authorizationToken: logoutToken));
+    }
     MSXUserInfoCase().invalidateSession();
     final webCleanup = _scheduleWebViewCleanup(clearWebViewSession);
     final intercomCleanup =

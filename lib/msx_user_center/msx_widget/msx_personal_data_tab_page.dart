@@ -7,6 +7,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_untils/msx_push_device_service.dart';
 import 'package:msx/msx_user_center/msx_utils/msx_user_center_util.dart';
 
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -199,19 +200,49 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
     );
   }
 
-  void _performLogout() {
+  /// 先在登录态 Token 有效期内解绑推送设备，再执行退出登录与本地清理。
+  @visibleForTesting
+  static Future<void> executeLogoutSequence({
+    required Future<bool> Function() unbindDevice,
+    required Future<dynamic> Function() doLoginOut,
+    required Future<void> Function() clearLocalSession,
+  }) async {
+    try {
+      await unbindDevice().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // 解绑失败或超时不阻塞用户主动退出登录。
+    }
+    await doLoginOut();
+    await clearLocalSession();
+  }
+
+  Future<void> _performLogout() async {
     MSXLoading.show();
-    _userCenterRepository.doLoginOut().then((value) {
-      XCMToast.success(context.l10n().user_login_out_toast_ok);
-      _userCenterRepository.logoutClearData();
-      MSXUserInfoManager().clearUserInfo();
-      MSXHomeRepository().setSetCountryPopTime(0);
-      eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
-    }).onError((error, stackTrace){
-    }).whenComplete((){
+    try {
+      final logoutToken = MSXUserInfoManager().getUserInfo()?.token ??
+          MSXUserInfoManager().getUserInfoCache()?.token;
+      await executeLogoutSequence(
+        unbindDevice: () => MSXPushDeviceService.instance
+            .unbindDevice(authorizationToken: logoutToken),
+        doLoginOut: _userCenterRepository.doLoginOut,
+        clearLocalSession: () async {
+          if (mounted) {
+            XCMToast.success(context.l10n().user_login_out_toast_ok);
+          }
+          await _userCenterRepository.logoutClearData();
+          await MSXUserInfoManager().clearUserInfo(skipPushUnbind: true);
+          MSXHomeRepository().setSetCountryPopTime(0);
+          eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+        },
+      );
+    } catch (_) {
+      // 保持退出接口异常时不清理本地登录态的原有行为。
+    } finally {
       MSXLoading.dismiss();
-      context.pop();
-    });
+      if (mounted) {
+        context.pop();
+      }
+    }
   }
 
   Widget _itemLayout({
