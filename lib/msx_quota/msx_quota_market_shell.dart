@@ -322,19 +322,11 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
         ];
       },
       body: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (!_isOwnHorizontalPage(notification)) {
-            return false;
-          }
-          final metrics = notification.metrics;
-          if (notification is ScrollEndNotification &&
-              metrics is PageMetrics &&
-              metrics.page != null &&
-              (metrics.page! - metrics.page!.roundToDouble()).abs() < 1e-6) {
-            _show(metrics.page!.round());
-          }
-          return false;
-        },
+        onNotification: (notification) => handleMSXQuotaPageScrollEnd(
+          notification,
+          _tabController,
+          _show,
+        ),
         child: ExtendedTabBarView(
           controller: _tabController,
           children: [
@@ -508,20 +500,11 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
           ),
           Expanded(
             child: NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (!_isOwnHorizontalPage(notification)) {
-                  return false;
-                }
-                final metrics = notification.metrics;
-                if (notification is ScrollEndNotification &&
-                    metrics is PageMetrics &&
-                    metrics.page != null &&
-                    (metrics.page! - metrics.page!.roundToDouble()).abs() <
-                        1e-6) {
-                  _show(metrics.page!.round());
-                }
-                return false;
-              },
+              onNotification: (notification) => handleMSXQuotaPageScrollEnd(
+                notification,
+                _tabController,
+                _show,
+              ),
               child: ExtendedTabBarView(
                 controller: _tabController,
                 children: [
@@ -545,4 +528,33 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
 bool _isOwnHorizontalPage(ScrollNotification notification) {
   return notification.depth == 0 &&
       notification.metrics.axis == Axis.horizontal;
+}
+
+/// 处理 TabBarView 翻页停稳：停在整数页时回调 [onPageSettled]，用来懒创建该页。
+///
+/// 点 Tab 跨页切换（自选 <-> RWA 合约）时，ExtendedTabBarView 会先 jumpToPage 到
+/// 与目标相邻的中间页，再动画到目标页。这次 jump 同样会发出停在整数页的结束通知，
+/// 此时 [controller] 还在切换动画中（indexIsChanging），页面并不是用户翻到的，
+/// 不能当成翻页结果去切换 Tab，否则中间 Tab 会被短暂选中，表现为文字闪一下。
+/// 用户手势翻页时控制器不在切换中，仍正常回调。
+bool handleMSXQuotaPageScrollEnd(
+  ScrollNotification notification,
+  TabController controller,
+  ValueChanged<int> onPageSettled,
+) {
+  if (!_isOwnHorizontalPage(notification)) {
+    return false;
+  }
+  final metrics = notification.metrics;
+  if (notification is! ScrollEndNotification ||
+      metrics is! PageMetrics ||
+      metrics.page == null ||
+      controller.indexIsChanging) {
+    return false;
+  }
+  final page = metrics.page!;
+  if ((page - page.roundToDouble()).abs() < 1e-6) {
+    onPageSettled(page.round());
+  }
+  return false;
 }
