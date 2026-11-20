@@ -38,13 +38,13 @@ void main() {
 
     MSXLineSwitchManager().currentLine = MSXNetworkLine(
       name: 'line-pre',
-      mainHost: 'https://api.pre.msxzcun.click',
-      h5BaseUrl: 'https://pre.msxzcun.click',
+      mainHost: 'https://api.stg.msxzcun.click',
+      h5BaseUrl: 'https://stg.msxzcun.click',
     );
     MSXAppInfoManager().initAppInfo(MSXAppInfo(lang: 'zh_CN'));
     expect(
       MSXHelpCenter.helpCenterUrl,
-      'https://pre.msxzcun.click/zh-CN/help-center?hidNav=true',
+      'https://stg.msxzcun.click/zh-CN/help-center?hidNav=true',
     );
   });
 

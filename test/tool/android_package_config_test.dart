@@ -139,17 +139,18 @@ void main() {
         .map((match) => match.group(1));
     expect(associatedDomains, unorderedEquals([
       'dev.msxzcun.click',
-      'pre.msxzcun.click',
+      'stg.msxzcun.click',
       'qa.msxzcun.click',
     ]));
-    for (final domain in [
-      'dev.msxzcun.click',
-      'pre.msxzcun.click',
-      'qa.msxzcun.click',
-    ]) {
+    for (final domain in associatedDomains) {
+      // 每个声明的 RP 域名都需要同时提供 iOS 和 Android 关联文件。
+      final wellKnown = 'docs/passkeys/$domain/.well-known';
+      final appleAssociation = jsonDecode(
+          File('$wellKnown/apple-app-site-association').readAsStringSync());
+      expect(appleAssociation['webcredentials']['apps'],
+          ['36QCPL8SQX.com.dac.msx'], reason: '$domain: iOS app identity');
       final associations = jsonDecode(
-          File('docs/passkeys/$domain/.well-known/assetlinks.json')
-              .readAsStringSync()) as List;
+          File('$wellKnown/assetlinks.json').readAsStringSync()) as List;
       final targets = associations.map((entry) => entry['target']);
       expect(targets.map((target) => target['package_name']),
           unorderedEquals(['com.msx.exapp', 'com.aiden']), reason: domain);

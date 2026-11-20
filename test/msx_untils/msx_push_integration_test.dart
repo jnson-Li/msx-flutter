@@ -229,7 +229,7 @@ precondition(PushTapGate.validBusinessLink("msxpro://evil/notifications") == nil
 precondition(PushTapGate.validBusinessLink("https://example.com/path") != nil)
 precondition(PushTapGate.acceptsUniversalLinkHost("msx.tech"))
 precondition(PushTapGate.acceptsUniversalLinkHost("x.msx.tech"))
-precondition(PushTapGate.acceptsUniversalLinkHost("pre.msxzcun.click"))
+precondition(PushTapGate.acceptsUniversalLinkHost("stg.msxzcun.click"))
 precondition(!PushTapGate.acceptsUniversalLinkHost(nil))
 precondition(!PushTapGate.acceptsUniversalLinkHost("example.com"))
 ''');

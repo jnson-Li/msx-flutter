@@ -25,11 +25,11 @@ Dart 新建的普通 HttpClient 通过全局 HttpOverrides 读取系统代理。
 
 ## 行情 WSS 抓包
 
-Charles 的 `Proxy → SSL Proxying Settings` 中添加 Host `fws-pre.msxzcun.click`、Port `443`，不填写 `wss://` 或 `/market` 路径。手机代理设置、证书完全信任及本地网络权限确认后，完整退出并重新启动 App，让 Charles 捕获新的握手。握手通常显示为 HTTPS 请求及 `101 Switching Protocols`，后续数据在该连接的 WebSocket 消息视图中查看；只看到 CONNECT 时需检查该域名是否开启 SSL Proxying。
+Charles 的 `Proxy → SSL Proxying Settings` 中添加 Host `fws-stg.msxzcun.click`、Port `443`，不填写 `wss://` 或 `/market` 路径。手机代理设置、证书完全信任及本地网络权限确认后，完整退出并重新启动 App，让 Charles 捕获新的握手。握手通常显示为 HTTPS 请求及 `101 Switching Protocols`，后续数据在该连接的 WebSocket 消息视图中查看；只看到 CONNECT 时需检查该域名是否开启 SSL Proxying。
 
-若请求为 `/market/market` 并返回 404，WebSocket 尚未建立，因此消息视图为空。2026-10-14 对预发公共行情域名执行无身份、无订阅消息的握手，确认合约 `/market` 返回 101，`/market/market` 返回 404。现货域名 `sws-pre.msxzcun.click` 的 `/public` 返回 101，`/market/public` 返回 404。当前默认现货和合约线路均为域名根地址，分别由连接器追加 `/public`、`/private` 和 `/market`、`/user`；当前读取实现不自动清理接口或缓存中的旧后缀，实际选中线路也必须提供根地址。
+若请求为 `/market/market` 并返回 404，WebSocket 尚未建立，因此消息视图为空。2026-10-14 对预发公共行情域名执行无身份、无订阅消息的握手，确认合约 `/market` 返回 101，`/market/market` 返回 404。现货域名 `sws-stg.msxzcun.click` 的 `/public` 返回 101，`/market/public` 返回 404。当前默认现货和合约线路均为域名根地址，分别由连接器追加 `/public`、`/private` 和 `/market`、`/user`；当前读取实现不自动清理接口或缓存中的旧后缀，实际选中线路也必须提供根地址。
 
-现货需单独在 SSL Proxying 中添加 `sws-pre.msxzcun.click:443`。现货旧版连接器切后台不会主动关闭已连接的 WSS，而合约 V2 会关闭并重建；代理启用后仅切前后台，可能只有合约新连接进入 Charles。完整退出并重新启动 App，再进入现货/行情页面建立连接。远端验证仅覆盖公共行情握手，不代表已验收私有认证或行情订阅。
+现货需单独在 SSL Proxying 中添加 `sws-stg.msxzcun.click:443`。现货旧版连接器切后台不会主动关闭已连接的 WSS，而合约 V2 会关闭并重建；代理启用后仅切前后台，可能只有合约新连接进入 Charles。完整退出并重新启动 App，再进入现货/行情页面建立连接。远端验证仅覆盖公共行情握手，不代表已验收私有认证或行情订阅。
 
 客户端回归执行 `fvm flutter test --no-pub test/web_socket/debug_proxy_test.dart test/web_socket/http_client_lifecycle_test.dart`，13 项通过，覆盖真实本机 WSS 握手、CONNECT 路由、双向消息、同一客户端代理切换、关闭调试代理、无效证书拒绝及重连/销毁资源释放。新增测试已格式化，涉及的 Dart 文件静态分析无诊断。未连接真实行情服务或完成 Charles 真机验收。
 

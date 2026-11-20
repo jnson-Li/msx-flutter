@@ -131,8 +131,8 @@ puts JSON.generate($commands)
     const defined = String.fromEnvironment('MSXEnv', defaultValue: 'prd');
     expect(jcEnv.name, defined);
     expect(MSXLineSwitchEnv.pre.networkLineListUrls.single,
-        'https://pre.msxzcun.click/public/app/config.json');
+        'https://stg.msxzcun.click/public/app/config.json');
     expect(MSXLineSwitchEnv.pre.defalutLineList.single.appBaseUrl,
-        'https://pre.msxzcun.click');
+        'https://stg.msxzcun.click');
   });
 }

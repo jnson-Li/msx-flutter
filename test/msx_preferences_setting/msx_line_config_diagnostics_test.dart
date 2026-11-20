@@ -34,7 +34,7 @@ void main() {
     test('区分 DNS 解析失败并保留系统错误码', () {
       final fields = MSXLineConfigDiagnostics.errorFields(
         const SocketException(
-          'Failed host lookup: pre.msxzcun.click',
+          'Failed host lookup: stg.msxzcun.click',
           osError: OSError('nodename nor servname provided', 8),
         ),
       );
@@ -47,7 +47,7 @@ void main() {
     test('识别 package:http 包装后的 DNS 解析错误', () {
       final fields = MSXLineConfigDiagnostics.errorFields(
         const ClientException(
-          'SocketException: Failed host lookup: pre.msxzcun.click',
+          'SocketException: Failed host lookup: stg.msxzcun.click',
         ),
       );
 

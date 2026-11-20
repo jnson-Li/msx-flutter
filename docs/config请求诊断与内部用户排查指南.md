@@ -83,8 +83,8 @@ config 摘要与调试助手共用开启条件。调试助手注册前最多暂�
 关键日志是 `stage=fallback`，且 `outcome=default_line_applied`。例如以下为说明用途的示例：
 
 ```text
-[config.json] {"stage":"request_error","request_id":"example-001","environment":"pre","url":"https://pre.msxzcun.click/public/app/config.json","outcome":"exception","failure_category":"tls_handshake"}
-[config.json] {"stage":"fallback","outcome":"default_line_applied","reason":"all_config_requests_failed","environment":"pre","line_name":"Line1","app_host":"pre.msxzcun.click","app_base_url":"https://pre.msxzcun.click"}
+[config.json] {"stage":"request_error","request_id":"example-001","environment":"pre","url":"https://stg.msxzcun.click/public/app/config.json","outcome":"exception","failure_category":"tls_handshake"}
+[config.json] {"stage":"fallback","outcome":"default_line_applied","reason":"all_config_requests_failed","environment":"pre","line_name":"Line1","app_host":"stg.msxzcun.click","app_base_url":"https://stg.msxzcun.click"}
 ```
 
 这组日志表示：config 请求失败，Flutter 随后选用了内置默认线路。`reason` 常见值：

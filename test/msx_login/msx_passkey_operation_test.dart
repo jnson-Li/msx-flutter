@@ -240,8 +240,8 @@ void main() {
     expect(flow.busy, isFalse);
   });
 
-  // 验证新增预发环境 pre.msxzcun.click 的通行密钥 RP 校验及 iOS 关联域名配置。
-  test('supports pre.msxzcun.click passkey domain and iOS configuration',
+  // 验证新增预发环境 stg.msxzcun.click 的通行密钥 RP 校验及 iOS 关联域名配置。
+  test('supports stg.msxzcun.click passkey domain and iOS configuration',
       () async {
     for (final registration in [true, false]) {
       final logs = <String>[];
@@ -249,9 +249,9 @@ void main() {
       final preOptions = jsonEncode({
         'challenge': 'fixture',
         if (registration)
-          'rp': {'id': 'pre.msxzcun.click'}
+          'rp': {'id': 'stg.msxzcun.click'}
         else
-          'rpId': 'pre.msxzcun.click',
+          'rpId': 'stg.msxzcun.click',
       });
       final result = await flow.run<String>(
         registration: registration,
@@ -266,7 +266,7 @@ void main() {
         },
       );
       expect(result, 'ok');
-      expect(logs.join(), isNot(contains('pre.msxzcun.click')));
+      expect(logs.join(), isNot(contains('stg.msxzcun.click')));
     }
   });
 }

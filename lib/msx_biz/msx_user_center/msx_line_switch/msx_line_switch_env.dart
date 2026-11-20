@@ -12,7 +12,7 @@ enum MSXLineSwitchEnv {
       case MSXLineSwitchEnv.prod:
         return [
           ///TODO: 生产环境的线路列表地址，暂时使用开发环境环境的地址
-          "https://pre.msxzcun.click/public/app/config.json"
+          "https://stg.msxzcun.click/public/app/config.json"
         ];
       case MSXLineSwitchEnv.develop:
         return [
@@ -23,7 +23,7 @@ enum MSXLineSwitchEnv {
           'https://qa.msxzcun.click/public/app/config.json'
         ];
       case MSXLineSwitchEnv.pre:
-        return ["https://pre.msxzcun.click/public/app/config.json"];
+        return ["https://stg.msxzcun.click/public/app/config.json"];
     }
   }
 
@@ -49,11 +49,11 @@ enum MSXLineSwitchEnv {
     );
     final pre = MSXNetworkLine(
       name: 'Line1',
-      mainHost: 'https://pre.msxzcun.click',
-      spotWs: 'wss://sws-pre.msxzcun.click',
-      onChainWs: 'wss://pre.msxzcun.click',
-      futureWs: 'wss://fws-pre.msxzcun.click',
-      h5BaseUrl: 'https://pre.msxzcun.click'
+      mainHost: 'https://stg.msxzcun.click',
+      spotWs: 'wss://sws-stg.msxzcun.click',
+      onChainWs: 'wss://stg.msxzcun.click',
+      futureWs: 'wss://fws-stg.msxzcun.click',
+      h5BaseUrl: 'https://stg.msxzcun.click'
     );
     // TODO: 生产默认线路暂时沿用预发环境地址
     final prod = pre;

@@ -8,7 +8,7 @@
 	<array>
 		<string>webcredentials:qa.msxzcun.click</string>
 		<string>webcredentials:dev.msxzcun.click</string>
-		<string>webcredentials:pre.msxzcun.click</string>
+		<string>webcredentials:stg.msxzcun.click</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>

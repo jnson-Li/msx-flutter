@@ -31,17 +31,17 @@ void main() {
 
   // 线路可以来自默认值、接口或旧缓存；连接器追加端点时不能再次拼接行情路径。
   for (final value in [
-    'wss://fws-pre.msxzcun.click',
-    'wss://fws-pre.msxzcun.click/',
-    'wss://fws-pre.msxzcun.click/market',
-    'wss://fws-pre.msxzcun.click/market/',
-    'fws-pre.msxzcun.click/market',
+    'wss://fws-stg.msxzcun.click',
+    'wss://fws-stg.msxzcun.click/',
+    'wss://fws-stg.msxzcun.click/market',
+    'wss://fws-stg.msxzcun.click/market/',
+    'fws-stg.msxzcun.click/market',
   ]) {
     test('normalizes futures root from $value', () {
       final line = MSXNetworkLine(futureWs: value);
       expect(
-          '${line.futureWsUrl}/market', 'wss://fws-pre.msxzcun.click/market');
-      expect('${line.futureWsUrl}/user', 'wss://fws-pre.msxzcun.click/user');
+          '${line.futureWsUrl}/market', 'wss://fws-stg.msxzcun.click/market');
+      expect('${line.futureWsUrl}/user', 'wss://fws-stg.msxzcun.click/user');
     });
   }
   test('origin normalization keeps scheme and port and removes configured paths', () {
