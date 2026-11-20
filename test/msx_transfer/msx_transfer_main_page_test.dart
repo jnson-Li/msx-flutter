@@ -135,6 +135,17 @@ void main() {
     final strings =
         await _mount(tester, balances, _Transfers(), to: 'FUTURES_RWA_U');
     expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
+    // 头部为上下两卡：标签在账户名上方
+    expect(
+      tester.getTopLeft(find.text(strings.wallet_transfer_from)).dy,
+      lessThan(
+          tester.getTopLeft(find.text(strings.wallet_new_funding_account)).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text(strings.wallet_transfer_to)).dy,
+      lessThan(
+          tester.getTopLeft(find.text(strings.wallet_rwa_contract_tab)).dy),
+    );
     await tester.enterText(field, '7');
     await tester.pump();
     expect(canTransfer(tester), isTrue);

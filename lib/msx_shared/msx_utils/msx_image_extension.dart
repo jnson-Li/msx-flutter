@@ -13,8 +13,10 @@ extension MSXImageExtension on BuildContext {
       );
   }
 
-   Widget walletTransferImage({bool? isEnable = true }) {
+   Widget walletTransferImage({bool? isEnable = true, double? height = 20, double? width = 20}) {
      return SvgPicture.asset(
+         height: height,
+         width: width,
          asset(MsximageAsset.assetSvgMsxIconsTransferIcon, noDark: true),
          colorFilter: ColorFilter.mode(isEnable == true ? cvColors().textFirst : cvColors().textDisable , BlendMode.srcIn));
    }

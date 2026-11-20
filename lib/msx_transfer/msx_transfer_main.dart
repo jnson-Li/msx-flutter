@@ -2027,117 +2027,92 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     );
   }
 
-  /// 划转账户
+  /// 划转账户：上下两张独立卡片，中间叠放互换按钮（对齐 Figma）。
   Widget _accountWidget() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          margin: const EdgeInsets.only(top: 15, left: 20, right: 20),
-          padding:
-          const EdgeInsets.only(left: 16, right: 20, top: 18, bottom: 18),
-          decoration: BoxDecoration(
-              color: context
-                  .cvColors()
-                  .bgGray,
-              borderRadius: const BorderRadius.all(Radius.circular(8))),
-          child: Column(
+    final canSwap = toAccount != MSXTransferAccountTag.Stock.value;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, left: 20, right: 20),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Column(
             children: [
-              InkWell(
-                onTap: () {
-                  showNewTransferAccountSheet(context, 1);
-                },
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 52,
-                      child: Text(
-                        context
-                            .l10n()
-                            .wallet_transfer_from,
-                        style: context
-                            .font12()
-                            .copyWith(color: context
-                            .cvColors()
-                            .textSecond),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 200,
-                      child: Text(
-                        fromTransferAccountStr,
-                        style: context.font16().copyWith(
-                            fontWeight: MSXFontWeightXT.w500,
-                            color: context
-                                .cvColors()
-                                .textFirst),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    context.walletArrowRightImage()
-                  ],
-                ),
+              _transferAccountCard(
+                label: context.l10n().wallet_transfer_from,
+                accountName: fromTransferAccountStr,
+                onTap: () => showNewTransferAccountSheet(context, 1),
               ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: () {
-                      if (toAccount != MSXTransferAccountTag.Stock.value) {
-                        var from = fromAccount;
-                        setState(() {
-                          fromAccount = toAccount;
-                          toAccount = from;
-                          _getAmount();
-                        });
-                      }
-                    },
-                    child: context.walletTransferImage(isEnable:  toAccount != MSXTransferAccountTag.Stock.value)
-                  )
-                ],
-              ),
-              const SizedBox(height: 4),
-              InkWell(
-                onTap: () {
-                  showNewTransferAccountSheet(context, 2);
-                },
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 52,
-                      child: Text(
-                        context
-                            .l10n()
-                            .wallet_transfer_to,
-                        style: context
-                            .font12()
-                            .copyWith(color: context
-                            .cvColors()
-                            .textSecond),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 200,
-                      child: Text(
-                        toTransferAccountStr,
-                        style: context.font16().copyWith(
-                            fontWeight: MSXFontWeightXT.w500,
-                            color: context
-                                .cvColors()
-                                .textFirst),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    context.walletArrowRightImage()
-                  ],
-                ),
+              // 两卡间距 8，中间 32 圆钮叠在缝隙上
+              const SizedBox(height: 8),
+              _transferAccountCard(
+                label: context.l10n().wallet_transfer_to,
+                accountName: toTransferAccountStr,
+                onTap: () => showNewTransferAccountSheet(context, 2),
               ),
             ],
           ),
+          Material(
+            color: context.cvColors().bgFirst,
+            shape: const CircleBorder(),
+            elevation: 1,
+            shadowColor: Colors.black.withValues(alpha: 0.12),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: canSwap
+                  ? () {
+                      final from = fromAccount;
+                      setState(() {
+                        fromAccount = toAccount;
+                        toAccount = from;
+                        _getAmount();
+                      });
+                    }
+                  : null,
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: Center(
+                  child: context.walletTransferImage(isEnable: canSwap),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 单张「从/到」账户卡片：上标签、下账户名，整卡可点选账户。
+  Widget _transferAccountCard({
+    required String label,
+    required String accountName,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: const BorderRadius.all(Radius.circular(8)),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: context.cvColors().bgGray,
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: context.cvColors().textSecond.s14W400,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              accountName,
+              style: context.cvColors().textFirst.s14W500,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
