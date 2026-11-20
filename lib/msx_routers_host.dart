@@ -20,6 +20,7 @@ import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
+import 'package:msx/msx_transfer/msx_transfer_login_guard.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -589,6 +590,10 @@ void pushToTestCenter() {
 
 void pushToTransfer(
     {String? from, String? to, String? currency, String? symbol}) {
+  // 现货/合约常用功能、钱包等入口统一先校验登录，未登录只跳登录页。
+  if (!msxEnsureTransferLogin(onNeedLogin: pushToLogin)) {
+    return;
+  }
   if (Global.channelConfigModel?.appConfig?.showTransfer != true) {
     final context = Global.navigatorKey.currentState?.context;
     if (context != null) {

@@ -8,6 +8,8 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
@@ -40,6 +42,10 @@ void main() {
 
   testWidgets('XCard 余额不足时去划转默认从币币现货转入资金账户',
       (tester) async {
+    final previousUser = MSXUserInfoCase().getUserInfoCase;
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(token: 'fixture-xcard-login');
+    addTearDown(() => MSXUserInfoCase().setUserInfoCase = previousUser);
     final previousNavigatorKey = Global.navigatorKey;
     Global.navigatorKey = GlobalKey<NavigatorState>();
     addTearDown(() => Global.navigatorKey = previousNavigatorKey);

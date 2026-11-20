@@ -14,6 +14,7 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracke
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_routers_host.dart';
+import 'package:msx/msx_transfer/msx_transfer_login_guard.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -275,8 +276,11 @@ class MSXUriRouter {
           context.push(path);
         }
         break;
-      //划转
+      //划转：未登录先跳登录，避免外链直接进入划转页。
       case "/transfer":
+        if (!msxEnsureTransferLogin(onNeedLogin: pushToLogin)) {
+          break;
+        }
         var fromAccount = queries?["from"] ?? "SPOT";
         var toAccount = queries?["to"] ?? "FUTURES_U";
         var currencyName = queries?["currency"] ?? "USDT";
