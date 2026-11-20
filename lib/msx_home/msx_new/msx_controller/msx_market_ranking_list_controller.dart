@@ -30,7 +30,6 @@ import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
 
@@ -125,7 +124,9 @@ void msxToggleOnChainOptional(
 class MSXMarketRankingListController extends GetxController
     with MSXFavStocksListenerMixin
     implements MSXTopMarketNewListener, MSXRwaHomeMarketListener {
-  static const String homeRankingIndexCacheKey = 'homeRankingIndexCacheKey';
+
+  /// 首页榜单一级页签个数：自选、热门、新币、涨幅、跌幅。
+  static const int _rankingMainTabCount = 5;
 
   static const String rankingListBlockUpdate = 'rankingListBlockUpdate';
   static const String rankingListDataUpdate = 'rankingListDataUpdate';
@@ -283,7 +284,33 @@ class MSXMarketRankingListController extends GetxController
   bool stockDataReady = false;
 
   int mainTabIndex = 0;
-  int subTabIndex = 0;
+
+  /// 每个一级页签（自选、热门、新币、涨幅、跌幅）各自选中的二级页签。
+  /// 切换一级页签不能清掉其他榜单的选择，回到某个榜单时要还原它上次的二级。
+  final List<int> _subTabIndexes = List<int>.filled(_rankingMainTabCount, 0);
+
+  /// 当前一级页签下选中的二级页签。
+  int get subTabIndex => subTabIndexFor(mainTabIndex);
+
+  set subTabIndex(int value) {
+    _setSubTabIndex(mainTabIndex, value);
+  }
+
+  /// 指定一级页签下选中的二级页签；一级索引越界时返回 0。
+  int subTabIndexFor(int mainIndex) {
+    if (mainIndex < 0 || mainIndex >= _subTabIndexes.length) {
+      return 0;
+    }
+    return _subTabIndexes[mainIndex];
+  }
+
+  void _setSubTabIndex(int mainIndex, int value) {
+    if (mainIndex < 0 || mainIndex >= _subTabIndexes.length) {
+      return;
+    }
+    _subTabIndexes[mainIndex] = value < 0 ? 0 : value;
+  }
+
   /// 二级胶囊行比原来的 40 高 8，这里一起加上，避免榜单底部溢出。
   double currentHeight = 588;
 
@@ -898,6 +925,11 @@ class MSXMarketRankingListController extends GetxController
     update([rankingListStockOptionalDataUpdate]);
   }
 
+  /// 记住一级页签和（可选的）当前一级页签下的二级页签。
+  ///
+  /// 与行情页一致：只在内存里保持，页面和控制器存活期间切走再切回能还原，
+  /// 不写本地缓存，冷启动后回到第一个页签。传入的 [subIndex] 只写入当前一级页签
+  /// 对应的位置，其他榜单的二级选择保持不变。
   Future<void> saveTabIndex(int? mainIndex, int? subIndex) async {
     if (mainIndex != null) {
       this.mainTabIndex = mainIndex;
@@ -905,23 +937,13 @@ class MSXMarketRankingListController extends GetxController
     if (subIndex != null) {
       this.subTabIndex = subIndex;
     }
-
-    MSXMMKVUtil.setString(
-        homeRankingIndexCacheKey, '$mainTabIndex-$subTabIndex');
   }
 
-  Future<void> initCacheTabIndex() async {
-    String? cache = MSXMMKVUtil.getString(
-      homeRankingIndexCacheKey,
-    );
-
-    if (cache?.isNotEmpty ?? false) {
-      List<String> list = cache!.split('-');
-      if (list.length == 2) {
-        mainTabIndex = int.tryParse(list[0]) ?? 0;
-        subTabIndex = int.tryParse(list[1]) ?? 0;
-      }
-    }
+  /// 记住指定一级页签下的二级页签，不改变当前一级页签。
+  ///
+  /// 二级 Tab 的监听用它写入自己所属的榜单，避免一级刚切换时把新选择写到别的榜单。
+  Future<void> saveSubTabIndex(int mainIndex, int subIndex) async {
+    _setSubTabIndex(mainIndex, subIndex);
   }
 
   void multiAddFavorite(int tab) {

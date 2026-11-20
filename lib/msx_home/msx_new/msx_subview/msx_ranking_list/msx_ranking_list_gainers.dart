@@ -1,3 +1,5 @@
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_horizontal_tab_swipe.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_tab_slide_switcher.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -30,6 +32,7 @@ class MSXRankingListGainers extends StatefulWidget {
 class MSX_RankingListGainersState extends State<MSXRankingListGainers>
     with TickerProviderStateMixin {
   late TabController _tabController;
+  MSXRankingSubTabRegistry? _subTabRegistry;
   MSXMarketRankingListController logic = Get.find();
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
@@ -41,17 +44,22 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
     _tabController = TabController(
       length: _tabLength,
       vsync: this,
-      initialIndex: logic.subTabIndex.clamp(0, _tabLength - 1),
+      initialIndex: logic.subTabIndexFor(3).clamp(0, _tabLength - 1),
     );
     _tabController.addListener(() {
-      logic.saveTabIndex(null, _tabController.index);
+      // 只写入自己所属的一级页签，不能写到当前一级页签上（一级刚切换时两者可能不同）。
+      logic.saveSubTabIndex(3, _tabController.index);
       setState(() {});
     });
     super.initState();
+    // 登记二级控制器，外层一级 Tab 左右滑动时先让二级消费。
+    _subTabRegistry = MSXRankingSubTabScope.maybeOf(context)
+      ?..attach(_tabController);
   }
 
   @override
   void dispose() {
+    _subTabRegistry?.detach(_tabController);
     _tabController.dispose();
     super.dispose();
   }
@@ -76,22 +84,35 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
   Widget build(BuildContext context) {
     return Column(
       children: [
-        MSXRankingMarketTab(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: MSXRankingMarketTab(
           controller: _tabController,
           nameList: [
             ...buildMSXQuotaProductTabOrder(showFutures: _showFuturesTab)
                 .map((tab) => msxQuotaProductTabLabel(context, tab)),
           ],
+        )),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: MSXRankingListTitleView(),
         ),
-        MSXRankingListTitleView(),
-        _buildContent(_tabController.index),
+        // 二级 Tab 切换时，下方列表左右滑动过渡（与行情页 TabBarView 一致）。
+        // 滑动区域通栏，左右 16 的内边距放在每一页内部，滑动时才能到屏幕边缘。
+        MSXTabSlideSwitcher(
+          index: _tabController.index,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _buildContent(_tabController.index),
+        ),
         GetBuilder<MSXMarketRankingListController>(
           id: MSXMarketRankingListController.rankingListDataUpdate,
           builder: (logic) {
             if (_hidesViewMore(logic)) {
               return const SizedBox.shrink();
             }
-            return MSXRankingListViewMore(
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: MSXRankingListViewMore(
           objId: MSXHomeElementIds.exploreCoinListGainer,
           objText: _getViewMoreTextByTabIndex(_tabController.index),
           onTap: () {
@@ -122,7 +143,7 @@ class MSX_RankingListGainersState extends State<MSXRankingListGainers>
               );
             }
           },
-        );
+        ));
           },
         ),
       ],

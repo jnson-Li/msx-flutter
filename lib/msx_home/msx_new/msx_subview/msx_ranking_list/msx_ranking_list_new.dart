@@ -1,3 +1,5 @@
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_tab_slide_switcher.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_horizontal_tab_swipe.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -37,6 +39,7 @@ class MSXRankingListNew extends StatefulWidget {
 class MSX_RankingListNewState extends State<MSXRankingListNew>
     with TickerProviderStateMixin {
   late TabController _tabController;
+  MSXRankingSubTabRegistry? _subTabRegistry;
   MSXMarketRankingListController logic = Get.find();
 
   bool get _showFuturesTab =>
@@ -50,16 +53,21 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
     _tabController = TabController(
       length: _tabLength,
       vsync: this,
-      initialIndex: logic.subTabIndex.clamp(0, _tabLength - 1).toInt(),
+      initialIndex: logic.subTabIndexFor(2).clamp(0, _tabLength - 1).toInt(),
     );
     _tabController.addListener(() {
-      logic.saveTabIndex(null, _tabController.index);
+      // 只写入自己所属的一级页签，不能写到当前一级页签上（一级刚切换时两者可能不同）。
+      logic.saveSubTabIndex(2, _tabController.index);
       if (mounted) setState(() {});
     });
+    // 登记二级控制器，外层一级 Tab 左右滑动时先让二级消费。
+    _subTabRegistry = MSXRankingSubTabScope.maybeOf(context)
+      ?..attach(_tabController);
   }
 
   @override
   void dispose() {
+    _subTabRegistry?.detach(_tabController);
     _tabController.dispose();
     super.dispose();
   }
@@ -73,11 +81,14 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
             _tabController.index,
             showFutures: _showFuturesTab,
           );
-          final tabBar = MSXRankingMarketTab(
-            controller: _tabController,
-            nameList: buildMSXQuotaProductTabOrder(
-              showFutures: _showFuturesTab,
-            ).map((tab) => msxQuotaProductTabLabel(context, tab)).toList(),
+          final tabBar = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: MSXRankingMarketTab(
+              controller: _tabController,
+              nameList: buildMSXQuotaProductTabOrder(
+                showFutures: _showFuturesTab,
+              ).map((tab) => msxQuotaProductTabLabel(context, tab)).toList(),
+            ),
           );
           // 表头始终保留。断网时不放查看更多，加载中和空数据仍保留。
           final hideViewMore = msxHomeRankHidesViewMore(
@@ -94,13 +105,24 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
           return Column(
             children: [
               tabBar,
-              MSXRankingListTitleView(),
-              _buildNewBody(logic, selectedProduct),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: MSXRankingListTitleView(),
+              ),
+              // 二级 Tab 切换时，下方列表左右滑动过渡（与行情页 TabBarView 一致）。
+              MSXTabSlideSwitcher(
+                index: _tabController.index,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildNewBody(logic, selectedProduct),
+              ),
               if (!hideViewMore)
-                MSXRankingListViewMore(
-                  objId: MSXHomeElementIds.exploreCoinListNewListing,
-                  objText: _getViewMoreText(selectedProduct),
-                  onTap: () => _openMarketProduct(selectedProduct),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: MSXRankingListViewMore(
+                    objId: MSXHomeElementIds.exploreCoinListNewListing,
+                    objText: _getViewMoreText(selectedProduct),
+                    onTap: () => _openMarketProduct(selectedProduct),
+                  ),
                 ),
             ],
           );
@@ -178,8 +200,7 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
       items: symbols,
       fiatUnit: logic.fiatUnit,
       isFutures: true,
-      klineType:
-          rwa ? MSXKlineMarketType.rwaFutures : MSXKlineMarketType.uType,
+      klineType: rwa ? MSXKlineMarketType.rwaFutures : MSXKlineMarketType.uType,
       objId: MSXHomeElementIds.exploreCoinListNewListing,
       objText: rwa ? 'New_RWA_Futures' : 'New_Futures',
       onLongPress: (details, item) {
@@ -228,9 +249,8 @@ class MSX_RankingListNewState extends State<MSXRankingListNew>
         product == MSXQuotaProductTab.rwaFutures) {
       eventBus.fire(
         MSXMarketTabSelectEvent(
-          firstTab: product == MSXQuotaProductTab.rwaSpot
-              ? 'rwaSpot'
-              : 'rwaFutures',
+          firstTab:
+              product == MSXQuotaProductTab.rwaSpot ? 'rwaSpot' : 'rwaFutures',
         ),
         sticky: true,
       );

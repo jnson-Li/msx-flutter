@@ -8,6 +8,8 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_li
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_hot.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_losers.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_new.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_horizontal_tab_swipe.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_tab_slide_switcher.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view_shimmer.dart';
 
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -32,6 +34,9 @@ class MSXHomeMarketRankingListViewState
   late TabController _tabController;
   StreamSubscription? _appTabSubscription;
 
+  /// 当前可见榜单的二级 Tab 控制器登记处，左右滑动时先切二级、到头再切一级。
+  final MSXRankingSubTabRegistry _subTabRegistry = MSXRankingSubTabRegistry();
+
   /// 当前这张榜单占住的订阅代数。旧卡片销毁时用自己的代数停止，不能取消新卡片。
   int? _followGeneration;
   bool _followHeld = false;
@@ -47,22 +52,25 @@ class MSXHomeMarketRankingListViewState
     _tabController =
         TabController(length: 5, vsync: this, initialIndex: logic.mainTabIndex);
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging) {
+      if (!mounted) {
         return;
       }
-      logic.saveTabIndex(_tabController.index, 0);
+      // 点击 Tab 的瞬间控制器就切到了新索引（indexIsChanging 为 true 表示指示条还在动画中）。
+      // 内容区必须此时就刷新，榜单才会和 Tab 高亮、短横线同时开始左右滑动；
+      // 若等到动画结束再刷新，就会出现「Tab 已到位，列表才开始滑」的僵硬感。
+      // 二级 Tab 的监听没有这个提前返回，所以没有该问题。
+      setState(() {});
+      if (_tabController.indexIsChanging) {
+        // 保存索引和埋点只在切换结束后做一次，避免动画期间重复触发。
+        return;
+      }
+      // 只记录一级页签。二级页签由各榜单自己记住，这里不能再把它重置成 0，
+      // 否则从别的一级页签切回来时，二级总会回到第一个。
+      logic.saveTabIndex(_tabController.index, null);
       // 排行榜 tabbar 点击埋点
       _trackRankingTabClick(_tabController.index);
-      if (mounted) {
-        setState(() {});
-      }
     });
 
-    logic.initCacheTabIndex().then((v) {
-      setState(() {
-        _tabController.index = logic.mainTabIndex;
-      });
-    });
     _appTabSubscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
       if (event.type == 'home' && event.index == 0) {
         _holdRankingFollow();
@@ -138,9 +146,22 @@ class MSXHomeMarketRankingListViewState
       child: Column(
         children: [
           _buildTabBar(context),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _buildContent(),
+          // 一级 Tab 内容区：左右滑动先切二级 Tab，二级到头再切一级 Tab
+          // （与行情页加密货币一致）。高度仍跟列表走，不用 TabBarView。
+          MSXRankingSubTabScope(
+            registry: _subTabRegistry,
+            child: MSXHorizontalTabSwipe(
+              controller: _tabController,
+              innerController: () => _subTabRegistry.current,
+              // 一级 Tab 切换时，整块榜单左右滑动过渡。这里不包左右内边距：
+              // 滑动的裁剪框必须铺满屏幕宽度，内容才不会在离屏幕边缘 16 处被截断。
+              // 左右 16 的内边距由各榜单自己加：固定部分（胶囊 Tab、表头、查看更多）
+              // 直接加，二级滑动的列表放进 MSXTabSlideSwitcher.contentPadding。
+              child: MSXTabSlideSwitcher(
+                index: _tabController.index,
+                child: _buildContent(),
+              ),
+            ),
           ),
         ],
       ),

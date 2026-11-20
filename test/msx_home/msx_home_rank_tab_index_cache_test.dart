@@ -1,91 +1,75 @@
-import 'dart:ffi';
-import 'dart:typed_data';
-
-// ignore: depend_on_referenced_packages
-import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
-import 'package:mmkv_platform_interface/mmkv_platform_interface.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
+/// 首页榜单页签记忆：与行情页一致，只在内存里保持，不落盘，冷启动回到第一个页签。
 void main() {
-  // 单测进程没有原生 MMKV，只替换插件入口，不改 MSXMMKVUtil。
-  MMKVPluginPlatform.instance ??= _MemoryMmkv();
-  const cacheKey = MSXMarketRankingListController.homeRankingIndexCacheKey;
-
-  setUpAll(() async {
-    await MSXMMKVUtil.initialize(rootDir: 'msx-rank-tab-test');
-  });
-
-  setUp(() {
-    MSXMMKVUtil.remove(cacheKey);
-  });
-
-  test('没有缓存时保持默认页签，只保存一边时另一边沿用当前值', () async {
+  test('新建控制器（冷启动）时一级、二级都是第一个', () {
     final controller = _controller();
-    await controller.initCacheTabIndex();
+
     expect(controller.mainTabIndex, 0);
     expect(controller.subTabIndex, 0);
-    expect(MSXMMKVUtil.getString(cacheKey), isNull);
+    for (var i = 0; i < 5; i++) {
+      expect(controller.subTabIndexFor(i), 0, reason: '榜单 $i 的二级默认第一个');
+    }
+  });
+
+  test('只保存一边时另一边沿用当前值，二级只写入当前一级对应的位置', () async {
+    final controller = _controller();
 
     await controller.saveTabIndex(null, 4);
     expect(controller.mainTabIndex, 0);
     expect(controller.subTabIndex, 4);
-    expect(MSXMMKVUtil.getString(cacheKey), '0-4');
 
+    // 换到新币：新币自己的二级是默认值，自选的 4 仍保留。
     await controller.saveTabIndex(2, null);
     expect(controller.mainTabIndex, 2);
-    expect(controller.subTabIndex, 4);
-    expect(MSXMMKVUtil.getString(cacheKey), '2-4');
+    expect(controller.subTabIndex, 0);
+    expect(controller.subTabIndexFor(0), 4);
   });
 
-  test('空缓存和段数不对时不改当前页签', () async {
-    final controller = _controller()
-      ..mainTabIndex = 3
-      ..subTabIndex = 1;
-
-    MSXMMKVUtil.setString(cacheKey, '');
-    await controller.initCacheTabIndex();
-    MSXMMKVUtil.setString(cacheKey, '4');
-    await controller.initCacheTabIndex();
-    MSXMMKVUtil.setString(cacheKey, '1-2-3');
-    await controller.initCacheTabIndex();
-    MSXMMKVUtil.setString(cacheKey, '-1-2');
-    await controller.initCacheTabIndex();
-
-    expect(controller.mainTabIndex, 3);
-    expect(controller.subTabIndex, 1);
-  });
-
-  test('非法数字变成 0，超出页签范围的数字原样恢复', () async {
+  test('切换一级页签不会清掉其他榜单的二级选择', () async {
     final controller = _controller();
 
-    MSXMMKVUtil.setString(cacheKey, 'abc-2');
-    await controller.initCacheTabIndex();
-    expect(controller.mainTabIndex, 0);
-    expect(controller.subTabIndex, 2);
+    // 自选(0) 下把二级切到 币币现货(2)，再切到新币(2) 并选二级 1，最后回到自选。
+    await controller.saveTabIndex(0, null);
+    await controller.saveSubTabIndex(0, 2);
+    await controller.saveTabIndex(2, null);
+    await controller.saveSubTabIndex(2, 1);
+    await controller.saveTabIndex(0, null);
 
-    MSXMMKVUtil.setString(cacheKey, '3-xyz');
-    await controller.initCacheTabIndex();
-    expect(controller.mainTabIndex, 3);
-    expect(controller.subTabIndex, 0);
+    expect(controller.subTabIndexFor(0), 2, reason: '回到自选后应还是币币现货');
+    expect(controller.subTabIndexFor(2), 1, reason: '新币保留自己的二级');
+    expect(controller.subTabIndexFor(1), 0, reason: '没选过的榜单默认第一个');
+  });
 
-    // int.tryParse 会吃掉前导空格，所以 " 1" 仍是 1。
-    MSXMMKVUtil.setString(cacheKey, ' 1-2');
-    await controller.initCacheTabIndex();
-    expect(controller.mainTabIndex, 1);
-    expect(controller.subTabIndex, 2);
+  test('记忆只存在于控制器内存中：新建控制器不会带上旧控制器的选择', () async {
+    final first = _controller();
+    await first.saveTabIndex(3, null);
+    await first.saveSubTabIndex(0, 2);
+    await first.saveSubTabIndex(3, 1);
+    expect(first.subTabIndexFor(3), 1);
 
-    MSXMMKVUtil.setString(cacheKey, '99-88');
-    await controller.initCacheTabIndex();
-    expect(controller.mainTabIndex, 99);
-    expect(controller.subTabIndex, 88);
+    // 模拟冷启动：重新创建控制器，没有任何持久化来源，必须回到第一个页签。
+    final cold = _controller();
+    expect(cold.mainTabIndex, 0);
+    for (var i = 0; i < 5; i++) {
+      expect(cold.subTabIndexFor(i), 0, reason: '冷启动后榜单 $i 的二级回到第一个');
+    }
+  });
 
-    final restored = _controller();
-    await restored.initCacheTabIndex();
-    expect(restored.mainTabIndex, 99);
-    expect(restored.subTabIndex, 88);
+  test('二级写入为负数时按 0 处理，一级越界时忽略写入且读取返回 0', () async {
+    final controller = _controller();
+
+    await controller.saveSubTabIndex(1, -3);
+    expect(controller.subTabIndexFor(1), 0);
+
+    await controller.saveSubTabIndex(99, 3);
+    await controller.saveSubTabIndex(-1, 3);
+    expect(controller.subTabIndexFor(99), 0);
+    expect(controller.subTabIndexFor(-1), 0);
+    for (var i = 0; i < 5; i++) {
+      expect(controller.subTabIndexFor(i), 0, reason: '越界写入不能落到其他榜单');
+    }
   });
 }
 
@@ -102,72 +86,4 @@ final _actions = MSXHomeCoinRankActions(
 
 MSXMarketRankingListController _controller() {
   return MSXMarketRankingListController.forTest(actions: _actions);
-}
-
-/// 内存版 MMKV 插件，只实现首页页签缓存用到的字符串读写。
-class _MemoryMmkv extends MMKVPluginPlatform {
-  final Map<int, Map<String, Uint8List>> _stores = {};
-  final Pointer<Void> _handle = calloc<Uint8>().cast<Void>();
-
-  @override
-  Future<String> initialize(String rootDir,
-      {String? groupDir, int logLevel = 1}) async {
-    return rootDir;
-  }
-
-  @override
-  Pointer<Void> Function(int, Pointer<Utf8>) getDefaultMMKVFunc() {
-    return (int mode, Pointer<Utf8> cryptKey) {
-      _stores[_handle.address] = <String, Uint8List>{};
-      return _handle;
-    };
-  }
-
-  Map<String, Uint8List> _bucket(Pointer<Void> handle) {
-    return _stores.putIfAbsent(handle.address, () => <String, Uint8List>{});
-  }
-
-  @override
-  int Function(Pointer<Void>, Pointer<Utf8>, Pointer<Uint8>, int)
-      encodeBytesFunc() {
-    return (Pointer<Void> handle, Pointer<Utf8> key, Pointer<Uint8> value,
-        int length) {
-      _bucket(handle)[key.toDartString()] = length == 0
-          ? Uint8List(0)
-          : Uint8List.fromList(value.asTypedList(length));
-      return 1;
-    };
-  }
-
-  @override
-  Pointer<Uint8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Uint64>)
-      decodeBytesFunc() {
-    return (Pointer<Void> handle, Pointer<Utf8> key, Pointer<Uint64> length) {
-      final bytes = _bucket(handle)[key.toDartString()];
-      if (bytes == null) {
-        length.value = 0;
-        return nullptr;
-      }
-      final ptr = calloc<Uint8>(bytes.isEmpty ? 1 : bytes.length);
-      if (bytes.isNotEmpty) {
-        ptr.asTypedList(bytes.length).setAll(0, bytes);
-      }
-      length.value = bytes.length;
-      return ptr;
-    };
-  }
-
-  @override
-  int Function(Pointer<Void>, Pointer<Utf8>) containsKeyFunc() {
-    return (Pointer<Void> handle, Pointer<Utf8> key) {
-      return _bucket(handle).containsKey(key.toDartString()) ? 1 : 0;
-    };
-  }
-
-  @override
-  void Function(Pointer<Void>, Pointer<Utf8>) removeValueForKeyFunc() {
-    return (Pointer<Void> handle, Pointer<Utf8> key) {
-      _bucket(handle).remove(key.toDartString());
-    };
-  }
 }
