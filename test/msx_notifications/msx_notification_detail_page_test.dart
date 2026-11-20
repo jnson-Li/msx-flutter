@@ -14,7 +14,11 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
 class _DetailRepository extends MSXNotificationsRepository {
   String? requestedDetailId;
+  String? reportedGroupCode;
   bool returnNullDetail = false;
+  String? listAppClickUrl;
+  String? detailAppClickUrl;
+  String? groupCode;
 
   @override
   Future<MSXUserLetterListModel?> getUserLetterList({
@@ -32,6 +36,8 @@ class _DetailRepository extends MSXNotificationsRepository {
           id: 'letter-100',
           title: 'System Notice',
           content: '<p>Preview <b>body</b></p>',
+          appClickUrl: listAppClickUrl,
+          groupCode: groupCode,
           isRead: 1,
         ),
       ],
@@ -47,8 +53,16 @@ class _DetailRepository extends MSXNotificationsRepository {
       title: 'Full Notice Title',
       subtitle: 'Notice Subtitle',
       content: '<p>Full <strong>HTML</strong> Content</p>',
+      appClickUrl: detailAppClickUrl,
+      groupCode: groupCode,
       createTime: 1700000000000,
     );
+  }
+
+  @override
+  Future<bool?> reportUserLetterClick({required String groupCode}) async {
+    reportedGroupCode = groupCode;
+    return true;
   }
 }
 
@@ -120,5 +134,76 @@ void main() {
 
     expect(find.text('Fallback Title'), findsOneWidget);
     expect(find.byType(Html), findsOneWidget);
+    final detailContext = tester.element(find.byType(MSXNotificationDetailPage));
+    expect(find.text(Lt.of(detailContext).see_more), findsNothing);
+  });
+
+  testWidgets('列表消息带 appClickUrl 时仍进入详情页且不提前上报点击', (tester) async {
+    final repository = _DetailRepository()
+      ..listAppClickUrl = 'msxpro://app.com/ipo'
+      ..detailAppClickUrl = 'msxpro://app.com/ipo'
+      ..groupCode = 'grp-001';
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationsPage(
+            type: MSXNotificationType.system,
+            typeCode: '1',
+            title: 'Systems',
+            repository: repository,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('System Notice'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MSXNotificationDetailPage), findsOneWidget);
+    expect(repository.requestedDetailId, 'letter-100');
+    expect(repository.reportedGroupCode, isNull);
+    expect(find.text('查看更多'), findsOneWidget);
+  });
+
+  testWidgets('详情页有 appClickUrl 时展示主题色查看更多，点击后上报并跳转', (tester) async {
+    final repository = _DetailRepository()
+      ..detailAppClickUrl = 'msxpro://app.com/ipo'
+      ..groupCode = 'grp-002';
+    String? jumpedUri;
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-300',
+            pageTitle: 'IPO',
+            repository: repository,
+            onJumpUri: (_, uri) => jumpedUri = uri,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final seeMoreFinder = find.text('查看更多');
+    expect(seeMoreFinder, findsOneWidget);
+    final textWidget = tester.widget<Text>(seeMoreFinder);
+    expect(textWidget.style?.color, MSXAppThemeData.light().colors.main);
+
+    await tester.tap(seeMoreFinder);
+    await tester.pumpAndSettle();
+
+    expect(repository.reportedGroupCode, 'grp-002');
+    expect(jumpedUri, 'msxpro://app.com/ipo');
   });
 }

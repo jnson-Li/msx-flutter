@@ -101,6 +101,8 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
                 entrypoint = "main",
                 initRoute = initRouter
             )
+        // 在 super.onCreate 之前消费推送 Intent，避免 FlutterFragmentActivity 默认深链把外部 URL 当成 GoRouter 路径（如 "/"）覆盖路由栈。
+        val pendingPushUri = consumePushIntentUri(intent)
         super.onCreate(savedInstanceState)
         engineBindings.attach()
         // Android 13+ 两类通知共用系统权限；拒绝后不在每次启动重复弹窗。
@@ -110,7 +112,11 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
             getPreferences(MODE_PRIVATE).edit().putBoolean("pushPermissionRequested", true).apply()
             requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        handleDeepLink(intent)
+        if (pendingPushUri != null) {
+            dispatchNativeRoute(uri = pendingPushUri, isPush = true)
+        } else {
+            handleDeepLink(intent)
+        }
     }
 
 
@@ -126,36 +132,53 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
 
 
     override fun onNewIntent(intent: Intent) {
+        // 在 super.onNewIntent 之前消费推送 Intent，防止 Flutter 自带 NavigationChannel 发送 pushRouteInformation 重置 GoRouter 栈。
+        val pendingPushUri = consumePushIntentUri(intent)
         super.onNewIntent(intent)
         setIntent(intent)
-        handleDeepLink(intent)
+        if (pendingPushUri != null) {
+            dispatchNativeRoute(uri = pendingPushUri, isPush = true)
+        } else {
+            handleDeepLink(intent)
+        }
     }
 
+    private fun consumePushIntentUri(intent: Intent?): String? {
+        if (intent?.getBooleanExtra("msxPushNotification", false) != true) {
+            return null
+        }
+        val uri = if (Intent.ACTION_VIEW == intent.action) intent.data?.toString() else null
+        intent.removeExtra("msxPushNotification")
+        intent.action = null
+        intent.data = null
+        return uri
+    }
 
     private fun handleDeepLink(intent: Intent?) {
         val action = intent?.action
         val data = intent?.data
 
         if (Intent.ACTION_VIEW == action && data != null) {
-            Log.d("FlutterChannel", "Dispatch native route")
-                FlutterChannelManager.callFlutterMethod(
-                    methodName = if (intent.getBooleanExtra("msxPushNotification", false)) "handlePushLink" else "handleInternalUri",
-                    args = mapOf("uri" to data.toString(), "isPresent" to false),
-                    callback = { result, errorCode, errorMsg ->
-                        if (errorCode != null) {
-                            Log.e("FlutterChannel", "Native route failed: $errorCode")
-                        } else {
-                            Log.d("FlutterChannel", "Flutter 返回结果: $result")
-                        }
-                    }
-                )
-            // 通知点击参数消费一次，避免 Activity 重建后重复导航。
-            if (intent.getBooleanExtra("msxPushNotification", false)) {
-                intent.removeExtra("msxPushNotification")
-                intent.action = null
-                intent.data = null
-            }
+            dispatchNativeRoute(uri = data.toString(), isPush = false)
         }
+    }
+
+    private fun dispatchNativeRoute(uri: String, isPush: Boolean) {
+        val targetEngine = flutterEngine ?: engineBindings.engine
+        FlutterChannelManager.setActiveEngine(targetEngine)
+        Log.d("FlutterChannel", "Dispatch native route")
+        FlutterChannelManager.callFlutterMethod(
+            methodName = if (isPush) "handlePushLink" else "handleInternalUri",
+            args = mapOf("uri" to uri, "isPresent" to false),
+            flutterEngine = targetEngine,
+            callback = { result, errorCode, _ ->
+                if (errorCode != null) {
+                    Log.e("FlutterChannel", "Native route failed: $errorCode")
+                } else {
+                    Log.d("FlutterChannel", "Flutter 返回结果: $result")
+                }
+            }
+        )
     }
 
     override fun applyOverrideConfiguration(overrideConfiguration: Configuration?) {
@@ -179,6 +202,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
     }
 
     override fun onDestroy() {
+        FlutterChannelManager.clearEngine(flutterEngine ?: engineBindings.engine)
         super.onDestroy()
         flutterMainPageDelegate?.onDestroy()
         engineBindings.detach()
@@ -186,6 +210,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
 
     override fun onResume() {
         super.onResume()
+        FlutterChannelManager.setActiveEngine(flutterEngine ?: engineBindings.engine)
         flutterMainPageDelegate?.onResume()
     }
 
@@ -322,6 +347,6 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
 
 
     override fun flutterLoaded(){
-        FlutterChannelManager.delayHandlerChannelRouter()
+        FlutterChannelManager.delayHandlerChannelRouter(flutterEngine ?: engineBindings.engine)
     }
 }

@@ -4,14 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_notifications/msx_notifications_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
-import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 class _Repository extends MSXNotificationsRepository {
@@ -46,11 +44,6 @@ void main() {
   setUp(() async => Lokalise.initMock());
 
   Future<void> openPage(WidgetTester tester, _Repository repository) async {
-    final original = Global.channelConfigModel;
-    addTearDown(() => Global.channelConfigModel = original);
-    Global.channelConfigModel = MSXChannelConfigModel(
-      appConfig: MSXAppConfig(hideFutures: false),
-    );
     await tester.pumpWidget(MSXAppTheme(
       theme: MSXAppThemeData.light(),
       child: MaterialApp(
@@ -69,22 +62,20 @@ void main() {
   SmartRefresher visibleList(WidgetTester tester) =>
       tester.widget(find.byType(SmartRefresher).hitTestable());
 
-  testWidgets('现货和合约分页各自使用所属列表游标', (tester) async {
+  testWidgets('最新上线直接展示消息列表且不显示现货和合约Tab', (tester) async {
     final repository = _Repository();
     await openPage(tester, repository);
 
-    visibleList(tester).onLoading!();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Tab).last);
-    await tester.pumpAndSettle();
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(Tab), findsNothing);
+    expect(find.text('listing'), findsOneWidget);
+
     visibleList(tester).onLoading!();
     await tester.pumpAndSettle();
 
     expect(repository.requests, [
-      [1, null, '2', null],
-      [2, null, '2', null],
-      [1, 'cursor-1', '2', null],
-      [2, 'cursor-2', '2', null],
+      [null, null, '2', null],
+      [null, 'cursor-null', '2', null],
     ]);
   });
 
@@ -93,14 +84,13 @@ void main() {
     await openPage(tester, repository);
     visibleList(tester).onLoading!();
     expect(repository.requests, [
-      [1, null, '2', null],
-      [2, null, '2', null]
+      [null, null, '2', null],
     ]);
 
     final delayed = Completer<MSXUserLetterListModel?>();
     repository.delayed = delayed;
     visibleList(tester).onRefresh!();
-    expect(repository.requests.last, [1, null, '2', null]);
+    expect(repository.requests.last, [null, null, '2', null]);
     await tester.pumpWidget(const SizedBox());
     delayed.complete(MSXUserLetterListModel(list: []));
     await tester.pump();
@@ -116,7 +106,7 @@ void main() {
     repository.delayed = delayed;
     visibleList(tester).onLoading!();
     visibleList(tester).onLoading!();
-    expect(repository.requests.length, 3);
+    expect(repository.requests.length, 2);
     delayed.completeError(StateError('simulated pagination failure'));
     await tester.pumpAndSettle();
     expect(find.text('listing'), findsOneWidget);
@@ -125,9 +115,9 @@ void main() {
     visibleList(tester).onLoading!();
     await tester.pumpAndSettle();
 
-    expect(repository.requests.skip(2), [
-      [1, 'cursor-1', '2', null],
-      [1, 'cursor-1', '2', null],
+    expect(repository.requests.skip(1), [
+      [null, 'cursor-null', '2', null],
+      [null, 'cursor-null', '2', null],
     ]);
     expect(find.text('listing'), findsOneWidget);
     expect(tester.takeException(), isNull);

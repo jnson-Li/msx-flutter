@@ -16,12 +16,14 @@ class MSXNotificationDetailPage extends StatefulWidget {
     this.initialLetter,
     this.pageTitle,
     this.repository,
+    this.onJumpUri,
   });
 
   final String letterId;
   final MSXUserLetterModel? initialLetter;
   final String? pageTitle;
   final MSXNotificationsRepository? repository;
+  final void Function(BuildContext context, String uri)? onJumpUri;
 
   @override
   State<MSXNotificationDetailPage> createState() =>
@@ -60,11 +62,26 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
     return hasTag ? raw : raw.replaceAll('\n', '<br/>');
   }
 
+  void _reportClickAndJump(String url) {
+    final groupCode = _detail?.groupCode;
+    if (groupCode != null && groupCode.isNotEmpty) {
+      _repository
+          .reportUserLetterClick(groupCode: groupCode)
+          .onError((error, stackTrace) => null);
+    }
+    if (widget.onJumpUri != null) {
+      widget.onJumpUri!(context, url);
+    } else {
+      pushTo(context, uri: url);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = _detail;
     final colors = context.cvColors();
     final content = _formatHtml(detail?.content ?? '');
+    final appClickUrl = detail?.appClickUrl ?? '';
     return Scaffold(
       appBar: MSXJCAppBar(title: widget.pageTitle ?? ''),
       body: SafeArea(
@@ -125,15 +142,23 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                         },
                         onLinkTap: (url, attributes, element) {
                           if (url == null || url.isEmpty) return;
-                          final groupCode = detail?.groupCode;
-                          if (groupCode != null && groupCode.isNotEmpty) {
-                            _repository
-                                .reportUserLetterClick(groupCode: groupCode)
-                                .onError((error, stackTrace) => null);
-                          }
-                          pushTo(context, uri: url);
+                          _reportClickAndJump(url);
                         },
                       ),
+                    if (appClickUrl.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _reportClickAndJump(appClickUrl),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            context.l10n().see_more,
+                            style: colors.main.s14W500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
