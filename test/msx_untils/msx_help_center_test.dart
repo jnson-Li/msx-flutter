@@ -48,9 +48,24 @@ void main() {
     );
   });
 
-  test('Zendesk web and API links use the MSX workspace', () {
-    expect(MSXHelpCenter.baseZendeskUrl, 'https://msx.zendesk.com/hc/');
-    expect(MSXHelpCenter.baseZendeskApi,
-        'https://msx.zendesk.com/api/v2/help_center/');
+  test('只有当前站内帮助中心页面启用帮助文章分享', () {
+    final center = Uri.parse(MSXHelpCenter.helpCenterUrl);
+    expect(MSXHelpCenter.isHelpCenterPage(center), isTrue);
+    final alternateLocale = center.replace(path: '/zh-TW/help-center/faq');
+    expect(MSXHelpCenter.isHelpCenterPage(alternateLocale), isTrue);
+    expect(
+      MSXHelpCenter.isHelpCenterPage(
+          center.replace(path: '${center.path}/announcement/public')),
+      isTrue,
+    );
+    expect(
+      MSXHelpCenter.isHelpCenterPage(center.replace(host: 'external.example')),
+      isFalse,
+    );
+    expect(
+      MSXHelpCenter.isHelpCenterPage(
+          center.replace(path: '${center.path}-other')),
+      isFalse,
+    );
   });
 }

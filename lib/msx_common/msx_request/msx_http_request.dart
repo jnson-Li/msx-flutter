@@ -46,9 +46,6 @@ import 'package:msx/msx_widgets/msx_loading.dart';
 typedef ApiErrorHandler = bool Function(MSXJCBizError error);
 
 class MSXRequest {
-  static final RegExp _suppressedZendeskNoticePath = RegExp(
-      r'^/api/v2/help_center/[^/]+/sections/5491827681310/articles\.json$');
-
   late Dio _dio;
   var headers = <String, String>{};
 
@@ -727,16 +724,6 @@ class MSXRequest {
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
   }) async {
-    // https://msx.zendesk.com/api/v2/help_center/zh-cn/sections/5491827681310/articles.json
-    // 目前接口固定失败，先屏蔽返回，后续迁移改造
-    // 暂时保留公告调用链，但在 Dio 发送前拦截该 Zendesk 公告请求。
-    final requestUri = Uri.tryParse(url);
-    if (requestUri != null &&
-        requestUri.host == 'msx.zendesk.com' &&
-        _suppressedZendeskNoticePath.hasMatch(requestUri.path)) {
-      return {'articles': <dynamic>[]};
-    }
-
     try {
       final response =
           await _dio.get(url, data: data, queryParameters: queryParameters);

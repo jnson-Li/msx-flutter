@@ -32,6 +32,27 @@ void main() {
     expect(card.showWhenNotLoggedIn, isFalse);
   });
 
+  testWidgets('已退役公告卡片不会从默认或历史配置渲染', (tester) async {
+    expect(
+      MSXHomeCardStorageService()
+          .getDefaultCards()
+          .where((card) => card.type == MSXHomeCardType.community),
+      isEmpty,
+    );
+    final saved = MSXHomeCardModel.fromJson({
+      'id': 'community',
+      'type': 'MSXHomeCardType.community',
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) {
+        final result = MSXHomeCardWidget(card: saved).build(context);
+        expect(result, isA<SizedBox>());
+        return result;
+      }),
+    ));
+    expect(tester.takeException(), isNull);
+  });
+
   // 合约费率入口与自选状态无关；普通 U 本位、币本位及 RWA 使用相同菜单。
   for (final market in [
     MSXKlineMarketType.uType,

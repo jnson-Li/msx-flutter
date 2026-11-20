@@ -122,13 +122,6 @@ class MSXHomeCardStorageService extends GetxService {
         showWhenLoggedIn: true,
         showWhenNotLoggedIn: true, // 未登录时不显示，避免异常
       ),
-      MSXHomeCardModel(
-        id: 'community',
-        type: MSXHomeCardType.community,
-        isVisible: true,
-        showWhenLoggedIn: true,
-        showWhenNotLoggedIn: false, // 社区卡片只在登录时显示，避免异常
-      ),
     ];
 
     return defaultCards;
@@ -167,6 +160,8 @@ class MSXHomeCardStorageService extends GetxService {
         // 交易所矩阵-搜索转移到头部，暂时去首页列表中的搜索卡片
         // 交易所矩阵-暂无探索Ju模块，暂时去掉
         savedCards.removeWhere((item) =>
+            item.type == MSXHomeCardType.community ||
+            item.id == 'community' ||
             item.id == 'search' ||
             item.id == 'explore_ju_no_login' ||
             item.id == 'explore_ju' ||

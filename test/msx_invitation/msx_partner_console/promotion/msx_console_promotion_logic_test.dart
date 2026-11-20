@@ -100,17 +100,15 @@ void main() {
       expect(MSXPromotionRules.isValidHttpsUrl('https://'), isFalse);
     });
 
-    test('目标链接与短链接同域名或在白名单内，帮助中心必须带语言路径', () {
+    test('目标链接使用与短链接相同的 HTTPS 域名', () {
       const domain = 'https://www.msx.com/pro/';
       bool allowed(String url) =>
           MSXPromotionRules.isAllowedTargetUrl(url, domain);
       expect(allowed('https://www.msx.com/zh-CN/activity'), isTrue);
       expect(allowed('https://other.com/zh-CN/activity'), isFalse);
-      expect(allowed('https://xtsupport.zendesk.com/hc/a'), isTrue);
-      expect(
-          allowed('https://support.jucoin.blog/hc/zh-cn/articles/1'), isTrue);
-      expect(allowed('https://support.jucoin.blog/articles/1'), isFalse);
+      expect(allowed('https://support.jucoin.blog/hc/zh-cn/articles/1'), isFalse);
       expect(allowed('http://www.msx.com/a'), isFalse);
+      expect(allowed('https://www.msx.com/zh-CN/help-center'), isTrue);
     });
 
     test('短链接必填项齐全才算完整，备注可空', () {

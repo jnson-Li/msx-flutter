@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_lang_utils.dart';
 
 class MSXFuturesDataUtil {
   String? getSymbolName(
@@ -14,10 +13,7 @@ class MSXFuturesDataUtil {
     } else {
       switch (symbol.contractType) {
         case "PREDICT":
-          return MSXAppInfoManager().appInfo?.lang ==
-                      MSXLanguageUtils.getZendeskLanguageCode("zh_CN") ||
-                  MSXAppInfoManager().appInfo?.lang ==
-                      MSXLanguageUtils.getZendeskLanguageCode("zh_tw")
+          return MSXAppInfoManager().languageIsChinese()
               ? symbol.cnName.replaceAll("_", "")
               : symbol.enName.replaceAll("_", "");
         case "PERPETUAL":
@@ -33,10 +29,7 @@ class MSXFuturesDataUtil {
                   names[2].substring(2, 6).replaceAll("_", "");
             }
           } else {
-            List<String> names = (MSXAppInfoManager().appInfo?.lang ==
-                        MSXLanguageUtils.getZendeskLanguageCode("zh_CN") ||
-                    MSXAppInfoManager().appInfo?.lang ==
-                        MSXLanguageUtils.getZendeskLanguageCode("zh_tw"))
+            List<String> names = MSXAppInfoManager().languageIsChinese()
                 ? symbol.cnName.split(" ")
                 : symbol.enName.split(" ");
             if (names.isEmpty) {

@@ -1378,12 +1378,7 @@ class MSX_RedeemPopUpWidgetState extends State<MSXRedeemPopUpWidget> {
                 ),
                 Expanded(
                   child: InkWell(
-                    onTap: () {
-                      // 交易教程
-                      final lan = mapToZendeskLang(MSXAppInfoManager().appInfo?.lang ?? 'en');
-                      final url = "https://jcwork.zendesk.com/hc/$lan/articles/24740531948953";
-                      pushToWebView(url: url);
-                    },
+                    onTap: pushToHelpCenter,
                     child: Text(context.l10n().wealth_management_service_agreement,
                         style: context.h4().copyWith(
                               color: context.cvColors().main,

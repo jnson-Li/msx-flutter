@@ -446,12 +446,8 @@ class MSXWebViewController extends MSXBaseController {
         currentProcessUri.value = url;
         preProcessUri.value = null;
         currentProcessUriRespError.value = null;
-        if (url.contains(MSXHelpCenter.baseZendeskUrl)) {
-          isEnableShare.value = true;
-        } else {
-          isEnableShare.value = false;
-        }
         Uri uri = Uri.parse(url);
+        isEnableShare.value = MSXHelpCenter.isHelpCenterPage(uri);
         if (['http', 'https'].contains(uri.scheme)) {
           // hidNav 三态决策：显式声明生效，未声明继承当前态。
           // 作为 onNavigationRequest 之外的安全兜底（两者对同一 URL 决策一致）。
@@ -637,7 +633,6 @@ class MSXWebViewController extends MSXBaseController {
     }
     // 25年9月，增加'about'判断
     // 场景：网页内部可能多次调用该方法，当 url=about:blank时，会多次走到else逻辑，多次打开跳转外部应用弹窗
-    // eg：加载网页 https://support.jucoin.blog/hc/en-001/articles/50943688050329
     if (['http', 'https', 'about'].contains(uri.scheme)) {
       var params = uri.queryParameters;
       var externalBrowser = params["externalBrowser"] ?? "false";

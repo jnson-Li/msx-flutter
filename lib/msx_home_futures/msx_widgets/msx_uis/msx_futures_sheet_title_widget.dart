@@ -64,7 +64,6 @@ class MSXJCFuturesSheetTitleWidgetState extends ConsumerState<MSXJCFuturesSheetT
         btnText: context.l10n().learn_more,
         useInverseButtonStyle: true,
         btnCallBack: () {
-      // todo, zendesk 链接
       logger.i('[zoe] btnCallBack');
       pushToWebView(url: 'https://www.baidu.com');
     });

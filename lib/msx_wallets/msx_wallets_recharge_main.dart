@@ -228,7 +228,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
             _buildQR(),
             _buildDepositMessage(),
             _buildRechargeAutoTrasfer(),
-            _buildFutureTips(),
+            const MSXRechargeFuturesHelp(),
             _buildRechargeInfo()
           ];
         }
@@ -1061,60 +1061,6 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     );
   }
 
-  Widget _buildFutureTips() {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 10),
-      child: Container(
-        decoration: BoxDecoration(
-            color: context.cvColors().mainA10,
-            borderRadius: const BorderRadius.all(Radius.circular(3))),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(13, 12, 16, 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SvgPicture.asset(
-                MsximageAsset.assetSvgMsxWalletsFutureInfoAlert,
-                width: 16,
-                height: 16,
-              ),
-              const SizedBox(
-                width: 4,
-              ),
-              Expanded(
-                  child: EasyRichText(context.l10n().recharge_contract_rulue,
-                      patternList: [
-                        EasyRichTextPattern(
-                            targetString:
-                                context.l10n().recharge_contract_rulue_content,
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                String lan = MSXAppInfoManager().getZendeskLang();
-
-                                String url =
-                                    "https://jcwork.zendesk.com/hc/$lan/articles/900000834526";
-
-                                // hostAppRepository.hostAppInfoApi
-                                //     .navigateWebView("push", hostUUID, url);
-
-                                pushToWebView(url: url);
-                              },
-                            style: TextStyle(
-                              color: context.cvColors().main,
-                              fontSize: Platform.isAndroid ? 12 : 13,
-                              fontWeight: FontWeight.w400,
-                            ))
-                      ],
-                      defaultStyle:
-                          context.h4().copyWith(fontWeight: FontWeight.w400)))
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildRechargeInfo() {
     String minDeposit = selectChain?.depositMinAmount ?? '';
     String confirms = selectChain?.confirmations?.toString() ?? '';
@@ -1351,5 +1297,58 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     String stars = "*" * 3; // 生成中间的星号字符串
     String result = prefix + stars + suffix; // 拼接字符串
     return result;
+  }
+}
+
+/// 合约充值说明单独显示，帮助链接使用站内帮助中心入口。
+class MSXRechargeFuturesHelp extends StatelessWidget {
+  const MSXRechargeFuturesHelp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 10),
+      child: Container(
+        decoration: BoxDecoration(
+            color: context.cvColors().mainA10,
+            borderRadius: const BorderRadius.all(Radius.circular(3))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(13, 12, 16, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SvgPicture.asset(
+                MsximageAsset.assetSvgMsxWalletsFutureInfoAlert,
+                width: 16,
+                height: 16,
+              ),
+              const SizedBox(
+                width: 4,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n().recharge_contract_rulue,
+                      style: context.h4(),
+                    ),
+                    InkWell(
+                      onTap: pushToHelpCenter,
+                      child: Text(
+                        context.l10n().jc_help_center,
+                        style: context.h4().copyWith(
+                            color: context.cvColors().main),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

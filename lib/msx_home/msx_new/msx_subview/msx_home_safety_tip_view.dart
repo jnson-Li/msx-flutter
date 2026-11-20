@@ -1,7 +1,6 @@
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -50,8 +49,7 @@ class MSXHomeSafetyTipViewState extends State<MSXHomeSafetyTipView> {
               onTap: () {
                 // 查看 POR 点击埋点
                 _trackViewPORClick();
-                final url = MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.unLoginHomeSafeTip);
-                pushToWebView(url: url);
+                pushToHelpCenter();
               },
               child: Container(
                   height: 112,

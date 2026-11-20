@@ -12,7 +12,6 @@ import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_widgets/msx_alert.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_routers_host.dart';
 
 class MSXWalletsOpenFastSetting extends StatefulWidget {
@@ -66,13 +65,7 @@ class MSX_WalletsOpenFastSetting extends State<MSXWalletsOpenFastSetting> {
                   height: 20,
                 ),
                 InkWell(
-                  onTap: () {
-                    String lan = MSXAppInfoManager().getZendeskLang();
-
-                    // hostAppRepository.hostAppInfoApi.navigateWebView("push", hostUUID,
-                    //     'https://jcwork.zendesk.com/hc/$lan/articles/900002133843-%E5%A6%82%E4%BD%95%E6%8F%90%E5%B9%A3');
-                    pushToWebView(url: "https://jcwork.zendesk.com/hc/$lan/articles/900002133843-%E5%A6%82%E4%BD%95%E6%8F%90%E5%B9%A3");
-                  },
+                  onTap: pushToHelpCenter,
                   child: Text(
                     context.l10n().wallet_quick_withdrawals_remind_help,
                     style:

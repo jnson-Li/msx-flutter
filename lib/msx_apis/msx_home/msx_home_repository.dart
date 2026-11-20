@@ -15,7 +15,6 @@ import 'package:msx/msx_home/msx_new/msx_model/msx_kline_model.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
@@ -247,18 +246,6 @@ extension MSXHomeRequest on MSXHomeRepository {
       exploreLoadTime: DateTime.now().millisecondsSinceEpoch,
     );
     return result != null ? MSXMarketDataModel.fromJson(result) : null;
-  }
-
-  // zendeskd公告
-  Future<List<MSXHomeArticleModel>?> getZendeskArticles() async {
-    final url = MSXHelpCenter.getZendeskApiWith(MSXHelpCenter.noticeApi);
-    final result = await MSXRequest().externalGet(url: url);
-    final datas = result['articles'];
-    if (datas != null && datas is List && datas.isNotEmpty) {
-      return datas.map((e) => MSXHomeArticleModel.fromJson(e)).toList();
-    } else {
-      return null;
-    }
   }
 
   /// 获取全部金刚区

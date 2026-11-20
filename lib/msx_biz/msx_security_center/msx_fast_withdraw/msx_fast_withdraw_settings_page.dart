@@ -83,21 +83,6 @@ class MSX_FastWithdrawSettingsPageState extends State<MSXFastWithdrawSettingsPag
               ],
             ),
             const SizedBox(height: 20),
-            // InkWell(
-            //   onTap: () {
-            //     // 如何添加白名单地址
-            //     final lan = MSXAppInfoManager().getZendeskLang();
-            //     final url =
-            //         'https://jcwork.zendesk.com/hc/$lan/articles/900002133843';
-            //     pushToWebView(url: url);
-            //   },
-            //   child: Text(
-            //     context.l10n().wallet_quick_withdrawals_remind_help,
-            //     style: context
-            //         .font13()
-            //         .copyWith(color: context.cvColors().textFirst),
-            //   ),
-            // ),
           ],
         ),
       ),

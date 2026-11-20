@@ -981,12 +981,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
       return Padding(
         padding: const EdgeInsets.only(top: 20),
         child: InkWell(
-          onTap: () {
-            String lan = MSXAppInfoManager().getZendeskLang();
-            final url =
-                "https://jcwork.zendesk.com/hc/$lan/articles/4415753597465-%E6%8F%90%E7%8F%BE%E6%9C%AA%E5%88%B0%E8%B3%AC";
-            pushToWebView(url: url);
-          },
+          onTap: pushToHelpCenter,
           child: Text(
             context.l10n().wallet_withdrawals_not_arrived,
             style: context.h4().copyWith(
@@ -1007,12 +1002,7 @@ class MSXWalletSpotBillDetailState extends State<MSXWalletSpotBillDetail> {
       return Padding(
         padding: const EdgeInsets.only(top: 20),
         child: InkWell(
-          onTap: () {
-            String lan = MSXAppInfoManager().getZendeskLang();
-            final url =
-                "https://jcwork.zendesk.com/hc/$lan/articles/4415753597465-%E6%8F%90%E7%8F%BE%E6%9C%AA%E5%88%B0%E8%B3%AC";
-            pushToWebView(url: url);
-          },
+          onTap: pushToHelpCenter,
           child: Text(
             context.l10n().wallet_withdrawals_not_arrived,
             style: context.h4().copyWith(

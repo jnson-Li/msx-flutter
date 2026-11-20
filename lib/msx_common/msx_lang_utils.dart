@@ -90,46 +90,6 @@ class MSXLanguageUtils {
     }
   }
 
-  /// 获取[language]对应的 zendesk 语言标识
-  static String getZendeskLanguageCode(String language) {
-    if (language.isEmpty) {
-      return 'en-001';
-    }
-    switch (language) {
-      case 'ko':
-        return 'ko-kr';
-      case 'ja':
-        return 'ja-jp';
-      case 'es':
-        return 'es-001';
-      case 'th':
-        return 'th';
-      case 'vi':
-        return 'vi-vn';
-      case 'zh_TW':
-        return 'zh-tw';
-      case 'zh_CN':
-        return 'zh-cn';
-      case 'tr':
-        return 'tr';
-      case 'hi':
-        return 'hi';
-      case 'id':
-      case 'in':
-        return 'id';
-      case 'fil':
-        return 'fil';
-      case 'km':
-        return 'km';
-      case 'ms':
-        return 'ms';
-      case 'pt':
-        return 'pt';
-      default:
-        return 'en-001';
-    }
-  }
-
   /// 更新 api 请求的语言
   static Future<bool?> updateApiLanguage() async {
     if(!MSXUserInfoManager().isLogin()) return null;

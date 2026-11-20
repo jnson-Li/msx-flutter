@@ -218,43 +218,6 @@ class MSXAppInfoManager {
     }
   }
 
-  String getZendeskLang() {
-    switch (appInfo?.lang) {
-      case 'id':
-        return 'id-id';
-      case 'ko':
-        return 'ko-kr';
-      case 'ja':
-        return 'ja-jp';
-      case 'es':
-        return 'es-us';
-      case 'th':
-        return 'th';
-      case 'vi':
-        return 'vi-vn';
-      case 'zh_TW':
-        return 'zh-tw';
-      case 'zh_CN':
-        return 'zh-cn';
-      case 'tr':
-        return 'tr';
-      case 'hi':
-        return 'hi';
-      case 'in':
-        return 'id-id';
-      // case 'fil':
-      //   return 'fil';
-      // case 'km':
-      //   return 'km';
-      case 'ms':
-        return 'ms-my';
-      case 'pt':
-        return "pt";
-      default:
-        return 'en-us';
-    }
-  }
-
   String groupSeparator() {
     return appInfo?.groupingSeparator ?? ",";
   }

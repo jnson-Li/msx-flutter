@@ -1323,35 +1323,6 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     return MSXWalletsWithdrawInput(
       title: '',
       titleWidget: getDomainWidget(),
-      // InkWell(
-      //   child: getDomainWidget(),
-      // onTap: () {
-      //   showBasicDialog(
-      //       context: context,
-      //       title: context.l10n().what_is_withdraw_adress_domain,
-      //       customContent: EasyRichText(
-      //         context.l10n().withdraw_domain_desc,
-      //         defaultStyle: context.h3().copyWith(
-      //             color: context.cvColors().textSecond),
-      //         patternList: [
-      //           EasyRichTextPattern(
-      //               targetString: context.l10n().withdraw_domain_biz,
-      //               recognizer: TapGestureRecognizer()
-      //                 ..onTap = () {
-      //                   context.pop();
-      //                   String lan = MSXAppInfoManager().getZendeskLang();
-      //                   String url =
-      //                       "https://jcwork.zendesk.com/hc/$lan/articles/24525657998361";
-      //                   pushToWebView(url: url);
-      //                 },
-      //               style: context.h3().copyWith(
-      //                   color: context.cvColors().main,
-      //                   fontWeight: FontWeight.w400))
-      //         ],
-      //       ),
-      //       positiveText: context.l10n().confirm);
-      // },
-      // ),
       content: null,
       placeHold: context.l10n().wallet_withdraw_longpress_title,
       error: addressErrorText,

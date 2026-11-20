@@ -68,10 +68,6 @@ String? handleWebViewUrl(String? url) {
     final lang = MSXAppInfoManager().getJCLang();
     res = res.replaceAll("__lang__", lang);
   }
-  if (res.contains("__zendeskLang__")) {
-    final lang = MSXAppInfoManager().getZendeskLang();
-    res = res.replaceAll("__zendeskLang__", lang);
-  }
   if (res.contains("__pathLang__")) {
     final lang = MSXAppInfoManager().getWebLang();
     res = res.replaceAll("__pathLang__", lang);
@@ -464,7 +460,7 @@ void pushToRwaFuturesTrade({String? symbol, String? side}) {
       '${MSXRouteScheme.baseUri}/futures/usd-m?market=${symbol ?? ''}&side=${side ?? ''}&product=$msxRwaFuturesTradeProduct');
 }
 
-/// 打开 Intercom 消息页，供客服按钮和内部链接调用。
+/// 打开 Intercom 消息页，供联系客服入口和客服内部链接调用。
 Future<void> pushToIntercom() async {
   try {
     final language = await MSXLocalizationUtils().getCurrentLan();
@@ -487,7 +483,7 @@ Future<void> pushToIntercom() async {
   }
 }
 
-/// 帮助中心(
+/// 打开站内帮助中心，供教程、常见问题和规则说明入口调用。
 void pushToHelpCenter() {
   pushToWebView(url: MSXHelpCenter.helpCenterUrl);
 }

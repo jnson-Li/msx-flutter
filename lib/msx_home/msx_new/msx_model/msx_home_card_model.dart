@@ -28,7 +28,7 @@ enum MSXHomeCardType {
   /// 排行榜
   marketRanking,
 
-  /// 社区卡片 (Discover/Announcements)
+  /// 已退役的社区公告卡片，保留枚举值以读取历史卡片配置。
   community,
 
   /// 安全提示

@@ -79,10 +79,6 @@ void main() {
       expect(MSXPageLoad.traceName(page, 'web'), 'page_web_community');
       expect(MSXPageLoad.traceName('/app/_hash/$locale/community', 'web'),
           'page_web_app_hash_community');
-      expect(
-          msxSanitizedWebPerformancePath(
-              'https://fixture.example/hc/$locale/articles/12345-title'),
-          '/hc/$locale/articles/12345');
     });
   }
 

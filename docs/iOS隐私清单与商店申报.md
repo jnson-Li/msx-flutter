@@ -42,7 +42,7 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 | 产品交互 | 分析 | 页面和业务事件埋点 |
 | 其他财务信息 | App 功能 | 资产、订单、仓位及充值提现 |
 | 照片／视频、其他用户内容 | App 功能 | 身份验证、安全验证资料上传等功能 |
-| 客户支持 | App 功能 | Intercom／Zendesk 客服会话 |
+| 客户支持 | App 功能 | Intercom 客服会话 |
 | 崩溃数据、性能数据 | App 功能、分析 | `main.dart` 正式环境 Crashlytics 收集及 Firebase Performance |
 
 本次未依据权限名称臆测生物识别模板、精确位置或支付卡信息的采集。下面的业务核对表中，这些项目仍需按正式发行功能与实际数据处理补充，不能把本次“统计用途已确认”推广为所有供应商处理方式均已核验。
@@ -78,13 +78,13 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 | 数据类型候选 | 源码依据／场景 | 用途候选 | 关联身份 | 追踪及待确认事项 |
 | --- | --- | --- | --- | --- |
-| 邮箱、用户 ID、姓名／昵称 | `msx_untils/msx_intercom_profile.dart`、`msx_intercom_service.dart` 的用户资料与客服初始化 | App 功能 | 客服登录资料与账户关联 | 核对 Intercom 留存、Zendesk 路径及共享；不能从客户端排除其他用途 |
+| 邮箱、用户 ID、姓名／昵称 | `msx_untils/msx_intercom_profile.dart`、`msx_intercom_service.dart` 的用户资料与客服初始化 | App 功能 | 客服登录资料与账户关联 | 核对 Intercom 留存及共享；不能从客户端排除其他用途 |
 | 手机号码 | 手机登录、注册和账号安全验证 | App 功能 | 通常与账户关联 | 后端确认采集、留存与营销用途 |
 | 其他财务信息 | 资产余额、订单、仓位、充值提现 | App 功能 | 私有账户业务关联 | 后端确认保留的数据种类；金融服务不能直接套用可选披露豁免 |
 | 支付信息 | 法币交易、收款方式、银行账户等可用业务 | App 功能 | 待核对发行版本的实际入口 | 仅由外部支付页处理且 App／运营方不可访问的数据，需要按实际链路判断 |
 | 照片／视频、其他用户内容 | `msx_apis/msx_identity_verification/msx_identity_verification_repository.dart` 和安全验证文件上传 | App 功能、安全验证 | 通常与验证账户关联 | 核对证件、视频、实际留存和删除；不是只申报“相机权限” |
 | 敏感信息 | 如 KYC 服务提取／保留生物识别特征 | App 功能、风控 | 待确认 | 仅有相机或 Face ID 权限不能证明收集生物识别信息；需 KYC／风控供应商确认 |
-| 客户支持 | Intercom／Zendesk 会话、附件 | App 功能 | 登录客服可能关联账户 | 核对会话留存、附件内容和第三方处理 |
+| 客户支持 | Intercom 会话、附件 | App 功能 | 登录客服可能关联账户 | 核对会话留存、附件内容和第三方处理 |
 | 设备 ID、用户 ID | `msx_adjust/msx_AdjustManager.dart` 保留 IDFV／Adjust ID 和神策 distinct ID 第一方回调，iOS 不再读取 IDFA 或添加合作伙伴参数 | 分析、App 功能 | 按关联设备／账户申报 | 用户已确认常规统计、不追踪；后台必须保持相同用途 |
 | 产品交互 | Adjust 事件、`msx_tracker` 埋点 | 分析 | 按关联用户申报 | 不用于广告；供应商及后端负责按隐私政策落实留存和删除 |
 | 崩溃、性能及其他诊断 | Firebase Crashlytics／Performance，以及日志功能 | 分析、App 功能 | 崩溃／性能按关联用户保守申报 | `main.dart` 非 Debug 启用 Crashlytics；额外日志中的其他诊断类型仍按实际上传字段核对 |
@@ -96,7 +96,7 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 ## 第三方 SDK 清单核查结果及限制
 
-本机 `ios/Pods` 扫描结果：Adjust、Intercom、SensorsAnalyticsSDK、ZendeskSDKMessaging、MTPush 目录存在 `.xcprivacy`。存在文件不代表内容正确或已随正式包嵌入。
+历史本机 `ios/Pods` 扫描中，Adjust、Intercom、SensorsAnalyticsSDK、MTPush 目录存在 `.xcprivacy`。当前客服依赖以仓库锁文件为准，正式包内的隐私清单仍需核对最终归档。
 
 在 FirebaseAnalytics、FirebaseCrashlytics、GoogleAppMeasurement、MMKV、MMKVCore 各自目录未找到 `.xcprivacy`；当前锁定版本包括 Firebase 10.9.0、MMKV 1.3.17。需要检查最终归档及供应商要求，必要时升级相应 Flutter 插件与原生 SDK，不能伪造第三方声明或直接修改 Pods。此次未升级依赖。
 

@@ -290,26 +290,14 @@ class MSXPromotionRules {
     return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
   }
 
-  /// 帮助中心域名：只允许带语言参数的文章地址
-  static const _supportHost = 'support.jucoin.blog';
-  static const _supportLangPaths = ['/hc/en-001', '/hc/zh-cn', '/hc/zh-tw'];
-
-  /// 其他允许作为目标链接的域名
-  static const _extraHosts = ['xtsupport.zendesk.com'];
-
-  /// 目标链接规则与 Web 端一致：与短链接同域名，或为白名单域名；
-  /// 帮助中心链接必须带语言路径，例如 /hc/zh-cn。
+  /// 推广目标链接使用与短链接相同的 HTTPS 域名。
   static bool isAllowedTargetUrl(String value, String domain) {
     if (!isValidHttpsUrl(value)) {
       return false;
     }
     final target = Uri.parse(value.trim());
-    if (target.host.contains(_supportHost)) {
-      return _supportLangPaths.any(target.path.contains);
-    }
     final domainHost = Uri.tryParse(domain)?.host ?? '';
-    return _extraHosts.contains(target.host) ||
-        (domainHost.isNotEmpty && target.host == domainHost);
+    return domainHost.isNotEmpty && target.host == domainHost;
   }
 
   static bool isDraftComplete(MSXShortLinkDraft draft) =>

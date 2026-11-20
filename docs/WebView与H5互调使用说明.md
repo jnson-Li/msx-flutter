@@ -65,7 +65,6 @@ pushToWebView(url: 'https://xxx.msx.tech/activity?from=__from__', title: '活动
 | `__userId__` | 用户 ID | |
 | `__lang__` | `getJCLang()` | 语言 |
 | `__pathLang__` | `getWebLang()` | URL 路径用语言的另一种格式 |
-| `__zendeskLang__` | `getZendeskLang()` | Zendesk 语言 |
 | `__theme__` | `light` / `dark` | |
 | `__env__` | `envMode`（如 `qa`/`production`） | |
 | `__version__` | `4.23.0` | JS 桥版本号（同 `jsBridgeVersion`） |
@@ -74,6 +73,8 @@ pushToWebView(url: 'https://xxx.msx.tech/activity?from=__from__', title: '活动
 | `__currency__` | ⚠️ 当前实现替换为 `appHost`（疑似问题，不要使用） | |
 
 示例：`https://__h5Host__/welfare?token=__token__&lang=__lang__&theme=__theme__`
+
+帮助文档使用当前线路的站内帮助中心。客服链接由原生路由打开 Intercom。
 
 ### 3.3 UserAgent
 

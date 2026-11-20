@@ -12,7 +12,6 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_play_guid_urls.dart';
 import 'package:msx/msx_biz/msx_finance/msx_dialog/msx_finance_filter_dialog.dart';
 import 'package:msx/msx_biz/msx_finance/msx_dialog/msx_finance_filter_dialog_new.dart';
@@ -430,12 +429,7 @@ class MSX_FinanceSavingsPageState extends ConsumerState<MSXFinanceSavingsPage> {
               Row(
                 children: [
                   InkWell(
-                    onTap: () {
-                      final url =
-                      MSXHelpCenter.getZendeskPathUrlWith(
-                          MSXHelpCenter.managerMoneyProduct);
-                      pushToWebView(url: url);
-                    },
+                    onTap: pushToHelpCenter,
                     child: Container(
                       margin: const EdgeInsets.only(top: 12),
                       padding: const EdgeInsets.only(

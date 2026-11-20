@@ -16,7 +16,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_extension/msx_widget_ext.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
@@ -489,11 +488,7 @@ class MSXWalletStockState extends ConsumerState<MSXWalletStockPage>
                   context.cvColors().textThird, BlendMode.srcIn))
         ],
       ),
-    ).onTap(() {
-      final url =
-          MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.stockQuickStart);
-      pushToWebView(url: url);
-    });
+    ).onTap(pushToHelpCenter);
   }
 
   /// 三方应用下载引导

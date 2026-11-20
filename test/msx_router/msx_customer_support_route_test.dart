@@ -5,28 +5,40 @@ import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:mmkv/mmkv.dart';
 // MMKV 的传递依赖用于替换测试进程中的原生存储。
 // ignore: depend_on_referenced_packages
 import 'package:mmkv_platform_interface/mmkv_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:ffi/ffi.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_router/msx_uri_router_bridge.dart';
 import 'package:msx/msx_routers_host.dart';
+import 'package:msx/msx_single_webview/msx_webview_page.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
+import 'package:msx/msx_untils/msx_help_center.dart';
+import 'package:msx/msx_wallets/msx_wallets_recharge_main.dart';
+import 'package:msx/msx_wallets/msx_wallets_recharge_question.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    await Lokalise.initMock();
     final original = MMKVPluginPlatform.instance;
     MMKVPluginPlatform.instance = _EmptyMmkv();
     addTearDown(() => MMKVPluginPlatform.instance = original);
     await MMKV.initialize(rootDir: 'customer-support-route-test');
   });
 
-  testWidgets('客服推送和旧版应用内链接都打开 Intercom 消息页', (tester) async {
+  testWidgets('客服链接打开 Intercom，充值常见问题打开站内帮助中心', (tester) async {
     // 挂载实际 URI 路由，拦截 Intercom 原生调用并使用匿名会话隔离网络。
     const channel = MethodChannel('maido.io/intercom');
     final calls = <String>[];
@@ -36,22 +48,40 @@ void main() {
       calls.add(call.method);
       return null;
     });
-    const legacyChannel = MethodChannel('zendesk_messaging');
-    final legacyCalls = <String>[];
-    messenger.setMockMethodCallHandler(legacyChannel, (call) async {
-      legacyCalls.add(call.method);
-      return call.method == 'isInitialized' ? true : null;
-    });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    addTearDown(() => messenger.setMockMethodCallHandler(legacyChannel, null));
 
+    final webRequests = <MSXInitRequest>[];
     final router = GoRouter(
       navigatorKey: Global.navigatorKey,
-      routes: [GoRoute(path: '/', builder: (_, __) => const SizedBox())],
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const MSXWalletsRechargeQuestion(),
+        ),
+        GoRoute(
+          path: '/recharge-futures-help',
+          builder: (_, __) => const Scaffold(body: MSXRechargeFuturesHelp()),
+        ),
+        GoRoute(
+          path: MSXRouterManifest.webViewPage,
+          builder: (_, state) {
+            webRequests.add(state.extra! as MSXInitRequest);
+            return const SizedBox.shrink();
+          },
+        ),
+      ],
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: router, builder: EasyLoading.init()),
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: EasyLoading.init(),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -69,7 +99,39 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(calls.where((method) => method == 'displayMessages'), hasLength(2));
-    expect(legacyCalls, isEmpty);
+    expect(webRequests, isEmpty);
+    final faq = find.byType(MSXWalletsRechargeQuestion);
+    final strings = Lt.of(tester.element(faq));
+    for (final oldQuestion in [
+      strings.recharge_fast_question_list_one,
+      strings.recharge_fast_question_list_two,
+      strings.recharge_fast_question_list_three,
+      strings.recharge_fast_question_list_four,
+    ]) {
+      expect(find.text(oldQuestion), findsNothing);
+    }
+    await tester.tap(find.text(strings.jc_help_center));
+    await tester.pumpAndSettle();
+    expect(router.location, MSXRouterManifest.webViewPage);
+    expect(webRequests.single.url, MSXHelpCenter.helpCenterUrl);
+    router.pop();
+    await tester.pumpAndSettle();
+
+    final appInfo = MSXAppInfoManager();
+    final originalInfo = appInfo.appInfo;
+    addTearDown(() => appInfo.initAppInfo(originalInfo));
+    appInfo.initAppInfo(MSXAppInfo(lang: 'zh_TW'));
+    router.push('/recharge-futures-help');
+    await tester.pumpAndSettle();
+    expect(find.text(strings.recharge_contract_rulue), findsOneWidget);
+    await tester.tap(find.text(strings.jc_help_center));
+    await tester.pumpAndSettle();
+    expect(router.location, MSXRouterManifest.webViewPage);
+    expect(Uri.parse(webRequests.last.url).path, '/zh-TW/help-center');
+    router.pop();
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
 
     expect(
         await MSXUriRouterBridge.handleInternalUri(

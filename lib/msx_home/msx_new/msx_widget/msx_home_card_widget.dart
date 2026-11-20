@@ -17,9 +17,7 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_home_search_view.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_view/msx_home_card_edit_page.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_deferred_build.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_card.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_home_community_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_spotlight_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_upcoming_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_savings_card.dart';
@@ -65,8 +63,7 @@ class MSXHomeCardWidget extends StatelessWidget {
           cardWidget = _buildMarketRankingCard(context);
           break;
         case MSXHomeCardType.community:
-          cardWidget = _buildCommunityCard(context);
-          break;
+          return const SizedBox.shrink();
         case MSXHomeCardType.safetyTip:
           cardWidget = _buildSafetyTipCard(context);
           break;
@@ -89,10 +86,7 @@ class MSXHomeCardWidget extends StatelessWidget {
           cardWidget = _buildSavingsCard(context);
           break;
       }
-      // 使用 RepaintBoundary 优化绘制，并对重量级卡片延迟1帧构建
-      final isHeavy = card.type == MSXHomeCardType.community;
-      final content = isHeavy ? MSXDeferredBuild(delay: const Duration(milliseconds: 16), child: cardWidget) : cardWidget;
-      return RepaintBoundary(child: content);
+      return RepaintBoundary(child: cardWidget);
     } catch (e) {
       logger.e('MSXHomeCardWidget 构建失败，卡片类型: ${card.type}, 错误: $e');
       return const SizedBox(height: 50); // 返回固定高度的占位符而不是空的 Container()
@@ -182,11 +176,6 @@ class MSXHomeCardWidget extends StatelessWidget {
   /// 排行榜卡片
   Widget _buildMarketRankingCard(BuildContext context) {
     return MSXHomeMarketRankingListView();
-  }
-
-  /// 社区&公告卡片
-  Widget _buildCommunityCard(BuildContext context) {
-    return const MSXHomeCommunityCard();
   }
 
   /// 安全提示卡片

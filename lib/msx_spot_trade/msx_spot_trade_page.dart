@@ -98,7 +98,6 @@ import 'package:msx/msx_apis/msx_spot_trade/msx_margin_trade_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/cex_copy_trade/msx_model/msx_copy_trade_order_widget_model.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
@@ -2515,11 +2514,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         pushToWebView(url: MSXAppInfoManager().getBaseH5("rate"), title: context.l10n().jc_trade_fee);
         break;
       case MSXJCFuturesMoreType.tradingTutorial: //交易教程
-        final lang = MSXAppInfoManager().appInfo?.lang ?? "en";
-        String zendeskLan = MSXLanguageUtils.getZendeskLanguageCode(lang);
-        pushToWebView(
-            url:
-                'https://jcwork.zendesk.com/hc/$zendeskLan/sections/10528207856793-%E7%8E%B0%E8%B4%A7%E4%BA%A4%E6%98%93%E6%95%99%E7%A8%8B');
+        pushToHelpCenter();
         break;
       case MSXJCFuturesMoreType.favorites: //自选
         setOption(type: 0);

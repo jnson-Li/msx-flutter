@@ -26,7 +26,7 @@ class MSXPaySettingPage extends StatelessWidget {
         setPayPwd(context);
         break;
       case 3:
-        // 跳转帮助与支持页面（Zendesk 帮助中心网页）
+        // 跳转站内帮助中心。
         pushToHelpCenter();
         break;
     }

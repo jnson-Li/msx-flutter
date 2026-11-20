@@ -30,6 +30,22 @@ Android、iOS 统一使用 RN 项目的 EngageLab MTPush，同时支持 Intercom
 - iOS 原有本地解锁门禁保留，客服通知也需通过门禁。
 - 客服身份在打开客服时请求后端凭证；2026-10-14 的会话适配改为：请求失败优先保留当前账号会话，首次失败才匿名。退出登录清除 Intercom 会话。具体行为及验证见下方补充说明。
 
+## App 客服入口与帮助中心迁移
+
+| 入口 | 旧行为 | 当前行为 |
+| --- | --- | --- |
+| 首页在线客服、登录页客服、App 客服链接 | 使用客服入口 | 打开 Intercom 消息页 |
+| 充值常见问题、充提不到账、提现白名单、股票入门、现货与合约教程、ADL 说明、理财产品介绍 | 打开旧帮助站点的文章或栏目 | 暂时打开站内帮助中心首页，文章直达需要对应的新地址。充值常见问题页面合并为一个「帮助中心」入口 |
+| 帮助中心和安全引导 | 使用外部帮助站点 | 打开当前线路及 App 语言的站内帮助中心，例如 QA 简体中文的 `https://qa.msxzcun.click/zh-CN/help-center?hidNav=true` |
+| 充值页的合约服务协议 | 打开旧帮助站点的文章 | 保留合约充值说明，单独显示「帮助中心」链接。恢复协议直达需要核对适用于合约充值的正式文档 |
+| 理财和 Launchpool 协议入口 | 打开旧外部协议链接 | 暂时打开站内帮助中心首页，待对应协议发布后恢复直达 |
+
+旧首页公告卡片已随数据源退役，初始化时清理旧公告缓存。首页刷新不再等待该卡片的请求，站内搜索的公告详情继续使用帮助中心。浏览器核对了 QA 站内帮助中心和常见问题分类，未找到上述旧文章对应的新地址。
+
+评审修复使用项目锁定的 Flutter SDK 执行 9 个测试文件，共 128 项通过，覆盖客服与文档分流、充值帮助的繁体路径、历史公告卡片、简繁中文合约名称、WebView 路径及推广链接。
+
+部署侧的历史帮助链接应更新为当前线路的站内帮助中心地址。
+
 ## 配置及上线前检查
 
 客户端参数集中在 `lib/msx_untils/msx_intercom_config.dart`。EngageLab AppKey 复制自 RN `.env.local`；不复制 Master Secret。Android 构建自动生成 BuildConfig；iOS 的 pod install 和 Xcode 构建脚本自动生成忽略提交的 PushConfig.plist，无需逐次传打包参数。
@@ -136,7 +152,7 @@ iOS 暂时无法接收 EngageLab 和 Intercom 的 APNs 系统推送；Intercom �
 fvm flutter test test/msx_untils/msx_intercom_service_test.dart test/msx_untils/msx_intercom_device_profile_test.dart test/msx_untils/msx_intercom_sdk_callback_test.dart test/msx_untils/msx_push_integration_test.dart
 ```
 
-61 项全部通过。本次涉及的 6 个 Dart 文件执行 `fvm dart analyze`，无 error、无 warning，仅入口文件原有 Zendesk 空 catch 的 1 项 info；`git diff --check` 通过。没有通过删除或禁用测试规避失败，已将旧字段断言更新为当前默认字段契约。
+61 项全部通过。本次涉及的 6 个 Dart 文件执行 `fvm dart analyze`，无 error、无 warning，仅当时入口文件的 1 项空 catch 提示；`git diff --check` 通过。没有通过删除或禁用测试规避失败，已将旧字段断言更新为当前默认字段契约。
 
 ## 2026-10-14：修复注释配置被原生读取
 

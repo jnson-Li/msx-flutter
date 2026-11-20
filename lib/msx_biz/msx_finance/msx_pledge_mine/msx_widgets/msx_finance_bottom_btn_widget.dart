@@ -1,11 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_product_model.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 
 import 'package:msx/msx_biz/msx_finance/msx_savings/msx_finance_savings_countdown_button_widget.dart';
 
@@ -120,9 +118,7 @@ class MSX_JCFinanceBottomBtnWidgetState extends ConsumerState<MSXJCFinanceBottom
                                         height: 1,
                                       ),
                                   recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      _goServiceAgreement();
-                                    }),
+                                    ..onTap = pushToHelpCenter),
                             ],
                           ),
                         ),
@@ -162,21 +158,6 @@ class MSX_JCFinanceBottomBtnWidgetState extends ConsumerState<MSXJCFinanceBottom
       ),
     );
   }
-
-  //$1JC$2
-  void _goServiceAgreement() {
-    String url = "";
-    String lan = MSXAppInfoManager().getZendeskLang();
-    final productType = MSXJCFinanceProductType.fromValue(widget.item?.productType) ?? MSXJCFinanceProductType.NONE;
-    if (productType != MSXJCFinanceProductType.LAUNCH_POOL || widget.isLaunchPool == true) {
-      url = "https://jcwork.zendesk.com/hc/$lan/articles/24740531948953";
-    } else {
-      url = "https://support.jucoin.blog/hc/$lan/articles/48558254552345";
-    }
-    url = MSXHelpCenter.getZendeskPathUrlWith(MSXHelpCenter.managerMoneyAgreement);
-    pushToWebView(url: url);
-  }
-
 
   bool needShowCountDownBtn() {
     if (widget.item != null &&

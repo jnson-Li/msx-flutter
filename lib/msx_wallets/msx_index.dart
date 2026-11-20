@@ -318,14 +318,7 @@ class MSXWalletsRouters {
     ),
     GoRoute(
       path: rechargeQuestionPath,
-      builder: (context, state) {
-        String currency = state.queryParams['coin'] ?? 'usdt';
-        String chainID = state.queryParams['chainID'] ?? '';
-        return MSXWalletsRechargeQuestion(
-          currency: currency,
-          chainID: chainID,
-        );
-      },
+      builder: (_, __) => const MSXWalletsRechargeQuestion(),
     ),
     GoRoute(
       path: walletShowMoreAddress,

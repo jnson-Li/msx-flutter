@@ -8,7 +8,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 /// 本地协议展示页
 ///
 /// 以原生页面展示服务条款 / 隐私协议的分语言文本，内容来自
-/// [agreementSectionsByLang]，取代原先跳转 Zendesk WebView 的方式。
+/// [agreementSectionsByLang]。
 class MSXAgreementPage extends StatelessWidget {
   const MSXAgreementPage({super.key, required this.type});
 

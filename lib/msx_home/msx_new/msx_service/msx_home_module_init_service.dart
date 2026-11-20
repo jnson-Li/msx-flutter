@@ -1,10 +1,10 @@
 import 'package:msx/msx_home/msx_new/msx_controller/msx_vajra_card_controller.dart';
-import 'package:msx/msx_home/msx_new/msx_controller/msx_home_community_controller.dart';
 import 'package:get/get.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'msx_home_security_preload_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_card_storage_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_home_community_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_countdown_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_ad_service.dart';
@@ -113,20 +113,13 @@ class MSXHomeModuleInitService extends GetxService {
       Get.put<MSXFinancialProductDataService>(MSXFinancialProductDataService(), permanent: true);
     }
 
-    // 初始化首页社区服务
-    if (!Get.isRegistered<MSXHomeCommunityService>()) {
-      Get.put<MSXHomeCommunityService>(MSXHomeCommunityService(), permanent: true);
-    }
-    
-    // 初始化首页社区控制器
-    if (!Get.isRegistered<MSXHomeCommunityController>()) {
-      Get.put<MSXHomeCommunityController>(
-        MSXHomeCommunityController(
-          discoverMaxToShow: 10,
-          announcementMaxToShow: 20,
-        ),
-        permanent: true,
-      );
+    // 清理升级前保存的旧公告缓存，键不存在时按成功处理。
+    try {
+      if (!MSXMMKVUtil.remove('home_community_announcements')) {
+        logger.w('首页旧公告缓存清理失败');
+      }
+    } catch (error) {
+      logger.w('首页旧公告缓存清理失败：${error.runtimeType}');
     }
 
     // 初始化倒计时服务

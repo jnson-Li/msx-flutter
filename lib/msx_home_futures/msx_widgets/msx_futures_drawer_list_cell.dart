@@ -4,7 +4,6 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
-import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -338,9 +337,7 @@ class MSX_JCFuturesDrawerListCellState extends ConsumerState<MSXJCFuturesDrawerL
     if (model.contractType.toUpperCase() == "PERPETUAL") {
       /// --
     } else if (model.contractType.toUpperCase() == "PREDICT") {
-      var currentLanguage = MSXAppInfoManager().appInfo?.lang;
-      if (currentLanguage == MSXLanguageUtils.getZendeskLanguageCode("zh_CN") ||
-          currentLanguage == MSXLanguageUtils.getZendeskLanguageCode("zh_tw")) {
+      if (MSXAppInfoManager().languageIsChinese()) {
         res = model.cnName;
       } else {
         res = model.enName;

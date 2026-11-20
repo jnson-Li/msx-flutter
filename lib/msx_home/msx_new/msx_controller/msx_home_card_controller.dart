@@ -21,7 +21,6 @@ import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_head_widget.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_balance_card_controller.dart';
-import 'package:msx/msx_home/msx_new/msx_controller/msx_home_community_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_data_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_notification_card_controller.dart';
 
@@ -244,11 +243,6 @@ class MSXHomeCardController extends GetxController {
           const Duration(seconds: 2),
           onTimeout: () => debugPrint('[HOME] 市场超时'),
         ));
-
-        backgroundFutures.add(_refreshCommunityData().timeout(
-          const Duration(seconds: 2),
-          onTimeout: () => debugPrint('[HOME] 社区超时'),
-        ));
       }
 
       backgroundFutures.add(refreshBannerData().timeout(
@@ -283,16 +277,6 @@ class MSXHomeCardController extends GetxController {
           update();
         }).catchError((e) {
         });
-      }
-    } catch (e) {
-    }
-  }
-
-  /// 刷新社区卡片数据
-  Future<void> _refreshCommunityData() async {
-    try {
-      if (Get.isRegistered<MSXHomeCommunityController>()) {
-        await Get.find<MSXHomeCommunityController>().refreshAll();
       }
     } catch (e) {
     }
@@ -402,7 +386,6 @@ class MSXHomeCardController extends GetxController {
 
         // 可以在这里添加其他登录后的初始化逻辑
         _loadUserSpecificData();
-        unawaited(_refreshCommunityData());
 
       } else {
         // 用户登出：清理用户相关数据
@@ -441,10 +424,6 @@ class MSXHomeCardController extends GetxController {
 
       // 清理通知数据
       _notificationCardController.clearNotifications();
-
-      if (Get.isRegistered<MSXHomeCommunityController>()) {
-        Get.find<MSXHomeCommunityController>().clearAnnouncements();
-      }
 
       // 清理缓存
       _clearCache();

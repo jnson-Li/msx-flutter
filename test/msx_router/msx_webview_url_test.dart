@@ -83,16 +83,16 @@ void main() {
         'https://${line.h5Host}/page');
   });
 
-  test('用户 ID 和 Zendesk 语言使用驼峰名称，既有单词与 pathLang 保持原值', () {
+  test('用户 ID 和 pathLang 占位符保持原值', () {
     final session = MSXUserInfoCase();
     final previous = session.getUserInfoCase;
     addTearDown(() => session.setUserInfoCase = previous);
     session.setUserInfoCase = MSXUserInfoModel(userId: 42);
     final info = MSXAppInfoManager();
     expect(
-      handleWebViewUrl('https://example.com/?uid=__userId__&support=__zendeskLang__'
+      handleWebViewUrl('https://example.com/?uid=__userId__'
           '&path=__pathLang__&lang=__lang__&from=__from__&version=__version__'),
-      'https://example.com/?uid=42&support=${info.getZendeskLang()}'
+      'https://example.com/?uid=42'
           '&path=${info.getWebLang()}&lang=${info.getJCLang()}&from=app&version=4.23.0',
     );
     session.setUserInfoCase = null;
@@ -103,11 +103,17 @@ void main() {
   test('旧名称不再替换，也不把新名称当成不区分大小写的协议', () {
     for (final placeholder in [
       '__jchost__', '__h5host__', '__financehost__', '__userid__',
-      '__zendesklang__', '__msxhost__', '__MSXHOST__', '__userID__',
+      '__msxhost__', '__MSXHOST__',
+      '__userID__',
     ]) {
       final url = 'https://example.com/$placeholder';
       expect(handleWebViewUrl(url), url);
     }
+  });
+
+  test('旧帮助中心语言占位符原样保留', () {
+    const url = 'https://example.com/__zendeskLang__/article';
+    expect(handleWebViewUrl(url), url);
   });
 
   test('null、空字符串和纯空白返回空字符串', () {

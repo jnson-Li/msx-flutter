@@ -4,12 +4,39 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_futures_data.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/msx_supported_locales.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_lan_change_page.dart';
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
 void main() {
+  testWidgets('合约名称按 App 的简体、繁体和英文语言显示', (tester) async {
+    final appInfo = MSXAppInfoManager();
+    final original = appInfo.appInfo;
+    addTearDown(() => appInfo.initAppInfo(original));
+    final contract = MSXFuturesSymbolModel.fromMap({
+      'contractType': 'PREDICT',
+      'cnName': '预测_合约',
+      'enName': 'Prediction_Contract',
+    });
+    await tester.pumpWidget(const SizedBox());
+    final context = tester.element(find.byType(SizedBox));
+    final naming = MSXFuturesDataUtil();
+    for (final entry in const {
+      'zh_CN': '预测合约',
+      'zh_TW': '预测合约',
+      'en': 'PredictionContract',
+    }.entries) {
+      appInfo.initAppInfo(MSXAppInfo(lang: entry.key));
+      expect(naming.getSymbolName(symbol: contract, context: context),
+          entry.value);
+    }
+  });
+
   const languages = {
     'en', 'zh_CN', 'zh_TW', 'ja', 'ko', 'es', 'tr', 'id', 'vi', 'ms', 'th',
   };
@@ -65,8 +92,6 @@ void main() {
           MSXLocalizations.getLocale(item.keyValue));
     }
     expect(MSXLocalizations.getLocale('in'), const Locale('id'));
-    expect(MSXLanguageUtils.getZendeskLanguageCode('id'), 'id');
-    expect(MSXLanguageUtils.getZendeskLanguageCode('in'), 'id');
     final notificationLanguages = MSXApiParamsLangUtils();
     for (final item in options) {
       expect(notificationLanguages.tagToLangString(item.key), item.content);

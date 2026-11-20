@@ -10,7 +10,6 @@ import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_biz/msx_finance/msx_FAQ/msx_finance_FAQ_page.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
@@ -232,12 +231,7 @@ class MSX_FinanceSharkFinPageState extends ConsumerState<MSXFinanceSharkFinPage>
                     // _headerButton(title: '入门教程'),
                     // const SizedBox(width: 10),
                     InkWell(
-                      onTap: () {
-                        String lan = MSXAppInfoManager().getZendeskLang();
-                        final url =
-                            "https://jcwork.zendesk.com/hc/$lan/articles/31783419028633";
-                        pushToWebView(url: url);
-                      },
+                      onTap: pushToHelpCenter,
                       child: _headerButton(
                           title: context.l10n().finance_productDescribe),
                     ),

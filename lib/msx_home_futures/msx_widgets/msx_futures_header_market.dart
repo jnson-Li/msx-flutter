@@ -657,9 +657,7 @@ class MSXJCFuturesHeadMarketWidgetState
     // }
     else if (moreType == MSXJCFuturesMoreType.tradingTutorial) {
       // 交易教程
-      final lan = mapToZendeskLang(MSXAppInfoManager().appInfo?.lang ?? 'en');
-      final url = "https://jcwork.zendesk.com/hc/$lan/sections/10528263328025";
-      pushToWebView(url: url);
+      pushToHelpCenter();
     } else if (moreType == MSXJCFuturesMoreType.favorites) {
       // 自选
       _addFavorite();

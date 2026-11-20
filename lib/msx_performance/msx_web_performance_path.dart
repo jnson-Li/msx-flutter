@@ -55,17 +55,6 @@ List<String>? _matchRoute(List<String> segments) {
     rest = rest.sublist(1);
   }
   if (rest.isEmpty) return prefix;
-  // Zendesk 的文章和栏目链接允许数字编号带标题，标题及后续段仍脱敏。
-  if (rest.length >= 4 && rest[0] == 'hc' &&
-      msxWebPerformanceLocales.contains(rest[1]) &&
-      const ['articles', 'sections', 'categories'].contains(rest[2])) {
-    return [
-      ...prefix,
-      ...rest.take(3),
-      _publicArticleNumber(rest[3]),
-      ...rest.skip(4).map((_) => ':id'),
-    ];
-  }
   for (final template in _routeTemplates) {
     final parts = template.split('/');
     final tail = parts.last == ':rest';

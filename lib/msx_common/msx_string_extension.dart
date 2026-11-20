@@ -164,35 +164,6 @@ String uint8ListTob64(Uint8List uint8list) {
   return header + base64String;
 }
 
-/// 语言转换为zendesk
-String mapToZendeskLang(String lang) {
-  switch (lang) {
-    case 'ja':
-    case 'tr':
-      return lang;
-    // case 'ko':
-    //   return 'ko-kr';
-    case 'zh_TW':
-      return 'zh-tw';
-    case 'zh_CN':
-      return 'zh-cn';
-    default:
-      return 'en-us';
-  }
-}
-
-/// 语言转换为zendesk
-String lendingStakingSeriveMapToZendeskLang(String lang) {
-  switch (lang) {
-    case 'zh_TW':
-      return 'zh-tw';
-    case 'zh_CN':
-      return 'zh-cn';
-    default:
-      return 'en-us';
-  }
-}
-
 /// 语言转换为 sumsub
 String mapToSumsubLang(String lang) {
   switch (lang) {

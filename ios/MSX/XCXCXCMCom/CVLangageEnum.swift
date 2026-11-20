@@ -439,32 +439,4 @@ extension LivelyMirageHarborlineController {
             return "en"
         }
     }
-    
-    /// zendesk lang
-    public var zendeskLang: String {
-        switch self {
-        case .English:
-            return "en-us"
-        case .Korean:
-            return "ko-kr"
-        case .Japanese:
-            return "ja"
-        case .Hindi:
-            return "en-us"
-        case .Indonesian:
-            return "en-us"
-        case .Russian:
-            return "en-us"
-        case .Spanish:
-            return "en-us"
-        case .ChineseTraditional:
-            return "zh-tw"
-        case .ChineseSimplified:
-            return "zh-cn"
-        case .Turkish:
-            return "tr"
-        default:
-            return "en-us"
-        }
-    }
 }

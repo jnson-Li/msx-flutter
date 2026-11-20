@@ -12,10 +12,8 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:msx/msx_common/msx_app_info_manager.dart';
-import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_play_guid_urls.dart';
@@ -519,16 +517,7 @@ class MSX_FinanceOverviewPageNewState extends ConsumerState<MSXFinanceOverviewPa
               Row(
                 children: [
                   InkWell(
-                    onTap: () {
-                      final lan = mapToZendeskLang(
-                          MSXAppInfoManager().appInfo?.lang ?? 'en');
-                      // final url =
-                      //     "https://jcwork.zendesk.com/hc/$lan/articles/31782903707289";
-                      final url =
-                      MSXHelpCenter.getZendeskPathUrlWith(
-                          MSXHelpCenter.managerMoneyProduct);
-                      pushToWebView(url: url);
-                    },
+                    onTap: pushToHelpCenter,
                     child: Container(
                       margin: const EdgeInsets.only(top: 12),
                       padding: const EdgeInsets.only(
