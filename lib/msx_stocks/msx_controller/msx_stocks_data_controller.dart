@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
@@ -32,6 +33,20 @@ MSXStocksDataController get stocksDataController {
 class MSXStocksDataController extends GetxController with StockPublicListener {
   static const String stockCurrenciesUpdate = 'stockCurrenciesUpdate';
   static const String stockSymbolsUpdate = 'stockSymbolsUpdate';
+  static const _tickerTopic = StockPublicTopic(StockPublicEvent.tickers);
+
+  MSXStocksDataController({
+    StockPublicWsManager? tickerSocket,
+    Future<List<MSXStocksTicker24h>> Function()? fetchTickerSnapshot,
+    Stream<List<ConnectivityResult>>? connectivityChanges,
+  })  : _tickerSocket = tickerSocket ?? StockPublicWsManager(),
+        _fetchTickerSnapshot =
+            fetchTickerSnapshot ?? MSXStocksApi.getStocks24HTicker,
+        _connectivityChanges = connectivityChanges;
+
+  final StockPublicWsManager _tickerSocket;
+  final Future<List<MSXStocksTicker24h>> Function() _fetchTickerSnapshot;
+  final Stream<List<ConnectivityResult>>? _connectivityChanges;
 
   /// 股票币种配置
   MSXCurrencyConfigVersion? _stockCurrencies;
@@ -45,15 +60,19 @@ class MSXStocksDataController extends GetxController with StockPublicListener {
   ///聚合了行情和交易对数据的map
   final Map<String, MSXStocksMarketModel> _marketMap = {};
 
-  bool hasSubscribeTicker = false;
+  bool _tickerRegistered = false;
+  bool _loadingTickerSnapshot = false;
+  bool _hasTickerSnapshot = false;
 
   DateTime _lastUpdateTime = DateTime.now();
 
   bool _isLoading = false;
   StreamSubscription? _appTabSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
   void onInit() {
+    _tickerSocket.addListener(this);
     initData();
     _appTabSubscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
       //进入首页和行情页刷新自选数据
@@ -61,34 +80,18 @@ class MSXStocksDataController extends GetxController with StockPublicListener {
         detectCacheDataIsAvailable();
       }
     });
-    Connectivity()
-        .onConnectivityChanged
-        .listen((List<ConnectivityResult> results) {
-      // Check if the device is connected to mobile or wifi (not no connection)
-      if (!results.contains(ConnectivityResult.none)) {
-        hasSubscribeTicker = false;
-        StockPublicWsManager()
-            .removeChannel(StockPublicTopic(StockPublicEvent.tickers));
-
-        if (_stockCurrencies == null || _stockSymbolList == null) {
-          initData();
-        } else {
-          detectCacheDataIsAvailable();
-        }
+    _connectivitySubscription =
+        (_connectivityChanges ?? Connectivity().onConnectivityChanged)
+            .listen((results) {
+      if (!results.any((result) => result != ConnectivityResult.none)) return;
+      if (_stockCurrencies == null || _stockSymbolList == null) {
+        initData();
+      } else {
+        // Socket 重连后会补发已登记频道，网络变化无需先取消再登记。
+        _ensureTickerSubscription();
+        detectCacheDataIsAvailable();
       }
     });
-    // Connectivity().onConnectivityChanged.listen((ConnectivityResult result) {
-    //   if (result != ConnectivityResult.none) {
-    //     hasSubscribeTicker = false;
-    //     StockPublicWsManager().removeChannel(StockPublicTopic(StockPublicEvent.tickers));
-    //     if (_stockCurrencies == null || _stockSymbolList == null) {
-    //       initData();
-    //     } else {
-    //       detectCacheDataIsAvailable();
-    //     }
-    //   }
-    // });
-    StockPublicWsManager().addListener(this);
     super.onInit();
   }
 
@@ -99,7 +102,7 @@ class MSXStocksDataController extends GetxController with StockPublicListener {
     _isLoading = true;
     updateStockCoinConfig();
     await updateStockSymbolList();
-    subscribeTickers();
+    unawaited(subscribeTickers());
     favStockController.loadData();
     if (_stockSymbolList != null) {
       _lastUpdateTime = DateTime.now();
@@ -110,24 +113,38 @@ class MSXStocksDataController extends GetxController with StockPublicListener {
   @override
   void onClose() {
     _appTabSubscription?.cancel();
+    _connectivitySubscription?.cancel();
+    _tickerSocket.removeListener(this);
+    if (_tickerRegistered) {
+      _tickerSocket.removeChannel(_tickerTopic);
+      _tickerRegistered = false;
+    }
     super.onClose();
   }
 
+  void _ensureTickerSubscription() {
+    if (isClosed || _tickerRegistered) return;
+    _tickerRegistered = _tickerSocket.addChannel(_tickerTopic);
+  }
+
   Future<void> subscribeTickers() async {
-    if (!hasSubscribeTicker) {
-      //先拉api的全量数据
-      List<MSXStocksTicker24h> tickers = await MSXStocksApi.getStocks24HTicker();
-
-      if (tickers.isNotEmpty) {
-        hasSubscribeTicker = true;
-        for (var ticker in tickers) {
-          getMarketModel(ticker.symbol ?? '').ticker.value = ticker;
-        }
+    _ensureTickerSubscription();
+    if (!_tickerRegistered || _hasTickerSnapshot || _loadingTickerSnapshot) {
+      return;
+    }
+    _loadingTickerSnapshot = true;
+    try {
+      final tickers = await _fetchTickerSnapshot();
+      if (isClosed) return;
+      for (final ticker in tickers) {
+        // 快照只补初始值，避免覆盖等待 HTTP 期间已收到的实时行情。
+        getMarketModel(ticker.symbol ?? '').ticker.value ??= ticker;
       }
-
-      //再订阅ws的数据
-      StockPublicWsManager()
-          .addChannel(StockPublicTopic(StockPublicEvent.tickers));
+      _hasTickerSnapshot = tickers.isNotEmpty;
+    } catch (error) {
+      logger.w('Stock ticker snapshot failed: ${error.runtimeType}');
+    } finally {
+      _loadingTickerSnapshot = false;
     }
   }
 

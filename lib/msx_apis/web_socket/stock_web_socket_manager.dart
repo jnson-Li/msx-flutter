@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
+import 'package:flutter/foundation.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
@@ -34,7 +37,7 @@ enum StockPublicEvent {
 }
 
 class StockPublicTopic implements Topic {
-  StockPublicTopic(this.event, {this.args});
+  const StockPublicTopic(this.event, {this.args});
 
   /// 订阅的事件
   final StockPublicEvent event;
@@ -109,20 +112,67 @@ class StockPublicListener implements Listener {
 
 class StockPublicWsManager extends WebSocketManager
     implements MSXStreamHostEventObserver {
-  static final StockPublicWsManager _manager = StockPublicWsManager._internal();
+  static final _manager = StockPublicWsManager._internal(
+    hideStock: () => Global.channelConfigModel?.appConfig?.hideStock,
+    createSocket: (listener) => JCWebSocket(
+      () => '${MSXLineSwitchManager().stocksWssUrl}/equity/public',
+      listener,
+    ),
+    observeHost: (observer) => MSXHostAppRepository().addObserver(observer),
+  );
 
   factory StockPublicWsManager() {
     return _manager;
   }
 
-  bool get skipWs => Global.channelConfigModel?.appConfig?.hideStock != false;
-  StockPublicWsManager._internal() {
-    if (skipWs) return;
+  StockPublicWsManager._internal({
+    required bool? Function() hideStock,
+    required JCWebSocket Function(WebSocketListener) createSocket,
+    required void Function(MSXStreamHostEventObserver) observeHost,
+  })  : _hideStock = hideStock,
+        _createSocket = createSocket,
+        _observeHost = observeHost;
 
-    MSXHostAppRepository().addObserver(this);
-    wsService = JCWebSocket(() {
-      return '${MSXLineSwitchManager().stocksWssUrl}/equity/public';
-    }, this);
+  @visibleForTesting
+  factory StockPublicWsManager.forTesting({
+    required bool? Function() hideStock,
+    required JCWebSocket Function(WebSocketListener) createSocket,
+    required void Function(MSXStreamHostEventObserver) observeHost,
+  }) = StockPublicWsManager._internal;
+
+  final bool? Function() _hideStock;
+  final JCWebSocket Function(WebSocketListener) _createSocket;
+  final void Function(MSXStreamHostEventObserver) _observeHost;
+  JCWebSocket? _socket;
+
+  bool get skipWs => _hideStock() != false;
+
+  /// 返回频道是否已被管理器接收登记。握手与重连由 Socket 自行处理。
+  @override
+  bool addChannel(Topic topic, {String? listenKey, String? id}) {
+    if (skipWs) return false;
+    super.addChannel(topic, listenKey: listenKey, id: id);
+    return true;
+  }
+
+  @override
+  void addChannelParam(
+    Map<String, dynamic> params,
+    String channelKey, {
+    bool isCache = true,
+  }) {
+    if (skipWs) return;
+    if (_socket == null) {
+      wsService = _socket = _createSocket(this);
+      _observeHost(this);
+    }
+    super.addChannelParam(params, channelKey, isCache: isCache);
+  }
+
+  @override
+  void removeChannelParam(Map<String, dynamic> params, String channelKey) {
+    if (skipWs || _socket == null || !channelList.containsKey(channelKey)) return;
+    super.removeChannelParam(params, channelKey);
   }
 
   @override
@@ -212,7 +262,13 @@ class StockPublicWsManager extends WebSocketManager
 
   @override
   void streamHostChanged(String? host) {
-    wsService.rebindServer();
+    final socket = _socket;
+    if (skipWs || socket == null) return;
+    if (socket.isConnected()) {
+      socket.rebindServer();
+    } else {
+      unawaited(socket.bindServer());
+    }
   }
 }
 
