@@ -49,7 +49,6 @@ import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_config_console.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:msx/msx_common/msx_app_lifecycle_manager.dart';
@@ -273,12 +272,7 @@ void main() async {
 
   // 延迟初始化调试工具，避免阻塞启动
   // 条件：(Debug 或 通过 dart-define 显式开启) 且 DevTool 开关为开
-  if (MSXLineConfigConsole.shouldEnable(
-    isDebug: kDebugMode,
-    devToolEnabled: kEnableDevTool,
-    isStorePackage: kIsStorePackage,
-    devToolOpen: MSXDevToolConfig.devOpen,
-  )) {
+  if (MSXDevToolConfig.isEnabled) {
     Future.microtask(() {
       // 与日志查看器共用启用条件，将真实级别送入 Mana，并保留控制台输出。
       app_logging.logger = app_logging.createAppLogger(collectForMana: true);
@@ -297,10 +291,8 @@ void main() async {
         ..register(const ManaWidgetInfoInspector())
         ..register(const ManaFpsMonitor())
         ..register(const ManaSharedPreferencesViewer())
-        ..register(const ManaAlignRuler());
-      if (kDebugMode) {
-        ManaPluginManager.instance.register(const MSXWebLoadDashboard());
-      }
+        ..register(const ManaAlignRuler())
+        ..register(const MSXWebLoadDashboard());
       MSXLineSwitchManager.enableDebugConfigConsoleLogging();
       // 延迟初始化摇一摇监听（仅限 com.aiden 包）
       MSXShakeEnvSwitcher.init();

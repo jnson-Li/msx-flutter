@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_env_config.dart';
 
 import 'msx_page_performance.dart';
@@ -74,20 +74,22 @@ class MSXWebLoadTracker {
     _currentUrl = url;
     if (_load == null || _load!.isFinished) {
       final page = _pageFor(url!, uri);
-      final history = kDebugMode ? MSXWebLoadHistory.instance : null;
       final environment = jcEnv;
       _load = performance.begin(
         page,
         kind: 'web',
-        onFinished: history == null
-            ? null
-            : (elapsedMs, outcome) => history.record(
+        onFinished: MSXDevToolConfig.isEnabled
+            ? (elapsedMs, outcome) {
+                if (!MSXDevToolConfig.isEnabled) return;
+                MSXWebLoadHistory.instance.record(
                   page: page,
                   webGame: webGame,
                   environment: environment,
                   elapsedMs: elapsedMs,
                   outcome: outcome,
-                ),
+                );
+              }
+            : null,
       );
     }
   }

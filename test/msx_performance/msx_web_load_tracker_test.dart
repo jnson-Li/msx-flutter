@@ -1,10 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'package:msx/msx_performance/msx_web_load_history.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 
 import 'page_performance_fakes.dart';
 
 void main() {
+  test('本地看板可独立记录耗时，关闭调试工具后停止记录', () {
+    final history = MSXWebLoadHistory.instance;
+    history.clear();
+    addTearDown(history.clear);
+    addTearDown(() => MSXDevToolConfig.setDevOpenForCurrentRun(true));
+    final fake = FakePagePerformance()..enabled = false;
+    final tracker = MSXWebLoadTracker(performance: fake.performance);
+    addTearDown(tracker.dispose);
+    const url = 'https://h5.example/en/preipo?id=fixture';
+
+    tracker.started(url);
+    tracker.finished(url);
+    expect(history.newestFirst.single.path, '/preipo');
+    expect(history.newestFirst.single.outcome, MSXLoadOutcome.success);
+    expect(fake.traces, isEmpty);
+
+    tracker.started(url);
+    MSXDevToolConfig.setDevOpenForCurrentRun(false);
+    tracker.finished(url);
+    tracker.started(url);
+    tracker.finished(url);
+    expect(history.newestFirst, hasLength(1));
+  });
+
   test('重定向只统计一次，旧 URL 的完成和子资源错误不提前结束', () async {
     final fake = FakePagePerformance();
     final tracker = MSXWebLoadTracker(performance: fake.performance);

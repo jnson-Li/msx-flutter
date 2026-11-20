@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_statusbar_utils.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
@@ -173,7 +172,9 @@ class MSX_DappPageState
 
   @override
   Widget buildBody(BuildContext context) {
-    if (!kDebugMode) return _buildWebViewBody(context, showWebViewArea: false);
+    if (!MSXDevToolConfig.isEnabled) {
+      return _buildWebViewBody(context, showWebViewArea: false);
+    }
     return ValueListenableBuilder<bool>(
       valueListenable: MSXDevToolConfig.showWebViewAreaListenable,
       builder: (context, enabled, child) =>

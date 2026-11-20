@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:msx/l10n/generated/l10n.dart';
@@ -22,7 +21,7 @@ class MSXDevToolHost extends StatelessWidget {
         panelFooter: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (kDebugMode) const MSXDevToolDebugSwitches(),
+            const MSXDevToolDebugSwitches(),
             _buildCloseButton(),
           ],
         ),

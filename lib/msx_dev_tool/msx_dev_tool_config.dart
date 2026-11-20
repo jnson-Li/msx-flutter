@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:msx/main.dart' show kEnableDevTool, kIsStorePackage;
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_config_console.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_sp.dart';
 
 class MSXDevToolConfig {
@@ -8,12 +10,20 @@ class MSXDevToolConfig {
 
   static bool get devOpen => _devOpen.value;
 
+  /// 工具入口和诊断能力共用包类型、构建参数及本次运行的开关。
+  static bool get isEnabled => MSXLineConfigConsole.shouldEnable(
+        isDebug: kDebugMode,
+        devToolEnabled: kEnableDevTool,
+        isStorePackage: kIsStorePackage,
+        devToolOpen: devOpen,
+      );
+
   static ValueListenable<bool> get devOpenListenable => _devOpen;
 
   static ValueListenable<bool> get showWebViewAreaListenable => _showWebViewArea;
 
   static void setShowWebViewArea(bool value) {
-    _showWebViewArea.value = kDebugMode && value;
+    _showWebViewArea.value = value && isEnabled;
   }
 
   static String _proxyIp = '';

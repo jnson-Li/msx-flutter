@@ -12,7 +12,7 @@ void main() {
     final source = File('lib/main.dart').readAsStringSync();
     expect(source, contains('&& !kIsStorePackage'));
     expect(source, contains('setDevOpenForCurrentRun(false)'));
-    expect(source, contains('MSXLineConfigConsole.shouldEnable('));
+    expect(source, contains('if (MSXDevToolConfig.isEnabled)'));
     expect(source, contains('runApp(const MSXDevToolHost('));
   });
 
@@ -44,7 +44,10 @@ void main() {
   test('关闭调试工具时清除 WebView 区域标注', () {
     addTearDown(() => MSXDevToolConfig.setDevOpenForCurrentRun(true));
     MSXDevToolConfig.setShowWebViewArea(true);
+    expect(MSXDevToolConfig.showWebViewAreaListenable.value, isTrue);
     MSXDevToolConfig.setDevOpenForCurrentRun(false);
+    expect(MSXDevToolConfig.showWebViewAreaListenable.value, isFalse);
+    MSXDevToolConfig.setShowWebViewArea(true);
     expect(MSXDevToolConfig.showWebViewAreaListenable.value, isFalse);
   });
 }
