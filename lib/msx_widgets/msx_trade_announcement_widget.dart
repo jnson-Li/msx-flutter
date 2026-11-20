@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:carousel_slider/carousel_slider.dart';
+import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_popular_activity_widget.dart';
+import 'package:text_scroll/text_scroll.dart';
 
-typedef AnnouncementClickCallback = void Function(
-    MSXNotificationPopularActivityModel activity);
+typedef AnnouncementClickCallback = void Function(MSXNotificationPopularActivityModel activity);
 
-/// 公告Widget（已按产品要求隐藏，不再展示）
+
+/// 公告Widget
 class MSXTradeAnnouncementWidget extends StatefulWidget {
   final List<MSXNotificationPopularActivityModel> announcements;
   final VoidCallback? onClose;
@@ -18,14 +23,188 @@ class MSXTradeAnnouncementWidget extends StatefulWidget {
   });
 
   @override
-  State<MSXTradeAnnouncementWidget> createState() =>
-      MSXTradeAnnouncementWidgetState();
+  State<MSXTradeAnnouncementWidget> createState() => MSXTradeAnnouncementWidgetState();
 }
 
-class MSXTradeAnnouncementWidgetState
-    extends State<MSXTradeAnnouncementWidget> {
+class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
+    with TickerProviderStateMixin {
+  late CarouselSliderController _carouselController;
+
+  Timer? _autoPlayTimer;
+  Timer? _scrollTimer;
+  Timer? _userInteractionTimer;
+  
+  int _currentIndex = 0;
+  bool _isUserInteracting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carouselController = CarouselSliderController();
+    _startAutoPlay();
+  }
+
+  @override
+  void dispose() {
+    _autoPlayTimer?.cancel();
+    _scrollTimer?.cancel();
+    _userInteractionTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(MSXTradeAnnouncementWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.announcements != widget.announcements) {
+      _currentIndex = 0;
+      _startAutoPlay();
+    }
+  }
+
+  /// 开始自动播放
+  void _startAutoPlay() {
+    if (widget.announcements.length <= 1) return;
+    
+    _autoPlayTimer?.cancel();
+    _autoPlayTimer = Timer.periodic(const Duration(seconds: 6), (timer) {
+      if (!_isUserInteracting && mounted) {
+        _nextAnnouncement();
+      }
+    });
+  }
+  /// 重置用户交互计时器
+  void _resetUserInteractionTimer() {
+    _userInteractionTimer?.cancel();
+    _isUserInteracting = true;
+    _userInteractionTimer = Timer(const Duration(seconds: 2), () {
+      _isUserInteracting = false;
+      _startAutoPlay();
+    });
+  }
+
+  /// 下一个公告
+  void _nextAnnouncement() {
+    if (!mounted || widget.announcements.isEmpty) return;
+    
+    setState(() {
+      _currentIndex = (_currentIndex + 1) % widget.announcements.length;
+    });
+    
+    _carouselController.nextPage();
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    if (widget.announcements.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // 按创建时间排序，最新的在前
+    final sortedAnnouncements = List<MSXNotificationPopularActivityModel>.from(widget.announcements)
+      ..sort((a, b) => (b.time ?? 0).compareTo((a.time ?? 0)));
+
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: context.cvColors().bgSecond,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const SizedBox(width: 16,),
+          SvgPicture.asset(
+            context.asset(MsximageAsset.assetSvgMsxIconsHornTrumpetIcon, noDark: true),
+            width: 16,
+            height: 16,
+            colorFilter: ColorFilter.mode(
+                context.cvColors().textFirst, BlendMode.srcIn),
+          ),
+          const SizedBox(width: 8,),
+          // 公告内容区域
+          Expanded(
+            child: widget.announcements.length == 1
+                ? _buildSingleAnnouncement(widget.announcements.first)
+                : _buildMultipleAnnouncements(),
+          ),
+          const SizedBox(width: 16,),
+          // 关闭按钮
+          InkWell(
+            onTap: widget.onClose,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                child: SvgPicture.asset(
+                  context.asset(MsximageAsset.assetSvgMsxIconsClose, noDark: true),
+                  width: 16,
+                  height: 16,
+                  colorFilter: ColorFilter.mode(
+                      context.cvColors().textSecond, BlendMode.srcIn),
+                ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构建单个公告
+  Widget _buildSingleAnnouncement(MSXNotificationPopularActivityModel announcement) {
+    return GestureDetector(
+      onTap: () {
+        widget.onAnnouncementClickCallback?.call(announcement);
+        pushTo(context, uri: announcement.appClickUrl);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          vertical: 8,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return TextScroll(
+                    announcement.title ?? '',
+                    velocity: const Velocity(pixelsPerSecond: Offset(30, 0)),
+                    delayBefore: const Duration(seconds: 1),
+                    pauseBetween: const Duration(milliseconds: 600),
+                    mode: TextScrollMode.endless,
+                    fadedBorder: true,
+                    fadeBorderSide: FadeBorderSide.right,
+                    style: context.cvColors().textFirst.s12W400.copyWith(height: 1.3),
+                    textAlign: TextAlign.left,
+                    selectable: false,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 构建多个公告
+  Widget _buildMultipleAnnouncements() {
+    return CarouselSlider(
+      carouselController: _carouselController,
+      options: CarouselOptions(
+        height: 32,
+        viewportFraction: 1.0,
+        enableInfiniteScroll: true, // 真正的无限循环
+        autoPlay: false, // 我们手动控制自动播放
+        scrollDirection: Axis.vertical,
+        onPageChanged: (index, reason) {
+          setState(() {
+            _currentIndex = index;
+          });
+          _resetUserInteractionTimer();
+        },
+      ),
+      items: widget.announcements.map((announcement) {
+        return _buildSingleAnnouncement(announcement);
+      }).toList(),
+    );
   }
 }

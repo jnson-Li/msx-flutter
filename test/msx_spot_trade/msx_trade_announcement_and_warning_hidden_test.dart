@@ -5,8 +5,25 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_main_tips_warning_widget.dart';
 import 'package:msx/msx_widgets/msx_trade_announcement_widget.dart';
 
 void main() {
-  group('交易页维护提示与滚动公告隐藏测试', () {
-    testWidgets('MSXMainTipsWarningWidget 传入非空维护文案时也不再渲染内容', (tester) async {
+  group('交易页维护提示与滚动公告正常展示测试', () {
+    testWidgets('MSXMainTipsWarningWidget 无内容时不展示，有接口内容时正常展示文案',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MSXMainTipsWarningWidget(content: null),
+          ),
+        ),
+      );
+      final offstageFinder = find.descendant(
+        of: find.byType(MSXMainTipsWarningWidget),
+        matching: find.byType(Offstage),
+      );
+      expect(
+        tester.widget<Offstage>(offstageFinder).offstage,
+        isTrue,
+      );
+
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -17,25 +34,33 @@ void main() {
         ),
       );
 
-      expect(find.text('系统维护中，请稍后再试'), findsNothing);
       expect(
-        tester.getSize(find.byType(MSXMainTipsWarningWidget)),
-        Size.zero,
+        tester.widget<Offstage>(offstageFinder).offstage,
+        isFalse,
       );
+      expect(find.text('系统维护中，请稍后再试'), findsOneWidget);
     });
 
-    testWidgets('MSXTradeAnnouncementWidget 传入单条或多条公告时均不再渲染且无轮播定时器',
+    testWidgets('MSXTradeAnnouncementWidget 空列表时不展示，有公告数据时正常展示并响应关闭',
         (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MSXTradeAnnouncementWidget(announcements: []),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(MSXTradeAnnouncementWidget)),
+        Size.zero,
+      );
+
+      bool closed = false;
       final announcements = <MSXNotificationPopularActivityModel>[
         MSXNotificationPopularActivityModel(
           title: '公告一：系统升级通知',
           time: 1000,
           appClickUrl: 'https://msx.com/a',
-        ),
-        MSXNotificationPopularActivityModel(
-          title: '公告二：新币上线活动',
-          time: 2000,
-          appClickUrl: 'https://msx.com/b',
         ),
       ];
 
@@ -44,17 +69,18 @@ void main() {
           home: Scaffold(
             body: MSXTradeAnnouncementWidget(
               announcements: announcements,
+              onClose: () => closed = true,
             ),
           ),
         ),
       );
 
-      expect(find.text('公告一：系统升级通知'), findsNothing);
-      expect(find.text('公告二：新币上线活动'), findsNothing);
-      expect(
-        tester.getSize(find.byType(MSXTradeAnnouncementWidget)),
-        Size.zero,
-      );
+      expect(find.text('公告一：系统升级通知'), findsOneWidget);
+      await tester.tap(find.byType(InkWell));
+      expect(closed, isTrue);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
     });
   });
 }
