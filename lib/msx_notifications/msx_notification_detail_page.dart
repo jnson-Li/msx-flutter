@@ -135,6 +135,10 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                             margin: Margins.zero,
                             padding: HtmlPaddings.zero,
                           ),
+                          'p': Style(
+                            margin: Margins.only(bottom: 8),
+                            padding: HtmlPaddings.zero,
+                          ),
                           'a': Style(
                             color: colors.main,
                             textDecoration: TextDecoration.none,

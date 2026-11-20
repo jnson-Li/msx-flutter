@@ -6,9 +6,11 @@ import 'package:msx/msx_biz/msx_settings/msx_index.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_toast.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_notifications/msx_notifications_cache.dart';
 import 'package:msx/msx_notifications/msx_notifications_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widget.dart'; // 新增
 import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
@@ -36,11 +38,21 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
   bool _isLoading = false;
   bool _readingAll = false;
 
+  String get _cacheUserId => MSXUserInfoManager().userId ?? '';
+
   @override
   void initState() {
     super.initState();
     if (widget.tag != MSXNotificationTag.copyTrading) {
-      _isLoading = true;
+      final cached = widget.repository == null
+          ? MSXNotificationsCache.getGroups(_cacheUserId)
+          : null;
+      if (cached != null) {
+        _list = cached;
+        _isLoading = false;
+      } else {
+        _isLoading = true;
+      }
       _getData();
     }
   }
@@ -141,7 +153,6 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
           type: type,
           typeCode: typeCode,
           title: title,
-          onRead: _getData,
           repository: _repository,
         ),
       ),
@@ -157,6 +168,9 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
     try {
       final groups = await _repository.getUserLetterGroup();
       if (!mounted || id != _loadId) return;
+      if (groups != null && widget.repository == null) {
+        MSXNotificationsCache.saveGroups(_cacheUserId, groups);
+      }
       setState(() {
         _isLoading = false;
         if (groups != null) {

@@ -15,7 +15,9 @@ class MSXNotificationWidgetModel {
   bool? isRead;
   String? title;
   String? content;
+  late final String previewContent = MSXNotificationWidget.stripHtmlForPreview(content ?? '');
   int? time;
+  late final String formattedTime = formatTime(time ?? 0);
   String? imageUrl;
   String? webClickUrl;
   String? appClickUrl;
@@ -107,7 +109,7 @@ class MSXNotificationWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    stripHtmlForPreview(model.content ?? ''),
+                    model.previewContent,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: context.cvColors().textSecond.s14W400,
@@ -116,7 +118,7 @@ class MSXNotificationWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    formatTime(model.time ?? 0),
+                    model.formattedTime,
                     style: context.cvColors().textThird.s12W400,
                   ),
                 ),

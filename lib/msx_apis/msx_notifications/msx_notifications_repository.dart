@@ -90,12 +90,23 @@ class MSXNotificationsRepository {
     return result is bool ? result : null;
   }
 
-  /// 设置已读
+  /// 设置已读（接口支持单个或英文逗号分隔的多个 userLetterId；不传表示全部已读）
   Future<bool?> userLetterRead({String? userLetterId}) async {
-    final result = await MSXRequest().put(
+    final result = await _request().put(
         path: '/ex/message/private/user-letter/read',
         queryParameters: {'userLetterId': userLetterId});
     return result == null ? null : result['status'];
+  }
+
+  /// 批量设置已读：PUT /ex/message/private/user-letter/read 的 userLetterId 支持英文逗号分隔多个 ID。
+  /// 空列表直接返回 true，不会触发无参全部已读接口。
+  Future<bool?> userLetterReadBatch(List<String> userLetterIds) async {
+    final ids = userLetterIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toList();
+    if (ids.isEmpty) return true;
+    return userLetterRead(userLetterId: ids.join(','));
   }
 
   /// 热门活动 [pushPage] 推送页面 [1:现货; 2:合约]

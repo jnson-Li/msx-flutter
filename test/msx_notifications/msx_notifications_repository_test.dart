@@ -53,6 +53,25 @@ class _FakeRequest implements MSXRequest {
   }
 
   @override
+  Future<dynamic> put({
+    required String path,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
+    String? topDomain,
+    ApiErrorHandler? apiErrorHandler,
+    bool showNetError = false,
+    bool isBehaviorTracker = false,
+  }) async {
+    this.path = path;
+    query = queryParameters;
+    errorHandler = apiErrorHandler;
+    if (failure != null) throw failure!;
+    return result;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -165,5 +184,20 @@ void main() {
     expect(detail?.title, 'Detail Title');
     expect(detail?.subtitle, 'Detail Sub');
     expect(detail?.content, '<p>Hello <b>MSX</b></p>');
+  });
+
+  test('userLetterReadBatch joins non-empty ids with comma and skips empty list',
+      () async {
+    final request = _FakeRequest()..result = {'status': true};
+    final repository =
+        MSXNotificationsRepository.forTesting(request, isDebugMode: false);
+
+    expect(await repository.userLetterReadBatch([]), isTrue);
+    expect(request.path, isNull);
+
+    final ok = await repository.userLetterReadBatch([' 101 ', '', '102']);
+    expect(ok, isTrue);
+    expect(request.path, '/ex/message/private/user-letter/read');
+    expect(request.query, {'userLetterId': '101,102'});
   });
 }

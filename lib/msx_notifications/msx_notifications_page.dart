@@ -4,8 +4,10 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_notifications/msx_enum/msx_notifications_enum.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_notifications/msx_notifications_cache.dart';
 import 'package:msx/msx_notifications/msx_notification_detail_page.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -62,9 +64,16 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   bool get _isImportant =>
       widget.type == MSXNotificationType.important || _effectiveTypeCode == '4';
 
+  String get _cacheUserId => MSXUserInfoManager().userId ?? '';
+
+  String get _cacheKey => '${widget.tag?.value ?? ''}:${_effectiveTypeCode ?? ''}';
+
   @override
   void initState() {
     super.initState();
+    if (widget.repository == null) {
+      _list1 = MSXNotificationsCache.getFirstPage(_cacheUserId, _cacheKey);
+    }
     _getData();
     _refreshController1.loadNoData();
   }
@@ -151,13 +160,17 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
       }
       _readLetters(readList);
       if (isRefresh) {
+        final refreshed = list
+            .mapNotNull(
+                (element) => MSXNotificationWidgetModel.fromLetter(element))
+            .toList();
+        if (widget.repository == null) {
+          MSXNotificationsCache.saveFirstPage(_cacheUserId, _cacheKey, refreshed);
+        }
         _refreshController1.refreshCompleted(
             resetFooterState: list.length == 10);
         setState(() {
-          _list1 = list
-              .mapNotNull(
-                  (element) => MSXNotificationWidgetModel.fromLetter(element))
-              .toList();
+          _list1 = refreshed;
         });
       } else {
         if (list.length < 10) {
@@ -257,17 +270,26 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
     );
   }
 
-  _readLetters(List<String> letterIds) {
-    for (var letterId in letterIds) {
-      _readLetter(letterId);
-    }
+  void _readLetters(List<String> letterIds) {
+    if (letterIds.isEmpty) return;
+    _handleReadRequest(
+      _repository.userLetterReadBatch(letterIds),
+      count: letterIds.length,
+    );
   }
 
-  _readLetter(String? letterId) {
-    _repository.userLetterRead(userLetterId: letterId).then((value) {
+  void _readLetter(String? letterId) {
+    _handleReadRequest(
+      _repository.userLetterRead(userLetterId: letterId),
+      count: 1,
+    );
+  }
+
+  void _handleReadRequest(Future<bool?> request, {required int count}) {
+    request.then((value) {
       if (mounted) widget.onRead?.call();
     }).onError((error, stackTrace) {
-      logger.e(error.toString());
+      logger.e('Mark notifications read failed (count=$count): ${error.runtimeType}');
     });
   }
 
