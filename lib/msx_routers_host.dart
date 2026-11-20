@@ -21,7 +21,6 @@ import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
-import 'package:msx/msx_untils/msx_zendesk_check_result.dart';
 import 'package:msx/msx_untils/msx_help_center.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
@@ -333,7 +332,7 @@ void pushTo(BuildContext context, {String? uri}) async {
       }
     }
     if (uri == '$baseUrl/help') {
-      pushToHelp();
+      await pushToIntercom();
       return;
     }
 
@@ -465,21 +464,7 @@ void pushToRwaFuturesTrade({String? symbol, String? side}) {
       '${MSXRouteScheme.baseUri}/futures/usd-m?market=${symbol ?? ''}&side=${side ?? ''}&product=$msxRwaFuturesTradeProduct');
 }
 
-/// 客服
-void pushToHelp() {
-  //现在的
-  try {
-    MSXZendeskInitializer.initializeWithRetry(
-      onSuccess: () {},
-      onError: (e) {
-        MSXZendeskInitializer.hadZendeskInit = false;
-        XCMToast.error(e.toString());
-      },
-    );
-  } catch (e) {}
-}
-
-/// 打开 Intercom 消息页；此入口只供首页客服按钮使用。
+/// 打开 Intercom 消息页，供客服按钮和内部链接调用。
 Future<void> pushToIntercom() async {
   try {
     final language = await MSXLocalizationUtils().getCurrentLan();

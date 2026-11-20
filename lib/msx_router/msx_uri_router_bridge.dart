@@ -98,7 +98,7 @@ class MSXUriRouterBridge {
         return false;
       }
       if (uri == '$baseUrl/help') {
-        pushToHelp();
+        pushToIntercom();
         return true;
       }
       // 使用 MSXNativeRouteHandler 处理 URI

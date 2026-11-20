@@ -34,17 +34,6 @@ class MSXHelpCenter {
     ]).toString();
   }
 
-  //获取zendesk tokne的接口
-  static const String zendeskPath = "/ex/uaa/authorize/zendesk/token";
-
-  static String zendeskToken = "";
-
-  static const String androidZendeskChannelKey =
-      "eyJzZXR0aW5nc191cmwiOiJodHRwczovL214Y20uemVuZGVzay5jb20vbW9iaWxlX3Nka19hcGkvc2V0dGluZ3MvMDFLRjNKRllZUzVWUTYyOU40MjhEWlFRNzcuanNvbiJ9";
-
-  static const String iosZendeskChannelKey =
-      "eyJzZXR0aW5nc191cmwiOiJodHRwczovL214Y20uemVuZGVzay5jb20vbW9iaWxlX3Nka19hcGkvc2V0dGluZ3MvMDFLRjNKRU4xMFhURUdWWTlUNkpKN0ZaWEMuanNvbiJ9";
-
   /// zendesk 域名
   static const baseZendeskUrl = 'https://msx.zendesk.com/hc/';
 

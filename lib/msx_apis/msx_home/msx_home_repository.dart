@@ -583,17 +583,6 @@ extension MSXHomeRequest on MSXHomeRepository {
         data: MSXAdjustManager().adjustGlobalConfigParams(eventCode));
   }
 
-  Future getZendeskData() async {
-    try {
-      final result = await MSXRequest().postJson(
-        path: MSXHelpCenter.zendeskPath,
-      );
-      if (result != null) {
-        MSXHelpCenter.zendeskToken = result["accessToken"];
-      }
-    } catch (e) {}
-  }
-
   /// 获取用于 Intercom Messenger 身份验证的短期服务令牌。
   Future<String?> getIntercomServiceToken() async {
     final result = await MSXRequest().postJson(

@@ -82,9 +82,7 @@ class MSXConnectAccountPage extends StatelessWidget {
               
               // 右侧客服按钮
               InkWell(
-                onTap: () {
-                  pushToHelp();
-                },
+                onTap: pushToIntercom,
                 child: Container(
                   width: 44,
                   height: 44,

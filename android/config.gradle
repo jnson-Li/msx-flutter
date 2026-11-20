@@ -106,29 +106,6 @@ ext {
             espresso_core: 'androidx.test.espresso:espresso-core:3.4.0'
     ]
 
-    //跟数据网络相关的库
-    netDependencies = [
-//            rxhttp                : 'com.github.liujingxing.rxhttp:rxhttp:2.9.3',
-//            rxhttp_compiler       : 'com.github.liujingxing.rxhttp:rxhttp-compiler:2.9.3', //生成RxHttp类，非kotlin项目，请使用annotationProcessor代替kapt
-//            okhttp3               : 'com.squareup.okhttp3:okhttp:5.0.0-alpha.2', //rx http v2.2.2版本起，需要手动依赖okhttp
-//            okhttp3_loginterceptor: 'com.squareup.okhttp3:logging-interceptor:5.0.0-alpha.2',
-
-//            rxjava3_rxjava        : 'io.reactivex.rxjava3:rxjava:3.1.5',
-//            rxjava3_rxandroid     : 'io.reactivex.rxjava3:rxandroid:3.0.0',
-
-//            fastjson              : 'com.alibaba:fastjson:1.2.76',
-//            gson                  : "com.google.code.gson:gson:2.8.5",
-
-            /*图片加载库*/
-//            glide                 : 'com.github.bumptech.glide:glide:4.13.2',
-//            glide_compiler        : 'com.github.bumptech.glide:compiler:4.13.2',
-
-//            /*zendesk*/
-//            zendesk_chat          : 'com.zendesk:chat:3.2.0',
-            zendesk_messaging     : 'zendesk.messaging:messaging-android:2.35.0',
-//            zendesk_providers     : 'com.zendesk:chat-:3.2.0'
-    ]
-
     //第三方库
     thirdPartyDependencies = [
             rxTool                 : 'com.github.tamsiree.RxTool:RxKit:2.6.2',//基础工具库

@@ -3036,14 +3036,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.1.4"
-  zendesk_messaging:
-    dependency: "direct main"
-    description:
-      name: zendesk_messaging
-      sha256: "7c295d0e118d6027b344a81e6e83a6a66635f14a4a76f5efbb48b5f38d4d20bc"
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "2.9.3"
 sdks:
   dart: ">=3.10.0 <4.0.0"
   flutter: ">=3.38.0"

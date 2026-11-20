@@ -41,7 +41,6 @@ allprojects {
         mavenCentral()
 
         maven { url = uri("https://plugins.gradle.org/m2/") }
-        maven { url = uri("https://zendesk.jfrog.io/artifactory/repo") }
 
 
         // fcm push，若不集成 FCM 通道，可直接跳过
@@ -51,7 +50,6 @@ allprojects {
         google()
 
         maven { url = uri("https://jitpack.io") }
-        maven { url = uri("https://zendesk.jfrog.io/zendesk/repo") }
         maven { url = uri("https://repo1.maven.org/maven2/") }
         maven { url = uri("https://s01.oss.sonatype.org/content/groups/public") }
     }

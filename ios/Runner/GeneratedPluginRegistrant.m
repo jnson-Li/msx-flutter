@@ -294,12 +294,6 @@
 @import webview_flutter_wkwebview;
 #endif
 
-#if __has_include(<zendesk_messaging/ZendeskMessagingPlugin.h>)
-#import <zendesk_messaging/ZendeskMessagingPlugin.h>
-#else
-@import zendesk_messaging;
-#endif
-
 @implementation GeneratedPluginRegistrant
 
 + (void)registerWithRegistry:(NSObject<FlutterPluginRegistry>*)registry {
@@ -351,7 +345,6 @@
   [VideoThumbnailPlugin registerWithRegistrar:[registry registrarForPlugin:@"VideoThumbnailPlugin"]];
   [WakelockPlusPlugin registerWithRegistrar:[registry registrarForPlugin:@"WakelockPlusPlugin"]];
   [WebViewFlutterPlugin registerWithRegistrar:[registry registrarForPlugin:@"WebViewFlutterPlugin"]];
-  [ZendeskMessagingPlugin registerWithRegistrar:[registry registrarForPlugin:@"ZendeskMessagingPlugin"]];
 }
 
 @end

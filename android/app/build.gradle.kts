@@ -70,7 +70,6 @@ val configs = rootProject.extensions.extraProperties["android"] as Map<*, *>
 val tPD = rootProject.extra["thirdPartyDependencies"] as Map<*, *>
 val sD = rootProject.extra["supportDependencies"] as Map<*, *>
 val tests = rootProject.extra["tests"] as Map<*, *>
-val nD = rootProject.extra["netDependencies"] as Map<*, *>
 val uD = rootProject.extra["uiDependencies"] as Map<*, *>
 val pushConfigDebug = rootProject.extra["pushConfigDebug"] as Map<*, *>
 val pushConfigRelease = rootProject.extra["pushConfigRelease"] as Map<*, *>
@@ -413,7 +412,6 @@ dependencies {
 //    implementation(sD["constraintlayout"].toString())
 //
 //    // 客服
-    implementation(nD["zendesk_messaging"].toString())//不引用，客服页面适配会有问题
 //
 //    // Webview通信框架
 //    implementation(tPD["DSBridge"].toString())
@@ -455,13 +453,6 @@ dependencies {
 //    implementation(tPD["immersionbar"].toString())
 //    implementation(tPD["immersionbar_ktx"].toString())
     implementation(tPD["utilcode"].toString())
-
-//    implementation(nD["rxhttp"].toString())
-//    implementation(nD["rxhttp_compiler"].toString())
-//    implementation(nD["okhttp3"].toString())
-//    implementation(nD["okhttp3_loginterceptor"].toString())
-
-
 
 //
 //    // UI 相关 popWindow

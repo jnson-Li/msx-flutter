@@ -18,7 +18,6 @@
     <external-path path="." name="external_storage_root" />
     <external-path name="external_files" path="."/>
     <root-path name="root_path" path="."/>
-    <!-- zendesk-messaging   /-->
     <cache-path
         name="cached_files"
         path="." />
