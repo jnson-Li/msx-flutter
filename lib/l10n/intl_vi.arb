@@ -11984,9 +11984,9 @@
     "auth_migration_title": "Tài khoản chưa được chuyển sang hệ thống mới",
     "auth_migration_description": "Vui lòng bắt đầu chuyển tài khoản để có thể sử dụng tài khoản trên hệ thống mới. Quá trình này mất khoảng 30 phút. Sau khi hoàn tất, toàn bộ thông tin tài khoản, tài sản và lịch sử giao dịch của bạn sẽ được chuyển sang hệ thống mới. Bạn có thể chọn “Chuyển ngay” hoặc mở ứng dụng MSX phiên bản cũ để bắt đầu.",
     "auth_migrate_now": "Chuyển ngay",
-    "kyc_benefits_title": "Xác minh danh tính\nMở khóa đầy đủ quyền giao dịch",
-    "kyc_benefits_description": "Để đáp ứng yêu cầu tuân thủ, vui lòng hoàn tất xác minh danh tính (KYC) trước khi giao dịch.",
-    "kyc_benefits_footer": "Chỉ 1 phút để mở khóa giao dịch RWA và giao ngay",
+    "kyc_benefits_title": "Xác minh danh tính\nMở khóa toàn bộ tính năng",
+    "kyc_benefits_description": "Để đáp ứng yêu cầu tuân thủ, vui lòng hoàn tất xác minh danh tính (KYC).",
+    "kyc_benefits_footer": "Hoàn tất xác minh danh tính chỉ trong 1 phút",
     "kyc_benefits_rwa_spot": "Giao dịch RWA giao ngay",
     "kyc_benefits_pre_ipo": "Đăng ký mua Pre-IPO",
     "kyc_benefits_xcard": "Kích hoạt XCard"

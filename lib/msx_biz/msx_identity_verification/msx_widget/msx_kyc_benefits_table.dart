@@ -1,6 +1,5 @@
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 /// 未认证权益对比与已认证当前权限共用同一组本地化类别及顺序。
 List<String> msxKycBenefitLabels(BuildContext context) {
@@ -26,9 +25,9 @@ class MSXKycBenefitsTable extends StatelessWidget {
     final labels = msxKycBenefitLabels(context);
     Widget icon(bool allowed) => Center(
         child: SvgPicture.asset(
-            context.asset(allowed
-                ? MsximageAsset.assetSvgMsxIdentityAuthenticationSuccessIcon
-                : MsximageAsset.assetSvgMsxIdentityAuthenticationErrorIcon),
+            allowed
+                ? 'assets/images/icon/kyc_benefit_allowed.svg'
+                : 'assets/images/icon/kyc_benefit_restricted.svg',
             width: 16,
             height: 16));
     return Table(

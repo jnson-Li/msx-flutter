@@ -11970,9 +11970,9 @@
     "auth_migration_title": "账户尚未迁移",
     "auth_migration_description": "检测到你的账户还未完成迁移，请先发起迁移，迁移完成后即可在新系统使用。迁移过程约需 30 分钟，完成后的资料、资产、交易记录等将完整同步至新系统。您可以点击立即迁移，或打开旧版 MSX App 操作迁移。",
     "auth_migrate_now": "立即迁移",
-    "kyc_benefits_title": "完成身份认证\n解锁完整交易权限",
-    "kyc_benefits_description": "根据合规要求，进行交易前需先完成实名认证 (KYC)",
-    "kyc_benefits_footer": "仅需 1 分钟，解锁 RWA 与现货交易权限",
+    "kyc_benefits_title": "完成身份认证\n解锁完整功能权限",
+    "kyc_benefits_description": "根据合规要求，需先完成实名认证 (KYC)",
+    "kyc_benefits_footer": "仅需 1 分钟，即可完成实名认证流程",
     "kyc_benefits_rwa_spot": "RWA现货交易",
     "kyc_benefits_pre_ipo": "Pre-IPO认购",
     "kyc_benefits_xcard": "XCard激活"

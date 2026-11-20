@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
@@ -57,7 +58,9 @@ void main() {
     var navigations = 0;
     var result = showKycBenefitsSheet(context, onVerify: () => navigations++);
     await tester.pumpAndSettle();
-    expect(find.text('完成身份认证\n解锁完整交易权限'), findsOneWidget);
+    expect(find.text('完成身份认证\n解锁完整功能权限'), findsOneWidget);
+    expect(find.text('根据合规要求，需先完成实名认证 (KYC)'), findsOneWidget);
+    expect(find.text('仅需 1 分钟，即可完成实名认证流程'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     await result;
@@ -86,6 +89,19 @@ void main() {
     expect(find.text('法币充值'), findsNothing);
     expect(find.text('C2C'), findsNothing);
     expect(tester.widget<Table>(find.byType(Table)).children.length, 7);
+    // 十二个图标保持原权限分配，并使用 Figma 的 16px 勾/叉资源。
+    final icons = tester.widgetList<SvgPicture>(find.byType(SvgPicture)).toList();
+    expect(icons.length, 12);
+    for (var index = 0; index < icons.length; index++) {
+      final asset = icons[index].bytesLoader as SvgAssetLoader;
+      expect(
+          asset.assetName,
+          index.isEven && index >= 4
+              ? 'assets/images/icon/kyc_benefit_restricted.svg'
+              : 'assets/images/icon/kyc_benefit_allowed.svg');
+      expect(icons[index].width, 16);
+      expect(icons[index].height, 16);
+    }
   });
 
   testWidgets('认证通过放行，未登录不请求资料；退出/换账号丢弃迟到结果', (tester) async {

@@ -11984,9 +11984,9 @@
     "auth_migration_title": "Tu cuenta aún no se ha migrado",
     "auth_migration_description": "Inicia la migración para poder usar tu cuenta en el nuevo sistema. El proceso tarda unos 30 minutos. Al finalizar, toda tu información, tus activos y tu historial de transacciones se transferirán al nuevo sistema. Puedes seleccionar «Migrar ahora» o iniciar la migración desde la versión anterior de la app de MSX.",
     "auth_migrate_now": "Migrar ahora",
-    "kyc_benefits_title": "Verifica tu identidad\nDesbloquea el acceso completo al trading",
-    "kyc_benefits_description": "Para cumplir los requisitos normativos, completa la verificación de identidad (KYC) antes de operar.",
-    "kyc_benefits_footer": "Solo 1 minuto para desbloquear el trading de RWA y al contado",
+    "kyc_benefits_title": "Verifica tu identidad\nDesbloquea todas las funciones",
+    "kyc_benefits_description": "Para cumplir los requisitos normativos, completa la verificación de identidad (KYC).",
+    "kyc_benefits_footer": "Completa la verificación de identidad en solo 1 minuto",
     "kyc_benefits_rwa_spot": "Trading de RWA al contado",
     "kyc_benefits_pre_ipo": "Suscripción Pre-IPO",
     "kyc_benefits_xcard": "Activación de XCard"
