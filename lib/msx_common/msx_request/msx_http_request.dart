@@ -46,9 +46,8 @@ import 'package:msx/msx_widgets/msx_loading.dart';
 typedef ApiErrorHandler = bool Function(MSXJCBizError error);
 
 class MSXRequest {
-  static final RegExp _suppressedZendeskNoticePath =
-      RegExp(
-          r'^/api/v2/help_center/[^/]+/sections/5491827681310/articles\.json$');
+  static final RegExp _suppressedZendeskNoticePath = RegExp(
+      r'^/api/v2/help_center/[^/]+/sections/5491827681310/articles\.json$');
 
   late Dio _dio;
   var headers = <String, String>{};
@@ -376,7 +375,8 @@ class MSXRequest {
           queryParameters: queryParameters,
           cancelToken: cancelToken);
       diagnosticHttpStatus = response.statusCode;
-      final dataJSON = (responseDecoder ?? MSXDioWrapper.responseWrapper)(response);
+      final dataJSON =
+          (responseDecoder ?? MSXDioWrapper.responseWrapper)(response);
       // 成功响应脱敏日志：原始响应体必须经过 msxAuthLogValue 处理，避免 token、邮箱等敏感信息直接输出
       // if (kDebugMode || kEnableDevTool) {
       //   logger.i(
@@ -432,20 +432,39 @@ class MSXRequest {
   /// （RWA 现货交易对配置约 1.8MB，gzip 后约 0.3MB）。这里按字节接收，
   /// 由 [msxDecodeJsonBytes] 解压和解析；HTTP/1.1 回退时 dart:io 可能已自动解压，
   /// 按 gzip 魔数判断，不会二次解压。业务码解包和错误处理与 [get] 一致。
+  ///
+  /// 每次调用输出一行分段耗时日志（等待、下载、解压解析），成功和失败都会输出，
+  /// 用于定位慢在网络还是本地解析。[onTiming] 仅供测试或调用方额外采集。
   Future getGzipJson({
     required String path,
     Map<String, dynamic>? queryParameters,
     ApiErrorHandler? apiErrorHandler,
+    void Function(MSXGzipJsonTiming timing)? onTiming,
   }) async {
     final url = _buildUrl(path);
+    final timing = MSXGzipJsonTiming();
+    Object? failure;
     try {
       final response = await _dio.get<List<int>>(url,
           queryParameters: queryParameters,
+          // 第一次下载进度回调即第一块响应体到达，用来拆分“等待”和“下载”。
+          onReceiveProgress: (_, __) => timing.markFirstByte(),
           options: Options(
             headers: {'accept-encoding': 'gzip'},
             responseType: ResponseType.bytes,
           ));
-      final body = await compute(msxDecodeJsonBytes, response.data ?? const <int>[]);
+      timing
+        ..statusCode = response.statusCode
+        ..contentEncoding = response.headers.value('content-encoding')
+        ..receivedBytes = response.data?.length
+        ..markDownloaded();
+      // 压缩体较小时主线程解析只需几毫秒，开 isolate 的往返反而更慢（实测 626KB 目录
+      // 约 4ms 对 8ms）；只有超过阈值的大响应才放到后台 isolate，避免卡主线程。
+      final bytes = response.data ?? const <int>[];
+      final body = bytes.length >= msxGzipJsonIsolateThreshold
+          ? await compute(msxDecodeJsonBytes, bytes)
+          : msxDecodeJsonBytes(bytes);
+      timing.markDecoded();
       return MSXDioWrapper.responseWrapper(Response(
         requestOptions: response.requestOptions,
         data: body,
@@ -454,7 +473,9 @@ class MSXRequest {
         headers: response.headers,
       ));
     } catch (error) {
+      failure = error;
       if (error is DioException) {
+        timing.statusCode ??= error.response?.statusCode;
         _decodeGzipErrorBody(error);
       }
       if (error is MSXJCBizError) {
@@ -480,6 +501,18 @@ class MSXRequest {
           requestData: queryParameters,
           headers: null);
       rethrow;
+    } finally {
+      // 成功和失败都输出分段耗时；失败时只带异常类型，不带响应内容。
+      timing.finish();
+      logger.i(
+          timing.describe(Uri.tryParse(url)?.path ?? path, failure: failure));
+      // 回调只是额外采集，它自己抛错不能改变请求结果：在 finally 里抛出会盖掉
+      // 成功的返回值或原始异常。只记录异常类型，不带异常消息。
+      try {
+        onTiming?.call(timing);
+      } catch (callbackError) {
+        logger.e('分段耗时回调失败，异常类型: ${callbackError.runtimeType}');
+      }
     }
   }
 
@@ -857,16 +890,20 @@ class MSXRequest {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
         if (MSXEnvironmentSwitchGate.blocked) {
-          handler.reject(DioException(requestOptions: options,
-              type: DioExceptionType.cancel, error: 'environment_switch'));
+          handler.reject(DioException(
+              requestOptions: options,
+              type: DioExceptionType.cancel,
+              error: 'environment_switch'));
         } else {
           handler.next(options);
         }
       },
       onResponse: (response, handler) {
         if (MSXEnvironmentSwitchGate.blocked) {
-          handler.reject(DioException(requestOptions: response.requestOptions,
-              type: DioExceptionType.cancel, error: 'environment_switch'));
+          handler.reject(DioException(
+              requestOptions: response.requestOptions,
+              type: DioExceptionType.cancel,
+              error: 'environment_switch'));
         } else {
           handler.next(response);
         }
@@ -910,7 +947,8 @@ class MSXRequest {
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";
-      msxApplyPlatformHeaders(options.headers, isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
+      msxApplyPlatformHeaders(options.headers,
+          isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
       options.headers["app-version-code"] = appInfo?.versionCode ?? "";
       options.headers["app-version-name"] = appInfo?.versionName ?? "";
       if (appInfo?.userAgent?.isNotEmpty == true) {
@@ -948,11 +986,14 @@ class MSXRequest {
           options.uri.path.endsWith('/user/listen-key');
       _dio.interceptors.add(InterceptorsWrapper(
         onRequest: (o, h) => isPrivateStreamKey(o)
-            ? h.next(o) : manaDioCollector.onRequest(o, h),
+            ? h.next(o)
+            : manaDioCollector.onRequest(o, h),
         onResponse: (r, h) => isPrivateStreamKey(r.requestOptions)
-            ? h.next(r) : manaDioCollector.onResponse(r, h),
+            ? h.next(r)
+            : manaDioCollector.onResponse(r, h),
         onError: (e, h) => isPrivateStreamKey(e.requestOptions)
-            ? h.next(e) : manaDioCollector.onError(e, h),
+            ? h.next(e)
+            : manaDioCollector.onError(e, h),
       ));
     }
   }
@@ -993,7 +1034,8 @@ class MSXRequest {
       options.headers["jc-host"] = baseHost;
       options.headers["app-channel"] = appInfo?.appChannel ?? "";
       options.headers["mobile"] = appInfo?.os ?? "Flutter";
-      msxApplyPlatformHeaders(options.headers, isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
+      msxApplyPlatformHeaders(options.headers,
+          isIOS: Platform.isIOS, isAndroid: Platform.isAndroid);
       options.headers["app-version-code"] = appInfo?.versionCode ?? "";
       options.headers["app-version-name"] = appInfo?.versionName ?? "";
       if (appInfo?.userAgent?.isNotEmpty == true) {
@@ -1042,9 +1084,9 @@ class MSXRequest {
 
   // 所有主 API 与独立 Dio 共用代理策略；清除手动代理后自动回到系统代理。
   HttpClientAdapter _createNetworkAdapter() => msxCreateNetworkAdapter(
-    manualProxy: () => msxParseProxy(
-      MSXDevToolConfig.proxyIp, MSXDevToolConfig.proxyPort),
-  );
+        manualProxy: () =>
+            msxParseProxy(MSXDevToolConfig.proxyIp, MSXDevToolConfig.proxyPort),
+      );
 
   void configProxy() {
     _dio.httpClientAdapter.close(force: false);
@@ -1052,7 +1094,6 @@ class MSXRequest {
   }
 
   void resetProxy() => configProxy();
-
 }
 
 class MSXDioWrapper {
@@ -1098,15 +1139,14 @@ class MSXDioWrapper {
   /// 401 会话失效处理器：生产依赖在此装配，测试直接构造 [MSXSessionExpiryHandler] 注入替身。
   static final MSXSessionExpiryHandler sessionExpiryHandler =
       MSXSessionExpiryHandler(
-    hasActiveSession: () =>
-        MSXRequest().userInfo?.token?.isNotEmpty == true,
+    hasActiveSession: () => MSXRequest().userInfo?.token?.isNotEmpty == true,
     isAuthFlowActive: () => MSXLoginRouters.isAuthFlowActive(),
     endRequestSession: () => MSXRequest().userInfo = null,
     clearLocalAuth: () => MSXUserCenterRepository().logoutClearData(),
     clearUserInfo: () => MSXUserInfoManager().clearUserInfo(),
     resetCountryPopTime: () => MSXHomeRepository().setSetCountryPopTime(0),
-    publishLoggedOut: () => eventBus.fire(
-        MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
+    publishLoggedOut: () => eventBus
+        .fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
     pushToLogin: () => pushToLogin(),
     hasLoginPage: () => hasInLoginPage,
     markLoginPage: () => hasInLoginPage = true,
@@ -1139,8 +1179,8 @@ class MSXDioWrapper {
 
             // 1. 优先尝试使用业务错误码（如 UC_SERVICE_USER_IMPL_037）到本地语言包匹配
             if (e.code.isNotEmpty) {
-              final localized = MSXLocalizationUtils.getString(context, e.code,
-                  args: maList);
+              final localized =
+                  MSXLocalizationUtils.getString(context, e.code, args: maList);
               if (localized != e.code) {
                 displayMsg = localized;
               }
@@ -1148,7 +1188,8 @@ class MSXDioWrapper {
 
             // 2. 若 code 未在语言包中匹配，再尝试使用 e.message 作为 key 匹配
             if (displayMsg == null && e.message.isNotEmpty) {
-              final localized = MSXLocalizationUtils.getString(context, e.message,
+              final localized = MSXLocalizationUtils.getString(
+                  context, e.message,
                   args: maList);
               if (localized != e.message) {
                 displayMsg = localized;
@@ -1174,8 +1215,8 @@ class MSXDioWrapper {
 
             // 1. 优先使用错误码匹配本地语言包
             if (e.code.isNotEmpty) {
-              final localized = MSXLocalizationUtils.getString(context, e.code,
-                  args: maList);
+              final localized =
+                  MSXLocalizationUtils.getString(context, e.code, args: maList);
               if (localized != e.code) {
                 displayMsg = localized;
               }

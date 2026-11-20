@@ -13,7 +13,9 @@ class _Request implements MSXRequest {
   bool fails = false;
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #get) {
+    // RWA 行情走 getGzipJson，其余仍走 get，两者对调用方的返回契约一致。
+    if (invocation.memberName == #get ||
+        invocation.memberName == #getGzipJson) {
       return fails
           ? Future<dynamic>.error(StateError('offline'))
           : Future<dynamic>.value(result);

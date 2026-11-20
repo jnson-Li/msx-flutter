@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dartx/dartx.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +54,17 @@ Response<dynamic> _response(RequestOptions request, Object result) => Response(
       data: {'rc': 0, 'result': result},
     );
 
+/// RWA 合约目录请求按 gzip 字节接收，夹具也按字节返回，和真实响应形态一致。
+Response<dynamic> _gzipResponse(RequestOptions request, Object result) =>
+    Response(
+      requestOptions: request,
+      statusCode: 200,
+      data: gzip.encode(utf8.encode(jsonEncode({'rc': 0, 'result': result}))),
+      headers: Headers.fromMap({
+        'content-encoding': ['gzip'],
+      }),
+    );
+
 Finder get _checkmark => find.byWidgetPredicate((widget) {
       if (widget is! SvgPicture) return false;
       final loader = widget.bytesLoader;
@@ -100,8 +114,8 @@ void main() {
       final interceptor = InterceptorsWrapper(onRequest: (request, handler) {
         if (request.uri.path == futuresMarketSymbolListPath(_rwa)) {
           configQueries.add(request);
-          handler.resolve(
-              _response(request, [_contract(first), _contract(second)]));
+          handler.resolve(_gzipResponse(
+              request, [_contract(first), _contract(second)]));
         } else if (request.uri.path.endsWith('/symbol/coins')) {
           handler.resolve(_response(request, []));
         } else if (request.uri.path.endsWith('/account/info')) {

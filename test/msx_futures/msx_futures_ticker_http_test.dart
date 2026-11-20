@@ -19,7 +19,9 @@ class _Request implements MSXRequest {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #get) {
+    // RWA 行情走 getGzipJson，其余仍走 get，两者对调用方的返回契约一致。
+    if (invocation.memberName == #get ||
+        invocation.memberName == #getGzipJson) {
       paths.add(invocation.namedArguments[#path] as String);
       queries.add(Map<String, dynamic>.from(
           invocation.namedArguments[#queryParameters] as Map));

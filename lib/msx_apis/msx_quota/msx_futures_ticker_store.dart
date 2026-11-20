@@ -42,15 +42,25 @@ class MSXFuturesTickerStore {
       {MSXRequest? request}) async {
     final rwa = market == MSXKlineMarketType.rwaFutures;
     final api = rwa ? 'future-u' : market.futuresMarketKey();
-    final result = await (request ?? MSXRequest()).get(
-      path: '/ex/$api/market/public/q/tickers',
-      queryParameters: {
-        'isDelivery': true,
-        'isPredict': false,
-        if (rwa) 'assetType': 'rwa',
-      },
-      apiErrorHandler: (error) => !kDebugMode,
-    );
+    final path = '/ex/$api/market/public/q/tickers';
+    final query = {
+      'isDelivery': true,
+      'isPredict': false,
+      if (rwa) 'assetType': 'rwa',
+    };
+    // RWA 行情快照约 32KB，gzip 后约 7KB；普通合约保持原请求。
+    final http = request ?? MSXRequest();
+    final result = rwa
+        ? await http.getGzipJson(
+            path: path,
+            queryParameters: query,
+            apiErrorHandler: (error) => !kDebugMode,
+          )
+        : await http.get(
+            path: path,
+            queryParameters: query,
+            apiErrorHandler: (error) => !kDebugMode,
+          );
     if (result is! List) throw StateError('Invalid futures ticker snapshot');
     return result
         .map((json) => MSXFuturesTicker.fromJson({

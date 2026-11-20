@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_rwa_currency_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
@@ -14,6 +18,7 @@ import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.da
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_data/msx_rwa_spot_market.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_model/cex_spot_market.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
 /// RWA 现货行情数据源。接口与现货相同，调用方负责带上 `assetType=1`。
@@ -33,15 +38,40 @@ abstract class MSXRwaSpotMarketSource {
 
 /// 现货行情 HTTP。交易对、板块、24h、开盘价和币种都追加 `assetType=1`，不写入普通现货缓存。
 class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
-  MSXRwaSpotHttpMarketSource({MSXSpotMarketConfigRepository? configRepository})
-      : _configRepository = configRepository ??
-            MSXSpotMarketConfigRepository.forProduct(MSXSpotProduct.rwa);
+  MSXRwaSpotHttpMarketSource({
+    MSXSpotMarketConfigRepository? configRepository,
+    MSXRwaCurrencyCache? currencyCache,
+  })  : _configRepository = configRepository ??
+            MSXSpotMarketConfigRepository.forProduct(MSXSpotProduct.rwa),
+        _currencyCache = currencyCache ??
+            MSXRwaCurrencyCache(
+              assetType: msxRwaSpotAssetType,
+              fetch: (version) => MSXHomeRepository().currencies(
+                version: version,
+                assetType: msxRwaSpotAssetType,
+                gzip: true,
+              ),
+            );
 
   final MSXSpotMarketConfigRepository _configRepository;
 
+  /// RWA 现货币种（assetType=1），带本地快照和版本校验：二次冷启动只回约 150 字节。
+  final MSXRwaCurrencyCache _currencyCache;
   @override
   Future<List<MSXSpotMarketConfig>> fetchSymbols({bool refresh = false}) =>
       _configRepository.loadRwaDirectory(refresh: refresh);
+
+  /// 本地（内存或落盘快照）是否已有可用目录。有则首屏可以先用它，不必等版本校验。
+  bool get hasUsableDirectory => _configRepository
+      .peekAllMarketConfig()
+      .any(isUsableSpotSymbol);
+
+  /// 目录在后台被更新（版本变化）时回调；版本一致不会回调。
+  void addDirectoryListener(VoidCallback listener) =>
+      _configRepository.addListener(listener);
+
+  void removeDirectoryListener(VoidCallback listener) =>
+      _configRepository.removeListener(listener);
 
   List<MSXSpotMarketConfig> peekSymbols() =>
       _configRepository.peekAllMarketConfig();
@@ -58,6 +88,7 @@ class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
   Future<List<MSXRwaSpotTicker>> fetchTickers() async {
     final rows = await MSXSpotRepository().ticker24hMaps(
       assetType: msxRwaSpotAssetType,
+      gzip: true,
     );
     final tickers = <MSXRwaSpotTicker>[];
     for (final row in rows) {
@@ -90,13 +121,17 @@ class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
 
   @override
   Future<Map<String, MSXCurrencyConfig>> fetchCurrencies() async {
-    final result = await MSXHomeRepository().currencies(
-      assetType: msxRwaSpotAssetType,
-    );
-    if (result is! Map) {
-      throw StateError('RWA现货币种配置格式错误');
+    try {
+      return await _currencyCache.load();
+    } catch (error, stack) {
+      // 版本校验失败时，本地（内存或落盘）已有可用币种就继续用它：图标和名称
+      // 不会因为一次校验失败而整体丢失。没有可用币种时继续抛出，由上层沿用原有回退。
+      final local = _currencyCache.peek();
+      if (local.isEmpty) rethrow;
+      logger.e('RWA 现货币种校验失败，改用本地币种',
+          error: error, stackTrace: stack);
+      return local;
     }
-    return msxRwaCurrencyMap(result);
   }
 
   @override
@@ -165,6 +200,10 @@ class _RwaSpotMarketCache {
   MSXRwaSpotMarketSnapshot? snapshot;
   Future<MSXRwaSpotMarketSnapshot>? inflight;
   int generation = 0;
+
+  /// 后台目录版本校验是否还没成功。校验失败后置位，之后的非强制加载会重试，
+  /// 直到某次校验成功才清除；已安装的快照行为不变。
+  bool directoryValidationPending = false;
 }
 
 /// RWA 现货行情仓库。板块和列表共用一次加载，避免每个 Tab 重复打四套接口。
@@ -196,6 +235,22 @@ class MSXRwaSpotQuotaRepository {
 
   Map<String, String> get openPrices =>
       msxRwaSpotOpenPriceMap(_cache.snapshot?.openPrices ?? const []);
+
+  /// 目录在后台校验后发生变化时回调。页面据此重读列表；版本一致不会回调。
+  /// 只有 HTTP 数据源有目录仓库，其他数据源（测试桩）忽略。
+  void addDirectoryChangedListener(VoidCallback listener) {
+    final source = _source;
+    if (source is MSXRwaSpotHttpMarketSource) {
+      source.addDirectoryListener(listener);
+    }
+  }
+
+  void removeDirectoryChangedListener(VoidCallback listener) {
+    final source = _source;
+    if (source is MSXRwaSpotHttpMarketSource) {
+      source.removeDirectoryListener(listener);
+    }
+  }
 
   Future<List<MSXQuotaItemModel>> getPlates({
     required String allTabName,
@@ -242,6 +297,10 @@ class MSXRwaSpotQuotaRepository {
   Future<MSXRwaSpotMarketSnapshot> load({bool force = false}) {
     final cached = _cache.snapshot;
     if (!force && cached != null) {
+      // 快照已装好，但上次后台校验失败：先放出快照，同时在后台重试校验。
+      if (_cache.directoryValidationPending) {
+        _revalidateDirectory();
+      }
       return Future.value(_withLatestDirectory(cached));
     }
     final inflight = _cache.inflight;
@@ -255,6 +314,35 @@ class MSXRwaSpotQuotaRepository {
         _cache.inflight = null;
       }
     });
+  }
+
+  /// 后台目录版本校验：成功清除待校验状态，失败保持待校验并只记录日志。
+  /// 同一时刻只保留一个在途校验，避免连续加载时重复请求。
+  Future<void>? _validating;
+
+  Future<void> _validateDirectoryInBackground(
+    MSXRwaSpotHttpMarketSource source,
+  ) {
+    final running = _validating;
+    if (running != null) return running;
+    final validation = () async {
+      final piece = await _capture(() => source.fetchSymbols());
+      if (piece.error == null) {
+        _cache.directoryValidationPending = false;
+      } else {
+        _logPiece('RWA现货目录后台校验失败', piece);
+      }
+    }();
+    _validating = validation;
+    return validation.whenComplete(() {
+      if (identical(_validating, validation)) _validating = null;
+    });
+  }
+
+  void _revalidateDirectory() {
+    final source = _source;
+    if (source is! MSXRwaSpotHttpMarketSource) return;
+    unawaited(_validateDirectoryInBackground(source));
   }
 
   MSXRwaSpotMarketSnapshot _withLatestDirectory(
@@ -275,14 +363,30 @@ class MSXRwaSpotQuotaRepository {
   }
 
   /// 交易对、板块、24h、开盘价和币种并行。交易对失败时保留上一份缓存并抛出。
+  ///
+  /// 本地已有可用目录（内存或落盘快照）且不是强制刷新时，目录版本校验放到后台：
+  /// 其余四路到齐就放出快照，页面不必等约 1.5 到 3 秒的版本校验。校验发现版本变化时，
+  /// 目录仓库会通知监听者，页面据此重读。没有本地目录或强制刷新仍等完整目录。
   Future<MSXRwaSpotMarketSnapshot> _fetch({required bool force}) async {
     final source = _source;
     final generation = ++_cache.generation;
     final previous = _cache.snapshot;
-    final results = await Future.wait([
-      _capture(() => source is MSXRwaSpotHttpMarketSource
+    final progressive =
+        !force && source is MSXRwaSpotHttpMarketSource && source.hasUsableDirectory;
+    final Future<_Piece<List<MSXSpotMarketConfig>>> symbolsFuture;
+    if (progressive) {
+      // 先取本地目录，同时在后台发起版本校验；校验失败只记录，不影响已放出的快照。
+      symbolsFuture =
+          Future.value(_Piece(value: source.peekSymbols()));
+      _cache.directoryValidationPending = true;
+      unawaited(_validateDirectoryInBackground(source));
+    } else {
+      symbolsFuture = _capture(() => source is MSXRwaSpotHttpMarketSource
           ? source.fetchSymbols(refresh: force)
-          : source.fetchSymbols()),
+          : source.fetchSymbols());
+    }
+    final results = await Future.wait([
+      symbolsFuture,
       _capture(_source.fetchPlates),
       _capture(_source.fetchTickers),
       _capture(_source.fetchOpenPrices),

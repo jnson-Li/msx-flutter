@@ -5,6 +5,7 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_apis/msx_config/msx_rwa_currency_store.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -45,6 +46,16 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
   final MSXFuturesTickerStore _tickerStore;
   static const _coinPath = '/ex/future-u/market/public/symbol/coin/detail';
 
+  /// 全部币种（assetType=3）用于合约标的取 logo，带本地快照和版本校验。
+  /// 不传 assetType 只有币币，传 1 只有 RWA 现货；合约标的两边都可能有，所以取全部。
+  final MSXRwaCurrencyCache _currencyCache = MSXRwaCurrencyCache(
+    assetType: msxSpotCurrencyAllAssetType,
+    fetch: (version) => MSXHomeRepository().currencies(
+      version: version,
+      assetType: msxSpotCurrencyAllAssetType,
+      gzip: true,
+    ),
+  );
   @override
   Future<List<MSXFuturesSymbolModel>> fetchSymbols({bool refresh = false}) {
     // 列表和交易入口复用目录有效期；用户刷新时才显式失效。
@@ -91,11 +102,8 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
 
   @override
   Future<Map<String, String>> fetchLogos() async {
-    // 不传 assetType 只有币币，传 1 只有 RWA 现货。合约标的两边都可能有，所以取全部。
-    final result = await MSXHomeRepository().currencies(
-      assetType: msxSpotCurrencyAllAssetType,
-    );
-    return msxRwaFuturesLogosFromCurrencies(result);
+    final currencies = await _currencyCache.load();
+    return msxRwaFuturesLogosFromCurrencyMap(currencies);
   }
 }
 

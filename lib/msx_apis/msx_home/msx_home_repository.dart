@@ -431,19 +431,22 @@ extension MSXHomeRequest on MSXHomeRepository {
   /// 获取币种配置。不传 [assetType] 时只查币币，查询参数只有 version。
   /// RWA 现货传 1，不和币币版本号混用。
   /// [includeHidden] 为 true 时请求包含隐藏币种。
+  /// [gzip] 为 true 时请求压缩响应（约 200KB 压缩到 28KB），默认保持原请求。
   Future<dynamic> currencies({
     String? version,
     int? assetType,
     bool includeHidden = false,
+    bool gzip = false,
   }) async {
-    final result = await MSXRequest().get(
-      path: _currencies,
-      queryParameters: MSXHomeRepository.currenciesQuery(
-        version: version,
-        assetType: assetType,
-        includeHidden: includeHidden,
-      ),
+    final query = MSXHomeRepository.currenciesQuery(
+      version: version,
+      assetType: assetType,
+      includeHidden: includeHidden,
     );
+    final request = MSXRequest();
+    final result = gzip
+        ? await request.getGzipJson(path: _currencies, queryParameters: query)
+        : await request.get(path: _currencies, queryParameters: query);
     return result;
   }
 

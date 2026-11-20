@@ -117,15 +117,18 @@ class MSXSpotRepository {
   }
 
   /// 24h 原始行情。RWA 列表自己套开盘价，不能走现货 ticker 模型里的开盘价缓存。
+  /// [gzip] 为 true 时请求压缩响应，只给 RWA 首屏这类全量行情使用。
   Future<List<Map<String, dynamic>>> ticker24hMaps({
     String? symbol,
     List<String>? symbols,
     int? assetType,
+    bool gzip = false,
   }) async {
     final result = await _ticker24hResult(
       symbol: symbol,
       symbols: symbols,
       assetType: assetType,
+      gzip: gzip,
     );
     if (result is! List) {
       return [];
@@ -140,15 +143,18 @@ class MSXSpotRepository {
     String? symbol,
     List<String>? symbols,
     int? assetType,
+    bool gzip = false,
   }) {
-    return MSXRequest().get(
-      path: '$_spotV4Market/public/ticker/24h',
-      queryParameters: {
-        'symbol': symbol,
-        'symbols': symbols,
-        if (assetType != null) 'assetType': assetType,
-      },
-    );
+    final query = {
+      'symbol': symbol,
+      'symbols': symbols,
+      if (assetType != null) 'assetType': assetType,
+    };
+    final path = '$_spotV4Market/public/ticker/24h';
+    // 仅 RWA 首屏的全量行情开启 gzip（约 106KB 压缩到 11KB），其余调用保持原请求。
+    return gzip
+        ? MSXRequest().getGzipJson(path: path, queryParameters: query)
+        : MSXRequest().get(path: path, queryParameters: query);
   }
 
   /// k线数据

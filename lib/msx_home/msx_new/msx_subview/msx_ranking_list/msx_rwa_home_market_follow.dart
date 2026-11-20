@@ -119,6 +119,8 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       return;
     }
     _started = true;
+    // 目录在后台校验后变化时重读榜单和自选，避免旧目录一直停在首页。
+    _spotRepository.addDirectoryChangedListener(_onSpotDirectoryChanged);
     _collectSubscription = eventBus.on<MSXCollectEvent>().listen((event) {
       if (event.page == MSXRwaSpotStarRepository.eventPage) {
         reloadSpotFavorites();
@@ -143,6 +145,7 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
       return;
     }
     _started = false;
+    _spotRepository.removeDirectoryChangedListener(_onSpotDirectoryChanged);
     _spotLoadEpoch++;
     _futuresLoadEpoch++;
     _spotFavoriteEpoch++;
@@ -164,6 +167,15 @@ class MSXRwaHomeMarketFollow implements MSXTickersListener {
   Future<void> reloadSpotQuotes() {
     final epoch = ++_spotLoadEpoch;
     return _loadSpotQuotes(epoch);
+  }
+
+  /// 现货目录在后台校验后变化。只重拉现货榜单和自选，合约不受影响。
+  void _onSpotDirectoryChanged() {
+    if (!_started) {
+      return;
+    }
+    reloadSpotQuotes();
+    reloadSpotFavorites();
   }
 
   Future<void> reloadFuturesQuotes() {

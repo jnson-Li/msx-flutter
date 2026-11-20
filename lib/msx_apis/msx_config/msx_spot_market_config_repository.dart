@@ -12,23 +12,47 @@ import 'dart:async';
 import 'msx_market_config_load_gate.dart';
 import 'package:msx/msx_apis/msx_home/user_symbol_limit_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
+import 'package:msx/msx_apis/msx_config/msx_rwa_directory_store.dart';
 
 class MSXSpotMarketConfigRepository {
   MSXSpotMarketConfigRepository._internal(
     this.product, {
     Future<MSXSpotMarketConfigVersion> Function(String? version)? rwaLoader,
     DateTime Function()? clock,
+    MSXRwaDirectoryStore? store,
+    String Function()? scope,
   })  : _rwaLoader = rwaLoader ?? _fetchRwaDirectory,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _directoryStore = product == MSXSpotProduct.rwa ? store : null,
+        _scopeOverride = scope;
 
+  /// [store] 为空时不落盘，保持纯内存行为（单测和未注入场景）。
   MSXSpotMarketConfigRepository.rwa({
-    required Future<MSXSpotMarketConfigVersion> Function(String? version) loader,
+    required Future<MSXSpotMarketConfigVersion> Function(String? version)
+        loader,
     DateTime Function()? clock,
-  }) : this._internal(MSXSpotProduct.rwa, rwaLoader: loader, clock: clock);
+    MSXRwaDirectoryStore? store,
+    String Function()? scope,
+  }) : this._internal(MSXSpotProduct.rwa,
+            rwaLoader: loader, clock: clock, store: store, scope: scope);
 
   final Future<MSXSpotMarketConfigVersion> Function(String? version) _rwaLoader;
   final DateTime Function() _clock;
   DateTime? _rwaDirectoryUpdatedAt;
+
+  /// 目录的隔离范围（线路 host + 语言）。目录名称和版本号都随它变化，
+  /// 请求返回时范围已变，说明响应属于旧范围，不能写入内存和落盘。
+  /// 未显式传入时沿用落盘存储的范围；没有存储（纯内存）时范围恒定，不做失效判断。
+  final String Function()? _scopeOverride;
+  String _scope() =>
+      _scopeOverride?.call() ?? _directoryStore?.currentScope ?? '';
+
+  /// 当前内存目录所属的范围；范围变化后目录、版本、新鲜度都视为失效。
+  String? _cacheScope;
+
+  /// RWA 目录本地快照，仅 RWA 仓库使用。
+  final MSXRwaDirectoryStore? _directoryStore;
+  bool _directoryRestored = false;
 
   final MSXSpotProduct product;
 
@@ -36,7 +60,8 @@ class MSXSpotMarketConfigRepository {
       MSXSpotMarketConfigRepository._internal(MSXSpotProduct.spot);
 
   static final MSXSpotMarketConfigRepository _rwaSingleton =
-      MSXSpotMarketConfigRepository._internal(MSXSpotProduct.rwa);
+      MSXSpotMarketConfigRepository._internal(MSXSpotProduct.rwa,
+          store: MSXRwaDirectoryStore());
 
   factory MSXSpotMarketConfigRepository() => _singleton;
 
@@ -165,6 +190,7 @@ class MSXSpotMarketConfigRepository {
   /// 等待市场配置进入内存。启动后立刻进入交易页时，symbol 接口可能还在请求中。
   Future<void> ensureMarketConfigReady() async {
     if (product == MSXSpotProduct.rwa) {
+      _restoreRwaDirectory();
       if (_cacheSymbolDatas.values.any(isUsableSpotSymbol)) {
         // 首屏可先绑定已有币对；目录过期时沿用共享请求门，后台检查版本。
         unawaited(updateMarketConfigWithFilter(useCache: true));
@@ -201,12 +227,19 @@ class MSXSpotMarketConfigRepository {
       ),
     );
     if (result is! Map) throw StateError('RWA 现货目录响应无效');
-    return MSXSpotMarketConfigVersion.fromJson(Map<String, dynamic>.from(result));
+    return MSXSpotMarketConfigVersion.fromJson(
+        Map<String, dynamic>.from(result));
   }
 
   /// 首页行情与交易页复用目录。有效缓存优先返回，过期和强制刷新共享在途请求。
-  Future<List<MSXSpotMarketConfig>> loadRwaDirectory({bool refresh = false}) async {
+  Future<List<MSXSpotMarketConfig>> loadRwaDirectory(
+      {bool refresh = false}) async {
     if (product != MSXSpotProduct.rwa) throw StateError('需要 RWA 现货配置仓库');
+    // 先确认内存目录仍属于当前范围；范围变了（切线路或语言）则清空，
+    // 否则旧语言的版本号会让服务端误判为"版本一致"，继续沿用旧语言目录。
+    _invalidateOnScopeChange();
+    // 冷启动先恢复本地目录和版本，请求才能带版本校验，而不是每次拉全量。
+    _restoreRwaDirectory();
     final updatedAt = _rwaDirectoryUpdatedAt;
     if (!refresh &&
         updatedAt != null &&
@@ -214,34 +247,129 @@ class MSXSpotMarketConfigRepository {
       return peekAllMarketConfig();
     }
 
-    await _loadGate.run(() async {
-      _isLoading = true;
-      try {
-        // 同版本响应可省略目录。失败保留旧目录和有效期，下一次仍可重试。
-        final requestedVersion = refresh ? null : _lastVersion;
-        final response = await _rwaLoader(requestedVersion);
-        final symbols = response.symbols;
-        final unchanged = requestedVersion != null &&
-            requestedVersion == response.version &&
-            (symbols == null || symbols.isEmpty);
-        if (!unchanged && symbols == null) {
-          throw StateError('RWA 现货币对目录缺失');
+    // 请求返回时范围已变则丢弃这份响应，并为新范围重试；循环保证重试期间
+    // 再次切换范围也能被处理。门只合并同一时刻的在途请求，丢弃后在门外重试，
+    // 不会拿到刚被丢弃的那次在途结果，也不会等待自己。
+    var forceFull = refresh;
+    for (var attempt = 0; attempt < _maxScopeRetries; attempt++) {
+      var discarded = false;
+      var baselineLost = false;
+      await _loadGate.run(() async {
+        try {
+          discarded = !await _loadRwaDirectoryOnce(refresh: forceFull);
+        } on _BaselineLostException {
+          baselineLost = true;
         }
-        if (!unchanged) {
-          _cacheSymbolDatas
-            ..clear()
-            ..addEntries(symbols!.where((item) => item.symbol != null)
-                .map((item) => MapEntry(item.symbol!, item)));
-        }
-        _lastVersion = response.version;
-        _rwaDirectoryUpdatedAt = _clock();
-        _lastUpdateTime = DateTime.now();
-        if (!unchanged) _notifyListeners();
-      } finally {
-        _isLoading = false;
+      });
+      if (baselineLost) {
+        // 仅版本响应到达时基线已被清掉：不带版本再拉一次完整目录。
+        forceFull = true;
+        continue;
       }
-    });
+      if (!discarded) break;
+      // 范围已变：新范围没有版本，refresh 语义对新范围同样成立（拉全量）。
+      _invalidateOnScopeChange();
+      _restoreRwaDirectory();
+    }
     return peekAllMarketConfig();
+  }
+
+  /// 范围变化后最多为新范围重试的次数，避免范围反复变化时无限循环。
+  static const _maxScopeRetries = 3;
+
+  /// 发起一次目录请求。返回 false 表示响应属于旧范围，已被丢弃。
+  ///
+  /// 抛出 [_BaselineLostException] 表示"版本一致"的响应到达时本地目录已被清空，
+  /// 此时没有可沿用的目录，调用方需要不带版本重新拉取完整目录。
+  Future<bool> _loadRwaDirectoryOnce({required bool refresh}) async {
+    _isLoading = true;
+    try {
+      // 同版本响应可省略目录。失败保留旧目录和有效期，下一次仍可重试。
+      final requestedVersion = refresh ? null : _lastVersion;
+      // 请求发出时的范围。返回后若范围已变，这份响应属于旧范围，直接丢弃。
+      final requestScope = _scope();
+      final response = await _rwaLoader(requestedVersion);
+      if (requestScope != _scope()) {
+        _invalidateOnScopeChange();
+        return false;
+      }
+      final symbols = response.symbols;
+      final unchanged = requestedVersion != null &&
+          requestedVersion == response.version &&
+          (symbols == null || symbols.isEmpty);
+      // "版本一致"只有在本地目录基线仍存在时才成立：请求期间基线可能被清掉，
+      // 此时若直接标为新鲜，就会把空目录当成有效结果。
+      if (unchanged && _cacheSymbolDatas.isEmpty) {
+        throw const _BaselineLostException();
+      }
+      if (!unchanged && symbols == null) {
+        throw StateError('RWA 现货币对目录缺失');
+      }
+      if (!unchanged) {
+        _cacheSymbolDatas
+          ..clear()
+          ..addEntries(symbols!
+              .where((item) => item.symbol != null)
+              .map((item) => MapEntry(item.symbol!, item)));
+        // 只有拿到完整目录才落盘；同版本的空响应不覆盖本地快照。
+        _directoryStore?.save(response);
+      }
+      _cacheScope = requestScope;
+      _lastVersion = response.version;
+      _rwaDirectoryUpdatedAt = _clock();
+      _lastUpdateTime = DateTime.now();
+      if (!unchanged) _notifyListeners();
+      return true;
+    } finally {
+      _isLoading = false;
+    }
+  }
+
+  /// 仅测试：模拟请求期间基线被清掉。
+  @visibleForTesting
+  void debugClearDirectoryForTest() {
+    _cacheSymbolDatas.clear();
+    _lastVersion = null;
+  }
+
+  /// 范围（线路或语言）变化后，丢弃属于旧范围的内存目录、版本和新鲜度，
+  /// 并允许重新从落盘快照恢复（快照自身也按范围隔离，旧范围的不会命中）。
+  void _invalidateOnScopeChange() {
+    final current = _scope();
+    final cached = _cacheScope;
+    if (cached == null) {
+      _cacheScope = current;
+      return;
+    }
+    if (cached == current) return;
+    _cacheScope = current;
+    _cacheSymbolDatas.clear();
+    _lastVersion = null;
+    _rwaDirectoryUpdatedAt = null;
+    _directoryRestored = false;
+  }
+
+  /// 把落盘目录读进内存，只在内存为空时执行一次。
+  ///
+  /// 读到后 [_lastVersion] 同步设置，后续请求会带上它。恢复出的目录不设置
+  /// [_rwaDirectoryUpdatedAt]，所以仍会立刻后台校验，不会把旧快照当作新鲜数据。
+  void _restoreRwaDirectory() {
+    final store = _directoryStore;
+    if (store == null) return;
+    // 所有同步读取入口（peek*）都会经过这里：先按当前范围失效，
+    // 否则切换语言后、下一次 load 之前，调用方会读到旧语言的内存目录。
+    _invalidateOnScopeChange();
+    if (_directoryRestored) return;
+    _directoryRestored = true;
+    if (_cacheSymbolDatas.isNotEmpty) return;
+    final snapshot = store.load();
+    final symbols = snapshot?.symbols;
+    if (snapshot == null || symbols == null) return;
+    for (final item in symbols) {
+      final symbol = item.symbol;
+      if (symbol != null) _cacheSymbolDatas[symbol] = item;
+    }
+    _lastVersion = snapshot.version;
   }
 
   Future<void> _loadMarketConfigWithFilter({required bool useCache}) async {
@@ -418,6 +546,8 @@ class MSXSpotMarketConfigRepository {
   /// 获取市场配置
   /// 展示组件只读已经加载的产品配置，build 中不触发网络刷新。
   MSXSpotMarketConfig? peekSpotMarketConfig({required String symbol}) {
+    // 仅从本地快照恢复一次，不发网络请求，build 中调用是安全的。
+    _restoreRwaDirectory();
     return _cacheSymbolDatas[symbol];
   }
 
@@ -473,11 +603,19 @@ class MSXSpotMarketConfigRepository {
   }
 
   /// 仅读取已加载的目录，由调用方决定何时请求配置。
-  List<MSXSpotMarketConfig> peekAllMarketConfig() =>
-      _cacheSymbolDatas.values.toList();
+  /// RWA 会先从本地快照恢复一次，不发网络请求。
+  List<MSXSpotMarketConfig> peekAllMarketConfig() {
+    _restoreRwaDirectory();
+    return _cacheSymbolDatas.values.toList();
+  }
 
   //移除坚挺
   void dispose() {
     _listeners.clear();
   }
+}
+
+/// 仅版本响应到达时本地基线已经丢失，需要不带版本重新拉取完整目录。
+class _BaselineLostException implements Exception {
+  const _BaselineLostException();
 }

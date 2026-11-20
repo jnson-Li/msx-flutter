@@ -5,6 +5,7 @@ import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_models/cex_futures_plate.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_symbol_key.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_quota_repository.dart';
@@ -205,8 +206,15 @@ Map<String, String> msxRwaFuturesCoinSpotMap(List<MSXRwaFuturesCoin> coins) {
 
 /// 现货币种响应收成小写币种到 logo。没有 logo 的币种不占位，避免挡住后面的回退。
 Map<String, String> msxRwaFuturesLogosFromCurrencies(dynamic result) {
+  return msxRwaFuturesLogosFromCurrencyMap(msxRwaCurrencyMap(result));
+}
+
+/// 币种表（小写币种到配置）收成小写币种到 logo。没有 logo 的币种不占位。
+Map<String, String> msxRwaFuturesLogosFromCurrencyMap(
+  Map<String, MSXCurrencyConfig> currencies,
+) {
   final logos = <String, String>{};
-  for (final entry in msxRwaCurrencyMap(result).entries) {
+  for (final entry in currencies.entries) {
     final logo = entry.value.logo?.trim() ?? '';
     if (logo.isEmpty) {
       continue;

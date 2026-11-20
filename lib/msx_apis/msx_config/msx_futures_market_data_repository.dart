@@ -56,7 +56,8 @@ class MSXFuturesMarketDataRepository {
     // RWA 交易、行情和独立详情共用配置加载入口，保留数组/带 symbols 包装的
     // 响应及开关兼容解析；请求参数沿用交易页的 assetType，避免混入普通合约。
     if (market == MSXKlineMarketType.rwaFutures) {
-      final result = await MSXRequest().get(
+      // RWA 合约目录约 626KB，gzip 后约 88KB；普通合约分支保持原请求。
+      final result = await MSXRequest().getGzipJson(
         path: futuresMarketSymbolListPath(market),
         queryParameters: futuresMarketSymbolListParams(market),
       );

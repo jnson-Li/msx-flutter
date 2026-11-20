@@ -52,13 +52,24 @@ class MSXRwaSpotQuotaPageController extends GetxController
     _zoneWorker = ever(timeZoneSettingController.timezoneRx, (_) {
       reloadMarket();
     });
+    // 目录在后台校验后发生变化（版本更新）时，复用现有通道通知各板块列表重读。
+    _repository.addDirectoryChangedListener(_onDirectoryChanged);
   }
 
   @override
   void onClose() {
     _zoneWorker?.dispose();
+    _repository.removeDirectoryChangedListener(_onDirectoryChanged);
     stopWsFollow();
     super.onClose();
+  }
+
+  /// 后台版本校验发现目录变化。列表从仓库重读最新目录，板块和行情沿用现有快照。
+  void _onDirectoryChanged() {
+    if (isClosed) {
+      return;
+    }
+    marketRevision.value++;
   }
 
   Future<void> loadInitialData({

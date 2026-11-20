@@ -111,6 +111,23 @@ void main() {
     });
   });
 
+  group('MSXRequest.getGzipJson 解析位置', () {
+    test('小响应在主线程解析，大响应才进入后台 isolate 的阈值', () {
+      // 实测 626KB 目录压缩后约 104KB，主线程解析约 4ms，快于 isolate 往返。
+      expect(msxGzipJsonIsolateThreshold, 512 * 1024);
+      expect(104 * 1024, lessThan(msxGzipJsonIsolateThreshold));
+      // 现货目录首次下载约 292KB 仍在阈值内，不会为一次几十毫秒的解析开 isolate。
+      expect(292 * 1024, lessThan(msxGzipJsonIsolateThreshold));
+    });
+
+    test('小响应解析结果与大响应路径一致', () async {
+      final small = _BytesAdapter(_gzipJson(_payload), headers: _gzipHeaders);
+      final result = await _request(small)
+          .getGzipJson(path: _path, queryParameters: _query);
+      expect(result, _payload['data']);
+    });
+  });
+
   group('MSXRequest.getGzipJson 成功路径', () {
     test('请求带 accept-encoding: gzip，gzip 响应解压后按业务码解包', () async {
       final adapter = _BytesAdapter(_gzipJson(_payload), headers: _gzipHeaders);
