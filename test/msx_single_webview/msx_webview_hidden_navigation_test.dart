@@ -11,12 +11,16 @@ import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 const _url = 'https://fixture.example/zh-CN/$msxQuotaCelebrityListH5Path';
@@ -30,7 +34,11 @@ void main() {
 
   setUp(Lokalise.initMock);
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, {
+    String url = _url,
+    bool dark = false,
+  }) async {
     final previous = WebViewPlatform.instance;
     platform = _WebViewPlatform();
     WebViewPlatform.instance = platform;
@@ -43,23 +51,27 @@ void main() {
       observers: [observer],
       routes: [
         GoRoute(path: '/', builder: (_, __) => const SizedBox(key: _homeKey)),
-        GoRoute(path: '/web', builder: (_, __) => _TestWebViewPage()),
+        GoRoute(path: '/web', builder: (_, __) => _TestWebViewPage(url)),
       ],
     );
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(
-      theme: ThemeData(platform: TargetPlatform.android),
-      locale: const Locale('en'),
-      localizationsDelegates: Lt.localizationsDelegates,
-      supportedLocales: Lt.supportedLocales,
-      routerConfig: router,
+    final theme = dark ? MSXJCThemeData.dark : MSXJCThemeData.light;
+    await tester.pumpWidget(MSXAppTheme(
+      theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+      child: MaterialApp.router(
+        theme: theme.copyWith(platform: TargetPlatform.android),
+        locale: const Locale('en'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        routerConfig: router,
+      ),
     ));
     await tester.pumpAndSettle();
     router.push('/web');
     // 页面有循环加载动画，推进路由转场而不等待动画停止。
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(platform.controller.requests, [Uri.parse(_url)]);
+    expect(platform.controller.requests, [Uri.parse(url)]);
   }
 
   testWidgets('等待 H5 首屏期间可以立即通过左上角退出', (tester) async {
@@ -79,23 +91,105 @@ void main() {
     expect(tester.getSize(progressBar), Size(pageWidth * 0.4, 2));
     final safeTop = 44 / tester.view.devicePixelRatio;
     final closeBounds = tester.getRect(find.byKey(_closeKey));
-    expect(closeBounds.left, closeTo(3, 0.01));
-    expect(closeBounds.top, closeTo(safeTop, 0.01));
+    expect(closeBounds.left, closeTo(10, 0.01));
+    expect(closeBounds.top, closeTo(safeTop + 1.5, 0.01));
     expect(closeBounds.size, const Size(44, 44));
-    expect(tester.getTopLeft(progressBar).dy,
-        tester.getBottomLeft(find.byKey(_closeKey)).dy);
-    final closeIcon = tester.widget<SvgPicture>(find.descendant(
+    final overlayLabel = find.text('App 返回 · 44 × 44 dp · 非导航栏');
+    final sizeLabel = find.textContaining(RegExp(r'^WebView .* dp$'));
+    final loadingBackground = find.ancestor(
+      of: find.byType(MSXWebViewLoadingIndicator),
+      matching: find.byType(ColoredBox),
+    );
+    final webBounds = tester.getRect(find.byType(MSXWebView));
+    expect(overlayLabel, findsNothing);
+    expect(sizeLabel, findsNothing);
+    expect(tester.widget<ColoredBox>(loadingBackground.first).color,
+        isNot(const Color(0xFFE2F7F4)));
+    addTearDown(() => MSXDevToolConfig.setShowWebViewArea(false));
+    MSXDevToolConfig.setShowWebViewArea(true);
+    await tester.pump();
+    expect(MSXDevToolConfig.showWebViewAreaListenable.value, isTrue);
+    expect(sizeLabel, findsOneWidget);
+    expect(overlayLabel, findsOneWidget);
+    expect(overlayLabel.hitTestable(), findsNothing);
+    expect(tester.getTopLeft(overlayLabel).dx, greaterThan(closeBounds.right));
+    expect(webBounds.contains(closeBounds.center), isTrue);
+    expect(webBounds.contains(tester.getCenter(overlayLabel)), isTrue);
+    expect(tester.getRect(find.byType(MSXWebView)), webBounds);
+    expect(tester.getRect(find.byKey(_closeKey)), closeBounds);
+    expect(tester.widget<ColoredBox>(loadingBackground.first).color,
+        const Color(0xFFE2F7F4));
+    expect(tester.getTopLeft(progressBar).dy, closeTo(safeTop + 44, 0.01));
+    final closeIcon = find.descendant(
       of: find.byKey(_closeKey),
       matching: find.byType(SvgPicture),
-    ));
-    expect((closeIcon.bytesLoader as SvgAssetLoader).assetName,
-        MsximageAsset.assetSvgMsxIconsIconBack);
-    expect(closeIcon.width, 24);
+    );
+    final iconBounds = tester.getRect(closeIcon).shift(-webBounds.topLeft);
+    expect(iconBounds.left, closeTo(22, 0.01));
+    expect(iconBounds.top, closeTo(13.5, 0.01));
+    expect(tester.getSize(closeIcon), const Size(20, 20));
+    MSXDevToolConfig.setShowWebViewArea(false);
+    await tester.pump();
+    expect(overlayLabel, findsNothing);
+    expect(sizeLabel, findsNothing);
+    expect(platform.controller.requests, [Uri.parse(_url)]);
     await tester.tap(find.byKey(_closeKey));
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
     expect(platform.controller.goBackCalls, 0);
     expect(Get.isRegistered<MSXWebViewController>(), isFalse);
+  });
+
+  testWidgets('名人持仓详情的 App 箭头与 QA 网页坐标对齐', (tester) async {
+    final url = 'https://fixture.example/zh-CN/${msxQuotaCelebrityDetailH5Path(1)}';
+    await open(tester, url: url);
+    final close = find.byKey(_closeKey);
+    final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    expect(tester.widget<SvgPicture>(icon).colorFilter,
+        const ColorFilter.mode(Color(0xFF0D0E0F), BlendMode.srcATop));
+    final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
+    expect(tester.getRect(icon).shift(-webTopLeft),
+        const Rect.fromLTWH(22, 13.5, 20, 20));
+    expect(tester.getRect(close).shift(-webTopLeft),
+        const Rect.fromLTWH(10, 1.5, 44, 44));
+    await tester.tapAt(tester.getTopLeft(close) + const Offset(2, 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+  });
+
+  testWidgets('深色 App 主题下，名人持仓详情的原生箭头使用浅色', (tester) async {
+    final url = 'https://fixture.example/zh-CN/${msxQuotaCelebrityDetailH5Path(1)}';
+    await open(tester, url: url, dark: true);
+    final close = find.byKey(_closeKey);
+    final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    expect(tester.widget<SvgPicture>(icon).colorFilter,
+        const ColorFilter.mode(Color(0xFFF2F4F6), BlendMode.srcATop));
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('浅色 App 主题下，强制深色 H5 的原生箭头使用浅色', (tester) async {
+    await open(tester, url: 'https://fixture.example/benefit-center?hidNav=true');
+    final close = find.byKey(_closeKey);
+    final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    expect(tester.widget<SvgPicture>(icon).colorFilter,
+        const ColorFilter.mode(Color(0xFFF2F4F6), BlendMode.srcATop));
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('其他隐藏导航网页保留原有 App 返回按钮布局', (tester) async {
+    await open(tester, url: 'https://fixture.example/preipo?hidNav=true');
+    final close = find.byKey(_closeKey);
+    final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
+    expect(tester.getRect(close).shift(-webTopLeft),
+        const Rect.fromLTWH(3, 0, 44, 44));
+    expect(
+        (tester.widget<SvgPicture>(icon).bytesLoader as SvgAssetLoader).assetName,
+        MsximageAsset.assetSvgMsxIconsIconBack);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('加载中 Android 返回退出容器，即使 WebView 已有历史', (tester) async {
@@ -113,6 +207,8 @@ void main() {
   });
 
   testWidgets('名人持仓 H5 交接时立即移除 App 返回箭头，仅进度条淡出', (tester) async {
+    MSXDevToolConfig.setShowWebViewArea(true);
+    addTearDown(() => MSXDevToolConfig.setShowWebViewArea(false));
     await open(tester);
     platform.navigation.started(_url);
     platform.navigation.progress(100);
@@ -124,6 +220,7 @@ void main() {
         find.descendant(of: controls, matching: find.byType(FadeTransition));
     final pageWidth = MediaQuery.sizeOf(tester.element(progressBar)).width;
     final progressTop = tester.getTopLeft(progressBar).dy;
+    final webBounds = tester.getRect(find.byType(MSXWebView));
     expect(find.byType(MSXWebViewAppBar), findsNothing);
     expect(arrow.hitTestable(), findsOneWidget);
     expect(find.byType(MSXWebViewLoadingIndicator), findsOneWidget);
@@ -134,6 +231,8 @@ void main() {
     platform.navigation.finished(_url);
     await tester.pump();
     expect(arrow, findsNothing);
+    expect(find.text('App 返回 · 44 × 44 dp · 非导航栏'), findsNothing);
+    expect(tester.getRect(find.byType(MSXWebView)), webBounds);
     expect(find.byType(MSXWebViewAppBar), findsNothing);
     expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
     expect(tester.getSize(progressBar), Size(pageWidth, 2));
@@ -353,7 +452,7 @@ void main() {
 }
 
 class _TestWebViewPage extends MSXWebViewPage {
-  _TestWebViewPage() : super(initRequest: MSXInitRequest(_url));
+  _TestWebViewPage(String url) : super(initRequest: MSXInitRequest(url));
 
   @override
   MSX_DappPageState createState() => _TestWebViewPageState();
@@ -361,13 +460,14 @@ class _TestWebViewPage extends MSXWebViewPage {
 
 class _TestWebViewPageState extends MSX_DappPageState {
   @override
-  MSXWebViewController createController() => _TestController();
+  MSXWebViewController createController() =>
+      _TestController(widget.initRequest.url);
 }
 
 class _TestController extends MSXWebViewController {
-  _TestController()
+  _TestController([String url = _url])
       : super(
-          sourceUrl: _url,
+          sourceUrl: url,
           platformCreationParams:
               const PlatformWebViewControllerCreationParams(),
           pageLoadTracker: MSXWebLoadTracker(

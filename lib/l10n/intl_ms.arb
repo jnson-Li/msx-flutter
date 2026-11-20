@@ -11989,5 +11989,7 @@
     "kyc_benefits_footer": "Lengkapkan pengesahan identiti dalam hanya 1 minit",
     "kyc_benefits_rwa_spot": "Dagangan spot RWA",
     "kyc_benefits_pre_ipo": "Langganan Pre-IPO",
-    "kyc_benefits_xcard": "Pengaktifan XCard"
+    "kyc_benefits_xcard": "Pengaktifan XCard",
+    "dev_tool_debug_switches": "Suis nyahpepijat",
+    "dev_tool_show_webview_area": "Tunjukkan kawasan WebView"
 }

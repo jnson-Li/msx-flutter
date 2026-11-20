@@ -11989,5 +11989,7 @@
     "kyc_benefits_footer": "ยืนยันตัวตนให้เสร็จสิ้นได้ในเวลาเพียง 1 นาที",
     "kyc_benefits_rwa_spot": "การซื้อขาย RWA แบบสปอต",
     "kyc_benefits_pre_ipo": "การจองซื้อ Pre-IPO",
-    "kyc_benefits_xcard": "การเปิดใช้งาน XCard"
+    "kyc_benefits_xcard": "การเปิดใช้งาน XCard",
+    "dev_tool_debug_switches": "สวิตช์ดีบัก",
+    "dev_tool_show_webview_area": "แสดงพื้นที่ WebView"
 }

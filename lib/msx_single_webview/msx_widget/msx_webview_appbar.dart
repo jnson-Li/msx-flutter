@@ -122,34 +122,44 @@ class MSXWebViewCloseButton extends StatelessWidget {
     required this.onPressed,
     this.color,
     this.useBackIcon = false,
+    this.matchH5BackIcon = false,
   });
+
+  // QA 名人持仓移动端返回图标，20px 容器内使用 24 单位的矢量坐标。
+  static const _h5BackSvg = '<svg xmlns="http://www.w3.org/2000/svg" '
+      'viewBox="0 0 24 24"><path '
+      'd="m16.164 5-7 7 7 7-1.414 1.414L6.336 12l8.414-8.414z"/></svg>';
 
   final VoidCallback onPressed;
   final Color? color;
   final bool useBackIcon;
+  final bool matchH5BackIcon;
 
   @override
   Widget build(BuildContext context) {
     final icon = useBackIcon
         ? MsximageAsset.assetSvgMsxIconsIconBack
         : MsximageAsset.assetSvgMsxIconsClose;
-    final size = useBackIcon ? MSXUIConstants.px_24 : MSXUIConstants.px_20;
+    final useH5Icon = useBackIcon && matchH5BackIcon;
+    final size = useBackIcon && !useH5Icon
+        ? MSXUIConstants.px_24
+        : MSXUIConstants.px_20;
+    final tint = ColorFilter.mode(
+      color ?? context.cvColors().textFirst,
+      BlendMode.srcATop,
+    );
     return Semantics(
       button: true,
       label: context.l10n().close,
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: SvgPicture.asset(
-            context.assetNoDark(icon),
-            width: size,
-            height: size,
-            colorFilter: ColorFilter.mode(
-              color ?? context.cvColors().textFirst,
-              BlendMode.srcATop,
-            ),
-          ),
+          padding: EdgeInsets.all(useH5Icon ? 12 : 10),
+          child: useH5Icon
+              ? SvgPicture.string(_h5BackSvg,
+                  width: size, height: size, colorFilter: tint)
+              : SvgPicture.asset(context.assetNoDark(icon),
+                  width: size, height: size, colorFilter: tint),
         ),
       ),
     );

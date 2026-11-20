@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_statusbar_utils.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_js_bridge/msx_webview_bridge.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
@@ -38,6 +40,9 @@ class MSX_DappPageState
     extends MSXBaseState<MSXWebViewPage, MSXWebViewController>
     with LifecycleAware, LifecycleMixin {
   static const _loadingFadeDuration = Duration(milliseconds: 400);
+  static final _celebrityPagePath = RegExp(
+    r'^/(?:[^/]+/)?market/(?:chance-list|chance-details/[0-9]+)/?$',
+  );
 
   /// 页面当前是否对用户可见（被其他页面覆盖或 App 退到后台时为 false）。
   bool _isVisible = false;
@@ -168,9 +173,19 @@ class MSX_DappPageState
 
   @override
   Widget buildBody(BuildContext context) {
+    if (!kDebugMode) return _buildWebViewBody(context, showWebViewArea: false);
+    return ValueListenableBuilder<bool>(
+      valueListenable: MSXDevToolConfig.showWebViewAreaListenable,
+      builder: (context, enabled, child) =>
+          _buildWebViewBody(context, showWebViewArea: enabled),
+    );
+  }
+
+  Widget _buildWebViewBody(BuildContext context, {required bool showWebViewArea}) {
     final url = widget.initRequest.url;
     return Obx(() {
       final hideNavigation = controller.needHideNav.value;
+      final showWebViewSize = showWebViewArea && hideNavigation;
       final hasError = controller.hasPageLoadError;
       final showLoading = !hasError && controller.showLoadingOverlay;
       final showNativeClose = controller.showNativeClose;
@@ -195,7 +210,9 @@ class MSX_DappPageState
                 Positioned.fill(
                   child: AbsorbPointer(
                     child: ColoredBox(
-                      color: _pageBackgroundColor(context),
+                      color: showWebViewSize
+                          ? const Color(0xFFE2F7F4)
+                          : _pageBackgroundColor(context),
                       child: Center(
                         child: MSXWebViewLoadingIndicator(
                           isDarkOnlyPage: controller.isDarkOnlyPage,
@@ -210,35 +227,76 @@ class MSX_DappPageState
                 _buildLoadingControls(
                   showNativeClose: showNativeClose,
                   hasError: hasError || controller.hasUnattributedHttpError,
+                  showWebViewArea: showWebViewSize,
                 ),
+              if (showWebViewSize) _buildWebViewSizeLabel(),
             ],
           ));
     });
   }
 
+  /// 标记 WebView 容器的实际布局尺寸，不拦截网页交互。
+  Widget _buildWebViewSizeLabel() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Align(
+              alignment: Alignment.topRight,
+              child: ColoredBox(
+                color: const Color(0xFF008176),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  child: Text(
+                    'WebView ${constraints.maxWidth.toStringAsFixed(1)} × '
+                    '${constraints.maxHeight.toStringAsFixed(1)} dp',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLoadingControls({
     required bool showNativeClose,
     required bool hasError,
+    required bool showWebViewArea,
   }) {
+    final url = controller.currentProcessUri.value ?? widget.initRequest.url;
+    final matchH5Back = _celebrityPagePath.hasMatch(Uri.tryParse(url)?.path ?? '');
     return Positioned.fill(
       key: const Key('msx-webview-loading-controls'),
-      // 交给 H5 时立即移除原生箭头，保留导航栏高度以便进度条在原位淡出。
       child: SafeArea(
         bottom: false,
         left: false,
         right: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            SizedBox(
-              height: MSXUIConstants.px_44,
-              child: showNativeClose
-                  ? _buildNativeClose(hasError: hasError)
-                  : null,
-            ),
+            // 进度条在原位置淡出，箭头独立对齐 H5 的 47px 导航栏。
             if (!hasError)
-              IgnorePointer(
-                child: _buildLoadProgressUI(documentFinished: !showNativeClose),
+              Positioned(
+                top: MSXUIConstants.px_44,
+                left: 0,
+                child: IgnorePointer(
+                  child: _buildLoadProgressUI(
+                    documentFinished: !showNativeClose,
+                  ),
+                ),
+              ),
+            if (showNativeClose)
+              Positioned(
+                top: matchH5Back ? 1.5 : 0,
+                left: 0,
+                child: _buildNativeClose(
+                  hasError: hasError,
+                  showWebViewArea: showWebViewArea,
+                  matchH5Back: matchH5Back,
+                ),
               ),
           ],
         ),
@@ -246,23 +304,73 @@ class MSX_DappPageState
     );
   }
 
-  Widget _buildNativeClose({required bool hasError}) {
+  Widget _buildNativeClose({
+    required bool hasError,
+    required bool showWebViewArea,
+    required bool matchH5Back,
+  }) {
+    final button = Material(
+      type: hasError || showWebViewArea
+          ? MaterialType.canvas
+          : MaterialType.transparency,
+      color: showWebViewArea
+          ? const Color(0xFFFFD79A)
+          : hasError
+              ? _pageBackgroundColor(context)
+              : null,
+      child: MSXWebViewCloseButton(
+        key: const Key('msx-webview-native-close'),
+        useBackIcon: true,
+        matchH5BackIcon: matchH5Back,
+        color: showWebViewArea
+            ? const Color(0xFF412300)
+            : controller.isDarkOnlyPage
+                ? MSXColors.dark().textFirst
+                : null,
+        onPressed: _onClose,
+      ),
+    );
     return SafeArea(
       top: false,
       bottom: false,
       right: false,
-      // 44dp 点击区域的中心距内容左边 25dp，与 H5 返回箭头对齐。
-      minimum: const EdgeInsets.only(left: 3),
-      child: Material(
-        type: hasError ? MaterialType.canvas : MaterialType.transparency,
-        color: hasError ? _pageBackgroundColor(context) : null,
-        child: MSXWebViewCloseButton(
-          key: const Key('msx-webview-native-close'),
-          useBackIcon: true,
-          color: controller.isDarkOnlyPage ? MSXColors.dark().textFirst : null,
-          onPressed: _onClose,
+      // 名人持仓的 H5 按钮从 x=20 开始、宽 24，44dp 原生点击区也以 x=32 居中。
+      minimum: EdgeInsets.only(left: matchH5Back ? 10 : 3),
+      child: showWebViewArea ? _buildNativeCloseDebugOverlay(button) : button,
+    );
+  }
+
+  /// 尺寸标签贴在按钮右侧，既不撑开按钮，也不拦截网页点击。
+  Widget _buildNativeCloseDebugOverlay(Widget button) {
+    const size = MSXUIConstants.px_44;
+    final sizeLabel = size.toStringAsFixed(0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        Positioned(
+          left: size + 4,
+          top: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: Center(
+                child: ColoredBox(
+                  color: const Color(0xFF8A4B08),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    child: Text(
+                      'App 返回 · $sizeLabel × $sizeLabel dp · 非导航栏',
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 

@@ -11975,5 +11975,7 @@
     "kyc_benefits_footer": "僅需 1 分鐘，即可完成實名認證流程",
     "kyc_benefits_rwa_spot": "RWA現貨交易",
     "kyc_benefits_pre_ipo": "Pre-IPO認購",
-    "kyc_benefits_xcard": "XCard啟用"
+    "kyc_benefits_xcard": "XCard啟用",
+    "dev_tool_debug_switches": "除錯開關",
+    "dev_tool_show_webview_area": "顯示 WebView 區域"
 }

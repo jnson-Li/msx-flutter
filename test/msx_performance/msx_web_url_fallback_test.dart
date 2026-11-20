@@ -62,7 +62,7 @@ void main() {
         '/app/_hash/zh-CN/new-page/unknown');
   });
 
-  test('unknown 表示未识别段，只有已知模板的动态位置使用 id', () {
+  test('未知段归为 unknown，已知帖子模板保留数字编号', () {
     for (final tail in ['42', 'anything', 'alice-smith']) {
       final page = msxSanitizedWebPerformancePath(
           'https://fixture.example/zh-CN/new-page/$tail',
@@ -73,8 +73,8 @@ void main() {
     final known = msxSanitizedWebPerformancePath(
         'https://fixture.example/community/post/42',
         allowUrlFallback: true);
-    expect(known, '/community/post/:id');
-    expect(MSXPageLoad.traceName(known, 'web'), 'page_web_community_post_id');
+    expect(known, '/community/post/42');
+    expect(MSXPageLoad.traceName(known, 'web'), 'page_web_community_post_42');
     expect(
         msxSanitizedWebPerformancePath('https://fixture.example/alice',
             allowUrlFallback: true),
@@ -131,7 +131,7 @@ void main() {
     await flushPerformance();
     expect(fake.traces.map((trace) => trace.name), [
       'page_web_new_page',
-      'page_web_community_post_id',
+      'page_web_community_post_42',
       'page_web_community',
       'page_web_community',
       'page_web_external',

@@ -6,20 +6,32 @@ const msxWebPerformanceLocales = {
   'es-us', 'vi-vn', 'ms-my',
 };
 
-// 从 App 固定 H5 入口整理的完整路由结构。:id 无条件脱敏，:rest 的
-// 所有剩余段都脱敏，即便其原文恰好是其他页面名，也不按静态词放行。
+final _performanceLocales = msxWebPerformanceLocales.map(RegExp.escape).join('|');
+final _localePrefix = RegExp('^/(?:$_performanceLocales)(?=/|\$)');
+final _hashLocalePrefix = RegExp('(/_hash)/(?:$_performanceLocales)(?=/|\$)');
+
+/// 输入为已经脱敏的统计路径。仅移除路由的语言前缀。
+String msxWebPerformancePathWithoutLocale(String path) {
+  final route = path.replaceFirst(_localePrefix, '').replaceAllMapped(
+      _hashLocalePrefix, (match) => match[1]!);
+  return route.isEmpty ? '/' : route;
+}
+
+// 从 App 固定 H5 入口整理的完整路由结构。:publicNumber 保留公开详情的
+// 纯数字编号，:articleNumber 也接受「编号-标题」。:id 和 :rest 保持脱敏。
 // 具体入口见 common_url、社区、合伙人、股票开户、名人持仓及帮助中心。
 const _routeTemplates = [
-  'community', 'community/post/:id',
+  'community', 'community/post/:publicNumber',
   'affiliate/application', 'affiliate/console', 'bd/backend',
   'msx-privileges-page', 'accounts/equity/open-account', 'accounts/register',
-  'market/chance-list', 'market/chance-details/:id',
-  'benefit-center', 'preipo', 'preipo/list', 'preipo/detail', 'preipo/detail/:id',
+  'market/chance-list', 'market/chance-details/:publicNumber',
+  'benefit-center', 'preipo', 'preipo/list', 'preipo/detail',
+  'preipo/detail/:publicNumber',
   'activity/coupon', 'futures/hash-rate', 'rate', 'deposit-guide',
   'about', 'about-us', 'dsAuth', 'jupay-bindcard', 'jupay-order',
   'help-center', 'help_center', 'help-center/announcement/:rest',
   'agent-h5', 'help/forgot-password', 'search/click', 'launchpad', 'app',
-  'research', 'research/:rest',
+  'research', 'research/:id/:articleNumber', 'research/:rest',
   'agreements/rwa-futures-service/en.html',
   'agreements/rwa-futures-service/zh.html',
   'agreements/futures-service/en.html', 'agreements/futures-service/zh.html',
@@ -27,7 +39,13 @@ const _routeTemplates = [
   'contact-us', 'game', 'games', 'open-api', 'open-api-dev',
 ];
 
-/// 匹配完整路由模板；只允许语言位或模板中的固定结构保留原文。
+final _publicNumber = RegExp(r'^[0-9]+$');
+final _articleNumber = RegExp(r'^([0-9]+)(?:-.+)?$');
+
+String _publicArticleNumber(String segment) =>
+    _articleNumber.firstMatch(segment)?.group(1) ?? ':id';
+
+/// 匹配完整路由模板；固定结构、语言位及明确的公开编号可以保留。
 /// 包装目录与 hash 路由有独立边界，不能从任意路径中间截取业务名。
 List<String>? _matchRoute(List<String> segments) {
   final prefix = <String>[];
@@ -37,11 +55,16 @@ List<String>? _matchRoute(List<String> segments) {
     rest = rest.sublist(1);
   }
   if (rest.isEmpty) return prefix;
-  // Zendesk 的文章/栏目标识包括标题，全部作为动态值，不枚举公开文章 ID。
+  // Zendesk 的文章和栏目链接允许数字编号带标题，标题及后续段仍脱敏。
   if (rest.length >= 4 && rest[0] == 'hc' &&
       msxWebPerformanceLocales.contains(rest[1]) &&
       const ['articles', 'sections', 'categories'].contains(rest[2])) {
-    return [...prefix, ...rest.take(3), ...rest.skip(3).map((_) => ':id')];
+    return [
+      ...prefix,
+      ...rest.take(3),
+      _publicArticleNumber(rest[3]),
+      ...rest.skip(4).map((_) => ':id'),
+    ];
   }
   for (final template in _routeTemplates) {
     final parts = template.split('/');
@@ -51,7 +74,12 @@ List<String>? _matchRoute(List<String> segments) {
     final safe = <String>[];
     for (var i = 0; i < rest.length; i++) {
       final part = parts[i < parts.length ? i : parts.length - 1];
-      if (part == ':id' || part == ':rest') {
+      if (part == ':publicNumber') {
+        final segment = rest[i];
+        safe.add(_publicNumber.hasMatch(segment) ? segment : ':id');
+      } else if (part == ':articleNumber') {
+        safe.add(_publicArticleNumber(rest[i]));
+      } else if (part == ':id' || part == ':rest') {
         safe.add(':id');
       } else if (part == rest[i]) {
         safe.add(part);

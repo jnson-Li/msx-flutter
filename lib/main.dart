@@ -38,6 +38,7 @@ import 'package:rive/rive.dart' as rive;
 import 'package:worker_manager/worker_manager.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_host.dart';
+import 'package:msx/msx_dev_tool/msx_web_load_dashboard.dart';
 import 'package:msx/msx_dev_tool/msx_mana_dio_localization.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch.dart';
 import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
@@ -297,6 +298,9 @@ void main() async {
         ..register(const ManaFpsMonitor())
         ..register(const ManaSharedPreferencesViewer())
         ..register(const ManaAlignRuler());
+      if (kDebugMode) {
+        ManaPluginManager.instance.register(const MSXWebLoadDashboard());
+      }
       MSXLineSwitchManager.enableDebugConfigConsoleLogging();
       // 延迟初始化摇一摇监听（仅限 com.aiden 包）
       MSXShakeEnvSwitcher.init();

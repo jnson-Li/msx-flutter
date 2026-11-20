@@ -11975,5 +11975,7 @@
     "kyc_benefits_footer": "단 1분이면 본인 인증을 완료할 수 있습니다",
     "kyc_benefits_rwa_spot": "RWA 현물 거래",
     "kyc_benefits_pre_ipo": "Pre-IPO 청약",
-    "kyc_benefits_xcard": "XCard 활성화"
+    "kyc_benefits_xcard": "XCard 활성화",
+    "dev_tool_debug_switches": "디버그 스위치",
+    "dev_tool_show_webview_area": "WebView 영역 표시"
 }

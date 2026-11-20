@@ -11975,5 +11975,7 @@
     "kyc_benefits_footer": "わずか1分で本人確認が完了",
     "kyc_benefits_rwa_spot": "RWA現物取引",
     "kyc_benefits_pre_ipo": "Pre-IPO申込",
-    "kyc_benefits_xcard": "XCardの有効化"
+    "kyc_benefits_xcard": "XCardの有効化",
+    "dev_tool_debug_switches": "デバッグスイッチ",
+    "dev_tool_show_webview_area": "WebView 領域を表示"
 }

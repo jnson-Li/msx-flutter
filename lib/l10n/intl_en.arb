@@ -11951,5 +11951,7 @@
     "kyc_benefits_footer": "Complete identity verification in just 1 minute",
     "kyc_benefits_rwa_spot": "RWA spot trading",
     "kyc_benefits_pre_ipo": "Pre-IPO subscription",
-    "kyc_benefits_xcard": "XCard activation"
+    "kyc_benefits_xcard": "XCard activation",
+    "dev_tool_debug_switches": "Debug switches",
+    "dev_tool_show_webview_area": "Show WebView area"
 }

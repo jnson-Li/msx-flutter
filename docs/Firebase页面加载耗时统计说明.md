@@ -22,7 +22,7 @@
 
 - GoRouter 使用路由表中的静态路径模板，例如 `/orders/:id`，不使用实际 ID、query、extra 或页面标题。
 - 通用 WebView 与 WebGame 统一按脱敏后的 URL 路径分组。语言前缀和 hash 路由的静态结构参与区分；不再将所有详情归入单个 Pre-IPO 分类或把全部 WebGame 合并为一个容器标识。
-- WebView 使用完整路由模板及容器入口业务名兜底；动态位置固定为 `:id`，未知路由使用固定分类，不开放任意路径原文。详细规则及历史数据边界见下文。
+- WebView 使用完整路由模板及容器入口业务名兜底。名人持仓、社区帖子、Pre-IPO、麦点文章与 Zendesk 内容保留模板内已知位置的公开数字编号。其他动态位置使用 `:id`，未知路由使用固定分类。详细规则及历史数据边界见下文。
 - 不上传完整 URL、host、查询参数、fragment 参数、Cookie、Token、用户 ID、账户、订单数据或远程 document.title。URL 只在容器内用于匹配当前导航回调。
 - SDK 异常只记录异常类型，不能影响页面导航或加载行为。
 
@@ -204,14 +204,14 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 | 地址示例 | 去掉语言后的业务路径 | Firebase 后台点位名称 |
 | --- | --- | --- |
 | `https://h5.example/zh-CN/community` | `/community` | `page_web_community` |
-| `https://h5.example/zh-HK/community/post/123` | `/community/post/:id` | `page_web_community_post_id` |
+| `https://h5.example/zh-HK/community/post/123` | `/community/post/123` | `page_web_community_post_123` |
 | `https://h5.example/zh-CN/help-center` | `/help-center` | `page_web_help_center` |
 | `https://h5.example/zh-CN/preipo/list?source=app` | `/preipo/list` | `page_web_preipo_list` |
-| `https://h5.example/zh-CN/preipo/detail/123?token=...` | `/preipo/detail/:id` | `page_web_preipo_detail_id` |
+| `https://h5.example/zh-CN/preipo/detail/123?token=...` | `/preipo/detail/123` | `page_web_preipo_detail_123` |
 | `https://h5.example/app/#/activity/coupon?uid=...` | `/app/_hash/activity/coupon` | `page_web_app_hash_activity_coupon` |
 | `https://h5.example/game?signature=...`（WebGame） | `/game` | `page_web_game` |
 | `https://h5.example/zh-CN/accounts/equity/open-account` | `/accounts/equity/open-account` | `page_web_accounts_equity_open_account` |
-| `https://h5.example/en/market/chance-details/42` | `/market/chance-details/:id` | `page_web_market_chance_details_id` |
+| `https://h5.example/en/market/chance-details/42` | `/market/chance-details/42` | `page_web_market_chance_details_42` |
 | 未命中模板且 URL 兜底不适用、无已知入口的通用 WebView | `/unknown` | `page_web_unknown` |
 | `https://h5.example/zh-CN/new-page`（配置中的受信任站点） | `/new-page` | `page_web_new_page` |
 | `https://h5.example/zh-CN/new-page/123`（受信任站点） | `/new-page/unknown` | `page_web_new_page_unknown` |
@@ -222,8 +222,8 @@ Performance 插桩保持开启，Debug 的 Crashlytics Manifest 开关仍为 fal
 规则及边界：
 
 - 域名、端口、userinfo、query、普通锚点和 hash 路由的 query 均不上传；`#/...` 与 `#!/...` 用 `/_hash/` 标记路由边界。不同域名、不同参数或不同动态 ID 但脱敏路径相同的请求会聚合，不能用它还原完整 URL。
-- 按完整路由模板匹配，不再按单个业务词放行。`community/post/:id` 的最后一段始终脱敏，即使原文是 `help-center`；`research/:rest`、公告详情的剩余段全部脱敏。未命中模板后先尝试下述受限 URL 兜底；不适用时再用入口业务名或 `/unknown`。矩阵参数、畸形编码、userinfo、query 和普通锚点仍按原安全边界处理。
-- 模板依据 App 固定 H5 入口集中维护，包含社区、合伙人、权益页、开户、名人持仓、帮助中心、Web3、协议及公共 H5 常量。动态帖子/名人 ID、公告 slug、文章标识不逐条登记。新增独立业务结构优先增加模板，以准确区分详情等层级；当前没有接入 Web 项目路由生成。
+- 按完整路由模板匹配。名人持仓、社区帖子和 Pre-IPO 详情保留纯数字编号。麦点文章和 Zendesk 内容的编号带标题时只取数字部分。公告剩余段、编号以外的动态段和未知结构沿用脱敏规则。未命中模板后先尝试受限 URL 兜底，不适用时再用入口业务名或 `/unknown`。矩阵参数、畸形编码、userinfo、query 和普通锚点仍按原安全边界处理。
+- 模板依据 App 固定 H5 入口集中维护，包含社区、合伙人、权益页、开户、名人持仓、帮助中心、Web3、协议及公共 H5 常量。新增公开详情按完整路由登记编号位置。当前没有接入 Web 项目路由生成。
 - 通用 WebView 将构造时的 sourceUrl 传入 Tracker；WebGame 使用当前解析及镜像改写后的 H5 入口。入口业务名只能从已知模板取得，不能使用标题、用户输入或服务端任意字符串作为 Trace 名。后续同源已知页面优先使用自己的模板；同源未知路径先尝试受限 URL 兜底，不适用时回退入口业务名，表示入口业务下的加载，不能据此认定未知路径本身的页面类型。入口上下文在重试时保留，容器间不共享。
 - URL 兜底只对 HTTPS 受信任 origin 开启：读取当前线路的 H5、主站、钱包地址，以及固定 `https://msx.tech` 和当前环境的 XCard 代理站点。精确比较协议、主机与端口，不用后缀匹配；第三方入口及 WebGame 服务端任意地址不会自行获得信任。每次未知路由按当前配置判断，配置读取失败降级到原入口/固定分类，不影响页面回调。
 - URL 兜底仅尝试保留去语言后的首段：最多 32 字符、由 2～4 个纯小写字母词组成的连字符名称（例如 `new-page`）。数字、UUID、邮箱、地址、编码残留、混合大小写、过长值以及敏感字段/关键词不放行；后续未知层级全部固定为 `unknown`，不推断其是否为 ID；只有已知路由模板中的动态参数位置使用 `:id`。单词式新路径仍走入口/固定分类，需登记模板才能准确命名。hash 路由仍要求已知容器壳，保留深度和长度上限。

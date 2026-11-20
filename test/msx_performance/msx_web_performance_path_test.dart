@@ -37,8 +37,6 @@ void main() {
   });
 
   for (final value in [
-    '123',
-    '12345678901234567890',
     'alice',
     'alice-smith',
     'fixture-private-token',
@@ -68,7 +66,7 @@ void main() {
         '/unknown');
     expect(msxSanitizedWebPerformancePath(
         'https://h5.example/preipo;session=fixture/detail/123'),
-        '/preipo/detail/:id');
+        '/preipo/detail/123');
     expect(msxSanitizedWebPerformancePath('https://h5.example/fixture-name'),
         '/unknown');
   });

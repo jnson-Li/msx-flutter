@@ -71,16 +71,27 @@ class MSXPagePerformance with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
-  MSXPageLoad? begin(String page, {required String kind}) {
+  MSXPageLoad? begin(
+    String page, {
+    required String kind,
+    void Function(int elapsedMs, MSXLoadOutcome outcome)? onFinished,
+  }) {
+    if (_background) return null;
     try {
-      if (_background || !enabled()) return null;
-      final load = MSXPageLoad._(this, page, kind);
-      _active.add(load);
-      return load;
+      if (enabled()) {
+        final load = MSXPageLoad._(this, page, kind, onFinished: onFinished);
+        _active.add(load);
+        return load;
+      }
     } catch (error) {
       reportFailure(error);
-      return null;
     }
+    if (onFinished == null) return null;
+    // 调试看板沿用同一计时和生命周期，可以独立于 Firebase 采集。
+    final load = MSXPageLoad._(this, page, kind,
+        onFinished: onFinished, upload: false);
+    _active.add(load);
+    return load;
   }
 
   @override
@@ -111,22 +122,30 @@ class MSXPagePerformance with WidgetsBindingObserver {
 
 /// 每次展示独立计时，保证先 start 后 stop；提前退出/超时也释放原生 Trace。
 class MSXPageLoad {
-  MSXPageLoad._(this._owner, String page, String kind)
-      : _trace = _owner.traceFactory(traceName(page, kind)),
+  MSXPageLoad._(
+    this._owner,
+    String page,
+    String kind, {
+    required void Function(int elapsedMs, MSXLoadOutcome outcome)? onFinished,
+    bool upload = true,
+  })  : _trace = upload ? _owner.traceFactory(traceName(page, kind)) : null,
         _page = page,
         _kind = kind,
-        _context = _owner.contextProvider(),
+        _context = upload ? _owner.contextProvider() : null,
+        _onFinished = onFinished,
         _clock = _owner.stopwatchFactory()..start() {
-    _started = _start();
+    final trace = _trace;
+    if (trace != null) _started = _start(trace);
     _timer = Timer(_owner.timeout, () => finish(MSXLoadOutcome.timeout));
   }
 
   final MSXPagePerformance _owner;
-  final MSXLoadTrace _trace;
+  final MSXLoadTrace? _trace;
   final String _page;
   final String _kind;
-  final MSXFirebaseTraceContext _context;
+  final MSXFirebaseTraceContext? _context;
   final Stopwatch _clock;
+  final void Function(int elapsedMs, MSXLoadOutcome outcome)? _onFinished;
   late final Future<bool> _started;
   Timer? _timer;
   Future<void>? _finished;
@@ -137,11 +156,7 @@ class MSXPageLoad {
     var tracePage = page;
     if (kind == 'web') {
       // Trace 按业务路径聚合各语言，page 属性仍保留完整脱敏路径用于筛选。
-      final locales = msxWebPerformanceLocales.map(RegExp.escape).join('|');
-      tracePage = tracePage.replaceFirst(RegExp('^/(?:$locales)(?=/|\$)'), '');
-      tracePage = tracePage.replaceAllMapped(
-          RegExp('(/_hash)/(?:$locales)(?=/|\$)'), (match) => match[1]!);
-      if (tracePage.isEmpty) tracePage = '/';
+      tracePage = msxWebPerformancePathWithoutLocale(page);
     }
     final slug = tracePage == '/'
         ? 'root'
@@ -158,9 +173,9 @@ class MSXPageLoad {
     return '${prefix}_${hash.toRadixString(16).padLeft(8, '0')}';
   }
 
-  Future<bool> _start() async {
+  Future<bool> _start(MSXLoadTrace trace) async {
     try {
-      await _trace.start();
+      await trace.start();
       return true;
     } catch (error) {
       MSXPagePerformance.reportFailure(error);
@@ -173,25 +188,32 @@ class MSXPageLoad {
     _timer?.cancel();
     _clock.stop();
     _owner._active.remove(this);
-    return _finished = _stop(outcome, _clock.elapsedMilliseconds);
+    final elapsedMs = _clock.elapsedMilliseconds;
+    final trace = _trace;
+    final finished = _finished = trace == null
+        ? Future<void>.value()
+        : _stop(trace, _context!, outcome, elapsedMs);
+    _onFinished?.call(elapsedMs, outcome);
+    return finished;
   }
 
-  Future<void> _stop(MSXLoadOutcome outcome, int elapsedMs) async {
+  Future<void> _stop(MSXLoadTrace trace, MSXFirebaseTraceContext context,
+      MSXLoadOutcome outcome, int elapsedMs) async {
     if (!await _started) return;
     try {
-      _trace.attribute(
+      trace.attribute(
           'page', _page.length <= 100 ? _page : traceName(_page, _kind));
-      _trace.attribute('kind', _kind);
-      _trace.attribute('outcome', outcome.name);
-      _trace.attribute('build_mode', _context.buildMode.name);
-      _trace.attribute('app_env', _context.appEnv.name);
+      trace.attribute('kind', _kind);
+      trace.attribute('outcome', outcome.name);
+      trace.attribute('build_mode', context.buildMode.name);
+      trace.attribute('app_env', context.appEnv.name);
       // 自定义耗时统一用整数毫秒；不把异步平台通道等待计入该指标。
-      _trace.metric('load_time_ms', elapsedMs);
+      trace.metric('load_time_ms', elapsedMs);
     } catch (error) {
       MSXPagePerformance.reportFailure(error);
     } finally {
       try {
-        await _trace.stop();
+        await trace.stop();
       } catch (error) {
         MSXPagePerformance.reportFailure(error);
       }

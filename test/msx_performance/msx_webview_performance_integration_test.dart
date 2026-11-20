@@ -150,6 +150,24 @@ void main() {
     controller.onClose();
   });
 
+  const publicDetails = {
+    'market/chance-details/30': 'market_chance_details_30',
+    'community/post/42': 'community_post_42',
+    'preipo/detail/123': 'preipo_detail_123',
+  };
+  for (final detail in publicDetails.entries) {
+    test('${detail.key} 的公开编号保留在 Firebase', () async {
+      final url = 'https://example.com/zh-CN/${detail.key}?token=fixture';
+      platform.navigation.started(url);
+      platform.navigation.finished(url);
+      await flushPerformance();
+
+      expect(fake.traces.single.attributes['page'], '/zh-CN/${detail.key}');
+      expect(fake.traces.single.name, 'page_web_${detail.value}');
+      controller.onClose();
+    });
+  }
+
   test('真实导航的帮助中心使用简洁名称，page 保留语言路径用于筛选', () async {
     for (final locale in ['zh-CN', 'en']) {
       final url = 'https://qa.example/$locale/help-center?token=fixture';

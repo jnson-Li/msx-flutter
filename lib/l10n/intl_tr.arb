@@ -11989,5 +11989,7 @@
     "kyc_benefits_footer": "Kimlik doğrulamasını yalnızca 1 dakikada tamamlayın",
     "kyc_benefits_rwa_spot": "RWA spot işlemleri",
     "kyc_benefits_pre_ipo": "Pre-IPO katılımı",
-    "kyc_benefits_xcard": "XCard etkinleştirme"
+    "kyc_benefits_xcard": "XCard etkinleştirme",
+    "dev_tool_debug_switches": "Hata ayıklama anahtarları",
+    "dev_tool_show_webview_area": "WebView alanını göster"
 }

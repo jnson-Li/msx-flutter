@@ -9,20 +9,25 @@ void main() {
   // URL 只使用测试域名与假参数，断言最终 page 和 Trace，避免只验证单个词。
   const routes = {
     'community': 'community',
-    'community/post/12345': 'community/post/:id',
+    'community/post/12345': 'community/post/12345',
+    'community/post/513184266828935552': 'community/post/513184266828935552',
+    'preipo/detail/30': 'preipo/detail/30',
     'affiliate/application': 'affiliate/application',
     'affiliate/console': 'affiliate/console',
     MSXWebUrlConst.bdWeb: 'bd/backend',
     'msx-privileges-page': 'msx-privileges-page',
     'accounts/equity/open-account': 'accounts/equity/open-account',
     'market/chance-list': 'market/chance-list',
-    'market/chance-details/42': 'market/chance-details/:id',
+    'market/chance-details/42': 'market/chance-details/42',
+    'market/chance-details/fixture-private-id': 'market/chance-details/:id',
     'help-center/announcement/category-slug/article-slug/12345':
         'help-center/announcement/:id/:id/:id',
     'help/forgot-password': 'help/forgot-password',
     'search/click': 'search/click',
     'launchpad': 'launchpad',
-    'research/category-slug/12345-title': 'research/:id/:id',
+    'research/category-slug/12345-title': 'research/:id/12345',
+    'research/category-slug/12345': 'research/:id/12345',
+    'research/category-slug/title-only': 'research/:id/:id',
   };
   for (final route in routes.entries) {
     test('固定业务入口 ${route.key} 保留结构并隐藏参数和动态段', () {
@@ -76,8 +81,8 @@ void main() {
           'page_web_app_hash_community');
       expect(
           msxSanitizedWebPerformancePath(
-              'https://fixture.example/hc/$locale/articles/12345'),
-          '/hc/$locale/articles/:id');
+              'https://fixture.example/hc/$locale/articles/12345-title'),
+          '/hc/$locale/articles/12345');
     });
   }
 
@@ -93,6 +98,6 @@ void main() {
     expect(
         msxSanitizedWebPerformancePath(
             'https://fixture.example/app/#/zh-HK/community/post/42?token=fixture'),
-        '/app/_hash/zh-HK/community/post/:id');
+        '/app/_hash/zh-HK/community/post/42');
   });
 }

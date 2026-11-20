@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
+import 'package:msx/msx_env_config.dart';
+
 import 'msx_page_performance.dart';
+import 'msx_web_load_history.dart';
 import 'msx_web_performance_path.dart';
 
 /// 通用 WebView 与 WebGame 统一按脱敏路径分组；保留 webGame 参数兼容调用方。
@@ -8,9 +12,12 @@ String msxWebPerformancePage(String? url, {bool webGame = false}) =>
 /// 两种 WebView 共用的主文档计时。重定向保持同一次计时，晚到的旧 URL 回调丢弃。
 /// 不把 document finished 等同于 SPA 核心数据就绪；SPA 内部切页不伪造加载数据。
 class MSXWebLoadTracker {
-  MSXWebLoadTracker({MSXPagePerformance? performance, this.webGame = false,
-    String? entryUrl, Iterable<String> Function()? trustedOrigins})
-      : performance = performance ?? MSXPagePerformance.instance,
+  MSXWebLoadTracker({
+    MSXPagePerformance? performance,
+    this.webGame = false,
+    String? entryUrl,
+    Iterable<String> Function()? trustedOrigins,
+  })  : performance = performance ?? MSXPagePerformance.instance,
         _trustedOrigins = trustedOrigins ?? (() => const <String>[]) {
     setEntryUrl(entryUrl);
   }
@@ -66,8 +73,22 @@ class MSXWebLoadTracker {
     }
     _currentUrl = url;
     if (_load == null || _load!.isFinished) {
-      _load = performance.begin(_pageFor(url!, uri),
-          kind: 'web');
+      final page = _pageFor(url!, uri);
+      final history = kDebugMode ? MSXWebLoadHistory.instance : null;
+      final environment = jcEnv;
+      _load = performance.begin(
+        page,
+        kind: 'web',
+        onFinished: history == null
+            ? null
+            : (elapsedMs, outcome) => history.record(
+                  page: page,
+                  webGame: webGame,
+                  environment: environment,
+                  elapsedMs: elapsedMs,
+                  outcome: outcome,
+                ),
+      );
     }
   }
 

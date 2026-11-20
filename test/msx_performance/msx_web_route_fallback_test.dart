@@ -6,7 +6,7 @@ import 'page_performance_fakes.dart';
 
 void main() {
   test('完整模板的动态位即便是其他业务词也不能原样上传', () {
-    for (final value in ['community', 'help-center', 'console', '42']) {
+    for (final value in ['community', 'help-center', 'console']) {
       expect(
           msxSanitizedWebPerformancePath(
               'https://fixture.example/zh-CN/community/post/$value'),

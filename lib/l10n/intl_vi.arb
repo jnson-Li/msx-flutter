@@ -11989,5 +11989,7 @@
     "kyc_benefits_footer": "Hoàn tất xác minh danh tính chỉ trong 1 phút",
     "kyc_benefits_rwa_spot": "Giao dịch RWA giao ngay",
     "kyc_benefits_pre_ipo": "Đăng ký mua Pre-IPO",
-    "kyc_benefits_xcard": "Kích hoạt XCard"
+    "kyc_benefits_xcard": "Kích hoạt XCard",
+    "dev_tool_debug_switches": "Công tắc gỡ lỗi",
+    "dev_tool_show_webview_area": "Hiển thị vùng WebView"
 }
