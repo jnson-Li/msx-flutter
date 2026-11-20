@@ -1,3 +1,4 @@
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
@@ -33,12 +34,10 @@ class MSXConsoleListPageLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = _buildList();
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: onLoadMore == null
-          ? list
-          : MSXConsoleLoadMoreListener(onLoadMore: onLoadMore!, child: list),
-    );
+    final refresher = MSXConsoleRefresh(onRefresh: onRefresh, child: list);
+    return onLoadMore == null
+        ? refresher
+        : MSXConsoleLoadMoreListener(onLoadMore: onLoadMore!, child: refresher);
   }
 
   Widget _buildList() {

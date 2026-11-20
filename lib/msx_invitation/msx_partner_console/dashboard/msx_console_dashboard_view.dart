@@ -1,3 +1,4 @@
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
@@ -66,7 +67,7 @@ class _DashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return MSXConsoleRefresh(
       onRefresh: controller.loadSummary,
       child: ListView(
         padding: const EdgeInsets.only(bottom: MSXUIConstants.spacing40),

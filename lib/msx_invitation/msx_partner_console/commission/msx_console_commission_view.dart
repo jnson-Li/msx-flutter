@@ -1,3 +1,4 @@
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -34,11 +35,11 @@ class MSXConsoleCommissionView extends StatelessWidget {
   Widget build(BuildContext context) {
     return MSXConsoleControllerScope<MSXConsoleCommissionController>(
       create: create ?? () => MSXConsoleCommissionController(market: market),
-      builder: (context, controller) => RefreshIndicator(
+      builder: (context, controller) => MSXConsoleLoadMoreListener(
+        onLoadMore: controller.loadMoreOnScroll,
+        child: MSXConsoleRefresh(
         onRefresh: controller.refreshAll,
-        child: MSXConsoleLoadMoreListener(
-          onLoadMore: controller.loadMoreOnScroll,
-          child: ListView(
+        child: ListView(
             padding:
                 const EdgeInsets.symmetric(vertical: MSXUIConstants.spacing16),
             children: [

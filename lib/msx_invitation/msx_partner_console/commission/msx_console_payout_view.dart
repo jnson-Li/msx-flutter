@@ -1,3 +1,4 @@
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -33,11 +34,11 @@ class MSXConsolePayoutView extends StatelessWidget {
   Widget build(BuildContext context) {
     return MSXConsoleControllerScope<MSXConsolePayoutController>(
       create: create ?? MSXConsolePayoutController.new,
-      builder: (context, controller) => RefreshIndicator(
+      builder: (context, controller) => MSXConsoleLoadMoreListener(
+        onLoadMore: controller.loadMoreOnScroll,
+        child: MSXConsoleRefresh(
         onRefresh: controller.refreshList,
-        child: MSXConsoleLoadMoreListener(
-          onLoadMore: controller.loadMoreOnScroll,
-          child: ListView(
+        child: ListView(
             padding: const EdgeInsets.all(MSXUIConstants.spacing16),
             children: [
               _PayoutFilterCard(controller: controller),

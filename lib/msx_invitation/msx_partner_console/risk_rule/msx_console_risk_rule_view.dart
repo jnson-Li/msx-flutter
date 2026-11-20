@@ -1,3 +1,4 @@
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:get/get.dart';
@@ -101,18 +102,20 @@ class MSXConsoleRiskRuleView extends StatelessWidget {
     final colors = context.cvColors();
     return MSXConsoleControllerScope<MSXConsoleRiskRuleController>(
       create: create ?? MSXConsoleRiskRuleController.new,
-      builder: (context, controller) => RefreshIndicator(
-        onRefresh: controller.load,
-        child: Obx(() {
+      builder: (context, controller) => Obx(() {
           final status = controller.status.value;
           if (status != MSXConsoleLoadStatus.content) {
-            return ListView(
+            return MSXConsoleRefresh(
+              onRefresh: controller.load,
+              child: ListView(
               children: [
                 MSXConsoleStateView(status: status, onRetry: controller.load),
               ],
-            );
+            ));
           }
-          return ListView(
+          return MSXConsoleRefresh(
+            onRefresh: controller.load,
+            child: ListView(
             padding: const EdgeInsets.symmetric(
               vertical: MSXUIConstants.spacing16,
             ),
@@ -141,9 +144,8 @@ class MSXConsoleRiskRuleView extends StatelessWidget {
                 ),
               ),
             ],
-          );
+          ));
         }),
-      ),
     );
   }
 }

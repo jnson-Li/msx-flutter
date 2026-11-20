@@ -91,7 +91,7 @@ Future<void> _pumpListPage(
 
 /// 竖向拖到列表底部。
 Future<void> _scrollToBottom(WidgetTester tester, {bool settle = true}) async {
-  await tester.drag(find.byType(ListView).first, const Offset(0, -4000));
+  await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -4000));
   if (settle) {
     await tester.pumpAndSettle();
   } else {
@@ -181,7 +181,7 @@ void main() {
           .state<ScrollableState>(
             find
                 .descendant(
-                  of: find.byType(ListView).first,
+                  of: find.byType(CustomScrollView).first,
                   matching: find.byType(Scrollable),
                 )
                 .first,
