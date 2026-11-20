@@ -61,10 +61,12 @@ class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
   Future<List<MSXSpotMarketConfig>> fetchSymbols({bool refresh = false}) =>
       _configRepository.loadRwaDirectory(refresh: refresh);
 
+  /// 当前范围（线路 host + 语言）。行情快照据此判断自己是否仍属于当前范围。
+  String get currentScope => _configRepository.currentScope;
+
   /// 本地（内存或落盘快照）是否已有可用目录。有则首屏可以先用它，不必等版本校验。
-  bool get hasUsableDirectory => _configRepository
-      .peekAllMarketConfig()
-      .any(isUsableSpotSymbol);
+  bool get hasUsableDirectory =>
+      _configRepository.peekAllMarketConfig().any(isUsableSpotSymbol);
 
   /// 目录在后台被更新（版本变化）时回调；版本一致不会回调。
   void addDirectoryListener(VoidCallback listener) =>
@@ -128,8 +130,7 @@ class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
       // 不会因为一次校验失败而整体丢失。没有可用币种时继续抛出，由上层沿用原有回退。
       final local = _currencyCache.peek();
       if (local.isEmpty) rethrow;
-      logger.e('RWA 现货币种校验失败，改用本地币种',
-          error: error, stackTrace: stack);
+      logger.e('RWA 现货币种校验失败，改用本地币种', error: error, stackTrace: stack);
       return local;
     }
   }
@@ -201,6 +202,14 @@ class _RwaSpotMarketCache {
   Future<MSXRwaSpotMarketSnapshot>? inflight;
   int generation = 0;
 
+  /// [snapshot] 装配时所属的范围（线路 host + 语言）。读取时范围已变，
+  /// 整个快照（币种名称、报价、板块、开盘价）都属于旧范围，一起作废。
+  /// 数据源没有范围概念时为 null，不做失效判断。
+  String? snapshotScope;
+
+  /// 在途请求发起时的范围。范围变化后旧请求的结果不能被新范围复用。
+  String? inflightScope;
+
   /// 后台目录版本校验是否还没成功。校验失败后置位，之后的非强制加载会重试，
   /// 直到某次校验成功才清除；已安装的快照行为不变。
   bool directoryValidationPending = false;
@@ -234,7 +243,27 @@ class MSXRwaSpotQuotaRepository {
   final String? Function(String currency)? _currencyNameOf;
 
   Map<String, String> get openPrices =>
-      msxRwaSpotOpenPriceMap(_cache.snapshot?.openPrices ?? const []);
+      msxRwaSpotOpenPriceMap(_currentSnapshot()?.openPrices ?? const []);
+
+  /// 当前数据源所属的范围（线路 host + 语言）。数据源没有范围概念时为 null。
+  String? _scopeNow() {
+    final source = _source;
+    return source is MSXRwaSpotHttpMarketSource ? source.currentScope : null;
+  }
+
+  /// 仍属于当前范围的行情快照；范围已变则整个快照作废并返回 null。
+  /// 币种名称、报价、板块和开盘价都随语言或线路变化，只替换目录不够，
+  /// 否则切换语言后会继续显示旧语言的名称和旧范围的行情。
+  MSXRwaSpotMarketSnapshot? _currentSnapshot() {
+    final snapshot = _cache.snapshot;
+    if (snapshot == null) return null;
+    final scope = _scopeNow();
+    if (scope == null || _cache.snapshotScope == scope) return snapshot;
+    _cache.snapshot = null;
+    _cache.snapshotScope = null;
+    _cache.directoryValidationPending = false;
+    return null;
+  }
 
   /// 目录在后台校验后发生变化时回调。页面据此重读列表；版本一致不会回调。
   /// 只有 HTTP 数据源有目录仓库，其他数据源（测试桩）忽略。
@@ -295,7 +324,13 @@ class MSXRwaSpotQuotaRepository {
   }
 
   Future<MSXRwaSpotMarketSnapshot> load({bool force = false}) {
-    final cached = _cache.snapshot;
+    // 范围变了整个快照作废；旧范围的在途请求也不能复用，否则新范围会拿到旧结果。
+    final cached = _currentSnapshot();
+    final scopeNow = _scopeNow();
+    if (_cache.inflightScope != null && _cache.inflightScope != scopeNow) {
+      _cache.inflight = null;
+      _cache.inflightScope = null;
+    }
     if (!force && cached != null) {
       // 快照已装好，但上次后台校验失败：先放出快照，同时在后台重试校验。
       if (_cache.directoryValidationPending) {
@@ -309,9 +344,11 @@ class MSXRwaSpotQuotaRepository {
     }
     final loading = _fetch(force: force);
     _cache.inflight = loading;
+    _cache.inflightScope = scopeNow;
     return loading.whenComplete(() {
       if (identical(_cache.inflight, loading)) {
         _cache.inflight = null;
+        _cache.inflightScope = null;
       }
     });
   }
@@ -370,14 +407,16 @@ class MSXRwaSpotQuotaRepository {
   Future<MSXRwaSpotMarketSnapshot> _fetch({required bool force}) async {
     final source = _source;
     final generation = ++_cache.generation;
-    final previous = _cache.snapshot;
-    final progressive =
-        !force && source is MSXRwaSpotHttpMarketSource && source.hasUsableDirectory;
+    // 请求发起时的范围：只用同范围的旧快照做失败兜底，装配完成时范围若已变则不入缓存。
+    final requestScope = _scopeNow();
+    final previous = _currentSnapshot();
+    final progressive = !force &&
+        source is MSXRwaSpotHttpMarketSource &&
+        source.hasUsableDirectory;
     final Future<_Piece<List<MSXSpotMarketConfig>>> symbolsFuture;
     if (progressive) {
       // 先取本地目录，同时在后台发起版本校验；校验失败只记录，不影响已放出的快照。
-      symbolsFuture =
-          Future.value(_Piece(value: source.peekSymbols()));
+      symbolsFuture = Future.value(_Piece(value: source.peekSymbols()));
       _cache.directoryValidationPending = true;
       unawaited(_validateDirectoryInBackground(source));
     } else {
@@ -415,11 +454,20 @@ class MSXRwaSpotQuotaRepository {
       platesFailed: platesResult.error != null || platesResult.value == null,
       platesError: platesResult.error,
     );
-    // 后发起的刷新先完成时，丢弃先发起的结果，避免旧行情盖住新行情。
+    // 先判断范围，再看是否被后发起的请求取代：范围已变说明这份快照属于旧范围，
+    // 即使后发起的请求还没完成，也不能把它当作兜底返回。顺序反过来的话，
+    // "范围 A 先完成、范围 B 仍在途中"时 [_currentSnapshot] 可能仍是旧范围数据。
+    // 不写入缓存；[load] 会加入范围匹配的在途请求，没有则为当前范围重新发起，
+    // 且会先清掉范围不符的旧登记，所以不会等待自己。
+    if (requestScope != _scopeNow()) {
+      return load();
+    }
+    // 同范围内后发起的刷新先完成时，丢弃先发起的结果，避免旧行情盖住新行情。
     if (generation != _cache.generation) {
-      return _withLatestDirectory(_cache.snapshot ?? snapshot);
+      return _withLatestDirectory(_currentSnapshot() ?? snapshot);
     }
     _cache.snapshot = snapshot;
+    _cache.snapshotScope = requestScope;
     logger.i(
       'RWA现货行情加载完成 symbols=${snapshot.symbols.length} plates=${snapshot.plates.length} tickers=${snapshot.tickers.length} openPrices=${snapshot.openPrices.length} currencies=${snapshot.currencies.length}',
     );
@@ -456,7 +504,7 @@ class MSXRwaSpotQuotaRepository {
     if (currency.isEmpty) {
       return null;
     }
-    return _cache.snapshot?.currencies[currency.trim().toLowerCase()];
+    return _currentSnapshot()?.currencies[currency.trim().toLowerCase()];
   }
 }
 

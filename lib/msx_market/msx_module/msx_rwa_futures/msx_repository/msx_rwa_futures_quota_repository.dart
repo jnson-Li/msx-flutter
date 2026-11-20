@@ -37,9 +37,19 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
   MSXRwaFuturesHttpMarketSource({
     MSXFuturesMarketDataRepository? configRepository,
     MSXFuturesTickerStore? tickerStore,
-  }) : _configRepository =
+    MSXRwaCurrencyCache? currencyCache,
+  })  : _configRepository =
             configRepository ?? MSXFuturesMarketDataRepository.instance,
-        _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance;
+        _tickerStore = tickerStore ?? MSXFuturesTickerStore.instance,
+        _currencyCache = currencyCache ??
+            MSXRwaCurrencyCache(
+              assetType: msxSpotCurrencyAllAssetType,
+              fetch: (version) => MSXHomeRepository().currencies(
+                version: version,
+                assetType: msxSpotCurrencyAllAssetType,
+                gzip: true,
+              ),
+            );
 
   final MSXFuturesMarketDataRepository _configRepository;
   static const _platePath = '/ex/future-u/market/public/plate/v2/list';
@@ -48,14 +58,7 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
 
   /// 全部币种（assetType=3）用于合约标的取 logo，带本地快照和版本校验。
   /// 不传 assetType 只有币币，传 1 只有 RWA 现货；合约标的两边都可能有，所以取全部。
-  final MSXRwaCurrencyCache _currencyCache = MSXRwaCurrencyCache(
-    assetType: msxSpotCurrencyAllAssetType,
-    fetch: (version) => MSXHomeRepository().currencies(
-      version: version,
-      assetType: msxSpotCurrencyAllAssetType,
-      gzip: true,
-    ),
-  );
+  final MSXRwaCurrencyCache _currencyCache;
   @override
   Future<List<MSXFuturesSymbolModel>> fetchSymbols({bool refresh = false}) {
     // 列表和交易入口复用目录有效期；用户刷新时才显式失效。
@@ -102,8 +105,18 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
 
   @override
   Future<Map<String, String>> fetchLogos() async {
-    final currencies = await _currencyCache.load();
-    return msxRwaFuturesLogosFromCurrencyMap(currencies);
+    try {
+      final currencies = await _currencyCache.load();
+      return msxRwaFuturesLogosFromCurrencyMap(currencies);
+    } catch (error, stack) {
+      // 版本校验失败时，本地（内存或落盘）已有可用币种就继续用它的图标：
+      // 冷启动时上层没有进程内的上一份快照可兜底，不用本地数据图标就会整体丢失。
+      // 没有可用币种时继续抛出，由上层沿用原有回退。
+      final local = _currencyCache.peek();
+      if (local.isEmpty) rethrow;
+      logger.e('RWA 合约币种图标校验失败，改用本地币种', error: error, stackTrace: stack);
+      return msxRwaFuturesLogosFromCurrencyMap(local);
+    }
   }
 }
 

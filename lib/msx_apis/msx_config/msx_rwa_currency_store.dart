@@ -215,9 +215,14 @@ class MSXRwaCurrencyCache {
     if (versionOnly && _currencies.isEmpty) {
       throw const _BaselineLostException();
     }
-    final unchanged = versionOnly;
-    if (!unchanged && currencies != null) {
-      _currencies = _toMap(currencies);
+    if (!versionOnly) {
+      // 新版本必须带至少一个可用币种。空列表、缺列表或全部缺名称都是异常响应，
+      // 不能覆盖内存、版本和磁盘，向调用方报错，由上层沿用本地币种兜底。
+      final replacement = currencies == null ? null : _toMap(currencies);
+      if (replacement == null || replacement.isEmpty) {
+        throw StateError('RWA 币种配置没有可用币种');
+      }
+      _currencies = replacement;
       _version = config.version;
       _store.save(assetType, response);
     }

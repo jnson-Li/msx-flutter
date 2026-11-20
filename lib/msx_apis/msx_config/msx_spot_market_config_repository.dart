@@ -47,6 +47,10 @@ class MSXSpotMarketConfigRepository {
   String _scope() =>
       _scopeOverride?.call() ?? _directoryStore?.currentScope ?? '';
 
+  /// 当前范围。上层行情快照用它判断自己装配时的范围是否仍然有效，
+  /// 与目录自身的失效判断使用同一份范围。
+  String get currentScope => _scope();
+
   /// 当前内存目录所属的范围；范围变化后目录、版本、新鲜度都视为失效。
   String? _cacheScope;
 
@@ -254,13 +258,20 @@ class MSXSpotMarketConfigRepository {
     for (var attempt = 0; attempt < _maxScopeRetries; attempt++) {
       var discarded = false;
       var baselineLost = false;
+      var ran = false;
+      // 进入门之前在途请求是否是带版本的校验。强刷要的是不带版本的全量目录，
+      // 只能共享"同样不带版本"的在途请求；在途的若是带版本校验，它返回"版本一致"
+      // 并不能代替全量，必须等它结束后自己再发一次。
+      final inflightWasVersioned = _inflightVersioned;
       await _loadGate.run(() async {
+        ran = true;
         try {
           discarded = !await _loadRwaDirectoryOnce(refresh: forceFull);
         } on _BaselineLostException {
           baselineLost = true;
         }
       });
+      if (forceFull && !ran && inflightWasVersioned) continue;
       if (baselineLost) {
         // 仅版本响应到达时基线已被清掉：不带版本再拉一次完整目录。
         forceFull = true;
@@ -275,7 +286,11 @@ class MSXSpotMarketConfigRepository {
   }
 
   /// 范围变化后最多为新范围重试的次数，避免范围反复变化时无限循环。
-  static const _maxScopeRetries = 3;
+  /// 强刷等待带版本的在途校验后重新进入，也计入同一个上限。
+  static const _maxScopeRetries = 4;
+
+  /// 当前在途的目录请求是否带版本（后台校验）。只在请求执行期间为 true。
+  bool _inflightVersioned = false;
 
   /// 发起一次目录请求。返回 false 表示响应属于旧范围，已被丢弃。
   ///
@@ -286,6 +301,7 @@ class MSXSpotMarketConfigRepository {
     try {
       // 同版本响应可省略目录。失败保留旧目录和有效期，下一次仍可重试。
       final requestedVersion = refresh ? null : _lastVersion;
+      _inflightVersioned = requestedVersion != null;
       // 请求发出时的范围。返回后若范围已变，这份响应属于旧范围，直接丢弃。
       final requestScope = _scope();
       final response = await _rwaLoader(requestedVersion);
@@ -305,12 +321,25 @@ class MSXSpotMarketConfigRepository {
       if (!unchanged && symbols == null) {
         throw StateError('RWA 现货币对目录缺失');
       }
-      if (!unchanged) {
+      // 区分三种响应：同版本省略目录（合法，沿用本地）、带条目的完整目录（替换）、
+      // 其余（新版本却没有任何可用条目）视为异常。异常响应不能清掉有效缓存：
+      // 先校验再动内存、版本、新鲜度和磁盘，失败时一律保持原状并向调用方报错。
+      final Map<String, MSXSpotMarketConfig>? replacement;
+      if (unchanged) {
+        replacement = null;
+      } else {
+        replacement = {
+          for (final item in symbols!)
+            if (item.symbol != null) item.symbol!: item,
+        };
+        if (replacement.isEmpty) {
+          throw StateError('RWA 现货币对目录没有可用条目');
+        }
+      }
+      if (replacement != null) {
         _cacheSymbolDatas
           ..clear()
-          ..addEntries(symbols!
-              .where((item) => item.symbol != null)
-              .map((item) => MapEntry(item.symbol!, item)));
+          ..addAll(replacement);
         // 只有拿到完整目录才落盘；同版本的空响应不覆盖本地快照。
         _directoryStore?.save(response);
       }
@@ -321,6 +350,7 @@ class MSXSpotMarketConfigRepository {
       if (!unchanged) _notifyListeners();
       return true;
     } finally {
+      _inflightVersioned = false;
       _isLoading = false;
     }
   }
