@@ -12,7 +12,6 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_leverage_mode.dart';
-import 'package:msx/msx_futures/msx_models/msx_futures_leader_order_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
 mixin MSXFuturesUserListener {
@@ -35,26 +34,10 @@ mixin MSXFuturesUserListener {
   void didReceiveFuturesUserTrackEntrustData(MSXFuturesOrderModel data);
 }
 
-mixin MSXFuturesCopyTradeListener {
-  // 用户当前带单
-  void didReceiveFuturesUserLeaderOrderData(MSXFuturesLeaderOrderModel data);
-
-  void didReceiveFuturesUserLeaderOrderSummaryData(List<MSXFuturesLeaderOrderModel> list);
-
-  // 用户当前跟单
-  void didReceiveFuturesUserFollowOrderData(MSXFuturesLeaderOrderModel data);
-  // 跟单用户仓位(汇总)
-  void didReceiveFuturesUserFollowOrderSummaryData(MSXFuturesLeaderOrderModel data) {}
-
-  /// 跟单子账户余额
-  void didReceiveFuturesUserFollowBalanceData(MSXFuturesBalance data);
-}
-
 class MSXFuturesUserRepository with FuturesListener {
   MSXFuturesUserRepository({
     required this.type,
     this.delegate,
-    this.copyTradeDelegate,
     this.onUserConnectionRestored,
     this.onUserTrade,
   }) {
@@ -80,7 +63,6 @@ class MSXFuturesUserRepository with FuturesListener {
 
   final MSXKlineMarketType type;
   final MSXFuturesUserListener? delegate;
-  final MSXFuturesCopyTradeListener? copyTradeDelegate;
   /// 可选恢复通知，兼容使用 implements 的历史页面及 K 线监听者。
   final void Function()? onUserConnectionRestored;
   /// 私有成交补查入口，保持其他用户数据监听者的接口不变。
@@ -268,13 +250,6 @@ class MSXFuturesUserRepository with FuturesListener {
     delegate?.didReceiveFuturesUserBalanceData(data);
   }
 
-  /// 用户跟单子账户余额
-  @override
-  void didReceiveFuturesUserFollowBalanceData(FuturesWsManager manager, MSXFuturesBalance data) {
-    if (!_isActiveForCurrentAccount) return;
-    copyTradeDelegate?.didReceiveFuturesUserFollowBalanceData(data);
-  }
-
   /// 用户仓位
   @override
   void didReceiveFuturesUserPositionData(FuturesWsManager manager, MSXFuturesPosition data) {
@@ -295,43 +270,6 @@ class MSXFuturesUserRepository with FuturesListener {
     if (!_isActiveForCurrentAccount) return;
     delegate?.didReceiveFuturesUserOrderData(data);
   }
-
-  // 用户当前带单
-  @override
-  void didReceiveFuturesUserLeaderOrderData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-    if (!_isActiveForCurrentAccount) return;
-    copyTradeDelegate?.didReceiveFuturesUserLeaderOrderData(data);
-  }
-
-  @override
-  void didReceiveFuturesUserLeaderOrderSummaryData(
-      FuturesWsManager manager, List<MSXFuturesLeaderOrderModel> list) {
-    if (!_isActiveForCurrentAccount) return;
-    copyTradeDelegate?.didReceiveFuturesUserLeaderOrderSummaryData(list);
-  }
-
-  // 用户当前跟单
-  @override
-  void didReceiveFuturesUserFollowOrderData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-    if (!_isActiveForCurrentAccount) return;
-    copyTradeDelegate?.didReceiveFuturesUserFollowOrderData(data);
-  }
-
-  @override
-  void didReceiveFuturesUserFollowOrderSummaryData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-    if (!_isActiveForCurrentAccount) return;
-    copyTradeDelegate?.didReceiveFuturesUserFollowOrderSummaryData(data);
-  }
-
-  /// 跟单用户仓位(汇总)
-  // @override
-  // void didReceiveFuturesUserFollowPositionData(
-  //     FuturesWsManager manager, MSXFuturesPositionModel data) {
-  //   copyTradeDelegate?.didReceiveFuturesUserFollowPositionData(data);
-  // }
 
   /// 触发价格
   @override

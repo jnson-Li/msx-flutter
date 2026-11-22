@@ -1,10 +1,10 @@
+import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_common/msx_toast.dart';
-import 'package:msx/msx_spot_trade/msx_repository/msx_copy_spot_repository.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:flutter_svg/svg.dart';
 
@@ -46,7 +46,7 @@ class MSXEditNickNameDialog extends StatefulWidget {
 }
 
 class MSX_EditNickNameState extends State<MSXEditNickNameDialog> {
-  final _copySpotRepository = MSXCopySpotRepository();
+  final _profileRepository = MSXUserCenterRepository();
 
   late final TextEditingController _controller;
 
@@ -197,7 +197,7 @@ class MSX_EditNickNameState extends State<MSXEditNickNameDialog> {
 
   void _updateNickName() {
     MSXLoading.show();
-    _copySpotRepository
+    _profileRepository
         .setNickName(name: _controller.text.toString())
         .then((value) {
       MSXLoading.dismiss();

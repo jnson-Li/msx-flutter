@@ -153,25 +153,6 @@ routes:
     added_time: "2024-01-01"
     version: "1.0"
 
-  # 理财相关
-  finance_overview:
-    path: "/finance/overview"
-    parameters: {}
-    url_example: "msxpro://app.com/finance/overview"
-    module: "理财"
-    description: "理财总览页面"
-    added_time: "2024-01-01"
-    version: "1.0"
-
-  finance_launchpool:
-    path: "/finance/launchpool"
-    parameters: {}
-    url_example: "msxpro://app.com/finance/launchpool"
-    module: "理财"
-    description: "Launchpool"
-    added_time: "2024-01-01"
-    version: "1.0"
-
   # 账户相关
   user_center_account_info:
     path: "/user_center/account_info"
@@ -183,35 +164,6 @@ routes:
     added_time: "2024-01-01"
     version: "1.0"
 
-  # 跟单相关
-  futures_copy_trade_main:
-    path: "/futures/copy-trade-main"
-    parameters: {}
-    url_example: "msxpro://app.com/futures/copy-trade-main"
-    module: "跟单"
-    description: "跟单主页"
-    auth_required: true
-    added_time: "2024-01-01"
-    version: "1.0"
-
-  futures_copy_trade_leader:
-    path: "/futures/copy-trade/leader"
-    parameters:
-      type:
-        type: "string"
-        required: false
-        description: "跟单类型（SPOT：现货跟单，FUTURES：合约跟单，默认合约跟单）"
-      accountId:
-        type: "string"
-        required: true
-        description: "带单员id"
-    url_example: "msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1"
-    module: "跟单"
-    description: "我的带单主页"
-    auth_required: true
-    added_time: "2024-01-01"
-    version: "1.0"
-
   # 资金相关
   wallets_funding_records:
     path: "/wallets/funding-records"
@@ -219,7 +171,7 @@ routes:
       index:
         type: "string"
         required: false
-        description: "类型（Deposit：充值，Withdraw：提现，Transfer：划转，OTCBuy：买币，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）"
+        description: "类型（Deposit：充值，Withdraw：提现，Transfer：划转，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）"
     url_example: "msxpro://app.com/wallets/funding-records?index=Withdraw"
     module: "资金"
     description: "资金历史记录页面"

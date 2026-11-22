@@ -6,8 +6,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_public/msx_country_code_repository.dart';
 import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_math/msx_pledge_mine_math.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_countdown_widget.dart';
+import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_countdown_widget.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_pad/msx_widgets/msx_asset_limit_widget.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_router/msx_launchpad_routers.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_share_widget.dart';
@@ -530,7 +529,7 @@ class MSX_LaunchpadDetailPageState extends State<MSXLaunchpadDetailPage>
                     Visibility(
                       visible: _status != MSXLaunchpadItemStatus.closed,
                       child: MSXJCCountdownWidget(
-                          values: MSXJCPledgeMineMath.second2DHMS(_seconds),
+                          values: launchpadCountdownParts(_seconds),
                           isDetailPage: true),
                     ),
                   ],

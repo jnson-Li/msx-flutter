@@ -3,7 +3,7 @@ import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart'
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
+import 'package:msx/msx_widgets/msx_back_to_top_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_risk_limits_model.dart';

@@ -5,9 +5,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
-import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
@@ -145,7 +142,6 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
                 child: Text(widget.fullName, style: secondaryStyle),
               ),
             ),
-            _buildEarnLabel(context, widget.coinName),
           ],
         ),
       ]
@@ -164,113 +160,6 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
         );
   }
 
-  /// 构建 Earn 标签
-  Widget _buildEarnLabel(BuildContext context, String coinName) {
-    if (coinName.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    if (!Get.isRegistered<MSXFinancialProductDataService>()) {
-      return const SizedBox.shrink();
-    }
-
-    final service = Get.find<MSXFinancialProductDataService>();
-    
-    // 如果数据还没有加载，先触发加载
-    if (!service.hasLoadedData.value && !service.isLoading.value) {
-      service.getProductList();
-    }
-
-    // 使用 Obx 监听 productList 的变化
-    return Obx(() {
-      // 如果数据列表为空，不显示
-      if (service.productList.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      
-      final product = _findMatchedProduct(service.productList, coinName);
-      if (product == null) {
-        return const SizedBox.shrink();
-      }
-
-      final apr = _formatApr(product.maxApy ?? product.minApy);
-      if (apr.isEmpty || apr == '--') {
-        return const SizedBox.shrink();
-      }
-
-      final currency = (product.currencyName ?? '').toUpperCase();
-      final productId = product.productId;
-
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: GestureDetector(
-          onTap: () {
-            if (productId?.isNotEmpty != true) {
-              return;
-            }
-
-            try {
-              final path = MSXFinanceRouters.savingsPurchase(
-                productId: productId!,
-                currency: currency,
-              );
-              context.push(path);
-            } catch (e) {
-            }
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: context.cvColors().positive.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(4),
-            ),
-                child: Text(
-                  '${context.l10n().trade_finance_max_apr} $apr%',
-                  style: context.cvColors().positive.s10W500,
-                ),
-          ),
-        ),
-      );
-    });
-  }
-
-  /// 查找匹配的理财产品
-  MSXFinancialProductModel? _findMatchedProduct(
-      List<MSXFinancialProductModel> productList, String coinName) {
-    if (coinName.isEmpty) {
-      return null;
-    }
-
-    final normalizedCoinName = coinName.toLowerCase().trim();
-    
-    return productList.firstWhereOrNull((product) {
-      final currency = product.currencyName;
-      if (currency == null || currency.isEmpty) {
-        return false;
-      }
-      final normalizedCurrency = currency.toLowerCase().trim();
-      return normalizedCurrency == normalizedCoinName;
-    });
-  }
-
-  /// 格式化 APR
-  String _formatApr(String? value) {
-    if (value == null || value.isEmpty) {
-      return '--';
-    }
-
-    final number = double.tryParse(value);
-    if (number == null) {
-      return value;
-    }
-
-    if (number == number.roundToDouble()) {
-      return number.toInt().toString();
-    }
-
-    final fixed = number.toStringAsFixed(2);
-    return fixed.isEmpty ? '0' : fixed;
-  }
 }
 
 class MSXWalletSpotItemShimmerWidget extends StatelessWidget {

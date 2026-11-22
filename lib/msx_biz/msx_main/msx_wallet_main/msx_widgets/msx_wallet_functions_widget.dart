@@ -1,6 +1,5 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
@@ -59,20 +58,6 @@ class MSXWalletFunctionsWidgetState
                     },
                     child: _walletFunction(context.l10n().home_trade,
                         MsximageAsset.assetSvgMsxWalletsWalletBuy))),
-          // if (widget.type == WALLET_SPOT)
-          //   // 买币
-          //   Expanded(
-          //       child: InkWell(
-          //     onTap: () {
-          //       EasyThrottle.throttle(
-          //           'wallet-on-purchase', const Duration(milliseconds: 500),
-          //           () {
-          //         bugCoinMakeThirdParty();
-          //       });
-          //     },
-          //     child: _walletFunction(context.l10n().buy_crypto_simple,
-          //         MsximageAsset.assetSvgMsxWalletsWalletBuy),
-          //   )),
           if (widget.type == WALLET_OVERVIEW ||
               widget.type == WALLET_SPOT ||
               widget.type == WALLET_CONTRACT ||
@@ -119,28 +104,6 @@ class MSXWalletFunctionsWidgetState
                 },
                 child: _walletFunction(context.l10n().wallet_transfer_f,
                     MsximageAsset.assetSvgMsxWalletsWalletTransfer),
-              ),
-            ),
-          if (widget.type == WALLET_FINANCIA)
-            // 理财专区
-            Expanded(
-              child: InkWell(
-                onTap: () {
-                  openFinancingPageNew(context);
-                },
-                child: _walletFunction(context.l10n().finance_products_title,
-                    MsximageAsset.assetSvgMsxWalletsWalletFinancial),
-              ),
-            ),
-          if (widget.type == WALLET_FINANCIA)
-            // 理财订单
-            Expanded(
-              child: InkWell(
-                onTap: () {
-                  context.push(MSXFinanceRouters.financeOrderPage);
-                },
-                child: _walletFunction(context.l10n().finance_order_list_title,
-                    MsximageAsset.assetSvgMsxWalletsWalletOrder),
               ),
             ),
           if (widget.type == WALLET_STOCK)

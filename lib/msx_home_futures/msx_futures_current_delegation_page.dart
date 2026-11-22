@@ -108,8 +108,6 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     if (_showOrderList.isEmpty) {
       if (!MSXUserInfoManager().isLogin() || _availableBalance > 0)
         return MSXJCFuturesEmptyGuide(
-          pageType: MSXJCFuturesPageType.orders,
-          coinType: _coinType,
           text: context.l10n().spot_no_entrust,
           padding: const EdgeInsets.only(top: 80, bottom: 40, left: 32, right: 32),
         );

@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -7,7 +6,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/cex_copy_trade/msx_model/msx_copy_trade_order_widget_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -19,10 +17,8 @@ class MSXSpotTradeBottomWidget extends StatefulWidget {
       required this.bizType,
       this.product = MSXSpotProduct.spot,
       required this.tabController,
-      this.leaderApplyState,
       this.orderingList,
       this.profitTrackList,
-      this.copyTradeOrderData,
       required this.hideOtherSymbol,
       this.currentSymbol});
 
@@ -33,7 +29,6 @@ class MSXSpotTradeBottomWidget extends StatefulWidget {
   final MSXSpotProduct product;
 
   /// 带单员申请状态
-  final MSXLeaderApplyState? leaderApplyState;
 
   //当前委托列表
   final List<MSXSpotOrderInfo>? orderingList;
@@ -42,7 +37,6 @@ class MSXSpotTradeBottomWidget extends StatefulWidget {
   final List<MSXSpotOrderInfo>? profitTrackList;
 
   /// 我的跟/带单列表
-  final List<MSXCopyTradePositionWidgetModel>? copyTradeOrderData;
 
   //是否隐藏其他交易对
   final bool hideOtherSymbol;
@@ -84,16 +78,6 @@ class MSXSpotTradeBottomWidgetState
     List<Tab> tabs = [
       _bottomAlignedTab('${context.l10n().current_ordering}($length)'),
     ];
-    // TODO 暂时隐藏当前跟单
-    // if (widget.bizType == MSXBizType.spot &&
-    //     MSXUserInfoManager().isSubAccount() == false) {
-    //   tabs.add(Tab(
-    //     text: widget.leaderApplyState == MSXLeaderApplyState.audit
-    //         ? '${context.l10n().futures_currently_documenting}(${widget.copyTradeOrderData?.length ?? 0})'
-    //         : '${context.l10n().futures_currently_documenting_copy}(${widget.copyTradeOrderData?.length ?? 0})',
-    //     height: 30,
-    //   ));
-    // }
     tabs.add(_bottomAlignedTab(context.l10n().property)); //资产
 
     return Container(

@@ -17,7 +17,6 @@ import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_spotlight_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_upcoming_card.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_home_savings_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_vertical_fade.dart';
 
 /// 首页卡片组件
@@ -77,8 +76,7 @@ class MSXHomeCardWidget extends StatelessWidget {
           cardWidget = _builUnLoginGiftView(context);
           break;
         case MSXHomeCardType.savings:
-          cardWidget = _buildSavingsCard(context);
-          break;
+          return const SizedBox.shrink();
       }
       return RepaintBoundary(child: cardWidget);
     } catch (e) {
@@ -185,12 +183,5 @@ class MSXHomeCardWidget extends StatelessWidget {
   ///未登录显示Gife
   Widget _builUnLoginGiftView(context) {
     return const MSXHomeUnLoginTopView();
-  }
-
-  /// Savings (理财) 卡片
-  Widget _buildSavingsCard(BuildContext context) {
-    return Container(
-      child: const MSXHomeSavingsCard(),
-    );
   }
 }

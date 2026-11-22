@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_application/msx_application_routes.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_setting/msx_futures_settings_page.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_launchpad_main_page.dart';
@@ -768,7 +767,6 @@ final GoRouter routers = GoRouter(
   routes: _pageLoadObserver.registerRoutes(<RouteBase>[
     ...MSXCountryCodeRouters.routersList,
     ...MSXSettingsRouters.routersList,
-    ...MSXFinanceRouters.routerList,
     ...MSXJCFuturesRouters.routerList,
     ...MSXUserCenterRouters.routersList,
     ...MSXIdentityVerificationRouters.routersList,

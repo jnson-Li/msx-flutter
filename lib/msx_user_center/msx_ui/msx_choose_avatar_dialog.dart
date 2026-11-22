@@ -1,9 +1,9 @@
+import 'package:msx/msx_user_center/msx_repository/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
+import 'package:msx/msx_untils/msx_image_picker_util.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -345,7 +345,7 @@ class MSX_ChooseAvatarBottomSheetState extends State<MSXChooseAvatarBottomSheet>
   /// 加载成功后再执行 setState 更新头像展示，避免头像先切换为加载中状态
   void uploadImg(String img) {
     EasyLoading.show();
-    MSXCopyFuturesRepository.uploadFileUserCenter(img).then((valueHeadImg) {
+    MSXUserCenterRepository().uploadFileUserCenter(img).then((valueHeadImg) {
       // 异步回调返回后需确认弹窗仍在页面中，避免销毁后使用 context
       if (!mounted) {
         MSXLoading.dismiss();

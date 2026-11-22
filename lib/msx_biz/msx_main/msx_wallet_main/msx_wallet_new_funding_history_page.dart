@@ -2,7 +2,7 @@ import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx.dart';
 import 'package:intl/intl.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
+import 'package:msx/msx_widgets/msx_date_filter_view.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_history_controller.dart';

@@ -6,7 +6,6 @@ import 'package:msx/msx_widgets/msx_custom_indicator.dart';
 
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
-import 'package:msx/main.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 
 /// 路由参数：值为 `0` 时隐藏充值、提现 Tab（币币现货入口），缺失或其他值都展示。
@@ -18,7 +17,7 @@ bool spotFundsHistoryIncludeDepositWithdraw(String? queryValue) => queryValue !=
 /// 币币现货已不承接充提，从币币现货进入时不展示充值、提现。
 @visibleForTesting
 List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
-        {required bool showFinancial, bool includeDepositWithdraw = true}) =>
+        {bool includeDepositWithdraw = true}) =>
     [
       if (includeDepositWithdraw) MSXSpotFundsHistoryTag.Deposit,
       if (includeDepositWithdraw) MSXSpotFundsHistoryTag.Withdraw,
@@ -27,9 +26,7 @@ List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
       // MSXSpotFundsHistoryTag.NFT,
       MSXSpotFundsHistoryTag.Trade,
       // MSXSpotFundsHistoryTag.Distribute,
-      if (showFinancial) MSXSpotFundsHistoryTag.Financial,
       MSXSpotFundsHistoryTag.launchpad,
-      // MSXSpotFundsHistoryTag.StakingLending,
       // MSXSpotFundsHistoryTag.Event,
     ];
 
@@ -63,7 +60,6 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
   late TabController _tabController;
 
   late final _tabItems = spotFundsHistoryTabs(
-      showFinancial: Global.channelConfigModel?.appConfig?.hideWealthManagement == false,
       includeDepositWithdraw: widget.includeDepositWithdraw);
 
   @override

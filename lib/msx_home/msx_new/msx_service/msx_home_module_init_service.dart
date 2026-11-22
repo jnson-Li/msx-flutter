@@ -5,7 +5,6 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'msx_home_security_preload_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_card_storage_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_countdown_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_ad_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_version_service.dart';
@@ -106,11 +105,6 @@ class MSXHomeModuleInitService extends GetxService {
     }
     if (!Get.isRegistered<MSXHomeMarketDetailService>()) {
       Get.put<MSXHomeMarketDetailService>(MSXHomeMarketDetailService(), permanent: true);
-    }
-
-    // 初始化金融产品数据服务（用于交易 tab 和资产 tab）
-    if (!Get.isRegistered<MSXFinancialProductDataService>()) {
-      Get.put<MSXFinancialProductDataService>(MSXFinancialProductDataService(), permanent: true);
     }
 
     // 清理升级前保存的旧公告缓存，键不存在时按成功处理。

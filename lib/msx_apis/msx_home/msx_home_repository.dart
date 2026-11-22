@@ -12,7 +12,6 @@ import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_balance_analysis.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_kline_model.dart';
-import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -34,9 +33,6 @@ class MSXHomeRepository {
   final String _spotV4Market = '/ex/spot/market';
 
   final String _walletV4Balance = '/ex/spot/balance';
-
-  final String _futuresCopyTradeUserPublic =
-      '/ex/future-u/user/public/copy-trade';
 
   /// 日程表
   String get _scheduleList => '$_jcNotice/public/schedule/list';
@@ -69,10 +65,6 @@ class MSXHomeRepository {
 
   /// 设置自定义金刚区
   String get _vajraDistrict => '$_jcApp/private/vajra-district';
-
-  /// 精英交易员首页
-  String get _eliteLeaderList =>
-      '$_futuresCopyTradeUserPublic/elite-leader-list';
 
   /// 悬浮广告
   String get _advertSpace => '$_jcApp/public/advert-space';
@@ -160,7 +152,6 @@ class MSXHomeRepository {
   String get _userSpotSymbolLimit => "/ex/spot/order/public/symbol-country-disallowed/info";
 
   // 金融产品列表
-  //final String _financialList = '/ex/spot/market/public/finance/currency-rate-info';
 }
 
 extension MSXHomeRequest on MSXHomeRepository {
@@ -270,20 +261,6 @@ extension MSXHomeRequest on MSXHomeRepository {
     final result = await MSXRequest()
         .put(path: _vajraDistrict, data: {'vajraDistrictIds': ids, 'reset' : reset ? '1' : '0'});
     return result;
-  }
-
-  /// 精英交易员首页，每组展示前[size]名(不传默认3)
-  Future<List<MSXFuturesCopyTradeEliteLeader>?> getEliteLeaderList(
-      {int size = 6}) async {
-    final result = await MSXRequest()
-        .get(path: _eliteLeaderList, queryParameters: {'size': size});
-    if (result is List) {
-      return result
-          .map((e) => MSXFuturesCopyTradeEliteLeader.fromJson(e))
-          .toList();
-    } else {
-      return null;
-    }
   }
 
   /// 悬浮广告
@@ -656,11 +633,4 @@ extension MSXHomeRequest on MSXHomeRepository {
   }
 
   /// 获取金融产品列表
-  Future<List<MSXFinancialProductModel>?> getFinancialList() async {
-    // final result = await MSXRequest().get(path: _financialList);
-    // if (result is List) {
-    //   return result.map((e) => MSXFinancialProductModel.fromJson(e)).toList();
-    // }
-    return null;
-  }
 }

@@ -105,6 +105,7 @@ List<MSXJCFuturesPageType> visibleFuturesPages({
   required List<MSXJCFuturesPageType> pageTypes,
 }) {
   final visiblePages = List<MSXJCFuturesPageType>.from(pageTypes);
+  visiblePages.removeWhere((page) => page == MSXJCFuturesPageType.none);
   if (market == MSXKlineMarketType.rwaFutures) {
     visiblePages.remove(MSXJCFuturesPageType.coupons);
   }

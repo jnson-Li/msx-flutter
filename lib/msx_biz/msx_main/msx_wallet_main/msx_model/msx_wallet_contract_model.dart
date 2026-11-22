@@ -24,9 +24,6 @@ class MSXWalletContractCoinModel {
   //折合金额
   String? convertBtcAmount;
 
-  // 跟单子账号资产
-  String? copyTradingBalance;
-
   //币种精度
   int? precision;
 

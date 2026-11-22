@@ -173,7 +173,7 @@ class MSX_DevToolRouteTestWidgetState extends State<MSXDevToolRouteTestWidget> {
               child: TextField(
                 controller: _urlController,
                 decoration: InputDecoration(
-                  hintText: 'msxpro://app.com/finance/launchpool',
+                  hintText: 'msxpro://app.com/wallets/funding-records?index=Withdraw',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

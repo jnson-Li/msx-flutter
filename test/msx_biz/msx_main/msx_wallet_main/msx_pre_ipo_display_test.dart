@@ -32,7 +32,6 @@ void main() {
       appConfig: MSXAppConfig(
         hideFutures: false,
         hideStock: false,
-        hideWealthManagement: false,
         hideOnChain: false,
         hideFunds: false,
       ),

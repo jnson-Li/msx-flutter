@@ -294,8 +294,6 @@ class MSXWalletHeadWidgetState extends State<MSXWalletHeadWidget> {
       pushFuturesUFundingRecords(index: 3);
     } else if (widget.type == WALLET_STOCK) {
       pushFundingRecords(context, index: MSXSpotFundsHistoryTag.MSXTransfer);
-    } else if (widget.type == WALLET_FINANCIA) {
-      pushFinanceFundingRecords(context);
     } else if (widget.type == WALLET_ONCHAIN) {
       pushChainRecords(context);
     }

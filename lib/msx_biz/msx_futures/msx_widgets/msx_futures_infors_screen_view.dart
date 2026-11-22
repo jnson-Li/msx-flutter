@@ -1,5 +1,5 @@
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
+import 'package:msx/msx_widgets/msx_order_summary_row.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';

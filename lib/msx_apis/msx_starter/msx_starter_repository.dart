@@ -152,6 +152,22 @@ extension MSXStarterRequest on MSXStarterRepository {
     return resultJson;
   }
 
+  /// 查询 Launchpad 已申购数量
+  Future<String?> productPosition({
+    required int productId,
+  }) async {
+    var params = {"productId": productId};
+    try {
+      final result = await MSXRequest().get(path: '$_balancePath/finance/product-position', queryParameters: params);
+      if (result is String) {
+        return result;
+      }
+      return null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   /// 查询个人资金限制对应可申购额
   Future<String?> getMaxCanSubscribe({required int productId}) async {
     final result = await MSXRequest()

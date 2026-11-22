@@ -3,18 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_position_share_widget.dart';
 
 /// 不同分享类型下海报标签与价格区的回归测试：
-/// 海报改版后曾丢失按 type 区分的内容（history 的平均平仓价、leader/multiple 的专属文案）。
+/// 海报改版后曾丢失按 type 区分的内容（history 的平均平仓价、multiple 的总收益率）。
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  MSXJCFuturesShareModel buildBean({MSXRecentDays? days, int positions = 0}) {
+  MSXJCFuturesShareModel buildBean({int positions = 0}) {
     final bean = MSXJCFuturesShareModel(
       positionSide: 'LONG',
       positionSideLabel: '做多',
@@ -36,7 +35,6 @@ void main() {
       qrAddress: 'https://example.com/register?ref=AVZNUFOL',
       positions: positions,
     );
-    bean.days = days;
     return bean;
   }
 
@@ -110,19 +108,6 @@ void main() {
     expect(find.text('AAPLUSD'), findsNothing);
     expect(find.text('最新价格 (USDT)'), findsNothing);
     expect(find.text('200.50'), findsNothing);
-  });
-
-  testWidgets('leader 展示跟单标题与近 N 天收益率，没有币对名和价格区', (tester) async {
-    await pumpPoster(tester, MSXFuturesShareType.leader,
-        buildBean(days: MSXRecentDays.lastSevenDay),
-        showPNL: false, showRoi: true);
-
-    expect(find.text('AAPLUSD'), findsNothing);
-    expect(find.text('合约跟单'), findsOneWidget);
-    expect(find.text('近7天收益率'), findsOneWidget);
-    expect(find.text('最新价格 (USDT)'), findsNothing);
-    expect(find.text('200.50'), findsNothing);
-    expect(find.text('13.99'), findsNothing);
   });
 
   testWidgets('英文环境下方向与合约类型标签走本地化，不出现中文', (tester) async {

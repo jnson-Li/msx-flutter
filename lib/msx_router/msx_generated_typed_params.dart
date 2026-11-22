@@ -122,31 +122,6 @@ class MSXFuturesUsdMParams {
   }
 }
 
-/// 我的带单主页参数
-class MSXFuturesCopyTradeLeaderParams {
-  final String? type;
-  final String accountId;
-
-  const MSXFuturesCopyTradeLeaderParams({
-    this.type,
-    required this.accountId,
-  });
-
-  Map<String, dynamic> toMap() {
-    return {
-      'type': type,
-      'accountId': accountId,
-    };
-  }
-
-  factory MSXFuturesCopyTradeLeaderParams.fromMap(Map<String, dynamic> map) {
-    return MSXFuturesCopyTradeLeaderParams(
-      type: map['type'] as String?,
-      accountId: map['accountId'] as String,
-    );
-  }
-}
-
 /// 资金历史记录页面参数
 class MSXWalletsFundingRecordsParams {
   final String? index;

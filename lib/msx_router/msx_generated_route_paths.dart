@@ -13,11 +13,7 @@ enum MSXGeneratedRoutePaths {
   TradeSpot,
   Futures,
   FuturesUsdM,
-  FinanceOverview,
-  FinanceLaunchpool,
   UserCenterAccountInfo,
-  FuturesCopyTradeMain,
-  MSXFuturesCopyTradeLeader,
   WalletsFundingRecords,
   FuturesHistoryRecord,
   Deposit,
@@ -55,16 +51,8 @@ extension MSXGeneratedRoutePathsExtension on MSXGeneratedRoutePaths {
         return '/futures';
       case MSXGeneratedRoutePaths.FuturesUsdM:
         return '/futures/usd-m';
-      case MSXGeneratedRoutePaths.FinanceOverview:
-        return '/finance/overview';
-      case MSXGeneratedRoutePaths.FinanceLaunchpool:
-        return '/finance/launchpool';
       case MSXGeneratedRoutePaths.UserCenterAccountInfo:
         return '/user_center/account_info';
-      case MSXGeneratedRoutePaths.FuturesCopyTradeMain:
-        return '/futures/copy-trade-main';
-      case MSXGeneratedRoutePaths.MSXFuturesCopyTradeLeader:
-        return '/futures/copy-trade/leader';
       case MSXGeneratedRoutePaths.WalletsFundingRecords:
         return '/wallets/funding-records';
       case MSXGeneratedRoutePaths.FuturesHistoryRecord:

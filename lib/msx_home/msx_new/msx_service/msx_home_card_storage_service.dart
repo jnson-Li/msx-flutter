@@ -78,14 +78,6 @@ class MSXHomeCardStorageService extends GetxService {
       //   showWhenLoggedIn: true,
       //   showWhenNotLoggedIn: false, // 未登录时不显示，避免异常
       // ),
-      // 交易所矩阵-暂无此模块，暂时去掉
-      // MSXHomeCardModel(
-      //   id: 'savings',
-      //   type: MSXHomeCardType.savings,
-      //   isVisible: true,
-      //   showWhenLoggedIn: true,
-      //   showWhenNotLoggedIn: false, // 未登录时不显示，避免异常
-      // ),
       MSXHomeCardModel(
         id: 'upcoming',
         type: MSXHomeCardType.upcoming,
@@ -148,6 +140,7 @@ class MSXHomeCardStorageService extends GetxService {
             item.type == MSXHomeCardType.community ||
             item.type == MSXHomeCardType.exploreJu ||
             item.type == MSXHomeCardType.exploreJuNoLogin ||
+            item.type == MSXHomeCardType.savings ||
             item.id == 'community' ||
             item.id == 'search' ||
             item.id == 'explore_ju_no_login' ||

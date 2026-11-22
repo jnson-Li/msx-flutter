@@ -10,6 +10,23 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 
 void main() {
+  test('钱包资金记录深链继续打开对应标签', () {
+    final withdraw = Uri.parse(
+      MSXRedirectRouteHandler.handleInitialRoute(
+        'msxpro://app.com/wallets/funding-records?index=Withdraw',
+      )!,
+    );
+    expect(withdraw.path, MSXRouterManifest.spotFundsHistoryPath);
+    expect(withdraw.queryParameters, {'type': 'Withdraw'});
+
+    final deposit = Uri.parse(
+      MSXRedirectRouteHandler.handleInitialRoute('/wallets/funding-records')!,
+    );
+    expect(deposit.path, MSXRouterManifest.spotFundsHistoryPath);
+    expect(deposit.queryParameters, {'type': 'Deposit'});
+  });
+
+
   test('提币缺少币种时进入选币，非法类型回退为 0', () {
     final missing = Uri.parse(
       MSXRedirectRouteHandler.handleInitialRoute('/withdraw')!,

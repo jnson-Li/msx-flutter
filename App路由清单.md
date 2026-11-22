@@ -193,32 +193,6 @@ msxpro://app.com/trade/spot?market=btc_usdt&side=SELL
 
 ---
 
-### 理财
-
-#### 理财总览页面
-
-- **路由键**: `finance_overview`
-- **路径**: `/finance/overview`
-- **模块**: `理财`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 否
-- **示例URL**: `msxpro://app.com/finance/overview`
-
----
-
-#### Launchpool
-
-- **路由键**: `finance_launchpool`
-- **路径**: `/finance/launchpool`
-- **模块**: `理财`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 否
-- **示例URL**: `msxpro://app.com/finance/launchpool`
-
----
-
 ### 行情
 
 #### 行情-现货
@@ -354,40 +328,7 @@ msxpro://app.com/trade/spot?market=btc_usdt&side=SELL
 
 | 参数名 | 类型 | 必填 | 默认值 | 描述 |
 |--------|------|------|--------|------|
-| index | string | 否 | - | 类型（Deposit：充值，Withdraw：提现，Transfer：划转，OTCBuy：买币，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值） |
-
----
-
-### 跟单
-
-#### 跟单主页
-
-- **路由键**: `futures_copy_trade_main`
-- **路径**: `/futures/copy-trade-main`
-- **模块**: `跟单`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 是
-- **示例URL**: `msxpro://app.com/futures/copy-trade-main`
-
----
-
-#### 我的带单主页
-
-- **路由键**: `futures_copy_trade_leader`
-- **路径**: `/futures/copy-trade/leader`
-- **模块**: `跟单`
-- **版本**: `1.0`
-- **添加时间**: `2024-01-01`
-- **需要认证**: 是
-- **示例URL**: `msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1`
-
-**参数**:
-
-| 参数名 | 类型 | 必填 | 默认值 | 描述 |
-|--------|------|------|--------|------|
-| type | string | 否 | - | 跟单类型（SPOT：现货跟单，FUTURES：合约跟单，默认合约跟单） |
-| accountId | string | 是 | - | 带单员id |
+| index | string | 否 | - | 类型（Deposit：充值，Withdraw：提现，Transfer：划转，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值） |
 
 ---
 

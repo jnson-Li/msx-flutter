@@ -10,7 +10,6 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_chain_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_contract_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_controller_manager.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_financial_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_overview_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_pre_ipo_controller.dart';
@@ -61,15 +60,6 @@ class _FakeStock extends MSXWalletStockController {
   void onClose() {}
   @override
   void gettingStatus() => _calls.add('stock.status');
-}
-
-class _FakeFinancial extends MSXWalletFinancialController {
-  @override
-  void onInit() {}
-  @override
-  void onClose() {}
-  @override
-  void gettingStatus() => _calls.add('financial.status');
 }
 
 class _FakeChain extends MSXWalletChainController {
@@ -146,7 +136,6 @@ void _registerAll() {
   Get.put<MSXWalletSpotController>(_FakeSpot());
   Get.put<MSXWalletContractController>(_FakeContract());
   Get.put<MSXWalletStockController>(_FakeStock());
-  Get.put<MSXWalletFinancialController>(_FakeFinancial());
   Get.put<MSXWalletChainController>(_FakeChain());
   Get.put<MSXWalletNewFundingController>(_FakeNewFunding());
   Get.put<MSXWalletPreIpoController>(_FakePreIpo());
@@ -189,18 +178,15 @@ void main() {
       Get.find<MSXWalletSpotController>().isWaitingLoad.value = false;
       Get.find<MSXWalletContractController>().isWaitingLoad.value = false;
       Get.find<MSXWalletStockController>().isWaitingLoad.value = false;
-      Get.find<MSXWalletFinancialController>().isWaitingLoad.value = false;
       Get.find<MSXWalletChainController>().isWaitingLoad.value = false;
 
       MSXWalletControllerManager.exitLoginRefreshState();
 
-      // 现货、合约、股票、理财、链上都回到等待加载，页面不再展示上一个用户的数据。
+      // 现货、合约、股票、链上都回到等待加载，页面不再展示上一个用户的数据。
       expect(Get.find<MSXWalletSpotController>().isWaitingLoad.value, isTrue);
       expect(
           Get.find<MSXWalletContractController>().isWaitingLoad.value, isTrue);
       expect(Get.find<MSXWalletStockController>().isWaitingLoad.value, isTrue);
-      expect(
-          Get.find<MSXWalletFinancialController>().isWaitingLoad.value, isTrue);
       expect(Get.find<MSXWalletChainController>().isWaitingLoad.value, isTrue);
       // 私有余额轮询必须停止，不能在退出登录后继续请求。
       expect(_calls, contains('contract.stopPolling'));
@@ -217,7 +203,6 @@ void main() {
       Get.put<MSXWalletSpotController>(_FakeSpot());
       Get.put<MSXWalletContractController>(_FakeContract());
       Get.put<MSXWalletStockController>(_FakeStock());
-      Get.put<MSXWalletFinancialController>(_FakeFinancial());
       Get.put<MSXWalletChainController>(_FakeChain());
 
       expect(MSXWalletControllerManager.exitLoginRefreshState, returnsNormally);
@@ -234,14 +219,11 @@ void main() {
       Get.delete<MSXWalletContractController>();
       Get.put<MSXWalletContractController>(_ThrowingContract());
       Get.find<MSXWalletStockController>().isWaitingLoad.value = false;
-      Get.find<MSXWalletFinancialController>().isWaitingLoad.value = false;
       Get.find<MSXWalletChainController>().isWaitingLoad.value = false;
 
       expect(MSXWalletControllerManager.exitLoginRefreshState, returnsNormally);
 
       expect(Get.find<MSXWalletStockController>().isWaitingLoad.value, isTrue);
-      expect(
-          Get.find<MSXWalletFinancialController>().isWaitingLoad.value, isTrue);
       expect(Get.find<MSXWalletChainController>().isWaitingLoad.value, isTrue);
       expect(_calls, contains('rwaContract.stopPolling'));
       expect(_calls, contains('funding.clear'));

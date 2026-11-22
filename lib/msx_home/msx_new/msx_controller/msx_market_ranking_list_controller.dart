@@ -30,8 +30,7 @@ import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_fav_stock_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stocks_market_model.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_constants/msx_on_chain_constant.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_chain_quota_prefs.dart';
@@ -335,7 +334,6 @@ class MSXMarketRankingListController extends GetxController
       (context, doNext) {
     doNextIfFuturesOpened(
       context,
-      copyTradeType: MSXCopyTradeType.futures,
       doNext: doNext,
     );
   };

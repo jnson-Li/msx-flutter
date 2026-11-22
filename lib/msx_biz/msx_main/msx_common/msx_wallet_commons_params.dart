@@ -8,8 +8,6 @@ const int WALLET_SPOT=1;
 const int WALLET_CONTRACT=2;
 ///合约
 const int WALLET_STOCK=3;
-///理财
-const int WALLET_FINANCIA=4;
 ///onchain
 const int WALLET_ONCHAIN=5;
 ///旧资金账户，对应 JuPay。

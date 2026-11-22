@@ -21,9 +21,6 @@ class MSXHomeMarketConfigService extends GetxController {
   /// 上次的 upcoming 数据状态
   bool _lastUpcomingWasNull = true;
   
-  /// 上次的 financial 数据
-  MSXFinancialModel? _lastFinancialData;
-
   @override
   void onInit() {
     super.onInit();
@@ -40,19 +37,6 @@ class MSXHomeMarketConfigService extends GetxController {
     }
   }
 
-  /// 检查 financial 数据是否有变化
-  bool _hasFinancialDataChanged(MSXFinancialModel? newData, MSXFinancialModel? oldData) {
-    if (newData == null && oldData == null) return false;
-    if (newData == null || oldData == null) return true;
-
-    return newData.currencyName != oldData.currencyName ||
-           newData.currencyId != oldData.currencyId ||
-           newData.minApy != oldData.minApy ||
-           newData.maxApy != oldData.maxApy ||
-           newData.productId != oldData.productId ||
-           newData.financialType != oldData.financialType;
-  }
-
   /// 加载市场配置数据
   Future<void> loadMarketConfigData({bool forceRefresh = false}) async {
     try {
@@ -61,10 +45,6 @@ class MSXHomeMarketConfigService extends GetxController {
       final configData = await _homeRepository.getHomeMarketConfig();
       final currentUpcomingIsNull = configData?.upcoming == null;
       final upcomingStateChanged = _lastUpcomingWasNull != currentUpcomingIsNull;
-      
-      // 检查 financial 数据是否有变化
-      final currentFinancial = configData?.financial;
-      final financialDataChanged = _hasFinancialDataChanged(currentFinancial, _lastFinancialData);
       
       // 更新数据
       marketData.value = configData;
@@ -75,14 +55,13 @@ class MSXHomeMarketConfigService extends GetxController {
         _handleFearGreed(configData);
       }
       
-      // 当 upcoming 状态发生变化、financial 数据变化或强制刷新时更新UI
-      if (upcomingStateChanged || financialDataChanged || forceRefresh) {
+      // 当 upcoming 状态发生变化或强制刷新时更新UI
+      if (upcomingStateChanged || forceRefresh) {
         update();
       }
       
       // 更新上次的状态
       _lastUpcomingWasNull = currentUpcomingIsNull;
-      _lastFinancialData = currentFinancial;
       
     } catch (e) {
       hasLoadedData.value = true;
@@ -113,9 +92,6 @@ class MSXHomeMarketConfigService extends GetxController {
   /// 获取恐惧贪婪指数数据
   MSXFearAndGreedIndexModel? get fearAndGreedIndexData => marketData.value?.fearAndGreedIndex;
 
-  /// 获取金融产品数据
-  MSXFinancialModel? get financialData => marketData.value?.financial;
-
   /// 检查是否有即将上线数据
   bool get hasUpcomingData => upcomingData != null;
 
@@ -124,9 +100,6 @@ class MSXHomeMarketConfigService extends GetxController {
 
   /// 检查是否有恐惧贪婪指数数据
   bool get hasFearAndGreedIndexData => fearAndGreedIndexData != null;
-
-  /// 检查是否有金融产品数据
-  bool get hasFinancialData => financialData != null;
 
   /// 获取即将上线币种符号
   String? get upcomingSymbol => upcomingData?.symbol;

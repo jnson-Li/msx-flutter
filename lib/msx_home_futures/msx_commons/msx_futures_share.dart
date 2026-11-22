@@ -16,7 +16,6 @@ import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home_futures/msx_share_widgets/msx_copy_trade_share_widget.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_position_share_widget.dart';
 
 /// 分享收益展示文案：以 Decimal 按 [scale] 和 [mode] 精确格式化，非负时补“+”。
@@ -484,7 +483,6 @@ void showShareDialog({
   required int shareTime,
   required String priceText,
   MSXKlineMarketType coinType = MSXKlineMarketType.uType,
-  bool isCopyTrade = false,
   MSXUserInfoModel? shareUserInfo, // 分享的用户信息，不传则使用登录用户信息
 }) {
   if (!isBottomSheetOpen) {
@@ -504,7 +502,6 @@ void showShareDialog({
           priceText,
           shareUserInfo,
           coinType: coinType,
-          isCopyTrade: isCopyTrade,
         );
       },
     ).whenComplete(() {
@@ -521,7 +518,6 @@ class MSXFuturesSharePage extends ConsumerStatefulWidget {
   final String priceText;
   final MSXUserInfoModel? shareUserInfo; // 分享的用户信息，不传则使用登录用户信息
   final MSXKlineMarketType coinType;
-  final bool isCopyTrade; // 是否是跟单的分享
   const MSXFuturesSharePage(
     this.type,
     this.bean,
@@ -530,7 +526,6 @@ class MSXFuturesSharePage extends ConsumerStatefulWidget {
     this.shareUserInfo, {
     Key? key,
     this.coinType = MSXKlineMarketType.uType,
-    required this.isCopyTrade,
     this.moreImageCapture,
     this.moreImageShare,
   }) : super(key: key);
@@ -551,13 +546,6 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
   /// 分享信息中的盈亏与收益率可多选，默认只选中盈亏；至少保留一项。
   bool _showPNL = true;
   bool _showRoi = false;
-
-  /// 跟单分享专属选项，默认全部展示，与改版前一致。
-  /// leader：_copyShowRoi 控制「总收益」；跟单员：杠杆、收益额、价格各自独立开关。
-  bool _copyShowRoi = true;
-  bool _copyShowLeverage = true;
-  bool _copyShowPNL = true;
-  bool _copyShowPrice = true;
 
   MSXKlineMarketType get coinType {
     return widget.coinType;
@@ -687,10 +675,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
                 ),
               ),
               const SizedBox(height: 8),
-              // 分享的信息选项行：跟单与普通持仓的可选项不同
-              widget.isCopyTrade
-                  ? _buildCopyTradeShareInfoSection()
-                  : _buildShareInfoSection(),
+              _buildShareInfoSection(),
               // 底部分享动作栏（复用 MSXShareBottomActionWidget）
               MSXShareBottomActionWidget(
                 actions: [
@@ -709,27 +694,7 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
     );
   }
 
-  /// 海报：跟单入口使用跟单海报（跟单标题、多空/仓位类型、收益率、收益额、价格），
-  /// 其余入口使用合约持仓海报。
   Widget _buildPoster() {
-    if (widget.isCopyTrade) {
-      return copyTradeShareWidget(
-        context: context,
-        leverage: true,
-        type: widget.type,
-        bean: widget.bean,
-        priceText: widget.priceText,
-        // 亏损使用第二张背景，与改版前一致
-        bg: widget.bean.rawRoi < Decimal.zero
-            ? MsximageAsset.assetWebpMsxFuturesSharePosterBg2
-            : MsximageAsset.assetWebpMsxFuturesSharePosterBg1,
-        showLeverage: _copyShowLeverage,
-        showPNL: _copyShowPNL,
-        showPrice: _copyShowPrice,
-        showRoi: _copyShowRoi,
-        shareUserInfo: widget.shareUserInfo,
-      );
-    }
     return futuresPositionShareWidget(
       context: context,
       leverage: true,
@@ -740,48 +705,6 @@ class MSX_FuturesSharePage extends ConsumerState<MSXFuturesSharePage> {
       showPNL: _showPNL,
       showRoi: _showRoi,
       shareUserInfo: widget.shareUserInfo,
-    );
-  }
-
-  /// 跟单分享选项：带单员只可切换「总收益」，跟单员可分别切换杠杆、收益额和价格。
-  /// 各选项相互独立（多选），与改版前的跟单分享行为一致。
-  Widget _buildCopyTradeShareInfoSection() {
-    final l10n = context.l10n();
-    final List<Widget> items;
-    if (widget.type == MSXFuturesShareType.leader) {
-      items = [
-        _buildCheckboxItem(
-          label: l10n.futures_total_revenue,
-          isSelected: _copyShowRoi,
-          key: const Key('msx_copy_trade_share_checkbox_roi'),
-          onTap: () => setState(() => _copyShowRoi = !_copyShowRoi),
-        ),
-      ];
-    } else {
-      items = [
-        _buildCheckboxItem(
-          label: l10n.ct_share_show_lever,
-          isSelected: _copyShowLeverage,
-          key: const Key('msx_copy_trade_share_checkbox_leverage'),
-          onTap: () => setState(() => _copyShowLeverage = !_copyShowLeverage),
-        ),
-        _buildCheckboxItem(
-          label: l10n.display_pnl,
-          isSelected: _copyShowPNL,
-          key: const Key('msx_copy_trade_share_checkbox_pnl'),
-          onTap: () => setState(() => _copyShowPNL = !_copyShowPNL),
-        ),
-        _buildCheckboxItem(
-          label: l10n.ct_share_show_price,
-          isSelected: _copyShowPrice,
-          key: const Key('msx_copy_trade_share_checkbox_price'),
-          onTap: () => setState(() => _copyShowPrice = !_copyShowPrice),
-        ),
-      ];
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Wrap(spacing: 20, runSpacing: 8, children: items),
     );
   }
 

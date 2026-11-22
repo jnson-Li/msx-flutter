@@ -46,9 +46,8 @@ enum MSXHomeCardType {
   /// vajra
   vajra,
 
-  /// Savings (理财)
+  /// 已退役的理财卡片，保留枚举值以读取历史卡片配置。
   savings,
-
 }
 
 /// 首页卡片基础模型

@@ -3,7 +3,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_chain_page.dart'
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_stock_page.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_contract_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_financial_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_overview_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_page.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -85,11 +84,6 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     if (Global.channelConfigModel?.appConfig?.hideStock == false){
       tabs.add(context.l10n().home_stocks);
       bodyList.add(const MSXWalletStockPage());
-    }
-    //理财
-    if (Global.channelConfigModel?.appConfig?.hideWealthManagement == false){
-      tabs.add(context.l10n().wallet_financial);
-      bodyList.add(const MSXWalletFinancialPage());
     }
     //online
     if (Global.channelConfigModel?.appConfig?.hideOnChain == false){

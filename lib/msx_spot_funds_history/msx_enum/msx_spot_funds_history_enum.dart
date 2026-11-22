@@ -22,13 +22,10 @@ enum MSXSpotFundsHistoryTag {
   Withdraw("Withdraw"), //提现
   MSXTransfer("MCMTransfer"), //划转
   ExchangeXT("ExchangeXT"), //兑换JC
-  OTCBuy("OTCBuy"), //买币
   NFT("NFT"), //NFT
   Trade("Trade"), //交易
   Distribute("Distribute"), //分发
-  Financial("Financial"), // 理财
   launchpad('Launchpad'), // launchpad&launchPool
-  StakingLending("StakingLending"), // 质押借贷
   Event("Event"); // 事件合约
 
   final String value;
@@ -48,20 +45,14 @@ enum MSXSpotFundsHistoryTag {
         return context.l10n().wallet_transfer;
       case MSXSpotFundsHistoryTag.ExchangeXT:
         return context.l10n().wallet_exchange_jc;
-      case MSXSpotFundsHistoryTag.OTCBuy:
-        return context.l10n().wallet_buycoin;
       case MSXSpotFundsHistoryTag.NFT:
         return "NFT";
       case MSXSpotFundsHistoryTag.Trade:
         return context.l10n().deal_record;
       case MSXSpotFundsHistoryTag.Distribute:
         return context.l10n().wallets_distribute;
-      case MSXSpotFundsHistoryTag.Financial:
-        return context.l10n().wallet_financial;
       case MSXSpotFundsHistoryTag.launchpad:
         return 'Launchpad';
-      case MSXSpotFundsHistoryTag.StakingLending:
-        return context.l10n().borrowing;
       case MSXSpotFundsHistoryTag.Event:
         return context.l10n().jc_event;
     }
@@ -266,23 +257,6 @@ String getFinancialProductType(BuildContext context, String? type) {
       return context.l10n().finance_sharkfin;
     default:
       return context.l10n().finance_demand_saving;
-  }
-}
-
-String getLendProduceType(BuildContext context, String? type) {
-  switch (type?.toUpperCase()) {
-    case "FINANCE_PLEDGE_DEDUCTION":
-      return context.l10n().staking_deductions;
-    case "FINANCE_PLEDGE_RETURN":
-      return context.l10n().stake_refund;
-    case "FINANCE_LOAN_LENDING":
-      return context.l10n().lending_and_lending;
-    case "FINANCE_LOAN_REPAYMENT":
-      return context.l10n().loan_repayment;
-    case "FINANCE_FORCE_LIQUIDATE_RETURN":
-      return context.l10n().forced_liquidation_return;
-    default:
-      return context.l10n().staking_deductions;
   }
 }
 

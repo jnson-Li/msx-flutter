@@ -35,7 +35,6 @@ enum MSXFuturesStopPLSettingsTabType {
   order, // 下单区止盈止损
   fixed, // 持仓止盈止损-固定数量
   all, // 持仓止盈止损-全部仓位
-  copyTrade, //跟单止盈止损
   modifyOrder, // 修改订单
 }
 
@@ -139,9 +138,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   int _currentLLever = 0;
 
   bool get _isHideDelegate {
-    final flag = widget.tabType == MSXFuturesStopPLSettingsTabType.all ||
-        widget.tabType == MSXFuturesStopPLSettingsTabType.copyTrade;
-    return !flag;
+    return widget.tabType != MSXFuturesStopPLSettingsTabType.all;
   }
 
   MSXKlineMarketType get _coinType => widget.coinType;
@@ -196,7 +193,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         break;
       case MSXFuturesStopPLSettingsTabType.fixed:
       case MSXFuturesStopPLSettingsTabType.all:
-      case MSXFuturesStopPLSettingsTabType.copyTrade:
       case MSXFuturesStopPLSettingsTabType.modifyOrder:
         leverage = (widget.positionM?.leverage ?? 0).decimal;
         break;
@@ -217,9 +213,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         zhang = _positionQuantityZhang();
         break;
       case MSXFuturesStopPLSettingsTabType.all:
-        zhang = positionZhang;
-        break;
-      case MSXFuturesStopPLSettingsTabType.copyTrade:
         zhang = positionZhang;
         break;
       case MSXFuturesStopPLSettingsTabType.modifyOrder:
@@ -260,7 +253,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         break;
       case MSXFuturesStopPLSettingsTabType.fixed:
       case MSXFuturesStopPLSettingsTabType.all:
-      case MSXFuturesStopPLSettingsTabType.copyTrade:
         orderPrice = (widget.positionM?.entryPrice ?? "0").decimal;
         break;
       case MSXFuturesStopPLSettingsTabType.modifyOrder:
@@ -671,9 +663,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         return SingleChildScrollView(
             physics: const ClampingScrollPhysics(), child: _fixedTabFormBody());
       case MSXFuturesStopPLSettingsTabType.all:
-        return SingleChildScrollView(
-            physics: const ClampingScrollPhysics(), child: _allTabFormBody());
-      case MSXFuturesStopPLSettingsTabType.copyTrade:
         return SingleChildScrollView(
             physics: const ClampingScrollPhysics(), child: _allTabFormBody());
       case MSXFuturesStopPLSettingsTabType.modifyOrder:
@@ -1166,7 +1155,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
 
   // 止盈
   Widget _stopProfitBody() {
-    final isLeader = isLeaderFromleaderApplyState();
     return Visibility(
       visible: _enableStopProfit,
       child: Column(
@@ -1204,11 +1192,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                         isSelected: !_pMarketSelected,
                         onTap: () {
                           if (_limitOnly) return;
-                          // 带单员不支持限价止盈止损！（只有下单区）
-                          if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
-                            XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
-                            return;
-                          }
                           setState(() {
                             _pMarketSelected = !_pMarketSelected;
                             _stateNotifier.update(
@@ -1371,7 +1354,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   }
 
   Widget _stopLossBody() {
-    final isLeader = isLeaderFromleaderApplyState();
     return Visibility(
       visible: _enableStopLoss,
       child: Column(
@@ -1408,11 +1390,6 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
                         isSelected: !_lMarketSelected,
                         onTap: () {
                           if (_limitOnly) return;
-                          // 带单员不支持限价止盈止损！（只有下单区）
-                          if (widget.tabType == MSXFuturesStopPLSettingsTabType.order && isLeader) {
-                            XCMToast.message(context.l10n().futures_leader_not_support_limit_stop_pl);
-                            return;
-                          }
                           setState(() {
                             _lMarketSelected = !_lMarketSelected;
                             _stateNotifier.update(

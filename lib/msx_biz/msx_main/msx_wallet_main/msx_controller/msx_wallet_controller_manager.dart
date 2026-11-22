@@ -3,7 +3,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_chain_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_contract_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_stock_controller.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_financial_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_new_funding_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_pre_ipo_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
@@ -16,7 +15,6 @@ class MSXWalletControllerManager {
     Get.lazyPut(() => MSXWalletSpotController());
     Get.lazyPut(() => MSXWalletContractController());
     Get.lazyPut(() => MSXWalletStockController());
-    Get.lazyPut(() => MSXWalletFinancialController());
     Get.lazyPut(() => MSXWalletChainController());
     Get.lazyPut(() => MSXWalletNewFundingController());
     Get.lazyPut(() => MSXWalletPreIpoController());
@@ -58,9 +56,6 @@ class MSXWalletControllerManager {
           break;
         case MSXWalletMainTab.stock:
           Get.find<MSXWalletStockController>().gettingStatus();
-          break;
-        case MSXWalletMainTab.financial:
-          Get.find<MSXWalletFinancialController>().gettingStatus();
           break;
         case MSXWalletMainTab.onChain:
           Get.find<MSXWalletChainController>().gettingStatus();
@@ -105,9 +100,6 @@ class MSXWalletControllerManager {
     });
     _runStep('stock.waitLoad',
         () => Get.find<MSXWalletStockController>().isWaitingLoad.value = true);
-    _runStep('financial.waitLoad', () {
-      Get.find<MSXWalletFinancialController>().isWaitingLoad.value = true;
-    });
     // 链上账户除加载态外还要清空资产和持仓列表，避免重新登录后短暂展示旧账号数据。
     _runStep('chain.clear',
         () => Get.find<MSXWalletChainController>().clearData());

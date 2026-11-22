@@ -80,7 +80,6 @@ String kDebounceFetchAllPositionList = "kDebounceFetchAllPositionList";
 String kDebounceFetchAllLimitMarketEntrustList = "kDebounceFetchAllLimitMarketEntrustList";
 String kDebounceFetchAllPlanEntrustList = "kDebounceFetchAllPlanEntrustList";
 String kDebounceFetchAllTrackOrdersList = "kDebounceFetchAllTrackOrdersList";
-String kDebounceRefreshFuturesCopyTradeData = "kDebounceRefreshFuturesCopyTradeData";
 String kDebounceCountInputRefreshData = "kDebounceCountInputRefreshData";
 String kFuturesSotpPLPositionAdd = "kFuturesSotpPLPositionAdd";
 String kFuturesSotpPLPositionDelete = "kFuturesSotpPLPositionDelete";

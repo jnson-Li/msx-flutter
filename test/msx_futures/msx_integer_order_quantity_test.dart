@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -432,15 +431,6 @@ void main() {
           origQty: '1.5',
           closeType: 'FIXED',
           stopPLParams: const {},
-        ),
-        throwsFormatException);
-    await expectLater(
-        repository.closeCopyTrade(isLeader: false, origQty: '1.5'),
-        throwsFormatException);
-    await expectLater(
-        MSXCopyFuturesRepository.closeCopyTrade(
-          isLeader: false,
-          origQty: '1.5',
         ),
         throwsFormatException);
   });

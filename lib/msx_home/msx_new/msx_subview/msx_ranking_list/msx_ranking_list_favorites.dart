@@ -8,8 +8,7 @@ import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_extension/msx_string_extension.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_market_ranking_list_controller.dart';
@@ -817,7 +816,6 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
             MSXLoading.show();
             doNextIfFuturesOpened(
               context,
-              copyTradeType: MSXCopyTradeType.futures,
               doNext: () {
                 logic.multiAddFavorite(tabIndex);
               },

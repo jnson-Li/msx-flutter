@@ -7,7 +7,6 @@ import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_history_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
@@ -27,7 +26,6 @@ import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_widgets/msx_option_bottom_sheet.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -126,17 +124,6 @@ void openDistributeDetail(BuildContext context, String? price, String? currency,
   context.push(url);
 }
 
-/// 打开理财页面
-void openFinancingPage(BuildContext context, {String? title}) {
-  // context.push(MSXFinanceRouters.financeOverviewPage);
-  context.push(MSXFinanceRouters.financeOverviewPageNew);
-}
-
-///打开新理财产品页面
-void openFinancingPageNew(BuildContext context, {String? title}) {
-  context.push(MSXFinanceRouters.financeProductHomePage);
-}
-
 /// 合约信息
 void openFuturesInfo(MSXKlineMarketType coinType, String symbol) {
   MSXRouteNavigator.pushWithUri(
@@ -181,18 +168,12 @@ void pushCoinDetail({String? coin}) {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/wallets/spot/bill-details?currency=$coin');
 }
 
-// 理财资产记录
-void pushFinanceFundingRecords(BuildContext context) {
-  pushFundingRecords(context, index: MSXSpotFundsHistoryTag.Financial);
-}
-
 /// 全部资金记录页面
 /// - Parameter page:
 /// "deposit" //充值
 //    "withdraw" //提现
 //   "transfer" //划转
 //   "exchangeXT"//兑换JC
-//   "OTCBuy"//买币
 //   "trade"  //成交历史
 //   "etf"//etf 记录
 //    "distribute" //分发
@@ -284,15 +265,7 @@ void pushTo(BuildContext context, {String? uri}) async {
   uri = MSXRouteScheme.normalizeLegacyUri(uri);
   if (MSXUnavailableRoutes.goHomeIfBlocked(context, uri)) return;
   const baseUrl = MSXRouteScheme.baseUri;
-  if (uri == "$baseUrl/finance/overview" || uri == "$baseUrl/saving") {
-    context.push(MSXFinanceRouters.financeOverviewPageNew);
-  } else if (uri == "$baseUrl/finance/savings") {
-    context.push(MSXFinanceRouters.financeOverviewPageNew);
-  } else if (uri == "$baseUrl/finance/hashrate") {
-    context.push(MSXFinanceRouters.financeCloudPage);
-  } else if (uri == "$baseUrl/finance/shark_fin") {
-    context.push(MSXFinanceRouters.financeSharkFinPage);
-  } else if (uri == '$baseUrl/withdraw') {
+  if (uri == '$baseUrl/withdraw') {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       context.push(MSXWalletsRouters.withdrawWithCoinSelectPath(true));
     });
@@ -427,13 +400,6 @@ void pushToExChangeXT() {
 /// 钱包 spot margin futures savings
 void pushToFinance({String? index}) {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
-}
-
-/// 跳转到持有产品详情
-void pushToFinancialHoldProductDetails(MSXHoldProduct item) {
-  final json = item.toJson();
-  final query = Uri(queryParameters: json).query;
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/financial/hold-product/detail?$query');
 }
 
 /// 跳转币本位交易

@@ -38,14 +38,9 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_pages/msx_leader/msx_leader_main_page/msx_provider/msx_copy_trade_provider.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
-import 'package:msx/msx_home/msx_new/msx_model/msx_financial_product_model.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_more_dialog.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_mini_k_line_market_controller.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -66,8 +61,6 @@ import 'package:msx/msx_spot_trade/msx_spot_trade_asset.dart' as trade_asset;
 import 'package:msx/msx_spot_trade/msx_spot_trade_call_auction_current_order_widget.dart';
 import 'package:msx/msx_spot_trade/msx_spot_trade_current_ordering.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
-import 'package:msx/msx_spot_trade/msx_repository/msx_copy_spot_repository.dart';
-import 'package:msx/msx_spot_trade/msx_repository/msx_copy_trade_current_order_repository.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_coin_tips_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_depth_type_dialog.dart' as depth_type;
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_margin_loan_dialog.dart';
@@ -78,7 +71,6 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_spot_risk_warning_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_bottom_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_left_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_trade_right_widget.dart';
-import 'package:msx/msx_spot_trade/msx_ui/msx_trade_financial_tips.dart';
 import 'package:msx/msx_spot_trade/msx_widgets/msx_spot_advance_open_widget.dart';
 import 'package:msx/msx_untils/msx_trade_page_banner_utils.dart';
 import 'package:msx/msx_widgets/msx_trade_announcement_widget.dart';
@@ -98,7 +90,6 @@ import 'package:msx/msx_apis/msx_spot_trade/msx_margin_trade_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
 import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/cex_copy_trade/msx_model/msx_copy_trade_order_widget_model.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -123,37 +114,8 @@ enum MSX_SpotTradeEntranceType {
   futuresEntrance, // 合约推荐币对入口
   computingPowerEntrance, // ju算力入口
   banner, // 交易页面banner位
-  financialTips, // 理财小入口
 }
 
-class MSXCopyTradeCurrentOrderController extends ChangeNotifier {
-  /// 委托数据
-  List<MSXCopyTradePositionWidgetModel>? data;
-
-  /// 跟单订单类型
-  MSXCopyTradePositionType orderType;
-
-  MSXCopyTradeCurrentOrderController({required this.orderType});
-
-  /// 更新数据
-  updateData(List<MSXCopyTradePositionWidgetModel>? list) {
-    data = list;
-    notifyListeners();
-  }
-
-  updateOrderType(MSXCopyTradePositionType type) {
-    orderType = type;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    data = null;
-    super.dispose();
-  }
-}
-
-/// 现货交易页面/杠杆交易页面
 class MSXSpotTradePage extends ConsumerStatefulWidget {
   /// 该组件是现货还是杠杆：SPOT:现货，LEVER:杠杆,etf
   final MSXBizType bizType;
@@ -185,8 +147,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         MSXTickerListener,
         MSXTradeChangedListener,
         MSXDepthListener,
-        MSXMarginTradeChangedListener,
-        MSXCopyTradeCurrentOrderListener {
+        MSXMarginTradeChangedListener {
   late final _spotTradeRepository = MSXSpotTradeRepository(product: widget.product);
   final _homeRepository = MSXHomeRepository();
   late final _spotRepository = MSXSpotRepository(product: widget.product);
@@ -391,26 +352,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   late MSXTickersChangeController tickersChangeController;
 
-  /// 跟单
-  final _copyTradeRepository = MSXCopySpotRepository();
-
   /// 页面可见时间戳
   int? _visibleTimestamp;
 
   /// 是否已上报加载时长
   bool _hasReportedLoadTime = false;
-
-  /// 带单员申请状态
-  MSXLeaderApplyState? _leaderApplyState;
-
-  MSXCopyTradeCurrentOrderRepository? _orderRepository;
-
-  List<MSXCopyTradePositionWidgetModel>? _orderData;
-
-  /// 跟单订单类型
-  MSXCopyTradePositionType _orderType = MSXCopyTradePositionType.collect;
-
-  late MSXCopyTradeCurrentOrderController _orderController;
 
   // /// 买入卖出背景图
   // String postivePath = '';
@@ -522,18 +468,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       setState(() {
         continuouslyPlacingOrders = value;
       });
-    });
-  }
-
-  /// 获取跟单申请状态
-  void getCopyTradeApplyStatus() {
-    MSXCopyFuturesRepository.getLeaderApplyStatus().then((value) {
-      setState(() {
-        _leaderApplyState = value;
-      });
-      _loadCopyTradeOrder();
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
     });
   }
 
@@ -705,10 +639,8 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                                     tabController: _tabController,
                                     bizType: widget.bizType,
                                     product: widget.product,
-                                    leaderApplyState: _leaderApplyState,
                                     orderingList: orderingList,
                                     profitTrackList: _profitTrackList,
-                                    copyTradeOrderData: _orderData,
                                     hideOtherSymbol: hideOtherSymbol,
                                     currentSymbol: currentSymbolConfig?.symbol,
                                   )
@@ -815,31 +747,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     return bannerList.isNotEmpty;
   }
 
-  /// 检查是否显示理财小入口
-  Future<bool> _shouldShowFinancialTips() async {
-    if (!Get.isRegistered<MSXFinancialProductDataService>()) {
-      return false;
-    }
-    final hideUntil = await MSXSpotTradePrefs.getTradeFinancialTipsHideUntil() ?? 0;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (hideUntil > now) {
-      return false;
-    }
-    final service = Get.find<MSXFinancialProductDataService>();
-    final product = _findMatchedFinancialProduct(service.productList);
-    return product != null;
-  }
-
-  /// 查找匹配当前币种的理财产品
-  MSXFinancialProductModel? _findMatchedFinancialProduct(List<MSXFinancialProductModel>? productList) {
-    if (productList == null || productList.isEmpty) return null;
-    final symbol = currentSymbolConfig?.baseCurrency?.toUpperCase();
-    if (symbol == null) return null;
-    return productList.firstWhereOrNull(
-      (product) => (product.currencyName ?? '').toUpperCase() == symbol,
-    );
-  }
-
   /// 根据优先级返回应该展示的入口类型（只展示一个）
   Future<MSX_SpotTradeEntranceType?> _getPriorityEntrance() async {
     // 优先级1: 风险提示（最高优先级）
@@ -855,11 +762,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     // 优先级4: 交易页面banner位
     if (_shouldShowBanner()) {
       return MSX_SpotTradeEntranceType.banner;
-    }
-
-    // 优先级5: 理财小入口
-    if (await _shouldShowFinancialTips()) {
-      return MSX_SpotTradeEntranceType.financialTips;
     }
 
     return null;
@@ -903,10 +805,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                 ),
                 const SizedBox(height: 16),
               ],
-            );
-          case MSX_SpotTradeEntranceType.financialTips:
-            return MSXTradeFinancialTips(
-              currentSymbolConfig: currentSymbolConfig,
             );
           default:
             return const SizedBox.shrink();
@@ -975,20 +873,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   Widget _bottomWidget() {
-    // TODO 暂时隐藏当前跟单
     switch (tabIndex) {
       case 0:
         return _currentOrdering();
-      // case 1:
-      //   if (widget.bizType == MSXBizType.spot) {
-      //     if (MSXUserInfoManager().isSubAccount()) {
-      //       return _spotAssets();
-      //     } else {
-      //       return _currentCopyTrade();
-      //     }
-      //   } else {
-      //     return _marginAssets();
-      //   }
       case 1:
         return _spotAssets();
       default:
@@ -1430,7 +1317,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     // 首次构建使用当前偏好，缓存页面则通过同一个通知源实时更新。
     _miniKlineLayout.applySavedPosition(MSXTradeKlinePreference.instance.value);
     MSXTradeKlinePreference.instance.addListener(_onMiniKlinePreferenceChanged);
-    _initFinancialProductData();
     // 两个 Tab 各自持有集合竞价状态，防止切币影响另一个页面。
     spotTradeController = MSXSpotTradeController();
     _addListen();
@@ -1611,18 +1497,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     getOptionList();
     getConvertCoin();
 
-    _orderController = MSXCopyTradeCurrentOrderController(orderType: _orderType);
-    _refreshCopyTradeData();
-  }
-
-  void _initFinancialProductData() {
-    try {
-      if (!Get.isRegistered<MSXFinancialProductDataService>()) {
-        Get.put<MSXFinancialProductDataService>(MSXFinancialProductDataService(), permanent: true);
-      }
-      Get.find<MSXFinancialProductDataService>().getProductList();
-    } catch (e) {
-    }
   }
 
   @override
@@ -1671,13 +1545,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           }
         });
 
-        _refreshCopyTradeData();
-        if (MSXUserInfoManager().isLogin()) {
-          _getProfileInfo();
-          WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-            ref.read(copyTradeAccountProvider.notifier).state = MSXUserInfoManager().userId;
-          });
-        }
         MSXEventsTrackUtil.track(eventCoinTradeDetaiPageView, properties: {
           'tradepair_name': currentSymbolConfig?.symbol,
         });
@@ -1696,7 +1563,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         _stopWsFollow();
         // spotTradeController.dispose();
         if (MSXUserInfoManager().isLogin()) {
-          _orderRepository?.stopCurrentOrderObserve();
         }
         break;
       case LifecycleEvent.pop:
@@ -2858,86 +2724,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     }
   }
 
-  // MARK: - MSXCopyTradeCurrentOrderListener
-
-  void _refreshCopyTradeData() {
-    // if (widget.bizType == MSXBizType.spot) {
-    //   if (MSXUserInfoManager().isLogin()) {
-    //     getCopyTradeApplyStatus();
-    //   } else {
-    //     _leaderApplyState = null;
-    //   }
-    //   _loadCopyTradeOrder();
-    // }
-  }
-
-  void _loadCopyTradeOrder() {
-    if (MSXUserInfoManager().isLogin() && MSXUserInfoManager().isSubAccount() == false) {
-      _orderRepository ??= MSXCopyTradeCurrentOrderRepository(
-          type: MSXCopyTradeType.spot,
-          status: MSXCopyTradeStatus.leader,
-          isMainPage: true,
-          accountId: MSXUserInfoManager().userId?.toIntOrNull() ?? 0,
-          displayPosition: true,
-          delegate: this);
-
-      _orderRepository?.stopCurrentOrderObserve();
-      final state = _leaderApplyState;
-      if (state != null) {
-        switch (state) {
-          case MSXLeaderApplyState.notOpen:
-          case MSXLeaderApplyState.apply:
-          case MSXLeaderApplyState.logging:
-            _orderRepository?.updateStatus(status: MSXCopyTradeStatus.follower);
-            break;
-          case MSXLeaderApplyState.audit:
-            _orderRepository?.updateStatus(status: MSXCopyTradeStatus.leader);
-            break;
-        }
-        _orderRepository?.startCurrentOrderObserve(orderType: _orderType);
-      }
-    } else {
-      _orderRepository = null;
-      WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-        setState(() {
-          _orderData = [];
-        });
-        _orderController.updateData([]);
-      });
-    }
-  }
-
-  /// 邀请码
-  void _getProfileInfo() {
-    if (MSXUserInfoManager().isSubAccount()) {
-      return;
-    }
-    MSXInvitationRepository().getProfileInfo().then((value) {
-      ref.read(inviteCodeProvider.notifier).state = value?.inviteCode;
-    }).onError((error, stackTrace) {
-      logger.e(error.toString());
-    });
-  }
-
-  /// 订单类型改变
-  void _onOrderChange(MSXCopyTradePositionType type) {
-    _orderType = type;
-    _orderController.updateOrderType(type);
-    _loadCopyTradeOrder();
-  }
-
-  @override
-  void didReceiveCurrentOrder(List<MSXCopyTradePositionWidgetModel> list) {
-    setState(() {
-      _orderData = list;
-    });
-    _orderController.updateData(list);
-  }
-
-  @override
-  void updateUnrealisedProfitTotal(double value) {
-    // 总未实现盈亏
-  }
 }
 
 ///动态计算返回一段文字的高度

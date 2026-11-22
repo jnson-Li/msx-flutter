@@ -5,7 +5,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_extension.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -16,7 +16,6 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_quota_shimmer_widget.dart';
@@ -383,7 +382,7 @@ class MSXFuturesQuotaListState extends State<MSXFuturesQuotaList> implements MSX
         ///添加自选:如果用户未登录，添加到本地
         ///删除自选:如果用户未登录，删除本地
         if (MSXUserInfoManager().isLogin()) {
-          doNextIfFuturesOpened(context, copyTradeType: MSXCopyTradeType.futures, doNext: () {
+          doNextIfFuturesOpened(context, doNext: () {
             setOptional(itemId,
                 symbol: symbol,
                 mType: mType,
@@ -474,7 +473,7 @@ class MSXFuturesQuotaListState extends State<MSXFuturesQuotaList> implements MSX
               /// 批量添加自选
               if (addToOptionalSymbolList.isNotEmpty) {
                 if (MSXUserInfoManager().isLogin()) {
-                  doNextIfFuturesOpened(context, copyTradeType: MSXCopyTradeType.futures, doNext: () {
+                  doNextIfFuturesOpened(context, doNext: () {
                     addToFuturesOptional();
                   });
                 } else {

@@ -13,8 +13,7 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_fav_debug.dart';
@@ -323,7 +322,6 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
     if (MSXUserInfoManager().isLogin()) {
       doNextIfFuturesOpened(
         context,
-        copyTradeType: MSXCopyTradeType.futures,
         doNext: () => add(),
       );
     } else {

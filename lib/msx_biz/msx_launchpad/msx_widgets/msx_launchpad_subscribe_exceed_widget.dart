@@ -11,7 +11,6 @@ import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_overview_repository.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_model/msx_launchpad_exceed_model.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_subscribe_result_widget.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_subscribe_widget.dart';
@@ -497,7 +496,7 @@ class MSXLaunchpadSubscribeExceedWidgetState
 
   // 用户已持仓数量
   void _fetchPosition() {
-    MSXFinanceOverviewRepository()
+    _repository
         .productPosition(productId: widget.model.id ?? 0)
         .then((value) {
       setState(() {

@@ -4,14 +4,12 @@ import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_apis/msx_spot_api_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetxController.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
@@ -49,8 +47,6 @@ class MSXWalletStockController extends MSXBaseGetxController
   String downloadUrl = "";
 
   RxString imagePath = MsximageAsset.assetSvgMsxIconsWalletIconSeeEyes.obs;
-
-  RxList<MSXFinanceCoinItem> positionCurrency = <MSXFinanceCoinItem>[].obs;
 
   // 港股持仓
   RxList<MSXStockHoldingItemViewData> hkHoldingObs =
@@ -92,7 +88,6 @@ class MSXWalletStockController extends MSXBaseGetxController
   final RefreshController refreshController =
       RefreshController(initialRefresh: false);
 
-  final financeRepository = MSXFinanceRepository();
   final MSXSpotApiRepository spotApiRepository = MSXSpotApiRepository();
 
   @override

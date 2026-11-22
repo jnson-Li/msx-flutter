@@ -478,7 +478,6 @@ class MSXWalletContractController extends MSXBaseGetxController {
     indexBean.bonus = element?.bonus;
     indexBean.coupon = element?.coupon;
     indexBean.freeMarginAmount = element?.openOrderMarginFrozen;
-    indexBean.copyTradingBalance = element?.copyTradingBalance;
     if (element?.walletBalance?.isNotNullOrBlank == true) {
       final amount = repository.calculatePricingCurrency("btc", element?.walletBalance ?? '0');
       indexBean.convertBtcAmount = amount;

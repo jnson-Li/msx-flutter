@@ -18,7 +18,6 @@ import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_recovery.dart';
 import 'package:msx/msx_apis/msx_config/msx_market_config_load_gate.dart';
 import 'package:msx/msx_home_futures/msx_futures_symbol_selector.dart';
-import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
@@ -84,7 +83,6 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_banner.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_ct_symbol_provide.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:msx/msx_home_futures/msx_futures_current_delegation_page.dart';
 import 'package:msx/msx_home_futures/msx_futures_position_page.dart';
@@ -379,8 +377,7 @@ class MSX_JCHomeFuturesPageListState
         // SingleTickerProviderStateMixin,
         TickerProviderStateMixin,
         LifecycleAware,
-        LifecycleMixin,
-        MSXFuturesCopyTradeListener
+        LifecycleMixin
     implements
         MSXFuturesUserListener,
         MSXFuturesHomeListener {
@@ -648,71 +645,14 @@ class MSX_JCHomeFuturesPageListState
     );
   }
 
-  void _createTabController({required int length}) {
-    if (!mounted) {
-      return;
-    }
-    if (_tabController.length == length) {
-      return;
-    }
-
-    final currentIndex = _tabController.index;
-    final savedIndex = currentIndex < length ? currentIndex : 0;
-
-    _tabController.dispose();
-
-    _tabController = TabController(
-      length: length,
-      vsync: this,
-      initialIndex: savedIndex,
-    );
-
-    _tabIndex = savedIndex;
-
-    _tabController.addListener(() {
-      if (mounted) {
-        setState(() {
-          _tabIndex = _tabController.index;
-        });
-      }
-    });
-
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  void _ensureTabControllerForPages(List<MSXJCFuturesPageType> pageTypes) {
-    final visiblePages = visibleFuturesPages(
-      market: widget.coinType,
-      pageTypes: pageTypes,
-    );
-    //visiblePages.remove(MSXJCFuturesPageType.coupons);
-    if (widget.coinType.isCBased || widget.coinType.isDemoFutures()) {
-      visiblePages.remove(MSXJCFuturesPageType.leader);
-    } else {
-      final isLeader = isLeaderFromleaderApplyState();
-      if (!isLeader) {
-        visiblePages.remove(MSXJCFuturesPageType.leader);
-      }
-    }
-    final targetLength = visiblePages.isEmpty ? 1 : visiblePages.length;
-    _ensureTabControllerLength(targetLength);
-  }
-
-  void _ensureTabControllerLength(int targetLength) {
-    final length = targetLength <= 0 ? 1 : targetLength;
-    if (_tabController.length != length) {
-      _createTabController(length: length);
-    }
-  }
-
   @override
   void initState() {
     super.initState();
-    final defaultPageTypes = MSXJCFuturesPageType.none.defaultSort;
-    _tabController =
-        TabController(length: defaultPageTypes.length, vsync: this);
+    final pageTypes = visibleFuturesPages(
+      market: widget.coinType,
+      pageTypes: MSXJCFuturesPageType.none.defaultSort,
+    );
+    _tabController = TabController(length: pageTypes.length, vsync: this);
     _tabController.addListener(() {
       setState(() {
         _tabIndex = _tabController.index;
@@ -797,7 +737,6 @@ class MSX_JCHomeFuturesPageListState
   /// 阶段B：在 symbolM 确定后并行触发网络请求，降低首屏等待时间
   void _runPhaseBParallelFetches() {
     if (!mounted || !_hasUsableConfig) return;
-    fetchCoinSymbolList();
     _checkIsOpen();
     _fetchStepRate();
     _fetchFundRate();
@@ -826,7 +765,6 @@ class MSX_JCHomeFuturesPageListState
       _startPositionPolling();
       _fetchAllEntrustList(trigger: 'initial-load');
       _startEntrustPolling();
-      _refreshFuturesCopyTradeIfSupported();
       _getProfileInfo();
       _fetchUserBonusConfig();
       _fetchUserValidCoupon();
@@ -863,7 +801,6 @@ class MSX_JCHomeFuturesPageListState
     _futuresUserRepository = MSXFuturesUserRepository(
         onUserTrade: didReceiveFuturesUserTradeData,
         type: widget.coinType, delegate: this,
-        copyTradeDelegate: shouldLoadOrdinaryCopyTrade(widget.coinType) ? this : null,
         onUserConnectionRestored: _restoreFuturesUserSnapshot);
     // 非用户ws数据
     _futuresHomeWs =
@@ -1067,13 +1004,6 @@ class MSX_JCHomeFuturesPageListState
     }, fireImmediately: false);
   }
 
-  // RWA 跟单接口尚未接入；所有刷新入口统一经过市场策略判断。
-  void _refreshFuturesCopyTradeIfSupported() {
-    if (shouldLoadOrdinaryCopyTrade(widget.coinType)) {
-      refreshFuturesCopyTradeProvider();
-    }
-  }
-
   /// 获取热门活动
   void _getPopularActivitys() {
     MSXNotificationPopularActivityUtils()
@@ -1163,7 +1093,6 @@ class MSX_JCHomeFuturesPageListState
         _fetchUserValidCoupon();
         MSXUserBehaviorTracker().trackPageView('合约主页面显示');
         // _getOpenFutures();
-        _refreshFuturesCopyTradeIfSupported();
         break;
       case LifecycleEvent.invisible:
         _trackStayTime();
@@ -1261,16 +1190,6 @@ class MSX_JCHomeFuturesPageListState
       }
     });
 
-    //
-    eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
-      // RWA 没有普通合约跟单页，忽略跟单广场的全局切页通知。
-      if (!shouldLoadOrdinaryCopyTrade(widget.coinType)) return;
-      if (event.type == kCopyTradeFutures) {
-        // 跟单广场点击发起带单的通知
-        _tabController.animateTo(2);
-      }
-    });
-
     eventBus.on<MSXJCFuturesPositionNotification>().listen((event) {
       if (mounted && event.isSuccess == true) {
         MSXFuturesRefreshDiagnostics.log('position.refresh.eventbus', {
@@ -1314,7 +1233,6 @@ class MSX_JCHomeFuturesPageListState
         // 登录后补启轮询，覆盖首次以未登录状态进入页面的场景。
         _handleAccountIdentityChange();
         _startPositionPolling();
-        _resetLeaderApplyState();
         _refreshData();
         Future.delayed(const Duration(milliseconds: 1000)).then((value) {
           _needValidOpen = true;
@@ -1423,12 +1341,6 @@ class MSX_JCHomeFuturesPageListState
     _entrustPendingFlowTraceId = null;
     MSXFuturesUserRepository.stopAllUserFollows();
     _stateNotifier.clearAccountScopedData();
-    // 清空跟单/带单列表
-    ref.read(leaderListProvider.notifier).update((state) => []);
-    ref.read(leaderSummaryListProvider.notifier).update((state) => []);
-    ref.read(followerListProvider.notifier).update((state) => []);
-    ref.read(followerSummaryListProvider.notifier).update((state) => []);
-    ref.read(leaderApplyStateProvider.notifier).state = null;
     ref.read(msxFeeDiscountPercentProvider(widget.coinType).notifier).state = 0;
     if (mounted) {
       setState(() {
@@ -1507,24 +1419,6 @@ class MSX_JCHomeFuturesPageListState
 
     _refreshMiniKlineLayout();
 
-    // 获取持仓、当前委托、当前跟单的排序
-    // _localDataStore!
-    //     .getStringList(kFuturesPositionOrdersLeaderSort)
-    //     .then((values) {
-    //   List<MSXJCFuturesPageType> pageValues = [];
-    //   if (values == null || values.isEmpty || values.length != 3) {
-    //     pageValues = MSXJCFuturesPageType.none.defaultSort;
-    //   } else {
-    //     for (var value in values) {
-    //       final pageType = MSXJCFuturesPageType.fromValue(value);
-    //       pageValues.add(pageType);
-    //     }
-    //   }
-    //   if (pageValues.length != 3) {
-    //     pageValues = MSXJCFuturesPageType.none.defaultSort;
-    //   }
-    //   _stateNotifier.updateFuturesPageTypes(pageValues);
-    // });
   }
 
   // 切换交易对时清空数据
@@ -1618,7 +1512,6 @@ class MSX_JCHomeFuturesPageListState
     int delayMS = 0,
     bool getPosition = true,
     bool getEntrust = true,
-    bool getCopyTrade = true,
   }) async {
     Future.delayed(Duration(milliseconds: delayMS)).then((_) {
       if (getPosition) {
@@ -1626,10 +1519,6 @@ class MSX_JCHomeFuturesPageListState
       }
       if (getEntrust) {
         _fetchAllEntrustList(trigger: 'position-area-refresh');
-      }
-      if (getCopyTrade && shouldLoadOrdinaryCopyTrade(widget.coinType)) {
-        /// 跟单数据
-        _refreshFuturesCopyTradeIfSupported();
       }
       // 体验金券
       _fetchUserValidCoupon();
@@ -1806,7 +1695,6 @@ class MSX_JCHomeFuturesPageListState
       _fetchMarketTipsConfig();
 
       _fetchPositionAdlList();
-      _resetLeaderApplyState();
       _fetchSymbolLeverList();
       _fetchCoinBalance();
       _fetchUserBonusConfig();
@@ -1863,7 +1751,6 @@ class MSX_JCHomeFuturesPageListState
       _fetchUserBalance();
       _fetchAllPositionList(trigger: 'pull-to-refresh');
       _fetchAllEntrustList(trigger: 'pull-to-refresh');
-      _refreshFuturesCopyTradeIfSupported();
     }
 
     /// 下拉刷新重新订阅
@@ -1893,8 +1780,6 @@ class MSX_JCHomeFuturesPageListState
         if (value == true) {
           widget.coinType.setIsOpenFuture(true);
           // _futuresUserRepository?.startUserFollow();
-          // /// 获取跟单数据
-          // refreshFuturesCopyTradeProvider();
         }
       });
     }
@@ -2793,14 +2678,6 @@ class MSX_JCHomeFuturesPageListState
         'errorType': error.runtimeType,
       });
     });
-  }
-
-  /// 当前未启用跟单/带单业务：不查询申请状态，清理旧身份并恢复默认交易标签。
-  void _resetLeaderApplyState() {
-    ref.read(leaderApplyStateProvider.notifier).state = null;
-    final pageValues = MSXJCFuturesPageType.none.defaultSort;
-    _stateNotifier.updateFuturesPageTypes(pageValues);
-    _ensureTabControllerForPages(pageValues);
   }
 
   /// 获取ADL信息（自动减仓）
@@ -3736,23 +3613,9 @@ class MSX_JCHomeFuturesPageListState
       pageTypes: ref.read(futuresStateProvider(type: widget.coinType))
           .futuresPageTypes,
     );
-    // 币本位只有持仓和委托
-    if (widget.coinType.isCBased || widget.coinType.isDemoFutures()) {
-      if (futuresPageTypes.contains(MSXJCFuturesPageType.leader)) {
-        // 如果包含，删除 MSXJCFuturesPageType.leader
-        futuresPageTypes.remove(MSXJCFuturesPageType.leader);
-      }
-    }
-    final isLeader = isLeaderFromleaderApplyState();
-    if (!isLeader) {
-      // 如果包含，删除 MSXJCFuturesPageType.leader
-      futuresPageTypes.remove(MSXJCFuturesPageType.leader);
-    }
     if (_tabIndex >= _tabController.length) {
       _tabIndex = 0;
     }
-    // TabController 长度只在 build 之外由 _ensureTabControllerForPages 同步，
-    // 在这里 dispose/重建会在 build 期触发 setState 并让上方 TabBar 拿到已释放的 controller
     if (futuresPageTypes.isEmpty) {
       return const SizedBox();
     }
@@ -3794,16 +3657,6 @@ class MSX_JCHomeFuturesPageListState
             .symbol,
       );
     }
-    // else if (pageType == MSXJCFuturesPageType.leader) {
-    //   /// 当前带单
-    //   return MSXJCFuturesCurrentTrackingPageWidget(
-    //     copyTradeStatus: MSXCopyTradeStatus.leader,
-    //     coinType: widget.coinType,
-    //     symbolChangeCallBack: (symbol) {
-    //       _changeSymbolData(symbol: symbol);
-    //     },
-    //   );
-    // }
     else {
       return const SizedBox();
     }
@@ -4075,36 +3928,6 @@ class MSX_JCHomeFuturesPageListState
     }
   }
 
-  /// 合并带单/跟单的ws数据
-  List<MSXFuturesLeaderOrderModel> _mergeCopyTradeWsData(
-      List<MSXFuturesLeaderOrderModel> oldList, MSXFuturesLeaderOrderModel data) {
-    final m = data;
-    var newList = oldList
-        .map((e) => MSXFuturesLeaderOrderModel.fromMap(e.toMap()))
-        .toList();
-    bool found = false;
-    for (var i = 0; i < newList.length; i++) {
-      final old = newList[i];
-      if (old.orderId == m.orderId) {
-        found = true;
-        if (m.positionSize <= 0) {
-          newList.remove(old);
-          break;
-        }
-        newList[i] = m; // 覆盖已有对象
-        break;
-      }
-    }
-    // 新增对象
-    if (!found && m.positionSize > 0) {
-      newList = [m, ...newList];
-    }
-    if (newList.isEmpty) {
-      newList = [];
-    }
-    return newList;
-  }
-
   /// 用户余额
   @override
   void didReceiveFuturesUserBalanceData(MSXFuturesBalance data) {
@@ -4338,42 +4161,6 @@ class MSX_JCHomeFuturesPageListState
       'state': m.state,
     });
   }
-
-  // 用户当前带单
-  @override
-  void didReceiveFuturesUserLeaderOrderData(MSXFuturesLeaderOrderModel data) {
-    final oldList = ref.read(leaderListProvider);
-    final newList = _mergeCopyTradeWsData(oldList, data);
-    ref.read(leaderListProvider.notifier).update((state) => newList);
-  }
-
-  @override
-  void didReceiveFuturesUserLeaderOrderSummaryData(
-      List<MSXFuturesLeaderOrderModel> list) {
-    // final oldList = ref.read(leaderSummaryListProvider);
-    // final newList = _mergeCopyTradeWsData(oldList, data);
-    ref.read(leaderSummaryListProvider.notifier).update((state) => list);
-  }
-
-  @override
-
-  /// 跟单子账号余额变化
-  void didReceiveFuturesUserFollowBalanceData(MSXFuturesBalance data) {
-    // TODO: implement didReceiveFuturesUserFollowBalanceData
-  }
-
-  // 用户当前跟单
-  @override
-  void didReceiveFuturesUserFollowOrderData(MSXFuturesLeaderOrderModel data) {
-    final oldList = ref.read(followerListProvider);
-    final newList = _mergeCopyTradeWsData(oldList, data);
-    ref.read(followerListProvider.notifier).update((state) => newList);
-  }
-
-  /// 当前跟单仓位
-  @override
-  void didReceiveFuturesUserFollowOrderSummaryData(
-      MSXFuturesLeaderOrderModel data) {}
 
   /// 用户计划委托
   @override

@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:dartx/dartx.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -235,7 +234,6 @@ class MSXFutureDrawerSearchController extends GetxController {
     if (MSXUserInfoManager().isLogin()) {
       doNextIfFuturesOpened(
         context,
-        copyTradeType: MSXCopyTradeType.futures,
         doNext: () {
           apply();
         },

@@ -58,16 +58,6 @@ class MSXRouteParameterParser {
     );
   }
 
-  /// 解析我的带单主页参数
-  static MSXFuturesCopyTradeLeaderParams parseFuturesCopyTradeLeaderParams(
-      GoRouterState state) {
-    final params = state.queryParams;
-    return MSXFuturesCopyTradeLeaderParams(
-      type: params['type'],
-      accountId: params['accountId'] ?? '',
-    );
-  }
-
   /// 解析资金历史记录页面参数
   static MSXWalletsFundingRecordsParams parseWalletsFundingRecordsParams(
       GoRouterState state) {
@@ -129,8 +119,6 @@ class MSXRouteParameterParser {
         return parseTradeSpotParams(state);
       case '/futures/usd-m':
         return parseFuturesUsdMParams(state);
-      case '/futures/copy-trade/leader':
-        return parseFuturesCopyTradeLeaderParams(state);
       case '/wallets/funding-records':
         return parseWalletsFundingRecordsParams(state);
       case '/futures/history-record':

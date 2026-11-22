@@ -1,7 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -13,7 +12,6 @@ import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_checkbox_with_text.dart';
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_limit_amount_config_model.dart';
 import 'package:msx/msx_biz/msx_small_exchange_jc/msx_exchange_shimmer_widget.dart';
@@ -36,7 +34,6 @@ class MSXSmallExchangeJCState extends State<MSXSmallExchangeXT> {
 
   late MSXSpotTradeRepository _spotTradeRepository;
   late MSXWalletRepository _walletRepository;
-  late MSXFinanceRepository _financeRepository;
 
   MSXSpotCoinAmountModel? _spotCoinAmountModel;
   MSXLimitAmountConfigModel? _limitAmountConfigModel; //小额资产相关配置
@@ -55,7 +52,6 @@ class MSXSmallExchangeJCState extends State<MSXSmallExchangeXT> {
     super.initState();
     _spotTradeRepository = MSXSpotTradeRepository();
     _walletRepository = MSXWalletRepository();
-    _financeRepository = MSXFinanceRepository();
     _getData();
   }
 
@@ -114,7 +110,7 @@ class MSXSmallExchangeJCState extends State<MSXSmallExchangeXT> {
   Future _getRetch() async {
     _spotCoinAmountModel = await _spotTradeRepository.getCoinAmount();
     _limitAmountConfigModel = await _walletRepository.getLimitAmountConfig();
-    _currencyConvertMap = await _financeRepository.getCurrencyConvert() ?? {};
+    _currencyConvertMap = await _walletRepository.getCurrencyConvert() ?? {};
   }
 
   Decimal _getCoinValue(

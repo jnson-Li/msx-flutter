@@ -1,14 +1,11 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_mxc_wallet_bill_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
-import 'package:msx/msx_biz/msx_wallet/msx_models/msx_maxapy_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -65,14 +62,12 @@ class MSXWalletSpotBillController extends GetxController
   RxList<MSXWalletBillListItem> billList = <MSXWalletBillListItem>[].obs;
 
   //
-  Rx<MSXJCAppMaxApyModel?> appMaxApyModel = MSXJCAppMaxApyModel.fromJson({}).obs;
   // 标签数量取实际启用的账单类型，避免功能裁剪后与 TabBar 长度不一致。
   late final TabController tabController =
       TabController(length: allTyps.length, vsync: this);
   late TabController tabTickerController;
 
   //
-  final _repository = MSXFinanceRepository();
 
   void setCurrencyStr(String mCurrencyStr) {
     currencyStr.value = mCurrencyStr;
@@ -128,17 +123,6 @@ class MSXWalletSpotBillController extends GetxController
     });
   }
 
-  Future<void> getProductAppMaxApyList() async {
-    _repository
-        .getProductAppMaxApyList(currencyId: currency.value?.id)
-        .then((value) {
-      if (value != null) {
-        appMaxApyModel.value = value;
-        update();
-      }
-    });
-  }
-
   //设置金额显示状态
   void changeAssetStatus(bool isShowAsset) {
     MSXWalletPrefs.setAssetIsEyes(isShowAsset);
@@ -162,7 +146,6 @@ class MSXWalletSpotBillController extends GetxController
 
   onRefresh() async {
     getSpotBill();
-    getProductAppMaxApyList();
     if (nextID.value.isNullOrEmpty) {
       fetchUserBalance();
     }

@@ -7,7 +7,7 @@ import 'package:msx/msx_widgets/msx_common_custom_bottom_sheet.dart';
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
+import 'package:msx/msx_widgets/msx_order_summary_row.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';

@@ -576,3 +576,14 @@ class MSX_FuturesOpenProtocolWidgetState
     );
   }
 }
+
+/// 在合约开通检查通过后执行操作。
+Future<void> doNextIfFuturesOpened(
+  BuildContext context, {
+  bool isShowOpenDialog = true,
+  required VoidCallback doNext,
+}) async {
+  if (await checkIsOpenFutures(isShowOpenDialog: isShowOpenDialog)) {
+    doNext();
+  }
+}

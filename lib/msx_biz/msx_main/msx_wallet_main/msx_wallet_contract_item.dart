@@ -22,8 +22,7 @@ class MSXWalletContractItemWidget extends StatefulWidget {
       required this.bonus,
       required this.coupon,
       required this.isShowAsset,
-      required this.type,
-      this.copyTradeAmount});
+      required this.type});
 
   @override
   State<MSXWalletContractItemWidget> createState() => MSXWalletContractItemWidgetState();
@@ -39,9 +38,6 @@ class MSXWalletContractItemWidget extends StatefulWidget {
 
   //保证金余额
   final String accountEquityAmount;
-
-  // 跟单子账户余额
-  final String? copyTradeAmount;
 
   //体验金
   final String bonus;
@@ -79,9 +75,6 @@ class MSXWalletContractItemWidget extends StatefulWidget {
               .toDecimalString(minDigits: precision, scale: precision, mode: MSXRoundingMode.floor) ??
           getZeroAssetText(),
       isShowAsset: showAsset,
-      copyTradeAmount: (model.copyTradingBalance ?? "0")
-              .toDecimalString(minDigits: precision, scale: precision, mode: MSXRoundingMode.floor) ??
-          getZeroAssetText(),
       type: contractType,
     );
   }
@@ -214,15 +207,6 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
       ),
     ]);
 
-    List<Widget> fourthWidgets = [
-      Obx(() => Text(
-          _mController.balanceModel.value.isShowAsset.value
-              ? widget.copyTradeAmount ?? ''
-              : getHideAssetText(),
-          style: primaryTextStyle,
-          textAlign: TextAlign.start))
-    ];
-
     return [
       Row(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -278,12 +262,6 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
       amountThreeWidgets.intoRow(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
       ),
-      // const SizedBox(height: MSXUIConstants.px_12),
-      // [Text(context.l10n().copy_trade_balance, style: tertiaryTextStyle)]
-      //     .intoRow(mainAxisAlignment: MainAxisAlignment.spaceBetween),
-      // fourthWidgets.intoRow(
-      //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      // ),
     ]
         .intoColumn(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

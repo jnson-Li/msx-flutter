@@ -1,5 +1,4 @@
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_models/msx_finance_product_model.dart';
 
 /// IEO 统计指标
 class MSXIeoStaticVo {
@@ -109,19 +108,6 @@ class MSXPoolProductVo {
     totalReward = json['totalReward'];
     workEndTime = json['workEndTime'];
     workStartTime = json['workStartTime'];
-  }
-
-  MSXJCFinanceProductItem toJCFinanceProductItem() {
-    return MSXJCFinanceProductItem(
-      groupTag: groupId,
-      productCollections: [
-        MSXJCProductCollectionsItem(
-            category: 'STAKING',
-            financialProducts: stakingList
-                ?.map((e) => e.toJCFinancialProductsItem())
-                .toList()),
-      ],
-    );
   }
 }
 
@@ -642,73 +628,6 @@ class MSXStaking {
     workEndTime = json['workEndTime'];
     workStartTime = json['workStartTime'];
   }
-
-  MSXJCFinancialProductsItem toJCFinancialProductsItem() {
-    return MSXJCFinancialProductsItem(
-      accountId: accountId?.toString(),
-      apyList: apyList,
-      autoEnable: autoEnable,
-      available: available,
-      banners: banners?.map((e) => e.toJCCustomTagsItem()).toList(),
-      cycle: cycle,
-      category: category,
-      createdTime: createdTime,
-      creator: creator,
-      currency: currency,
-      currencyId: currencyId,
-      currencyPrecision: currencyPrecision,
-      customTags: customTags
-          ?.map((e) => e.map((e) => e.toJCCustomTagsItem()).toList())
-          .toList(),
-      dailyActualOutput: dailyActualOutput?.toString(),
-      dailyMaxOutput: dailyMaxOutput?.toString(),
-      dailyMinOutput: dailyMinOutput?.toString(),
-      duration: duration,
-      ecost: ecost?.toString(),
-      enableRedemption: enableRedemption,
-      enableStaking: enableStaking,
-      external: stakingExternal,
-      financeProductStatus: financeProductStatus,
-      groupId: groupId,
-      hashRatePerShare: hashRatePerShare?.toString(),
-      hashRateUnit: hashRateUnit,
-      id: id,
-      individualCap: individualCap?.toString(),
-      interestCurrency: interestCurrency,
-      interestCurrencyId: interestCurrencyId,
-      interestReinvest: interestReinvest,
-      managementFee: managementFee?.toString(),
-      noviceExclusive: noviceExclusive,
-      officialSite: officialSite,
-      productNames: productNames?.map((e) => e.toJCCustomTagsItem()).toList(),
-      productPrice: productPrice?.toString(),
-      productType: productType,
-      profitType: profitType,
-      recommended: recommended,
-      regulationSite: regulationSite,
-      rewardPercent: rewardPercent?.toString(),
-      singleMax: singleMax?.toString(),
-      singleMin: singleMin?.toString(),
-      stakingCurrency: stakingCurrency,
-      stakingCurrencyId: stakingCurrencyId,
-      stakingPercent: stakingPercent?.toString(),
-      subscribeEndTime: subscribeEndTime,
-      subscribeStartTime: subscribeStartTime,
-      subscribed: subscribed?.toString(),
-      systemTag: systemTag,
-      tenantId: tenantId?.toString(),
-      totalQuota: totalQuota?.toString(),
-      totalReward: totalReward?.toString(),
-      updatedTime: updatedTime?.toString(),
-      updater: updater,
-      userId: userId?.toString(),
-      userShardingGroup: userShardingGroup,
-      weight: weight,
-      whitePaperSite: whitePaperSite,
-      workEndTime: workEndTime,
-      workStartTime: workStartTime,
-    );
-  }
 }
 
 /// 代币分配
@@ -899,11 +818,58 @@ class MSXInternationalizedName {
       'name': name,
     };
   }
+}
 
-  MSXJCCustomTagsItem toJCCustomTagsItem() {
-    return MSXJCCustomTagsItem(
-      language: language,
-      name: name,
-    );
+class MSXJCExternal {
+  // 算力 单位是Pib 1Pib  = 1024T
+  num? cp;
+
+  // 纪元
+  int? epoch;
+
+  // 这一周期的挖矿奖励 (当前纪元已挖SMH数量)
+  num? rewards;
+
+  // 已挖矿天
+  int? started;
+
+  MSXJCExternal({this.cp, this.epoch, this.rewards, this.started});
+
+  MSXJCExternal.fromJson(Map<String, dynamic> json) {
+    cp = json['cp'];
+    epoch = json['epoch'];
+    rewards = json['rewards'];
+    started = json['started'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['cp'] = cp;
+    data['epoch'] = epoch;
+    data['rewards'] = rewards;
+    data['started'] = started;
+    return data;
+  }
+}
+
+class MSXJCApyListItem {
+  // 申购/质押 币种
+  String? annualized;
+
+  // 等级
+  String? level;
+
+  MSXJCApyListItem({this.annualized, this.level});
+
+  MSXJCApyListItem.fromJson(Map<String, dynamic> json) {
+    annualized = json['annualized'].toString();
+    level = json['level'].toString();
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['annualized'] = annualized;
+    data['level'] = level;
+    return data;
   }
 }

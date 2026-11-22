@@ -29,14 +29,8 @@ class MSXSpotFundsHistoryRepository {
   /// 账单列表接口路径（NFT、分发记录）
   String get _bills => "$_balance/balance/bills";
 
-  /// 理财
-  String get _financeList => "$_balance/finance/bills";
-
   /// 获取用户ieo资产记录
   String get _financeIeoList => '$_balance/finance/ieo/bills';
-
-  /// 借贷
-  String get _lendList => "$_balance/finance/loan/bills";
 
   Future<MSXDepositHistoryModel?> getDepositHistoryList(
     int? page,
@@ -159,29 +153,6 @@ class MSXSpotFundsHistoryRepository {
     return result == null ? null : MSXBillsHistoryModel.fromJson(result);
   }
 
-  Future<MSXFinanceHistoryModel?> getFinanceList(
-      String? currency,
-      String? category,
-      String? financeOrderType,
-      String? financeProductType,
-      int? startTime,
-      int? endTime,
-      String? fromId) async {
-    Map<String, dynamic> parameters = {
-      "currency": currency,
-      "category": category,
-      "financeOrderType": financeOrderType,
-      "financeProductType": financeProductType,
-      "startTime": startTime == 0 ? "" : startTime,
-      "endTime": endTime == 0 ? "" : endTime,
-      "fromId": fromId,
-      "limit": "20",
-      "direction": "NEXT"
-    };
-    final result = await MSXRequest().get(path: _financeList, queryParameters: parameters);
-    return result == null ? null : MSXFinanceHistoryModel.fromJson(result);
-  }
-
   /// 获取用户 IEO 资产记录
   /// [currency] 币种
   /// [currencyId] 币种ID
@@ -215,22 +186,6 @@ class MSXSpotFundsHistoryRepository {
     final resultJson =
         await MSXRequest().get(path: _financeIeoList, queryParameters: parameters);
     return resultJson == null ? null : MSXFinanceHistoryModel.fromJson(resultJson);
-  }
-
-  Future<MSXLendHistoryModel?> getLendList(String? currencyId, String? billType,
-      int? startTime, int? endTime, String? fromId) async {
-    Map<String, dynamic> parameters = {
-      "currencyId": currencyId,
-      "billType": billType,
-      "startTime": startTime == 0 ? "" : startTime,
-      "endTime": endTime == 0 ? "" : endTime,
-      "fromId": fromId,
-      "limit": "20",
-      "direction": "NEXT"
-    };
-    final result =
-        await MSXRequest().get(path: _lendList, queryParameters: parameters);
-    return result == null ? null : MSXLendHistoryModel.fromJson(result);
   }
 
   /// 现货成交历史列表。币币与 RWA 的 bizType 都是 SPOT，只能由 product 选择接口路径。

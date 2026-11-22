@@ -1,9 +1,8 @@
 import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_pledge_mine_repository.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-import 'package:msx/msx_biz/msx_finance/msx_repository/msx_finance_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
@@ -54,7 +53,7 @@ class MSXAssistPriceRepository {
     _isLoading = true;
     const converts =
         'btc,usdt,usd,idr,cny,krw,jpy,hkd,eur,thb,vnd,try,myr';
-    MSXFinanceRepository().getCurrencyConvert(converts: converts).then((value) {
+    MSXWalletRepository().getCurrencyConvert(converts: converts).then((value) {
       _isLoading = false;
 
       _cacheAssistPrice = value ?? {};

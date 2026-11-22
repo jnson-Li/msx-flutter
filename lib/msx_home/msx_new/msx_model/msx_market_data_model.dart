@@ -219,126 +219,27 @@ class MSXFearAndGreedIndexModel {
   }
 }
 
-/// 金融产品模型
-class MSXFinancialModel {
-  /// 币种id
-  final int? currencyId;
-  
-  /// 币种名称
-  final String? currencyName;
-  
-  /// 理财类型 1:活期, 2:定期
-  final int? financialType;
-  
-  /// 最小年化
-  final String? minApy;
-  
-  /// 最大年化
-  final String? maxApy;
-  
-  /// 理财id
-  final int? productId;
-
-  const MSXFinancialModel({
-    this.currencyId,
-    this.currencyName,
-    this.financialType,
-    this.minApy,
-    this.maxApy,
-    this.productId,
-  });
-
-  MSXFinancialModel copyWith({
-    int? currencyId,
-    String? currencyName,
-    int? financialType,
-    String? minApy,
-    String? maxApy,
-    int? productId,
-  }) {
-    return MSXFinancialModel(
-      currencyId: currencyId ?? this.currencyId,
-      currencyName: currencyName ?? this.currencyName,
-      financialType: financialType ?? this.financialType,
-      minApy: minApy ?? this.minApy,
-      maxApy: maxApy ?? this.maxApy,
-      productId: productId ?? this.productId,
-    );
-  }
-
-  factory MSXFinancialModel.fromJson(Map<String, dynamic> json) {
-    return MSXFinancialModel(
-      currencyId: _asInt(json['currencyId']),
-      currencyName: json['currencyName']?.toString(),
-      financialType: _asInt(json['financialType']),
-      minApy: json['minApy']?.toString(),
-      maxApy: json['maxApy']?.toString(),
-      productId: _asInt(json['productId']),
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'currencyId': currencyId,
-        'currencyName': currencyName,
-        'financialType': financialType,
-        'minApy': minApy,
-        'maxApy': maxApy,
-        'productId': productId,
-      };
-
-  // 便捷属性
-  /// 获取理财类型描述
-  String get financialTypeDescription {
-    switch (financialType) {
-      case 1:
-        return '活期';
-      case 2:
-        return '定期';
-      default:
-        return '未知';
-    }
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is MSXFinancialModel && other.productId == productId;
-  }
-
-  @override
-  int get hashCode => productId.hashCode;
-
-  @override
-  String toString() {
-    return 'MSXFinancialModel(currencyId: $currencyId, currencyName: $currencyName, financialType: $financialType, minApy: $minApy, maxApy: $maxApy, productId: $productId)';
-  }
-}
-
 /// 市场数据综合模型
 class MSXMarketDataModel {
   final MSXUpcomingModel? upcoming;
   final MSXSpotlightModel? spotlight;
   final MSXFearAndGreedIndexModel? fearAndGreedIndex;
-  final MSXFinancialModel? financial;
 
   const MSXMarketDataModel({
     this.upcoming,
     this.spotlight,
     this.fearAndGreedIndex,
-    this.financial,
   });
 
   MSXMarketDataModel copyWith({
     MSXUpcomingModel? upcoming,
     MSXSpotlightModel? spotlight,
     MSXFearAndGreedIndexModel? fearAndGreedIndex,
-    MSXFinancialModel? financial,
   }) {
     return MSXMarketDataModel(
       upcoming: upcoming ?? this.upcoming,
       spotlight: spotlight ?? this.spotlight,
       fearAndGreedIndex: fearAndGreedIndex ?? this.fearAndGreedIndex,
-      financial: financial ?? this.financial,
     );
   }
 
@@ -347,7 +248,6 @@ class MSXMarketDataModel {
       upcoming: json['upcoming'] != null ? MSXUpcomingModel.fromJson(json['upcoming']) : null,
       spotlight: json['spotlight'] != null ? MSXSpotlightModel.fromJson(json['spotlight']) : null,
       fearAndGreedIndex: json['fearAndGreedIndex'] != null ? MSXFearAndGreedIndexModel.fromJson(json['fearAndGreedIndex']) : null,
-      financial: json['financial'] != null ? MSXFinancialModel.fromJson(json['financial']) : null,
     );
   }
 
@@ -355,7 +255,6 @@ class MSXMarketDataModel {
         'upcoming': upcoming?.toJson(),
         'spotlight': spotlight?.toJson(),
         'fearAndGreedIndex': fearAndGreedIndex?.toJson(),
-        'financial': financial?.toJson(),
       };
 
   @override
@@ -364,16 +263,15 @@ class MSXMarketDataModel {
     return other is MSXMarketDataModel &&
         other.upcoming == upcoming &&
         other.spotlight == spotlight &&
-        other.fearAndGreedIndex == fearAndGreedIndex &&
-        other.financial == financial;
+        other.fearAndGreedIndex == fearAndGreedIndex;
   }
 
   @override
-  int get hashCode => Object.hash(upcoming, spotlight, fearAndGreedIndex, financial);
+  int get hashCode => Object.hash(upcoming, spotlight, fearAndGreedIndex);
 
   @override
   String toString() {
-    return 'MSXMarketDataModel(upcoming: $upcoming, spotlight: $spotlight, fearAndGreedIndex: $fearAndGreedIndex, financial: $financial)';
+    return 'MSXMarketDataModel(upcoming: $upcoming, spotlight: $spotlight, fearAndGreedIndex: $fearAndGreedIndex)';
   }
 }
 

@@ -7,7 +7,7 @@ import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
 import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
 import 'package:msx/msx_apis/msx_security_center/msx_security_center_repository.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
+import 'package:msx/msx_untils/msx_image_picker_util.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';

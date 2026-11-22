@@ -77,31 +77,9 @@ class MSXGeneratedRouteNavigation {
     context.replace(path);
   }
 
-  /// 跳转到理财总览页面
-  static void navigateToFinanceOverview(BuildContext context) {
-    context.push(MSXGeneratedRoutePaths.FinanceOverview.path);
-  }
-
-  /// 跳转到Launchpool
-  static void navigateToFinanceLaunchpool(BuildContext context) {
-    context.push(MSXGeneratedRoutePaths.FinanceLaunchpool.path);
-  }
-
   /// 跳转到账户信息页面
   static void navigateToUserCenterAccountInfo(BuildContext context) {
     context.push(MSXGeneratedRoutePaths.UserCenterAccountInfo.path);
-  }
-
-  /// 跳转到跟单主页
-  static void navigateToFuturesCopyTradeMain(BuildContext context) {
-    context.push(MSXGeneratedRoutePaths.FuturesCopyTradeMain.path);
-  }
-
-  /// 跳转到我的带单主页
-  static void navigateToFuturesCopyTradeLeader(BuildContext context, MSXFuturesCopyTradeLeaderParams params) {
-    final queryString = _buildQueryString(params.toMap());
-    final path = '/futures/copy-trade/leader$queryString';
-    context.push(path);
   }
 
   /// 跳转到资金历史记录页面

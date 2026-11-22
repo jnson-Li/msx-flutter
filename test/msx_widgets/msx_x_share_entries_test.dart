@@ -126,7 +126,6 @@ void main() {
           '2026-11-17 12:00',
           '349.00',
           null,
-          isCopyTrade: false,
         );
       case 'Launchpad':
         return const MSXLaunchpadShareWidget(id: 12345, otherCode: 'TEST123');

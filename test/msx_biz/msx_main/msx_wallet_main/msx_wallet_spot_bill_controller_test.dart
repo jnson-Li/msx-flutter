@@ -6,6 +6,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_reposito
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_bill_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_mxc_wallet_bill_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 账单请求的一次调用记录：参数和可由测试控制返回时机的 Completer。
@@ -41,6 +42,16 @@ List<String?> _ids(MSXWalletSpotBillController c) =>
     c.billList.map((e) => e.id).toList();
 
 void main() {
+  test('其他冻结保留服务端单列的冻结金额和原始精度', () {
+    final asset = MSXAsset.fromJson({
+      'freeze': '0.000000001',
+      'copyTrade': '0.123456789',
+    });
+    expect(asset.otherFrozenAmount.toString(), '0.12345679');
+    expect(MSXAsset(freeze: '0.07').otherFrozenAmount.toString(), '0.07');
+    expect(MSXAsset().otherFrozenAmount.toString(), '0');
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _FakeBillRepository repository;

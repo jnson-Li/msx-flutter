@@ -110,8 +110,6 @@ StateProvider<MSXFuturesStopPLState> stopPLProvider({
       return coinType.isUBased ? _uPositionStopPLProvider : _cPositionStopPLProvider;
     case MSXFuturesStopPLSettingsTabType.all:
       return coinType.isUBased ? _uAllPositionStopPLProvider : _cAllPositionStopPLProvider;
-    case MSXFuturesStopPLSettingsTabType.copyTrade:
-      return _copyTradeStopPLProvider;
     case MSXFuturesStopPLSettingsTabType.modifyOrder:
       return coinType.isUBased ? _uModifyOrderStopPLProvider : _cModifyOrderStopPLProvider;
   }
@@ -133,9 +131,6 @@ final _uAllPositionStopPLProvider =
 final _cPositionStopPLProvider =
     StateProvider<MSXFuturesStopPLState>((ref) => MSXFuturesStopPLState.init());
 final _cAllPositionStopPLProvider =
-    StateProvider<MSXFuturesStopPLState>((ref) => MSXFuturesStopPLState.init());
-// 跟单止盈止损数据
-final _copyTradeStopPLProvider =
     StateProvider<MSXFuturesStopPLState>((ref) => MSXFuturesStopPLState.init());
 
 // 修改订单止盈止损数据
@@ -161,66 +156,6 @@ final allEntrustProvider =
   final allList = [...limitList, ...stopPlList, ...planList, ...trackList];
   return allList;
 });
-
-/// 跟单员申请状态:-1未开通 0:申请中，1:带单中，2:注销中
-StateProvider<int?> leaderApplyStateProvider = StateProvider((ref) => null);
-bool isLeaderFromleaderApplyState() {
-  final ref = kGlobalRef;
-  final leaderState = ref.read(leaderApplyStateProvider);
-  final isLeader = leaderState == 1 || leaderState == 2;
-  return isLeader;
-}
-
-// 跟单列表类型
-// final copyTradeListTypeProvider = StateProvider<MSXJCCurrentTrackType?>((ref) => MSXJCCurrentTrackType.summary);
-final copyTradeListTypeProvider =
-    StateProvider<MSXJCCurrentTrackType?>((ref) => MSXJCCurrentTrackType.details);
-// 当前带单数据 1:明细, 2:汇总
-final leaderListProvider = StateProvider<List<MSXFuturesLeaderOrderModel>>((ref) => []);
-final leaderSummaryListProvider = StateProvider<List<MSXFuturesLeaderOrderModel>>((ref) => []);
-// final leaderListProvider = FutureProvider.family<List<MSXFuturesLeaderOrderModel>, int>((ref, type) async {
-//   if (MSXUserInfoManager().isLogin() == false || MSXKlineMarketType.uType.isOpenFuture != true) {
-//     return Future.value([]);
-//   }
-//   return MSXFuturesRepository(type: MSXKlineMarketType.uType).currentLeaderList(type: type);
-// });
-
-// 当前跟单数据 1:明细, 2:汇总
-final followerListProvider = StateProvider<List<MSXFuturesLeaderOrderModel>>((ref) => []);
-final followerSummaryListProvider = StateProvider<List<MSXFuturesLeaderOrderModel>>((ref) => []);
-// final followerListProvider = FutureProvider.family<List<MSXFuturesLeaderOrderModel>, int>((ref, type) async {
-//   if (MSXUserInfoManager().isLogin() == false || MSXKlineMarketType.uType.isOpenFuture != true) {
-//     return Future.value([]);
-//   }
-//   return MSXFuturesRepository(type: MSXKlineMarketType.uType).currentFollowerList(type: type);
-// });
-// 刷新跟单/带单数据 1:明细, 2:汇总
-Future<void> refreshFuturesCopyTradeProvider() async {
-  if (MSXUserInfoManager().isLogin() == false || MSXKlineMarketType.uType.isOpenFuture != true) {
-    return;
-  }
-  final ref = kGlobalRef;
-  final isLeader = isLeaderFromleaderApplyState();
-  if (isLeader) {
-    MSXFuturesRepository(type: MSXKlineMarketType.uType)
-        .currentLeaderList(leaderAccountId: MSXUserInfoManager().getUserInfo()?.userId, type: 1)
-        .then((value) {
-      ref.read(leaderListProvider.notifier).update((state) => value);
-    });
-    MSXFuturesRepository(type: MSXKlineMarketType.uType)
-        .currentLeaderList(leaderAccountId: MSXUserInfoManager().getUserInfo()?.userId, type: 2)
-        .then((value) {
-      ref.read(leaderSummaryListProvider.notifier).update((state) => value);
-    });
-  } else {
-    // MSXFuturesRepository(type: MSXKlineMarketType.uType).currentFollowerList(type: 1).then((value) {
-    //   ref.read(followerListProvider.notifier).update((state) => value);
-    // });
-    // MSXFuturesRepository(type: MSXKlineMarketType.uType).currentFollowerList(type: 2).then((value) {
-    //   ref.read(followerSummaryListProvider.notifier).update((state) => value);
-    // });
-  }
-}
 
 /// 子页面数据
 // 计算器-多空方向

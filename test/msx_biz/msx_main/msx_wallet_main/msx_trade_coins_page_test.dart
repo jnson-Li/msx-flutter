@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_biz/msx_finance/msx_dialog/msx_finance_add_balance_dialog.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_trade_coins_page.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
@@ -34,16 +33,6 @@ void main() {
         );
       }
     }
-  });
-
-  testWidgets('理财补币保留充值和交易选项', (tester) async {
-    final labels = await _pumpRechargePage(
-      tester,
-      const MSXFinanceAddBalanceDialog(coin: 'usdt'),
-    );
-    expect(find.text(labels.wallet_buycoin_f), findsNothing);
-    expect(find.text(labels.wallet_recharge), findsOneWidget);
-    expect(find.text(labels.home_trade), findsOneWidget);
   });
 }
 

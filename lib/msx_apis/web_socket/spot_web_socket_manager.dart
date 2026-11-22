@@ -3,7 +3,6 @@ import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_apis/web_socket/web_socket_manager.dart';
 import 'package:msx/msx_apis/web_socket/jc_web_socket.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -277,10 +276,8 @@ enum SpotPrivateEvent {
   lever('lever_balance'),
 
   /// 带单变动
-  leaderOrder('leader_order'),
 
   /// 跟单变动
-  followerOrder('follower_order'),
 
   ///止盈止损，跟踪委托
   entrustOrder('entrust_order'),
@@ -329,8 +326,6 @@ class SpotPrivateListener implements Listener {
       SpotPrivateWsManager manager, MSXSpotOrderInfo order) {}
 
   /// 跟单订单变动
-  void didReceiveCopyTradeOrderChange(SpotPrivateWsManager manager,
-      MSXCopyTradeStatus direction, MSXSpotCopyTradeOrder order) {}
 
   /// 订单成交
   void didReceiveTradeChange(SpotPrivateWsManager manager, String symbol,
@@ -401,28 +396,6 @@ class SpotPrivateWsManager extends WebSocketManager
               if (element is SpotPrivateListener) {
                 element.didReceiveTradeChange(
                     this, data['s'], data['i'], data['oi']);
-              }
-            }
-            break;
-          case SpotPrivateEvent.leaderOrder:
-            final data = json['data'];
-            for (var element in listeners) {
-              if (element is SpotPrivateListener) {
-                element.didReceiveCopyTradeOrderChange(
-                    this,
-                    MSXCopyTradeStatus.leader,
-                    MSXSpotCopyTradeOrder.fromJson(data));
-              }
-            }
-            break;
-          case SpotPrivateEvent.followerOrder:
-            final data = json['data'];
-            for (var element in listeners) {
-              if (element is SpotPrivateListener) {
-                element.didReceiveCopyTradeOrderChange(
-                    this,
-                    MSXCopyTradeStatus.follower,
-                    MSXSpotCopyTradeOrder.fromJson(data));
               }
             }
             break;

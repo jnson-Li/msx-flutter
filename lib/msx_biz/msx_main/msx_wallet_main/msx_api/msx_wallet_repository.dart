@@ -34,8 +34,6 @@ import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_limit_amount_config_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contract_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_contract_total_model.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_hold_product_list.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_lever_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_total_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
@@ -522,17 +520,6 @@ class MSXWalletRepository {
     return result == null ? null : '$result';
   }
 
-  ///理财资产列表
-  Future<MSXWalletFinancialCoinViewModel?> getFinancialAssetData(
-      {required String convert}) async {
-    final result = await MSXRequest().get(
-        path: "/ex/financial/v4/balance/balances",
-        queryParameters: {'convert': convert});
-    return result == null
-        ? null
-        : MSXWalletFinancialCoinViewModel.fromJson(result);
-  }
-
   ///合约U本位 币本位资产列表
   Future<List<MSXWalletContractModel?>?> getFuturesUOrBHaveAmountCoinList(
       {required String urlStr}) async {
@@ -545,35 +532,6 @@ class MSXWalletRepository {
       }).toList();
     }
     return null;
-  }
-
-  /// 持有产品总资产
-  Future<MSXWalletFinancialProductViewModel?> getFinancialProductData(
-      {required String convert}) async {
-    final result = await MSXRequest().get(
-        path: "/ex/spot/balance/finance/balance",
-        queryParameters: {'scope': "SIMPLE_EARN"});
-    return result == null
-        ? null
-        : MSXWalletFinancialProductViewModel.fromJson(result);
-  }
-
-  /// 持有产品列表
-  ///
-  //1-抢购活动/2-新币staking/3-POS锁仓/4-定期宝/5-活期宝/6-云算力
-  Future<MSXWalletFinancialHoldProductListViewModel?> getFinancialProductListData(
-      {required int page, int? type}) async {
-    final result = await MSXRequest().get(
-        path: "/ex/financial/v4/holding/list",
-        queryParameters: {
-          'page': page,
-          'size': 20,
-          'lang=': "zh",
-          'type': type
-        });
-    return result == null
-        ? null
-        : MSXWalletFinancialHoldProductListViewModel.fromJson(result);
   }
 
   // 获取所有币种折算价格

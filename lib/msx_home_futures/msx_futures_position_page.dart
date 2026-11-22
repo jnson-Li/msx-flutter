@@ -218,15 +218,11 @@ class MSXJCFuturesPositionPageWidgetState
     if (_listData.isEmpty) {
       if (!MSXUserInfoManager().isLogin() || _availableBalance > 0)
         return MSXJCFuturesEmptyGuide(
-          pageType: MSXJCFuturesPageType.position,
-          coinType: _coinType,
           padding:
               const EdgeInsets.only(top: 40, bottom: 40, left: 32, right: 32),
         );
       else
         return MSXJCFuturesEmptyGuide(
-          pageType: MSXJCFuturesPageType.position,
-          coinType: _coinType,
           padding:
               const EdgeInsets.only(top: 40, bottom: 40, left: 32, right: 32),
         );

@@ -28,7 +28,6 @@ void main() {
       appConfig: MSXAppConfig(
         hideFutures: false,
         hideStock: false,
-        hideWealthManagement: false,
         hideOnChain: false,
         hideFunds: false,
       ),
@@ -41,7 +40,6 @@ void main() {
       MSXWalletMainTab.spot,
       MSXWalletMainTab.contract,
       MSXWalletMainTab.stock,
-      MSXWalletMainTab.financial,
       MSXWalletMainTab.onChain,
       MSXWalletMainTab.preIpo,
     ]);
@@ -52,7 +50,6 @@ void main() {
       appConfig: MSXAppConfig(
         hideFutures: false,
         hideStock: false,
-        hideWealthManagement: false,
         hideOnChain: false,
         hideFunds: false,
       ),
@@ -64,10 +61,9 @@ void main() {
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT), 4);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_CONTRACT), 5);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_STOCK), 6);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FINANCIA), 7);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN), 8);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN), 7);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FOUNDS), 0);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 9);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 8);
     expect(MSXWalletTabHelper.tabAt(1), MSXWalletMainTab.newFunding);
     expect(MSXWalletTabHelper.tabAt(4), MSXWalletMainTab.spot);
   });

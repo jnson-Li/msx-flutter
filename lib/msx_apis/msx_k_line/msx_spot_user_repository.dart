@@ -1,5 +1,4 @@
 import 'package:msx/msx_apis/web_socket/spot_web_socket_manager.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 
@@ -14,8 +13,6 @@ abstract class MSXSpotUserListener {
   void didReceiveOrderChange(MSXSpotOrderInfo order);
 
   /// 跟单订单变动
-  void didReceiveCopyTradeOrderChange(MSXCopyTradeStatus direction,
-      MSXSpotCopyTradeOrder order);
 
   /// 订单成交
   void didReceiveTradeChange(String symbol, String tradeId, String orderId);
@@ -91,12 +88,6 @@ class MSXSpotUserRepository with SpotPrivateListener {
   void didReceiveOrderChange(SpotPrivateWsManager manager,
       MSXSpotOrderInfo order) {
     delegate?.didReceiveOrderChange(order);
-  }
-
-  @override
-  void didReceiveCopyTradeOrderChange(SpotPrivateWsManager manager,
-      MSXCopyTradeStatus direction, MSXSpotCopyTradeOrder order) {
-    delegate?.didReceiveCopyTradeOrderChange(direction, order);
   }
 
   // @override

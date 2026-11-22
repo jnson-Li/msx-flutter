@@ -7,7 +7,6 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
-import 'package:msx/msx_home_futures/msx_share_widgets/msx_copy_trade_share_widget.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_enum/msx_futures_share_enum.dart';
 import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_position_share_widget.dart';
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
@@ -236,91 +235,6 @@ void main() {
       expect(find.text('-50.00'), findsOneWidget);
     });
 
-    testWidgets('copyTradeShareWidget 展示跟单海报专属字段，并按开关隐藏杠杆、收益额和价格',
-        (tester) async {
-      final model = createMockShareModel();
-
-      Future<void> pumpPoster({
-        required bool showLeverage,
-        required bool showPNL,
-        required bool showPrice,
-      }) async {
-        await tester.pumpWidget(
-          buildTestApp(
-            Builder(builder: (context) {
-              return copyTradeShareWidget(
-                context: context,
-                leverage: true,
-                type: MSXFuturesShareType.position,
-                bean: model,
-                priceText: '12893.99',
-                bg: kCopyTradeBg,
-                showLeverage: showLeverage,
-                showPNL: showPNL,
-                showPrice: showPrice,
-                showRoi: false,
-              );
-            }),
-          ),
-        );
-        await tester.pump();
-      }
-
-      await pumpPoster(showLeverage: true, showPNL: true, showPrice: true);
-      // 跟单海报：币对+合约类型、多空+杠杆、收益率、收益额、持仓均价与最新价
-      expect(find.text('AAPLUSD 永续'), findsOneWidget);
-      expect(find.textContaining('20X'), findsOneWidget);
-      expect(find.text('+18.52%'), findsOneWidget);
-      expect(find.text('+129.12 USDT'), findsOneWidget);
-      expect(find.text('12893.99'), findsOneWidget);
-      expect(find.text('13.99'), findsOneWidget);
-      // 跟单海报标题，且不出现持仓海报的「盈亏 (USDT)」标签
-      expect(find.text('合约跟单'), findsOneWidget);
-      expect(find.text('盈亏 (USDT)'), findsNothing);
-
-      await pumpPoster(showLeverage: false, showPNL: false, showPrice: false);
-      expect(find.textContaining('20X'), findsNothing);
-      expect(find.text('+129.12 USDT'), findsNothing);
-      expect(find.text('12893.99'), findsNothing);
-      // 收益率始终展示
-      expect(find.text('+18.52%'), findsOneWidget);
-    });
-
-    testWidgets('copyTradeShareWidget 带单员海报按开关展示总收益', (tester) async {
-      final model = createMockShareModel();
-
-      Future<void> pumpPoster(bool showRoi) async {
-        await tester.pumpWidget(
-          buildTestApp(
-            Builder(builder: (context) {
-              return copyTradeShareWidget(
-                context: context,
-                leverage: true,
-                type: MSXFuturesShareType.leader,
-                bean: model,
-                priceText: '--',
-                bg: kCopyTradeBg,
-                showLeverage: true,
-                showPNL: true,
-                showPrice: true,
-                showRoi: showRoi,
-              );
-            }),
-          ),
-        );
-        await tester.pump();
-      }
-
-      await pumpPoster(true);
-      expect(find.text('+18.52%'), findsOneWidget);
-      expect(find.text('总收益(USDT)'), findsOneWidget);
-      expect(find.text('+129.12'), findsOneWidget);
-
-      await pumpPoster(false);
-      expect(find.text('总收益(USDT)'), findsNothing);
-      expect(find.text('+129.12'), findsNothing);
-      expect(find.text('+18.52%'), findsOneWidget);
-    });
   });
 
   group('MSXFuturesSharePage 弹窗整体交互测试', () {
@@ -335,7 +249,6 @@ void main() {
             '2026-11-12 12:00',
             '12893.99',
             null,
-            isCopyTrade: false,
           ),
         ),
       );
@@ -398,7 +311,6 @@ void main() {
             '2026-11-12 12:00',
             '12893.99',
             null,
-            isCopyTrade: false,
           ),
         ),
       );
@@ -429,7 +341,6 @@ void main() {
             '2026-11-12 12:00',
             '12893.99',
             null,
-            isCopyTrade: false,
           ),
         ),
       );
@@ -449,88 +360,6 @@ void main() {
       await tester.pump();
       await tapVisible(tester, find.text('复制'));
       await tester.pump();
-    });
-  });
-
-  group('MSXFuturesSharePage 跟单入口', () {
-    Future<void> pumpCopyTradePage(WidgetTester tester,
-        {MSXFuturesShareType type = MSXFuturesShareType.position}) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          MSXFuturesSharePage(
-            type,
-            createMockShareModel(),
-            '2026-11-12 12:00',
-            '12893.99',
-            null,
-            isCopyTrade: true,
-          ),
-        ),
-      );
-      await tester.pump();
-    }
-
-    testWidgets('isCopyTrade 为 true 时展示跟单海报和跟单员专属选项', (tester) async {
-      await pumpCopyTradePage(tester);
-
-      expect(find.text('合约跟单'), findsOneWidget);
-      expect(find.text('盈亏 (USDT)'), findsNothing);
-      // 跟单员选项替代普通持仓的亏盈/收益率切换
-      expect(find.text('展示杠杆倍数'), findsOneWidget);
-      expect(find.text('展示收益额'), findsOneWidget);
-      expect(find.text('展示价格'), findsOneWidget);
-      expect(find.text('分享的信息'), findsNothing);
-      expect(find.byKey(const Key('msx_futures_share_checkbox_roi')),
-          findsNothing);
-      // 底部动作栏仍复用
-      expect(find.byType(MSXShareBottomActionWidget), findsOneWidget);
-    });
-
-    testWidgets('跟单员选项相互独立地隐藏杠杆、收益额和价格', (tester) async {
-      await pumpCopyTradePage(tester);
-      expect(find.textContaining('20X'), findsOneWidget);
-      expect(find.text('+129.12 USDT'), findsOneWidget);
-      expect(find.text('12893.99'), findsOneWidget);
-
-      await tester
-          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
-      await tester.pump();
-      expect(find.textContaining('20X'), findsNothing);
-      expect(find.text('+129.12 USDT'), findsOneWidget);
-      expect(find.text('12893.99'), findsOneWidget);
-
-      await tester
-          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_pnl')));
-      await tester.pump();
-      expect(find.text('+129.12 USDT'), findsNothing);
-      expect(find.text('12893.99'), findsOneWidget);
-
-      await tester
-          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_price')));
-      await tester.pump();
-      expect(find.text('12893.99'), findsNothing);
-      // 收益率始终保留
-      expect(find.text('+18.52%'), findsOneWidget);
-
-      // 再次点击恢复展示
-      await tester
-          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_leverage')));
-      await tester.pump();
-      expect(find.textContaining('20X'), findsOneWidget);
-    });
-
-    testWidgets('带单员分享只提供总收益开关', (tester) async {
-      await pumpCopyTradePage(tester, type: MSXFuturesShareType.leader);
-
-      expect(find.text('总收益'), findsOneWidget);
-      expect(find.text('展示杠杆倍数'), findsNothing);
-      expect(find.text('总收益(USDT)'), findsOneWidget);
-
-      await tester
-          .tap(find.byKey(const Key('msx_copy_trade_share_checkbox_roi')));
-      await tester.pump();
-      expect(find.text('总收益(USDT)'), findsNothing);
-      expect(find.text('+129.12'), findsNothing);
     });
   });
 }

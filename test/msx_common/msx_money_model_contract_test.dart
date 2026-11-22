@@ -8,13 +8,12 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 void main() {
   // 从真实 Model 和缓存入口进入金额工具，防止类型迁移后把合法资产误回落为零。
-  test('总览接口与公共缓存的大额字符串保持原始精度', () {
+  test('总览省略退役账户时仍按原始精度写入公共缓存', () {
     const amount = '9007199254740993.000000000000000001';
     final model = MSXWalletOverViewModel.fromJson({
       'totalUsdtAmount': amount,
       'assets': {
         'FUTURES_U': <String, dynamic>{},
-        'FINANCE': <String, dynamic>{},
         'FUTURES_C': <String, dynamic>{},
         'CE_DEFI': <String, dynamic>{},
         'SPOT': <String, dynamic>{},

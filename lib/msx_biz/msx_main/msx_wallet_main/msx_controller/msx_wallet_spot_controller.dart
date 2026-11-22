@@ -14,7 +14,6 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
-import 'package:msx/msx_home/msx_new/msx_service/msx_financial_product_data_service.dart';
 
 class MSXWalletSpotController extends MSXBaseGetxController {
   late BuildContext context;
@@ -63,21 +62,9 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     gettingStatus();
     _getVisibleSpotNoAsset();
     refreshController.loadNoData();
-    _initFinancialProductData();
   }
 
   /// 初始化金融产品数据
-  void _initFinancialProductData() {
-    try {
-      if (!Get.isRegistered<MSXFinancialProductDataService>()) {
-        Get.put<MSXFinancialProductDataService>(MSXFinancialProductDataService(),
-            permanent: true);
-      }
-      Get.find<MSXFinancialProductDataService>().getProductList();
-    } catch (e) {
-    }
-  }
-
   //获取金额显示状态
   void gettingStatus() async {
     MSXWalletPrefs.getAssetIsEyes().then((value) {

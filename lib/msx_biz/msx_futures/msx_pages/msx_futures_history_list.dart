@@ -3,10 +3,9 @@ import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_user_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_back_to_top_widget.dart';
+import 'package:msx/msx_widgets/msx_date_filter_view.dart';
+import 'package:msx/msx_widgets/msx_back_to_top_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -144,7 +143,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   //
   MSXFuturesUserRepository? _futuresUserRepository;
   // 仓位模式(全部、全仓、逐仓)
-  late MSXPositionType _positionMode = MSXPositionType.none;
+  late _HistoryPositionMode _positionMode = _HistoryPositionMode.none;
   // 是否显示体验金按钮
   bool get _isShowWelfare {
     if (_pageType == MSXJCHistoryPageType.history) {
@@ -229,9 +228,6 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         MSXJCBalanceBillsType.DELIVERY_FEE, // 交割费
         // MSXJCBalanceBillsType.INVITATION_COMMISSION, // 邀请返佣
         // MSXJCBalanceBillsType.INVITATION_CASHBACK, // 邀请返现
-        MSXJCBalanceBillsType.COPY_TRADE_LEADER_PROFIT, // 带单收入
-        // MSXJCBalanceBillsType.COPY_TRADE_FOLLOWER_PROFIT, // 跟单支出
-        // MSXJCBalanceBillsType.COPY_TRADE_FOLLOWER_PROFIT_BACK, // 分润退还
         MSXJCBalanceBillsType.BONUS_COUPON_PROFIT, // 体验金收益
         MSXJCBalanceBillsType.BONUS_GRANT, // 体验金发放
         MSXJCBalanceBillsType.BONUS_TAKE_BACK, // 体验金回收
@@ -669,9 +665,9 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   void _positionModeChooseDialog() {
     final title = _positionMode.title(context);
     final List<String> titles = [
-      MSXPositionType.none.title(context),
-      MSXPositionType.crossed.title(context),
-      MSXPositionType.isolated.title(context),
+      _HistoryPositionMode.none.title(context),
+      _HistoryPositionMode.crossed.title(context),
+      _HistoryPositionMode.isolated.title(context),
     ];
     int selectedIndex = titles.lastIndexWhere((element) => element == title);
     showItemChooseDialog(context,
@@ -685,11 +681,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         if (selectedIndex != index) {
           setState(() {
             if (index == 0) {
-              _positionMode = MSXPositionType.none;
+              _positionMode = _HistoryPositionMode.none;
             } else if (index == 1) {
-              _positionMode = MSXPositionType.crossed;
+              _positionMode = _HistoryPositionMode.crossed;
             } else {
-              _positionMode = MSXPositionType.isolated;
+              _positionMode = _HistoryPositionMode.isolated;
             }
             _refreshData(isRefresh: true);
           });
@@ -1373,5 +1369,44 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   @override
   void didReceiveFuturesUserTrackEntrustData(MSXFuturesOrderModel data) {
     // TODO: implement didReceiveFuturesUserTrackEntrustData
+  }
+}
+
+enum _HistoryPositionMode {
+  // 全部
+  none('none'),
+  // 全仓
+  crossed('CROSSED'),
+  // 逐仓
+  isolated('ISOLATED');
+
+  final String value;
+
+  const _HistoryPositionMode(this.value);
+
+  String title(BuildContext context) {
+    switch (this) {
+      case _HistoryPositionMode.none:
+        return context.l10n().wallet_filte_all;
+      case _HistoryPositionMode.crossed:
+        return context.l10n().full_warehouse;
+      case _HistoryPositionMode.isolated:
+        return context.l10n().futures_isolated;
+    }
+  }
+
+  // 仓位模式：1全仓、2逐仓 不传查询全部
+  int? get positionType {
+    switch (this) {
+      case _HistoryPositionMode.none:
+        // 不传查询全部
+        return null;
+      case _HistoryPositionMode.crossed:
+        // 全仓
+        return 1;
+      case _HistoryPositionMode.isolated:
+        // 逐仓
+        return 2;
+    }
   }
 }

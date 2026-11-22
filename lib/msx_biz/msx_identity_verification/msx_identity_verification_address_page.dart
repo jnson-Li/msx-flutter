@@ -5,15 +5,21 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
-import 'package:msx/cex_copy_trade/msx_model/msx_copy_trade_model.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
-import 'package:msx/cex_copy_trade/msx_widget/msx_show_img_alert.dart';
+import 'package:msx/msx_untils/msx_image_picker_util.dart';
+import 'package:msx/msx_widgets/msx_show_img_alert.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
+
+class _AddressProofImage {
+  File? imgFile;
+  String? netFilePath;
+
+  _AddressProofImage(this.imgFile, {this.netFilePath});
+}
 
 class MSXIdentityVerificationAddressPage extends StatefulWidget {
   const MSXIdentityVerificationAddressPage({super.key});
@@ -30,7 +36,7 @@ class MSX_IdentityVerificationAddressPageState
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
   ///上传截图的列表
-  List<MSXSubmitScreenshotModel> screenShotList = [MSXSubmitScreenshotModel(null)];
+  List<_AddressProofImage> screenShotList = [_AddressProofImage(null)];
 
   // 1. 定义上传条件
   static const int _maxFileSizeInBytes = 3 * 1024 * 1024; // 3MB
@@ -226,7 +232,7 @@ class MSX_IdentityVerificationAddressPageState
   }
 
   Widget? _itemBuilder(BuildContext context, int index) {
-    MSXSubmitScreenshotModel model = screenShotList[index];
+    _AddressProofImage model = screenShotList[index];
     return Stack(
       children: [
         InkWell(
@@ -285,13 +291,13 @@ class MSX_IdentityVerificationAddressPageState
                   onTap: () {
                     setState(() {
                       if (screenShotList.length == 1) {
-                        screenShotList[0] = MSXSubmitScreenshotModel(null);
+                        screenShotList[0] = _AddressProofImage(null);
                       } else {
                         screenShotList.removeAt(index);
                         bool hasAdd = screenShotList
                             .any((element) => element.imgFile == null);
                         if (!hasAdd) {
-                          screenShotList.add(MSXSubmitScreenshotModel(null));
+                          screenShotList.add(_AddressProofImage(null));
                         }
                       }
                       checkInfoCompleted();
@@ -327,9 +333,9 @@ class MSX_IdentityVerificationAddressPageState
     MSXIdentityVerificationRepository.uploadFileAddress(filePath).then((value) {
       MSXLoading.dismiss();
       setState(() {
-        screenShotList[index] = MSXSubmitScreenshotModel(file, netFilePath: value);
+        screenShotList[index] = _AddressProofImage(file, netFilePath: value);
         if (screenShotList.length < 3) {
-          screenShotList.add(MSXSubmitScreenshotModel(null));
+          screenShotList.add(_AddressProofImage(null));
         }
         checkInfoCompleted();
       });

@@ -18,15 +18,12 @@ class MSXAppConfig {
   bool? hideGoogleTutorial;
   bool? hideBFutures;
   bool? hideMargin;
-  bool? hideQuickBuyCoin;
   bool? hideOnChain;
   bool? hideTransfer;
   bool? hideCoupon;
   bool? hideStock;//股票
-  bool? hideWealthManagement;//理财
   bool? hideFunds;//资金
   bool? hideWeb3Wallet; //web3钱包
-  bool? hideFollowOrder; //跟单
   bool? hideC2C; //隐藏C2C
   bool? hindLegalTender;//隐藏法币
   MSXAppConfig({
@@ -34,15 +31,12 @@ class MSXAppConfig {
     this.hideGoogleTutorial,
     this.hideBFutures,
     this.hideMargin,
-    this.hideQuickBuyCoin,
     this.hideOnChain,
     this.hideTransfer,
     this.hideCoupon,
     this.hideStock,
-    this.hideWealthManagement,
     this.hideFunds,
     this.hideWeb3Wallet,
-    this.hideFollowOrder,
     this.hideC2C,
     this.hindLegalTender,
   });
@@ -52,15 +46,12 @@ class MSXAppConfig {
     hideGoogleTutorial = json['hideGoogleTutorial'] ?? true;
     hideBFutures = json['hideBFutures'] ?? true;
     hideMargin = json['hideMargin'] ?? true;
-    hideQuickBuyCoin = json['hideQuickBuyCoin'] ?? true;
     hideOnChain = json['hideOnChain'] ?? true;
     hideTransfer = json['hideTransfer'] ?? true;
     hideCoupon = json['hideCoupon'] ?? true;
     hideStock = json['hideStock'] ?? true;
-    hideWealthManagement = json['hideWealthManagement'] ?? true;
     hideFunds = json['hideFunds'] ?? true;
     hideWeb3Wallet = json['hideWeb3Wallet'] ?? true;
-    hideFollowOrder = json['hideFollowOrder'] ?? true;
     hideC2C = json['hideC2C'] ?? true;
     hindLegalTender = json['hindLegalTender'] ?? true;
   }

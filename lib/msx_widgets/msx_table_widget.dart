@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_public_widget.dart';
+import 'package:msx/msx_widgets/msx_order_summary_row.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXJCTableHeader {

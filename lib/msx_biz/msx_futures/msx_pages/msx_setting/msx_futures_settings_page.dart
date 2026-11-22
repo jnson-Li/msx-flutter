@@ -876,7 +876,6 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
 
   // 仓位和订单模块顺序调整
   Future<void> _warehouseOrderSequence() async {
-    final isLeader = isLeaderFromleaderApplyState();
     final values = MSXMMKVUtil.getStringList(kFuturesPositionOrdersLeaderSort);
     List<MSXJCFuturesPageType> pageValues = [];
     if (values == null || values.isEmpty || values.length != 3) {
@@ -884,15 +883,20 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
     } else {
       for (var value in values) {
         final pageType = MSXJCFuturesPageType.fromValue(value);
-        pageValues.add(pageType);
+        if (pageType != MSXJCFuturesPageType.none) {
+          pageValues.add(pageType);
+        }
       }
     }
 
+    if (pageValues.length != 3) {
+      pageValues = MSXJCFuturesPageType.none.defaultSort;
+    }
     final List<MSXJCDraggableDialogsModel> datas = [];
     for (var element in pageValues) {
       datas.add(
         MSXJCDraggableDialogsModel(
-            title: element.title(context, isLeader), tag: element.value),
+            title: element.title(context), tag: element.value),
       );
     }
 
@@ -912,7 +916,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
           tags = [
             MSXJCFuturesPageType.position.value,
             MSXJCFuturesPageType.orders.value,
-            MSXJCFuturesPageType.leader.value
+            MSXJCFuturesPageType.coupons.value
           ];
         }
         MSXMMKVUtil.setStringList(kFuturesPositionOrdersLeaderSort, tags);

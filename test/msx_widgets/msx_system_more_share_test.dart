@@ -152,12 +152,10 @@ void main() {
         moreImageShare: shareImage),
     '持仓': () => MSXFuturesSharePage(
         MSXFuturesShareType.position, _bean(), '2026-11-17 10:00', '349', null,
-        isCopyTrade: false,
         moreImageCapture: () async => _png,
         moreImageShare: shareImage),
     '历史持仓': () => MSXFuturesSharePage(
         MSXFuturesShareType.history, _bean(), '2026-11-17 10:00', '349', null,
-        isCopyTrade: false,
         moreImageCapture: () async => _png,
         moreImageShare: shareImage),
   };

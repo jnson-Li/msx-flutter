@@ -3,7 +3,6 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 //
-const String kCopyTradeFutures = "copy-trade-futures";
 //
 const String kFuturesU = "futures-u";
 //

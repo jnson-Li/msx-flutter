@@ -1094,47 +1094,6 @@ class MSXSpotTradeInfoPaging {
   }
 }
 
-class MSXSpotCopyTradeOrder {
-  String? symbol;
-
-  String? orderId;
-
-  String? buySize;
-
-  String? sellSize;
-
-  String? buyPrice;
-
-  String? triggerProfitPrice;
-
-  String? triggerStopPrice;
-
-  /// true表示订单更新，false表示订单完结
-  bool? working;
-
-  String? leaderOrderId;
-
-  // 昵称
-  String? leaderNickName;
-
-  // 头像
-  String? leaderAvatar;
-
-  MSXSpotCopyTradeOrder.fromJson(Map<String, dynamic> json) {
-    symbol = json['s'];
-    orderId = json['i'];
-    buySize = json['bs'];
-    sellSize = json['ss'];
-    buyPrice = json['bp'];
-    triggerProfitPrice = json['tp'];
-    triggerStopPrice = json['ts'];
-    working = json['w'];
-    leaderOrderId = json['lo'];
-    leaderNickName = json['ln'];
-    leaderAvatar = json['la'];
-  }
-}
-
 // 净值
 class MSXEtfNetAsset {
   // 市场

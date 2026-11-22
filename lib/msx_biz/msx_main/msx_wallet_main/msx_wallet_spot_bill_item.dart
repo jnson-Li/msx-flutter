@@ -1,3 +1,4 @@
+import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
@@ -12,7 +13,6 @@ import 'package:intl/intl.dart';
 
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXWalletSpotBillItemWidget extends StatelessWidget {
@@ -59,24 +59,24 @@ class MSXWalletSpotBillItemWidget extends StatelessWidget {
         haveDetail = false;
         final fType = item.remark?.replaceAll("Finance_", "");
         remark =
-            MSXJCFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
+            _HistoricalFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
         break;
       case MSXWalletsBillType.finance_interest:
         haveDetail = false;
         final fType = item.remark?.replaceAll("Finance_", "");
         remark =
-            MSXJCFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
+            _HistoricalFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
         break;
       case MSXWalletsBillType.finance_redeem:
         final fType = item.remark?.replaceAll("Finance_", "");
         remark =
-            MSXJCFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
+            _HistoricalFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
         haveDetail = false;
         break;
       case MSXWalletsBillType.finance_subscribe:
         final fType = item.remark?.replaceAll("Finance_", "");
         remark =
-            MSXJCFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
+            _HistoricalFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
         haveDetail = false;
         break;
       case MSXWalletsBillType.otc:
@@ -149,10 +149,6 @@ class MSXWalletSpotBillItemWidget extends StatelessWidget {
             item.bizId ?? '',
             fromHistory: false,
           ));
-        } else if (type == MSXWalletsBillType.otc ||
-            type == MSXWalletsBillType.otc_buy ||
-            type == MSXWalletsBillType.otc_sell) {
-          // openP2PTradingDetail(item.bizId ?? '');
         }
       },
       child: Column(
@@ -215,5 +211,63 @@ class MSXWalletSpotBillItemWidget extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+enum _HistoricalFinanceProductType {
+  NONE("NONE"), // None
+  DEMAND_SAVING("DEMAND_SAVING"), // 活期
+  HASH_RATE("HASH_RATE"), // 云算力    x
+  LAUNCH_POOL("LAUNCH_POOL"), // 新币挖矿
+  POS_STAKING("POS_STAKING"), // POS质押
+  RUSH("RUSH"), // 抢购         x
+  TIME_SAVING("TIME_SAVING"), // 定期     x
+  RATE_PERSISTENT("RATE_PERSISTENT"), // 云算力 持续性    x
+  RATE_CYCLICAL("RATE_CYCLICAL"), // 云算力 周期性    x
+  SHARK_FIN("SHARK_FIN"); // 鲨鱼鳍    x
+
+  const _HistoricalFinanceProductType(this.value);
+
+  final String value;
+
+  static _HistoricalFinanceProductType? fromValue(dynamic value) =>
+      _HistoricalFinanceProductType.values
+          .firstOrNullWhere((element) => element.value == value);
+
+  String title(BuildContext context) {
+    switch (this) {
+      case _HistoricalFinanceProductType.DEMAND_SAVING:
+        return context.l10n().finance_huo_qi;
+      case _HistoricalFinanceProductType.HASH_RATE:
+        return context.l10n().finance_hash_rate;
+      case _HistoricalFinanceProductType.LAUNCH_POOL:
+        return context.l10n().finance_launch_pool;
+      case _HistoricalFinanceProductType.NONE:
+        return "";
+      case _HistoricalFinanceProductType.POS_STAKING:
+        return context.l10n().finance_pos;
+      case _HistoricalFinanceProductType.RUSH:
+        return context.l10n().finance_rush;
+      case _HistoricalFinanceProductType.TIME_SAVING:
+        return context.l10n().finance_ding_qi;
+      case _HistoricalFinanceProductType.RATE_PERSISTENT:
+        return context.l10n().finance_hash_rate_kas;
+      case _HistoricalFinanceProductType.RATE_CYCLICAL:
+        return context.l10n().finance_hash_rate;
+      case _HistoricalFinanceProductType.SHARK_FIN:
+        return context.l10n().finance_sharkfin;
+    }
+  }
+
+  String remarkText(BuildContext context) {
+    // 云算力有三种类型产品，显示备注都是云算力
+    if ([
+      _HistoricalFinanceProductType.HASH_RATE,
+      _HistoricalFinanceProductType.RATE_PERSISTENT,
+      _HistoricalFinanceProductType.RATE_CYCLICAL
+    ].contains(this)) {
+      return context.l10n().finance_hash_rate;
+    }
+    return title(context);
   }
 }

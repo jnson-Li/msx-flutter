@@ -285,8 +285,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 ),
                 if (_mController.spotShow.value) _buildSpotAccount(),
                 if (_mController.uFutureShow.value) _builduFutureAccount(),
-                if (_mController.financeShow.value)
-                  _buildFinanceAccount(context),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
                 // Pre-IPO 行用估值接口。失败显示 --，不并入头部总资产。
                 _buildRwaAccount(
@@ -310,56 +308,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 const SizedBox(height: 80),
               ].intoColumn(crossAxisAlignment: CrossAxisAlignment.start),
             )));
-  }
-
-  Padding _buildFinanceAccount(BuildContext context) {
-    return Padding(
-        padding: const EdgeInsets.all(MSXUIConstants.commonPageMarginPro),
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              widget.tabControl.animateTo(
-                MSXWalletTabHelper.walletTypeToIndex(WALLET_FINANCIA));
-            });
-          },
-          child: Row(children: [
-            SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountEarn,noDark: true),
-              width: MSXUIConstants.px_20,
-              height: MSXUIConstants.px_20,
-              colorFilter: ColorFilter.mode(
-                context.cvColors().textFirst,
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(
-              width: MSXUIConstants.px_8,
-            ),
-            Text(
-              context.l10n().wallet_financial_account_f,
-              style: context.cvColors().textFirst.s16W400,
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.only(bottom: MSXUIConstants.px_1),
-              child: Text(
-                _mController.msxWalletBalanceModel.value.isShowAsset == true
-                    ? '${_mController.financeAmount.value} ${ _mController.msxWalletBalanceModel.value.coinCovert
-                    .toUpperCase()}'
-                    : getHideAssetText(),
-                style: context.cvColors().textSecond.s14W400,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: MSXUIConstants.px_8,top: MSXUIConstants.px_1),
-              child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight,
-                      noDark: true),
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().textThird, BlendMode.srcIn)),
-            )
-          ]),
-        ));
   }
 
   /// 现货账户

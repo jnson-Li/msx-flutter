@@ -509,7 +509,7 @@ class MSXRouteGeneratorScript {
     buffer.writeln('              child: TextField(');
     buffer.writeln('                controller: _urlController,');
     buffer.writeln('                decoration: InputDecoration(');
-    buffer.writeln('                  hintText: \'msxpro://app.com/finance/launchpool\',');
+    buffer.writeln('                  hintText: \'msxpro://app.com/wallets/funding-records?index=Withdraw\',');
     buffer.writeln('                  border: OutlineInputBorder(');
     buffer.writeln('                    borderRadius: BorderRadius.circular(8),');
     buffer.writeln('                  ),');

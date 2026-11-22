@@ -10,7 +10,6 @@ enum MSXWalletMainTab {
   /// RWA 合约。不复用 contract。
   rwaContract,
   stock,
-  financial,
   onChain,
   /// 资金账户。
   newFunding,
@@ -36,9 +35,6 @@ class MSXWalletTabHelper {
     }
     if (config?.hideStock == false) {
       tabs.add(MSXWalletMainTab.stock);
-    }
-    if (config?.hideWealthManagement == false) {
-      tabs.add(MSXWalletMainTab.financial);
     }
     if (config?.hideOnChain == false) {
       tabs.add(MSXWalletMainTab.onChain);
@@ -79,9 +75,6 @@ class MSXWalletTabHelper {
       case WALLET_STOCK:
         tab = MSXWalletMainTab.stock;
         break;
-      case WALLET_FINANCIA:
-        tab = MSXWalletMainTab.financial;
-        break;
       case WALLET_ONCHAIN:
         tab = MSXWalletMainTab.onChain;
         break;
@@ -113,8 +106,6 @@ class MSXWalletTabHelper {
         return MSXWalletMainTab.rwaContract;
       case 'stock':
         return MSXWalletMainTab.stock;
-      case 'financial':
-        return MSXWalletMainTab.financial;
       case 'onchain':
         return MSXWalletMainTab.onChain;
       case 'funds':

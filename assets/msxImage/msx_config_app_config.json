@@ -6,15 +6,12 @@
     "hideLegalTender": false,
     "hideGoogleTutorial": false,
     "hideMargin": false,
-    "hideQuickBuyCoin": false,
     "hideOnChain": true,
     "hideTransfer": false,
     "hideCoupon": false,
     "hideStock": true,
-    "hideWealthManagement":true,
     "hideFunds": true,
     "hideWeb3Wallet": true,
-    "hideFollowOrder": true,
     "hideC2C": true,
     "hindLegalTender": true
   }

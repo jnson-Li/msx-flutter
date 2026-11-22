@@ -8,7 +8,6 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/logger.dart';
-import 'package:msx/cex_copy_trade/msx_pages/msx_leader/msx_leader_main_page/msx_provider/msx_copy_trade_provider.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_more_dialog.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -499,12 +498,6 @@ class MSXOnChainTradePageState extends ConsumerState<MSXOnChainTradePage>
         }
         isFirst = false;
 
-        if (MSXUserInfoManager().isLogin()) {
-          WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-            ref.read(copyTradeAccountProvider.notifier).state =
-                MSXUserInfoManager().userId;
-          });
-        }
         break;
       case LifecycleEvent.active:
         break;

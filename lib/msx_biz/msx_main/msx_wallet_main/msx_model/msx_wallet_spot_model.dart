@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+
 class MSXAsset {
   String? currency;
   int? currencyId;
@@ -13,7 +15,13 @@ class MSXAsset {
   String? profit;
 
   ///冻结
-  String? copyTrade; //跟单
+  String? copyTrade;
+
+  /// 服务端单列的旧跟单冻结金额合并到现货资产的其他冻结。
+  Decimal get otherFrozenAmount =>
+      (Decimal.tryParse(freeze ?? '') ?? Decimal.zero) +
+      (Decimal.tryParse(copyTrade ?? '') ?? Decimal.zero);
+
   String? lock;
 
   ///锁仓

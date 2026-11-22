@@ -273,8 +273,6 @@ class OnChainPrivateTopic implements Topic {
 //   void didReceiveOrderChange(OnChainPrivateWsManager manager, MSXSpotOrderInfo order) {}
 //
 //   /// 跟单订单变动
-//   void didReceiveCopyTradeOrderChange(
-//       OnChainPrivateWsManager manager, MSXCopyTradeStatus direction, MSXSpotCopyTradeOrder order) {}
 //
 //   /// 订单成交
 //   void didReceiveTradeChange(OnChainPrivateWsManager manager, String symbol, String tradeId, String orderId) {}

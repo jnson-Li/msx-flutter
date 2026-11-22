@@ -26,7 +26,6 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_date_ext.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_state.dart';
@@ -1390,11 +1389,6 @@ class MSXKlineDataRepository
     final bizType = _marketType == MSXKlineMarketType.spot ? 'SPOT' : 'LEVER';
     _loadSpotOpenOrder(bizType: bizType);
   }
-
-  /// 跟单订单变动
-  @override
-  void didReceiveCopyTradeOrderChange(
-      MSXCopyTradeStatus direction, MSXSpotCopyTradeOrder order) {}
 
   /// 订单成交
   @override

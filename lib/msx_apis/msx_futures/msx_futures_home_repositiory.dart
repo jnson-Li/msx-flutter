@@ -191,11 +191,6 @@ extension on MSXFuturesRepository {
 
   String get _tradePath => futuresTradePath(type);
 
-  String get _ctPath => type.futuresApiPath('ct');
-
-  // 跟单path
-  String get _futureCopyUrl => '/ex/future-u/copytrading';
-
   // MARK: - USER
   ///
   String get _userStepRate => '$_sharedUserPath/user/step-rate/getUserStepRate';
@@ -304,9 +299,6 @@ extension on MSXFuturesRepository {
   // 一键平仓
   String get _positionCloseAll => '$_tradePath/position/close-all';
 
-  // 查询仓位开仓均价变更历史
-  String get _copyTradeBillList => '$_tradePath/position/position-bill-list';
-
   // 仓位历史
   String get _positionHistory => '$_tradePath/position/list-history';
 
@@ -366,18 +358,6 @@ extension on MSXFuturesRepository {
   //
   String get _accountUrl => '/ex/spot/account/';
 
-  /// MARK: - COPYTRADE
-  // // 当前带单列表
-  String get _currentLeaderList => '$_ctPath/copy-trade/leader-order-list';
-  // 当前跟单列表
-  // String get _currentFollowerList => '$_ctPath/copy-trade/follower-order-list';
-
-  // 创建/修改跟单止盈止损
-  String get _updateCopyTradeStopPL => '$_ctPath/copy-trade/update-profit-stop';
-  // 带单/跟单平仓
-  // String get _closeCopyTrade => '$_ctPath/copy-trade/close';
-  // 带单/跟单平仓
-  String get _closeCopyTrade => '$_futureCopyUrl/close-order';
   // 用户资金相关
   String get _shareTemplate => '$_userPath/share/template';
   // 获取交易对币种
@@ -851,65 +831,6 @@ extension MSXFuturesRepositoryMarket on MSXFuturesRepository {
   //   }
   //   return null;
   // }
-
-  static const String futureCopyUrl = '/ex/future-u/copytrading';
-
-  /// type: 查询类型,1:明细,2:汇总
-  /// [symbol]	交易对，不传表示查询所有的交易对
-  /// [type]	查询类型,1:明细,2:汇总
-  Future<List<MSXFuturesLeaderOrderModel>> currentLeaderList(
-      {required int? leaderAccountId, String? symbol, int? type}) async {
-    Map<String, dynamic> queryParameters = {
-      'type': type,
-    };
-    leaderAccountId?.let((self) => queryParameters['leaderAccountId'] = self);
-    symbol?.let((self) => queryParameters['symbol'] = self);
-    queryParameters.removeWhere((key, value) => value == null);
-    final result = await MSXRequest().get(
-        path: '$futureCopyUrl/leader/leader-order-page',
-        queryParameters: queryParameters,
-        apiErrorHandler: (error) => true);
-    return (result as List).map((e) => MSXFuturesLeaderOrderModel.fromMap(e)).toList();
-  }
-
-  /// type: 查询类型,1:明细,2:汇总
-  // Future<List<MSXFuturesLeaderOrderModel>> currentFollowerList({required int type}) async {
-  //   var params = {"type": "$type"};
-  //   final result = await MSXRequest().get(
-  //       path: _currentFollowerList,
-  //       topDomain: _topDomain,
-  //       queryParameters: params,
-  //       apiErrorHandler: (error) => true);
-  //   return (result as List).map((e) => MSXFuturesLeaderOrderModel.fromMap(e)).toList();
-  // }
-
-  Future<List<MSXFuturesPositionBillModel>> copyTradeBillList({
-    required String symbol,
-    required String positionSide,
-    String? id,
-    String? direction,
-    String? limit,
-  }) async {
-    var params = {
-      "symbol": symbol,
-      "positionSide": positionSide,
-    };
-    if (id != null) {
-      params["id"] = id;
-    }
-    if (direction != null) {
-      params["direction"] = direction;
-    }
-    if (limit != null) {
-      params["limit"] = limit;
-    }
-    final result = await MSXRequest().get(
-      path: _copyTradeBillList,
-      topDomain: _topDomain,
-      queryParameters: params,
-    );
-    return (result["items"] as List).map((e) => MSXFuturesPositionBillModel.fromMap(e)).toList();
-  }
 
   /// 获取板块信息
 // Future<MSXJCFuturesPlateModel> plateList(Bool isDelivery) async {
@@ -1550,95 +1471,6 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     }
     return null;
   }
-
-  /// 创建/更新 跟单止盈止损
-  Future<bool?> updateCopyTradeStopPL({
-    required bool isLeader,
-    required String trackNo,
-    required String triggerPriceType,
-    required String triggerProfitPrice,
-    required String triggerStopPrice,
-  }) async {
-    var params = {
-      'isLeader': isLeader,
-      "trackNo": trackNo,
-      "triggerPriceType": triggerPriceType,
-    };
-    if (triggerProfitPrice.decimal > 0.decimal) {
-      params["triggerProfitPrice"] = triggerProfitPrice;
-    }
-    if (triggerStopPrice.decimal > 0.decimal) {
-      params["triggerStopPrice"] = triggerStopPrice;
-    }
-    final result = await MSXRequest().put(
-      path: '$_futureCopyUrl/profit',
-      data: params,
-    );
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
-
-  /// 带单-跟单平仓
-  /// - Parameters:
-  ///   - leaderOrder: 是否带单:true 带单,false 跟单
-  ///   - trackNo: trackNo
-  ///   - origQty: 平仓数据
-  ///   - accountId,跟单员子账户id,或者带单员主账号id
-  ///   - symbol 交易对
-  ///   - positionSide 仓位方向 LONG/SHORT
-  Future<bool?> closeCopyTrade({
-    required bool isLeader,
-    String? accountId,
-    String? trackNo,
-    String? origQty,
-    String? symbol,
-    String? positionSide,
-  }) async {
-    final serializedOrigQty = origQty == null
-        ? null
-        : MSXFuturesOrderQuantity.serialize(Decimal.parse(origQty));
-    var params = {
-      "isLeader": isLeader,
-      "trackNo": trackNo,
-      'origQty': serializedOrigQty,
-      'accountId': accountId,
-      'symbol': symbol,
-      'positionSide': positionSide
-    };
-    params.removeWhere((key, value) => value == null);
-    final result = await MSXRequest().post(path: _closeCopyTrade, data: params);
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
-
-  // /// 带单一键平仓
-  // /// - Parameters:
-  // ///   - symbol: 交易对
-  // ///   - closeLongShortType: 平仓方向:LONG;SHORT;BOTH
-  // /// - Returns: 平仓结果
-  // Future<bool?> closeAllCopyTrade({
-  //   String? symbol,
-  //   required String closeLongShortType,
-  //   required bool leaderOrder,
-  //   required String trackNo,
-  // }) async {
-  //   var params = {
-  //     "closeLongShortType": closeLongShortType,
-  //   };
-  //   if (symbol != null) {
-  //     params["symbol"] = symbol;
-  //   }
-  //   final result =
-  //       await MSXRequest().post(path: _closeCopyTrade, topDomain: _topDomain, queryParameters: params);
-  //   if (result is bool) {
-  //     return result;
-  //   }
-  //   return null;
-  // }
 
   /// 一键平仓
   Future<bool?> positionCloseAll(String symbol) async {

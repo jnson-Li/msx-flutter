@@ -2,7 +2,6 @@
 import 'package:msx/msx_biz/msx_launchpad/msx_model/msx_launchpad_model.dart';
 import 'package:msx/msx_common/msx_int_extension.dart';
 
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_models/msx_finance_product_model.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 
 class MSXServiceTime {
@@ -475,13 +474,6 @@ class MSXInternationalizedName {
       'language': language,
       'name': name,
     };
-  }
-
-  MSXJCCustomTagsItem toJCCustomTagsItem() {
-    return MSXJCCustomTagsItem(
-      language: language,
-      name: name,
-    );
   }
 }
 

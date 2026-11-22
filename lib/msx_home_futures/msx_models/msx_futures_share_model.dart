@@ -1,5 +1,4 @@
 import 'package:decimal/decimal.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
 
 class MSXJCFuturesShareModel {
   String positionSide = "";
@@ -23,12 +22,6 @@ class MSXJCFuturesShareModel {
   String symbol = "";
   String qrAddress = "";
   int positions = 0;
-  // 是否是分享带单员
-  bool isShareLeader = false;
-
-  /// 收益率时间段
-  MSXRecentDays? days;
-
   MSXJCFuturesShareModel({
     required this.positionSide,
     required this.positionSideLabel,

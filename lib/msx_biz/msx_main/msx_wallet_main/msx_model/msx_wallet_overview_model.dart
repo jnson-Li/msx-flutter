@@ -25,7 +25,6 @@ class MSXWalletOverViewModel {
 
 class MSXAssets {
   MSXFutureSu? futuresU;
-  MSXFinance? finance;
   MSXFutureSc? futuresC;
   MSXCeDefi? cedefi;
   MSXSpot? spot;
@@ -37,7 +36,6 @@ class MSXAssets {
 
   MSXAssets({
     this.futuresU,
-    this.finance,
     this.futuresC,
     this.cedefi,
     this.spot,
@@ -49,7 +47,6 @@ class MSXAssets {
   factory MSXAssets.fromJson(Map<String, dynamic> json) {
     return MSXAssets(
       futuresU: MSXFutureSu.fromJson(json['FUTURES_U']),
-      finance: MSXFinance.fromJson(json['FINANCE']),
       futuresC: MSXFutureSc.fromJson(json['FUTURES_C']),
       cedefi: MSXCeDefi.fromJson(json['CE_DEFI']),
       spot: MSXSpot.fromJson(json['SPOT']),
@@ -119,26 +116,6 @@ class MSXFutureSu {
 
   factory MSXFutureSu.fromJson(Map<String, dynamic> json) {
     return MSXFutureSu(
-      totalUsdtAmount: json['totalUsdtAmount'],
-      totalBtcAmount: json['totalBtcAmount'],
-      netBtcAmount: json['netBtcAmount'],
-    );
-  }
-}
-
-class MSXFinance {
-  String? totalUsdtAmount;
-  String? totalBtcAmount;
-  String? netBtcAmount;
-
-  MSXFinance({
-    this.totalUsdtAmount,
-    this.totalBtcAmount,
-    this.netBtcAmount,
-  });
-
-  factory MSXFinance.fromJson(Map<String, dynamic> json) {
-    return MSXFinance(
       totalUsdtAmount: json['totalUsdtAmount'],
       totalBtcAmount: json['totalBtcAmount'],
       netBtcAmount: json['netBtcAmount'],

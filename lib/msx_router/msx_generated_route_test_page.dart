@@ -113,7 +113,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
               child: TextField(
                 controller: _urlController,
                 decoration: InputDecoration(
-                  hintText: 'msxpro://app.com/finance/launchpool',
+                  hintText: 'msxpro://app.com/wallets/funding-records?index=Withdraw',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -210,11 +210,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       'msxpro://app.com/trade/spot?market=btc_usdt&side=SELL',
       'msxpro://app.com/futures',
       'msxpro://app.com/futures/usd-m?market=eth_usdt&side=SELL',
-      'msxpro://app.com/finance/overview',
-      'msxpro://app.com/finance/launchpool',
       'msxpro://app.com/user_center/account_info',
-      'msxpro://app.com/futures/copy-trade-main',
-      'msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
       'msxpro://app.com/wallets/funding-records?index=Withdraw',
       'msxpro://app.com/futures/history-record?coinType=2&index=0',
       'msxpro://app.com/deposit?currency=usdt',
@@ -283,11 +279,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/trade/spot')) return '现货交易页面';
     if (url.contains('/futures')) return '合约交易页面';
     if (url.contains('/futures/usd-m')) return '永续合约交易页面';
-    if (url.contains('/finance/overview')) return '理财总览页面';
-    if (url.contains('/finance/launchpool')) return 'Launchpool';
     if (url.contains('/user_center/account_info')) return '账户信息页面';
-    if (url.contains('/futures/copy-trade-main')) return '跟单主页';
-    if (url.contains('/futures/copy-trade/leader')) return '我的带单主页';
     if (url.contains('/wallets/funding-records')) return '资金历史记录页面';
     if (url.contains('/futures/history-record')) return '合约订单记录页面';
     if (url.contains('/deposit')) return '充值页面';
@@ -454,24 +446,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'parameters': 2,
       },
       {
-        'key': 'finance_overview',
-        'path': '/finance/overview',
-        'description': '理财总览页面',
-        'module': '理财',
-        'urlExample': 'msxpro://app.com/finance/overview',
-        'authRequired': false,
-        'parameters': 0,
-      },
-      {
-        'key': 'finance_launchpool',
-        'path': '/finance/launchpool',
-        'description': 'Launchpool',
-        'module': '理财',
-        'urlExample': 'msxpro://app.com/finance/launchpool',
-        'authRequired': false,
-        'parameters': 0,
-      },
-      {
         'key': 'user_center_account_info',
         'path': '/user_center/account_info',
         'description': '账户信息页面',
@@ -479,24 +453,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         'urlExample': 'msxpro://app.com/user_center/account_info',
         'authRequired': true,
         'parameters': 0,
-      },
-      {
-        'key': 'futures_copy_trade_main',
-        'path': '/futures/copy-trade-main',
-        'description': '跟单主页',
-        'module': '跟单',
-        'urlExample': 'msxpro://app.com/futures/copy-trade-main',
-        'authRequired': true,
-        'parameters': 0,
-      },
-      {
-        'key': 'futures_copy_trade_leader',
-        'path': '/futures/copy-trade/leader',
-        'description': '我的带单主页',
-        'module': '跟单',
-        'urlExample': 'msxpro://app.com/futures/copy-trade/leader?type=FUTURES&accountId=1',
-        'authRequired': true,
-        'parameters': 2,
       },
       {
         'key': 'wallets_funding_records',
@@ -712,20 +668,8 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
       case 'futures_usd_m':
         _testFuturesUsdMRoute(context);
         break;
-      case 'finance_overview':
-        _testFinanceOverviewRoute(context);
-        break;
-      case 'finance_launchpool':
-        _testFinanceLaunchpoolRoute(context);
-        break;
       case 'user_center_account_info':
         _testUserCenterAccountInfoRoute(context);
-        break;
-      case 'futures_copy_trade_main':
-        _testFuturesCopyTradeMainRoute(context);
-        break;
-      case 'futures_copy_trade_leader':
-        _testFuturesCopyTradeLeaderRoute(context);
         break;
       case 'wallets_funding_records':
         _testWalletsFundingRecordsRoute(context);
@@ -880,53 +824,11 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     }
   }
 
-  /// 测试理财总览页面
-  void _testFinanceOverviewRoute(BuildContext context) {
-    try {
-      MSXGeneratedRouteNavigation.navigateToFinanceOverview(context);
-      _showSuccessSnackBar('成功跳转到理财总览页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试Launchpool
-  void _testFinanceLaunchpoolRoute(BuildContext context) {
-    try {
-      MSXGeneratedRouteNavigation.navigateToFinanceLaunchpool(context);
-      _showSuccessSnackBar('成功跳转到Launchpool');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
   /// 测试账户信息页面
   void _testUserCenterAccountInfoRoute(BuildContext context) {
     try {
       MSXGeneratedRouteNavigation.navigateToUserCenterAccountInfo(context);
       _showSuccessSnackBar('成功跳转到账户信息页面');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试跟单主页
-  void _testFuturesCopyTradeMainRoute(BuildContext context) {
-    try {
-      MSXGeneratedRouteNavigation.navigateToFuturesCopyTradeMain(context);
-      _showSuccessSnackBar('成功跳转到跟单主页');
-    } catch (e) {
-      _showErrorSnackBar('跳转失败: $e');
-    }
-  }
-
-  /// 测试我的带单主页
-  void _testFuturesCopyTradeLeaderRoute(BuildContext context) {
-    try {
-      // 创建测试参数
-      final params = _createFuturesCopyTradeLeaderTestParams();
-      MSXGeneratedRouteNavigation.navigateToFuturesCopyTradeLeader(context, params);
-      _showSuccessSnackBar('成功跳转到我的带单主页');
     } catch (e) {
       _showErrorSnackBar('跳转失败: $e');
     }
@@ -1041,18 +943,10 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     );
   }
 
-  /// 创建我的带单主页的测试参数
-  MSXFuturesCopyTradeLeaderParams _createFuturesCopyTradeLeaderTestParams() {
-    return const MSXFuturesCopyTradeLeaderParams(
-      type: 'FUTURES', // 测试跟单类型（SPOT：现货跟单，FUTURES：合约跟单，默认合约跟单）
-      accountId: '1', // 测试带单员id
-    );
-  }
-
   /// 创建资金历史记录页面的测试参数
   MSXWalletsFundingRecordsParams _createWalletsFundingRecordsTestParams() {
     return const MSXWalletsFundingRecordsParams(
-      index: 'Withdraw', // 测试类型（Deposit：充值，Withdraw：提现，MSXTransfer：划转，OTCBuy：买币，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）
+      index: 'Withdraw', // 测试类型（Deposit：充值，Withdraw：提现，MSXTransfer：划转，Trade：交易，Distribute：分发，Launchpad：launchpad；默认充值）
     );
   }
 

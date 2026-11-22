@@ -24,7 +24,6 @@ import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 
 /// 外链全部订单。product=rwa 进 RWA 现货，缺省和未知值仍是币币现货。
@@ -76,10 +75,6 @@ class MSXUriRouter {
         break;
       case "/account/login":
         MSXLoginRouters.startLoginPage(context);
-        break;
-      case "/finance/overview":
-        // context.push(MSXFinanceRouters.financeOverviewPage);
-        context.push(MSXFinanceRouters.financeProductHomePage);
         break;
       case "/exchange-jc":
         context.push(MSXRouterManifest.smallExchangeXT);
@@ -307,11 +302,9 @@ class MSXUriRouter {
         break;
       //现货资金记录
       case "/wallets/funding-records":
-      case "/finance/record":
         final index = MSXSpotFundsHistoryTag.fromString(queries?['index']) ??
             MSXSpotFundsHistoryTag.Deposit;
-        String path = MSXRouterManifest.spotFundsHistoryMain(index);
-        context.push(path);
+        context.push(MSXRouterManifest.spotFundsHistoryMain(index));
         break;
       // 邀请好友主页使用实际页面路径，与超级合伙人分开处理。
       case MSXRouterManifest.invitationCommissionPath:
@@ -424,12 +417,6 @@ class MSXUriRouter {
         }
         context.push(MSXRouterManifest.kLineMainPage(
             type: klineType ?? MSXKlineMarketType.spot, symbol: market ?? ""));
-        break;
-      case '/wallets/finance/funding-records':
-        // 现货账户资产列表
-        final type = MSXSpotFundsHistoryTag.fromString(queries?['type']) ??
-            MSXSpotFundsHistoryTag.Financial;
-        context.push(MSXRouterManifest.spotFundsHistoryMain(type));
         break;
       case '/contract_share':
         // 合约分享地址

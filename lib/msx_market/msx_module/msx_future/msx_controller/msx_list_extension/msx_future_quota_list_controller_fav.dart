@@ -1,7 +1,6 @@
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
@@ -46,7 +45,6 @@ extension MSXFav on MSXFutureQuotaListController {
     if (MSXUserInfoManager().isLogin()) {
       doNextIfFuturesOpened(
         context,
-        copyTradeType: MSXCopyTradeType.futures,
         doNext: () => add(),
       );
     } else {

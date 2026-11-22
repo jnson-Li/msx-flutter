@@ -12,7 +12,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
+import 'package:msx/msx_untils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_dev_tool/msx_business_web_host.dart';

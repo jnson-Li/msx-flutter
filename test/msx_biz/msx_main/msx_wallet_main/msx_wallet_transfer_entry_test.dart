@@ -45,9 +45,8 @@ void main() {
           currency: 'sol');
     });
 
-    test('理财、RWA、旧支付、Pre-IPO 和现货账单没有划转入口', () {
+    test('RWA、旧支付、Pre-IPO 和现货账单没有划转入口', () {
       for (final type in [
-        WALLET_FINANCIA,
         WALLET_FOUNDS,
         WALLET_SPOT_BILL,
         WALLET_RWA_SPOT,

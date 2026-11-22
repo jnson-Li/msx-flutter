@@ -8,7 +8,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
-import 'package:msx/main.dart';
 
 class MSXJCHomeFuturesPage extends ConsumerStatefulWidget {
   const MSXJCHomeFuturesPage({
@@ -84,45 +83,21 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
         ),
       ];
     } else {
-
-      if(Global.channelConfigModel?.appConfig?.hideFollowOrder == true){
-        tabPages = [
-          ChildPageLifecycleWrapper(
-            index: 0,
-            wantKeepAlive: true,
-            child: MSXJCHomeFuturesPageList(
-              key: widget.pageListKey,
-              coinType: widget.marketType,
-              openFuturesDrawer: (coinType) {
-                // 显示侧边栏
-                widget.openFuturesDrawer(coinType);
-              },
-              symbolChangeController: widget.symbolChangeController,
-            ),
+      tabPages = [
+        ChildPageLifecycleWrapper(
+          index: 0,
+          wantKeepAlive: true,
+          child: MSXJCHomeFuturesPageList(
+            key: widget.pageListKey,
+            coinType: widget.marketType,
+            openFuturesDrawer: (coinType) {
+              // 显示侧边栏
+              widget.openFuturesDrawer(coinType);
+            },
+            symbolChangeController: widget.symbolChangeController,
           ),
-        ];
-      }else{
-        tabPages = [
-          ChildPageLifecycleWrapper(
-            index: 0,
-            wantKeepAlive: true,
-            child: MSXJCHomeFuturesPageList(
-              key: widget.pageListKey,
-              coinType: widget.marketType,
-              openFuturesDrawer: (coinType) {
-                // 显示侧边栏
-                widget.openFuturesDrawer(coinType);
-              },
-              symbolChangeController: widget.symbolChangeController,
-            ),
-          ),
-          const ChildPageLifecycleWrapper(
-            index: 1,
-            wantKeepAlive: true,
-            child: SizedBox(),
-          ),
-        ];
-      }
+        ),
+      ];
     }
     if (!widget.isContractDemo) {
       eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
@@ -159,11 +134,7 @@ class MSX_JCHomeFuturesPageState extends ConsumerState<MSXJCHomeFuturesPage>
         context.l10n().futures_u_market,
       ];
     } else {
-      if(Global.channelConfigModel?.appConfig?.hideFollowOrder == true){
-        list = [context.l10n().futures_u_market,];
-      }else{
-        list = [context.l10n().futures_u_market, context.l10n().futures_follow_order];
-      }
+      list = [context.l10n().futures_u_market];
     }
     _tabs.clear();
     _tabs.addAll(list);

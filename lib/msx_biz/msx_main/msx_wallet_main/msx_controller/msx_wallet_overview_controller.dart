@@ -66,7 +66,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxString bFutureAmount = "0.00".obs;
   RxString spotAmount = "0.00".obs;
   RxString marginAmount = "0.00".obs;
-  RxString financeAmount = "0.00".obs;
   RxString onChainAmount = "0.00".obs;
 
   /// 资金账户总览行。失败为 null，页面显示 --，不并入头部总资产。
@@ -105,7 +104,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxBool onChainShow = false.obs;
 
   ///理财账户
-  RxBool financeShow = false.obs;
   final repository = MSXWalletRepository().obs;
   MSXRefreshListener? refreshListener;
   final profitLossRepository =
@@ -146,8 +144,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   }
   void _configData(){
     uFutureShow.value = Global.channelConfigModel?.appConfig?.hideFutures == false;
-    financeShow.value =
-        Global.channelConfigModel?.appConfig?.hideWealthManagement == false;
     onChainShow.value = Global.channelConfigModel?.appConfig?.hideOnChain == false;
   }
   /// 处理登录状态变化
@@ -372,9 +368,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       onChainAmount.value = overViewModel.value.assets?.cedefi?.netBtcAmount
               ?.toTotalAssetDecimalString() ??
           getBtcZeroAssetText();
-      financeAmount.value = overViewModel.value.assets?.finance?.netBtcAmount
-              ?.toTotalAssetDecimalString() ??
-          getBtcZeroAssetText();
     } else {
       // jubitWalletBalanceModel.value.totalAssetsAmount.value =
       //     overViewModel.value.totalUsdtAmount?.toTotalAssetDecimalString() ??
@@ -397,9 +390,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       onChainAmount.value = overViewModel.value.assets?.cedefi?.totalUsdtAmount
               ?.toTotalAssetDecimalString() ??
           getUSDTZeroAssetText();
-      financeAmount.value = overViewModel.value.assets?.finance?.totalUsdtAmount
-              ?.toTotalAssetDecimalString() ??
-          getUSDTZeroAssetText();
     }
   }
 
@@ -415,7 +405,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       bFutureAmount.value = "0.00";
       spotAmount.value = "0.00";
       marginAmount.value = "0.00";
-      financeAmount.value = "0.00";
       onChainAmount.value = "0.00";
       _clearExtraBalances();
       _clearRwaContractOverview();

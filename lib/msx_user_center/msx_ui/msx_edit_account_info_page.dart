@@ -1,14 +1,12 @@
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_user_center/msx_ui/msx_choose_avatar_dialog.dart';
-import 'package:msx/cex_copy_trade/msx_repository/msx_copy_futures_repository.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_spot_trade/msx_repository/msx_copy_spot_repository.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:lifecycle/lifecycle.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_image_picker_util.dart';
+import 'package:msx/msx_untils/msx_image_picker_util.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -39,9 +37,8 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
 
   final MSXImagePickerUtil _imagePickerUtil = MSXImagePickerUtil();
 
-  final _copySpotRepository = MSXCopySpotRepository();
+  final _profileRepository = MSXUserCenterRepository();
 
-  // final MSXCopyFuturesRepository _futuresRepository = MSXCopyFuturesRepository();
 
   /// 默认头像列表
   MSXCopyTradeSysAvatarTagsConfig? avatarConfig;
@@ -190,7 +187,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
               selectedUrl: _userInfoModel?.headImgUrl,
               onClick: (newimageurl) {
                 MSXLoading.show();
-                _copySpotRepository.setHeadImg(headImg: newimageurl).then((valueNet) {
+                _profileRepository.setHeadImg(headImg: newimageurl).then((valueNet) {
                   MSXLoading.dismiss();
                   XCMToast.success(context.l10n().change_avatar_success);
                   getUserInfo();
@@ -333,7 +330,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
   //// 获取系统配置头像信息
   void getSysAvatarTagsConfig() {
     MSXLoading.show();
-    MSXCopyFuturesRepository.getSysAvatarTagsConfig().then((value) {
+    MSXUserCenterRepository().getSysAvatarTagsConfig().then((value) {
       MSXLoading.dismiss();
       if (value != null) {
         avatarConfig = value;
@@ -346,7 +343,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
   /// 更新昵称
   void _updateNickName() {
     MSXLoading.show();
-    _copySpotRepository.setNickName(name: _controller.text.toString()).then((value) {
+    _profileRepository.setNickName(name: _controller.text.toString()).then((value) {
       MSXLoading.dismiss();
       XCMToast.success(context.l10n().success);
       currentNickName = _controller.text.toString();
@@ -359,7 +356,7 @@ class MSXEditAccountInfoPageState extends State<MSXEditAccountInfoPage> {
 
   /// 更新头像
   void updateHeadImg(String img) {
-    _copySpotRepository.setHeadImg(headImg: img).then((valueNet) {
+    _profileRepository.setHeadImg(headImg: img).then((valueNet) {
       MSXLoading.dismiss();
       XCMToast.success(context.l10n().change_avatar_success);
       getUserInfo();

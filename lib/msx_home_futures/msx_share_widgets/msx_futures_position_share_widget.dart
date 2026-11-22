@@ -57,22 +57,11 @@ Widget futuresPositionShareWidget({
   final roiText = bean.futuresRoiValue.isNotEmpty ? bean.futuresRoiValue : '--';
   final mainIsRoi = showRoi && !showPNL;
   final showSubRoi = showRoi && showPNL;
-  // 盈亏 / 收益率标题随分享类型区分（与改版前一致）：
-  // - leader：近 N 天收益率（days 为 all 时为总收益率），收益额为「总收益」；
-  // - multiple：总收益率；history：收益额为「总收益」；其余沿用「盈亏 / 收益率」。
   final l10n = context.l10n();
-  final String roiLabel;
-  if (type == MSXFuturesShareType.leader) {
-    roiLabel = bean.days?.value == 'all'
-        ? l10n.futures_total_yield
-        : l10n.copytrade_profit_rate_days.format([bean.days?.value ?? '30']);
-  } else if (type == MSXFuturesShareType.multiple) {
-    roiLabel = l10n.total_roi;
-  } else {
-    roiLabel = l10n.futures_roi;
-  }
-  final pnlLabel = (type == MSXFuturesShareType.leader ||
-          type == MSXFuturesShareType.history)
+  final roiLabel = type == MSXFuturesShareType.multiple
+      ? l10n.total_roi
+      : l10n.futures_roi;
+  final pnlLabel = type == MSXFuturesShareType.history
       ? l10n.futures_total_revenue
       : l10n.futures_profit_loss;
   final valueLabel = showSubRoi
@@ -133,8 +122,6 @@ Widget futuresPositionShareWidget({
         value: bean.positions.toString(),
       ));
       break;
-    case MSXFuturesShareType.leader:
-      break;
   }
 
   return Container(
@@ -177,18 +164,7 @@ Widget futuresPositionShareWidget({
                     ),
                     const SizedBox(height: 28),
                     // 2. 标的名称 + 属性标签（永续 | 多 | 20x），标签以细竖线分隔；
-                    // leader 展示跟单标题，multiple 为多仓位汇总，没有单一币对，不展示该行
-                    if (type == MSXFuturesShareType.leader)
-                      Text(
-                        l10n.home_futures_copy_trade,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
-                        ),
-                      )
-                    else if (type != MSXFuturesShareType.multiple)
+                    if (type != MSXFuturesShareType.multiple)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

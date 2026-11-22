@@ -1,11 +1,9 @@
-import 'package:msx/msx_rwa/msx_rwa_market_policy.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
-import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
@@ -60,9 +58,6 @@ class MSXJCFuturesTradeTabWidgetState
   // 委托列表数量
   int _allEntrustCount = 0;
 
-  // 当前带单/跟单数量
-  int _allLeaderCount = 0;
-
   // 卡券数量
   int _couponsCount = 0;
 
@@ -104,30 +99,10 @@ class MSXJCFuturesTradeTabWidgetState
     super.dispose();
   }
 
-  /// 过滤列表数据的通用方法
-  List<T> _filterListBySymbol<T>(List<T> list, bool isHideOther, String symbol,
-      String Function(T) getSymbolName) {
-    if (!isHideOther) return list;
-    return list
-        .where(
-            (item) => getSymbolName(item).toLowerCase() == symbol.toLowerCase())
-        .toList();
-  }
-
   void _configTabCount({String? title}) {
     if (!mounted) {
       return;
     }
-    final leaderState = ref.read(leaderApplyStateProvider);
-    if (leaderState == null) {
-      return;
-    }
-    final isLeader = leaderState == 1 || leaderState == 2;
-    // 是否隐藏其他合约数据
-    final symbol =
-        ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol;
-    final isHideOther = ref.read(hideOtherSymbolProvider);
-
     // 获取持仓列表
     final allPositionList = ref.read(futuresStateProvider(type: _coinType)
         .select((value) => value.allPositionList));
@@ -136,29 +111,6 @@ class MSXJCFuturesTradeTabWidgetState
         .toList();
 
     final allEntrustList = ref.read(allEntrustProvider(_coinType));
-
-    final copyTradeType = ref.read(copyTradeListTypeProvider);
-    int leaderCount = 0;
-
-    if (isLeader) {
-      final summaryList = ref.read(leaderSummaryListProvider);
-      final detailsList = ref.read(leaderListProvider);
-      final allList = copyTradeType == MSXJCCurrentTrackType.details
-          ? detailsList
-          : summaryList;
-      final filteredList = _filterListBySymbol(
-          allList, isHideOther, symbol, (item) => item.symbolName);
-      leaderCount = filteredList.length;
-    } else {
-      final summaryList = ref.read(followerSummaryListProvider);
-      final detailsList = ref.read(followerListProvider);
-      final allList = copyTradeType == MSXJCCurrentTrackType.details
-          ? detailsList
-          : summaryList;
-      final filteredList = _filterListBySymbol(
-          allList, isHideOther, symbol, (item) => item.symbolName);
-      leaderCount = filteredList.length;
-    }
 
     // 获取卡券数量（状态为active的卡券）
     int couponsCount = _couponsCount;
@@ -217,12 +169,10 @@ class MSXJCFuturesTradeTabWidgetState
     if (!mounted) return;
     if (_allPositionListCount != positionList.length ||
         _allEntrustCount != allEntrustList.length ||
-        _allLeaderCount != leaderCount ||
         _couponsCount != couponsCount) {
       setState(() {
         _allPositionListCount = positionList.length;
         _allEntrustCount = allEntrustList.length;
-        _allLeaderCount = leaderCount;
         _couponsCount = couponsCount;
       });
     }
@@ -237,8 +187,6 @@ class MSXJCFuturesTradeTabWidgetState
     final entrustCount = ref.watch(allEntrustProvider(_coinType)).length;
     double labelPaddingSize = MSXAppInfoManager().languageIsEn() ? 8 : 10;
     double paddingSize = 16 - labelPaddingSize;
-    final isSimType = _coinType == MSXKlineMarketType.simUType ||
-        _coinType == MSXKlineMarketType.simCType;
     List<Widget> tabs = [];
 
     if (!mounted) {
@@ -251,20 +199,8 @@ class MSXJCFuturesTradeTabWidgetState
       pageTypes: ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes,
     );
 
-    /// 币本位只有持仓和委托
-    if (!shouldLoadOrdinaryCopyTrade(_coinType) || _coinType.isCBased || _coinType.isDemoFutures()) {
-      futuresPageTypes.remove(MSXJCFuturesPageType.leader);
-    }
-
-    final leaderState = ref.watch(leaderApplyStateProvider);
-    final isLeader = leaderState == 1 || leaderState == 2;
-
-    if (!isLeader) {
-      futuresPageTypes.remove(MSXJCFuturesPageType.leader);
-    }
-
     for (var element in futuresPageTypes) {
-      final title = element.title(context, isLeader);
+      final title = element.title(context);
       if (element == MSXJCFuturesPageType.position) {
         tabs.add(_buildTradeTab('$title($positionCount)'));
       } else if (element == MSXJCFuturesPageType.orders) {
@@ -273,15 +209,6 @@ class MSXJCFuturesTradeTabWidgetState
         final couponTitle =
             _couponsCount > 0 ? '$title($_couponsCount)' : title;
         tabs.add(_buildTradeTab(couponTitle));
-      } else if (element == MSXJCFuturesPageType.leader) {
-        tabs.add(
-          Visibility(
-            visible: _coinType.isUBased &&
-                !isSimType &&
-                MSXUserInfoManager().isSubAccount() == false,
-            child: _buildTradeTab('$title($_allLeaderCount)'),
-          ),
-        );
       }
     }
 
@@ -457,21 +384,6 @@ class MSXJCFuturesTradeTabWidgetState
     ref.listenManual(hideOtherSymbolProvider, (previous, next) {
       if (mounted) {
         _configTabCount(title: "hideOtherSymbolProvider");
-      }
-    });
-    ref.listenManual(leaderSummaryListProvider, (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "leaderListProvider(2)");
-      }
-    });
-    ref.listenManual(followerSummaryListProvider, (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "followerListProvider(2)");
-      }
-    });
-    ref.listenManual(copyTradeListTypeProvider, (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "copyTradeListTypeProvider");
       }
     });
     // 监听卡券数量变化

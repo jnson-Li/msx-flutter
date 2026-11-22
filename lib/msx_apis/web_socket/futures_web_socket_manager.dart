@@ -12,7 +12,6 @@ import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_leverage_mode.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
-import 'package:msx/msx_futures/msx_models/msx_futures_leader_order_model.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
 import 'package:msx/msx_tracker/msx_ws_diagnostic_log.dart';
@@ -63,9 +62,6 @@ enum FuturesUserEvent {
   /// 余额变更
   userBalance('balance'),
 
-  /// 跟单余额变更
-  userFollowerBalance('follower_balance'),
-
   /// 仓位变更
   userPosition('position'),
 
@@ -74,16 +70,6 @@ enum FuturesUserEvent {
 
   /// 用户订单
   userOrder('order'),
-  // 当前带单
-  userLeaderOrder('leader_order'),
-  userLeaderOrderSummary('leader_order_summary'),
-  // 当前跟单
-  userFollowerOrder('follower_order'),
-  userFollowerOrderSummary('follower_order_summary'),
-
-  /// 当前跟单汇总
-  userFollowerPosition('follower_position'),
-
   /// 计划委托
   userEntrust('entrust'),
 
@@ -209,26 +195,6 @@ class FuturesListener implements ListenerV2 {
 
   /// 用户订单
   void didReceiveFuturesUserOrderData(FuturesWsManager manager, MSXFuturesOrder data) {}
-
-  /// 用户跟单子账户余额
-  void didReceiveFuturesUserFollowBalanceData(FuturesWsManager manager, MSXFuturesBalance data) {}
-
-  // 用户当前带单 (明细)
-  void didReceiveFuturesUserLeaderOrderData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {}
-  // 用户当前带单 (汇总)
-  void didReceiveFuturesUserLeaderOrderSummaryData(
-      FuturesWsManager manager, List<MSXFuturesLeaderOrderModel> list) {}
-  // 用户当前跟单 (明细)
-  void didReceiveFuturesUserFollowOrderData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {}
-  // // 用户当前跟单 (汇总)
-  void didReceiveFuturesUserFollowOrderSummaryData(
-      FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {}
-
-  /// 跟单用户仓位(汇总)
-  // void didReceiveFuturesUserFollowPositionData(
-  //     FuturesWsManager manager, MSXFuturesPositionModel data) {}
 
   /// 用户消息
   void didReceiveFuturesUserNotifyData(FuturesWsManager manager, MSXFuturesNotify data) {}
@@ -549,9 +515,6 @@ class FuturesWsManager extends WebSocketManagerV2
                     : json['data']);
             _parseUserBalanceData(json['data'], traceId: balanceTrace);
             break;
-          case FuturesUserEvent.userFollowerBalance:
-            _parseUserFollowBalanceData(json['data']);
-            break;
           case FuturesUserEvent.userPosition:
             final positionTraceId = MSXFuturesRefreshDiagnostics.nextTraceId('position-ws');
             // 无有效时间的持仓单独报 error，沿用相同关联号追踪后续兜底决策。
@@ -595,20 +558,6 @@ class FuturesWsManager extends WebSocketManagerV2
                     : json['data']);
             _parseUserOrderData(json['data']);
             break;
-          case FuturesUserEvent.userLeaderOrder: // 带单明细
-            _parseUserLeaderOrderData(json['data']);
-            break;
-          case FuturesUserEvent.userLeaderOrderSummary: // 带单汇总
-            _parseUserLeaderOrderSummaryData(json['data']);
-            break;
-          case FuturesUserEvent.userFollowerOrder: //跟单明细
-            _parseUserFollowOrderData(json['data']);
-            break;
-
-          case FuturesUserEvent.userFollowerPosition: //汇总
-            _parseUserFollowOrderSummaryData(json['data']);
-            break;
-
           case FuturesUserEvent.userNotify:
             _parseUserNotifyData(json['data']);
             break;
@@ -623,9 +572,6 @@ class FuturesWsManager extends WebSocketManagerV2
             break;
           case FuturesUserEvent.userProfile:
             _parseUserProfileData(json['data']);
-            break;
-          case FuturesUserEvent.userFollowerOrderSummary:
-            // TODO: Handle this case.
             break;
         }
       } else {
@@ -802,16 +748,6 @@ class FuturesWsManager extends WebSocketManagerV2
     }
   }
 
-  /// 跟单子账户余额变动
-  void _parseUserFollowBalanceData(Map<String, dynamic> data) {
-    final model = MSXFuturesBalance.fromJson(data);
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesUserFollowBalanceData(this, model);
-      }
-    }
-  }
-
   /// 持仓解析和分发沿用入口关联号，解析失败也可反查原始字段状态。
   void _parseUserPositionData(Map<String, dynamic> data, {String? traceId}) {
     try {
@@ -856,57 +792,6 @@ class FuturesWsManager extends WebSocketManagerV2
       if (element is FuturesListener) {
         element.didReceiveFuturesUserOrderData(this, model);
       }
-    }
-  }
-
-  void _parseUserLeaderOrderData(Map<String, dynamic> data) {
-    final model = MSXFuturesLeaderOrderModel.fromMap(data);
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesUserLeaderOrderData(this, model);
-      }
-    }
-  }
-
-  void _parseUserLeaderOrderSummaryData(dynamic data) {
-    final list = (data as List).map((e) => MSXFuturesLeaderOrderModel.fromMap(e)).toList();
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesUserLeaderOrderSummaryData(this, list);
-      }
-    }
-  }
-
-  /// 跟单明细
-  void _parseUserFollowOrderData(Map<String, dynamic> data) {
-    final model = MSXFuturesLeaderOrderModel.fromMap(data);
-    for (var element in listeners) {
-      if (element is FuturesListener) {
-        element.didReceiveFuturesUserFollowOrderData(this, model);
-      }
-    }
-  }
-
-  // void _parseUserFollowOrderSummaryData(dynamic data) {
-  //   final list = (data as List).map((e) => MSXFuturesLeaderOrderModel.fromMap(e)).toList();
-  //   for (var element in listeners) {
-  //     if (element is FuturesListener) {
-  //       element.didReceiveFuturesUserFollowOrderSummaryData(this, list);
-  //     }
-  //   }
-  // }
-
-  /// 跟单汇总
-  void _parseUserFollowOrderSummaryData(Map<String, dynamic> data) {
-    try {
-      final model = MSXFuturesLeaderOrderModel.fromMap(data);
-      for (var element in listeners) {
-        if (element is FuturesListener) {
-          element.didReceiveFuturesUserFollowOrderSummaryData(this, model);
-        }
-      }
-    } catch (e) {
-      logger.e(e);
     }
   }
 

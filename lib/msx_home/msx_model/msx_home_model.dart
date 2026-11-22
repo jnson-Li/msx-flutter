@@ -20,11 +20,10 @@ class MSXAssets {
   MSXAssetBalance? lever;
   MSXAssetBalance? futuresU;
   MSXAssetBalance? futuresC;
-  MSXAssetBalance? finance;
   MSXAssetBalance? jupay;
 
   MSXAssets(
-      {this.spot, this.lever, this.futuresU, this.futuresC, this.finance});
+      {this.spot, this.lever, this.futuresU, this.futuresC});
 
   MSXAssets.fromJson(Map<String, dynamic> json) {
     spot =
@@ -37,9 +36,6 @@ class MSXAssets {
         : null;
     futuresC = json['FUTURES_C'] != null
         ? MSXAssetBalance?.fromJson(json['FUTURES_C'])
-        : null;
-    finance = json['FINANCE'] != null
-        ? MSXAssetBalance?.fromJson(json['FINANCE'])
         : null;
     jupay = json['JU_PAY'] != null
         ? MSXAssetBalance?.fromJson(json['JU_PAY'])
@@ -328,207 +324,6 @@ class MSXHomeVajraSectionModel {
     if (sons is List) {
       sonList = sons.map((e) => MSXHomeVajraModel.fromJson(e)).toList();
     }
-  }
-}
-
-// 精英交易员
-class MSXFuturesCopyTradeEliteLeader {
-  /// 是否有更多
-  bool? hasMore;
-  MSXFuturesCopyTradeSortType? sotType;
-  List<MSXFuturesCopyTradeLeader>? items;
-
-  MSXFuturesCopyTradeEliteLeader({this.hasMore, this.sotType, this.items});
-
-  MSXFuturesCopyTradeEliteLeader.fromJson(Map<String, dynamic> json) {
-    hasMore = json['hasMore'];
-    sotType = MSXFuturesCopyTradeSortType.fromString(json['sotType']);
-    final datas = json['items'];
-    if (datas is List) {
-      items = datas.map((e) => MSXFuturesCopyTradeLeader.fromJson(e)).toList();
-    }
-  }
-}
-
-/// 跟单排序方式
-enum MSXFuturesCopyTradeSortType {
-  /// 智能推荐
-  recommend('RECOMMEND'),
-
-  /// 收益率
-  incomeRate('INCOME_RATE'),
-
-  /// 稳健
-  steady('STEADY'),
-
-  /// 累计跟单
-  totalFollowerCount('TOTAL_FOLLOWER_COUNT'),
-
-  /// 累计跟单
-  newFollowerNumber('NEW_FOLLOWER_NUMBER'),
-
-  /// 收益
-  income('INCOME'),
-
-  /// 跟单者收益
-  followerProfit('FOLLOWER_PROFIT'),
-
-  /// 带单规模
-  followerTrade('FOLLOWER_TRADE'),
-
-  /// 胜率
-  winRate('WIN_RATE');
-
-  final String value;
-
-  const MSXFuturesCopyTradeSortType(this.value);
-
-  static MSXFuturesCopyTradeSortType? fromString(dynamic value) =>
-      MSXFuturesCopyTradeSortType.values
-          .firstOrNullWhere((element) => element.value == value);
-}
-
-/// 跟单筛选时长
-enum MSXFuturesCopyTradeFilterDays {
-  near7Days(7),
-  near30Days(30),
-  near90Days(90),
-  near180Days(180),
-  allDays(null);
-
-  final int? value;
-
-  const MSXFuturesCopyTradeFilterDays(this.value);
-
-  static MSXFuturesCopyTradeFilterDays? fromString(dynamic value) =>
-      MSXFuturesCopyTradeFilterDays.values
-          .firstOrNullWhere((element) => element.value == value);
-}
-
-/// 交易员列表
-class MSXFuturesCopyTradeLeader {
-  /// 账户id
-  int? accountId;
-
-  /// 头像
-  String? avatar;
-
-  /// 图表数据
-  List<MSXFuturesCopyTradeChart>? chart;
-
-  /// 近N天
-  MSXFuturesCopyTradeFilterDays? days;
-
-  /// 累计跟随人数
-  int? followNumber;
-
-  /// 跟随人数
-  String? followerCount;
-
-  /// 跟随者收益
-  String? followerProfit;
-
-  /// 带单规模
-  String? followerTrade;
-
-  /// 收益
-  String? income;
-
-  /// 收益率
-  String? incomeRate;
-
-  /// 标签
-  List<String>? label;
-
-  /// 等级
-  int? level;
-
-  /// 等级名称
-  String? levelName;
-
-  /// 最多跟随人数
-  int? maxFollowerSize;
-
-  /// 最大回撤
-  num? maxRetraction;
-
-  /// 近30天新增跟随人数
-  int? newFollowNumber;
-
-  /// 名称
-  String? nickName;
-
-  /// 总的跟随者收益
-  String? totalFollowerProfit;
-
-  /// 总带单规模
-  String? totalFollowerTrade;
-
-  /// 胜率
-  String? winRate;
-
-  MSXFuturesCopyTradeLeader({
-    this.accountId,
-    this.avatar,
-    this.chart,
-    this.days,
-    this.followNumber,
-    this.followerCount,
-    this.followerProfit,
-    this.followerTrade,
-    this.income,
-    this.incomeRate,
-    this.label,
-    this.level,
-    this.levelName,
-    this.maxFollowerSize,
-    this.maxRetraction,
-    this.newFollowNumber,
-    this.nickName,
-    this.totalFollowerProfit,
-    this.totalFollowerTrade,
-    this.winRate,
-  });
-
-  MSXFuturesCopyTradeLeader.fromJson(Map<String, dynamic> json) {
-    accountId = json['accountId'];
-    avatar = json['avatar'];
-    final datas = json['chart'];
-    if (datas is List) {
-      chart = datas.map((e) => MSXFuturesCopyTradeChart.fromJson(e)).toList();
-    }
-    days = MSXFuturesCopyTradeFilterDays.fromString(json['days']);
-    followNumber = json['followNumber'];
-    followerCount = json['followerCount'];
-    followerProfit = json['followerProfit'];
-    followerTrade = json['followerTrade'];
-    income = json['income'];
-    incomeRate = json['incomeRate'];
-    final labels = json['label'];
-    if (labels is List) {
-      label = labels.mapNotNull((e) => e is String ? e : null).toList();
-    }
-    level = json['level'];
-    levelName = json['levelName'];
-    maxFollowerSize = json['maxFollowerSize'];
-    maxRetraction = json['maxRetraction'];
-    newFollowNumber = json['newFollowNumber'];
-    nickName = json['nickName'];
-    totalFollowerProfit = json['totalFollowerProfit'];
-    totalFollowerTrade = json['totalFollowerTrade'];
-    winRate = json['winRate'];
-  }
-}
-
-class MSXFuturesCopyTradeChart {
-  String? amount;
-  int? time;
-
-  MSXFuturesCopyTradeChart({this.amount, this.time});
-
-  MSXFuturesCopyTradeChart.fromJson(Map<String, dynamic> json) {
-    amount = json['amount'];
-    time = json['time'];
   }
 }
 

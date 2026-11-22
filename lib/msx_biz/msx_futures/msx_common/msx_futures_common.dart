@@ -283,8 +283,7 @@ enum MSXJCFuturesPageType {
   none("none"), // 未知
   position("position"), // 持仓
   orders("orders"), // 当前委托
-  coupons("coupons"), // 我的卡券
-  leader("leader"); // 当前跟单 - 当前带单
+  coupons("coupons"); // 我的卡券
 
   final String value;
 
@@ -295,7 +294,7 @@ enum MSXJCFuturesPageType {
           .firstOrNullWhere((element) => element.value == value) ??
       MSXJCFuturesPageType.none;
 
-  String title(BuildContext context, bool isLeader) {
+  String title(BuildContext context) {
     switch (this) {
       case MSXJCFuturesPageType.none:
         return "NONE";
@@ -305,13 +304,6 @@ enum MSXJCFuturesPageType {
         return context.l10n().current_ordering;
       case MSXJCFuturesPageType.coupons:
         return context.l10n().futures_my_coupons;
-      case MSXJCFuturesPageType.leader:
-        // 当前跟单
-        String following = context.l10n().futures_currently_documenting_copy;
-        // 当前带单
-        String leadingOrders = context.l10n().futures_currently_documenting;
-        final leaderTitle = isLeader ? leadingOrders : following;
-        return leaderTitle;
     }
   }
 

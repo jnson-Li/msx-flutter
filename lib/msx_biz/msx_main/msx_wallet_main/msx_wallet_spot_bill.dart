@@ -81,7 +81,6 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
         _mController.fetchUserBalance();
         _mController.getCurrencyMarket(widget.currency);
         _mController.getSpotBill();
-        _mController.getProductAppMaxApyList();
         break;
       default:
     }
@@ -301,13 +300,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
           );
   }
 
-  bool get _isEmptyHomeMarket {
-    final maxApy = _mController.appMaxApyModel.value?.maxApy ?? "0.00";
-    if (maxApy.decimal <= 0.decimal && _mController.tickers.isEmpty) {
-      return true;
-    }
-    return false;
-  }
+  bool get _isEmptyHomeMarket => _mController.tickers.isEmpty;
 
   Widget _leftTitleRightArrowView({
     required String title,
@@ -528,10 +521,7 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
     String lock = asset?.lock ?? '0'; //锁仓
     String lockTitle = context.l10n().lock;
 
-    String copyTrade = asset?.copyTrade ?? '0'; //跟单
-    String copyTradeTitle = context.l10n().futures_follow_order;
-
-    String frozen = asset?.freeze ?? '0'; //其他冻结
+    final frozen = asset?.otherFrozenAmount.toString() ?? '0';
     String frozenTitle = context.l10n().not_avaliable_other;
     showJCSafeModalBottomSheet(
         context,
@@ -570,21 +560,6 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
                       });
                     },
                     child: noAvaliableWidgetItem(lockTitle, lock)),
-                InkWell(
-                    onTap: () {
-                      if (Decimal.fromJson(copyTrade).toDouble() > 0) {
-                        context.pop();
-                        Future.delayed(const Duration(milliseconds: 100), () {
-                          context.pop();
-                          eventBus.fire(
-                              MSXTradeTabSelectEvent(
-                                  null, null, MSXKlineMarketType.spot,
-                                  tabIndex: 1),
-                              sticky: true);
-                        });
-                      }
-                    },
-                    child: noAvaliableWidgetItem(copyTradeTitle, copyTrade)),
                 noAvaliableWidgetItem(frozenTitle, frozen),
                 const SizedBox(
                   height: 16,

@@ -7,13 +7,12 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
-import 'package:msx/msx_biz/msx_finance/msx_index.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
-import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
@@ -101,25 +100,19 @@ class MSXRedirectRouteHandler {
     return path.startsWith('/trade/') ||
         path.startsWith('/market/') ||
         path.startsWith('/futures') ||
-        path == '/futures/copy-trade-main' ||
-        path == '/futures/copy-trade/leader' ||
         path == '/futures/history-record' ||
         path == '/futures/usd-m/history-record' ||
         path == '/futures/coin-m/history-record' ||
         path == '/futures/info' ||
-        path == '/copy-trade/follower' ||
         path == '/notifications' ||
         path == '/finance' ||
         path == '/xcard' ||
         path == '/xcard/main' ||
-        path == '/finance/overview' ||
-        path == '/finance/record' ||
         path == '/deposit' ||
         path == '/transfer' ||
         path == '/withdraw' ||
         path == '/wallets/spot/bill-details' ||
         path == '/wallets/funding-records' ||
-        path == '/wallets/finance/funding-records' ||
         path == '/invitation-partner' ||
         path == '/super-partner' ||
         path == '/welfare-center/use' ||
@@ -206,9 +199,6 @@ class MSXRedirectRouteHandler {
         _fireSpotPreMarketEvent();
         return "/"; // 使用事件处理，不重定向
 
-      case '/finance/overview':
-        return MSXFinanceRouters.financeProductHomePage;
-
       case '/futures/info':
         final coinType = queryParams['coinType'] ?? '2';
         final symbol = queryParams['symbol'] ?? '';
@@ -218,21 +208,8 @@ class MSXRedirectRouteHandler {
             symbol: symbol,
             index: index);
 
-      case '/copy-trade/follower':
-        final type = queryParams['type'] ?? 'futures';
-        return '/copy_trade_follower?type=$type';
-
       case '/user_center/account_info':
         return MSXUserCenterRouters.accountInfo;
-
-      case '/futures/copy-trade/leader':
-        final accountId = queryParams['accountId'];
-        final days = queryParams['days'] ?? '30';
-        final type = queryParams['type'] ?? 'futures';
-        if (accountId != null) {
-          return '/copy_trade_leader?accountId=$accountId&days=$days&type=$type';
-        }
-        return "/";
 
       case '/deposit':
         var currency = queryParams['coin'] ?? queryParams['currency'];
@@ -267,10 +244,9 @@ class MSXRedirectRouteHandler {
         return MSXRouterManifest.spotCurrencyDetailMain(currency);
 
       case '/wallets/funding-records':
-      case '/finance/record':
-        final index = queryParams['index'] ?? 'deposit';
-        return MSXRouterManifest.spotFundsHistoryMain(
-            MSXSpotFundsHistoryTag.fromString(index) ?? MSXSpotFundsHistoryTag.Deposit);
+        final index = MSXSpotFundsHistoryTag.fromString(queryParams['index']) ??
+            MSXSpotFundsHistoryTag.Deposit;
+        return MSXRouterManifest.spotFundsHistoryMain(index);
 
       case '/invitation-partner':
         return MSXRouterManifest.jcPlanPath;
@@ -307,11 +283,6 @@ class MSXRedirectRouteHandler {
 
       case '/security-center':
         return '${MSXUserCenterRouters.accountInfo}?pageIndex=1';
-
-      case '/wallets/finance/funding-records':
-        final type = queryParams['type'] ?? 'financial';
-        return MSXRouterManifest.spotFundsHistoryMain(
-            MSXSpotFundsHistoryTag.fromString(type) ?? MSXSpotFundsHistoryTag.Financial);
 
       default:
         return null; // 对于未知路由，不进行重定向

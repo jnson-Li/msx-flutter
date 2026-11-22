@@ -11,8 +11,7 @@ import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 
 import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_math/msx_pledge_mine_math.dart';
-import 'package:msx/msx_biz/msx_finance/msx_pledge_mine/msx_uis/msx_countdown_widget.dart';
+import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_countdown_widget.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -665,7 +664,7 @@ Widget pictureWidget(
                   Visibility(
                     visible: status != MSXLaunchpadItemStatus.closed,
                     child: MSXJCCountdownWidget(
-                        values: MSXJCPledgeMineMath.second2DHMS(seconds)),
+                        values: launchpadCountdownParts(seconds)),
                   ),
                 ],
               ),

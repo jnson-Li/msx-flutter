@@ -3,7 +3,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetx
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_financial_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_total_model.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -15,8 +14,6 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 class MSXWalletChainController extends MSXBaseGetxController {
-  RxList<MSXAsset?> coinAmountList = <MSXAsset?>[].obs;
-
   RxList<MSXCurrencyConfig?> coinConfigList = <MSXCurrencyConfig?>[].obs;
 
   /// 等待加载数据

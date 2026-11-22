@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_form_view.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_unavailable_form.dart';
 import 'package:flutter/material.dart';
@@ -16,22 +18,27 @@ void main() {
   // 配置不可用时也让 RWA 复用合约绿/红买卖按钮，避免回退到现货样式。
   test('RWA contract trade form uses the futures fallback buy and sell buttons',
       () {
-    final source = File('lib/msx_home_futures/msx_futures_page_list.dart')
-        .readAsStringSync();
-    final start = source.indexOf('  Widget _orderLeftWidget(');
-    final end = source.indexOf('  /// 右边的盘口', start);
-    expect(start, greaterThanOrEqualTo(0));
-    expect(end, greaterThan(start));
-    final form = source.substring(start, end);
+    final page = File('lib/msx_home_futures/msx_futures_page_list.dart');
+    final source = page.readAsStringSync();
+    final unit = parseString(content: source, path: page.path).unit;
+    final state = unit.declarations.whereType<ClassDeclaration>().singleWhere(
+          (declaration) =>
+              declaration.name.lexeme == 'MSX_JCHomeFuturesPageListState',
+        );
+    String methodBody(String name) {
+      final body = state.members
+          .whereType<MethodDeclaration>()
+          .singleWhere((method) => method.name.lexeme == name)
+          .body;
+      return source.substring(body.offset, body.end);
+    }
+
+    final form = methodBody('_orderLeftWidget');
     expect(form, contains('widget.coinType == MSXKlineMarketType.rwaFutures'));
     expect(form, contains('MSXFuturesUnavailableForm('));
     expect(form, contains('isRwa: true'));
     expect(form, isNot(contains('feeDeductionDiscountPercent:')));
-    final bookStart = source.indexOf('  Widget _orderRightWidget(');
-    final bookEnd = source.indexOf('  /// 合并带单/跟单的ws数据', bookStart);
-    expect(bookStart, greaterThanOrEqualTo(0));
-    expect(bookEnd, greaterThan(bookStart));
-    final book = source.substring(bookStart, bookEnd);
+    final book = methodBody('_orderRightWidget');
     expect(book, contains('widget.coinType == MSXKlineMarketType.rwaFutures'));
     expect(book, contains('MSXFuturesUnavailableBook(height: 480)'));
   });

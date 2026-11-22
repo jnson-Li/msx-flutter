@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:msx/msx_biz/msx_finance/msx_common/msx_finance_common.dart';
 import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -550,5 +549,33 @@ class MSXLaunchpadDetailHeaderWidget extends StatelessWidget {
         ).intoShimmer(context, themeMode: ThemeMode.dark),
       ],
     );
+  }
+}
+
+enum MSXJCSiteType {
+  whitePaperSite, // 白皮书
+  officialSite, // 官网
+  regulationSite; // 规则
+
+  String title(BuildContext context) {
+    switch (this) {
+      case MSXJCSiteType.whitePaperSite:
+        return context.l10n().white_paper;
+      case MSXJCSiteType.officialSite:
+        return context.l10n().website;
+      case MSXJCSiteType.regulationSite:
+        return context.l10n().jc_rule;
+    }
+  }
+
+  String get launchpadIcon {
+    switch (this) {
+      case MSXJCSiteType.whitePaperSite:
+        return MsximageAsset.assetSvgMsxJcWhitepaper;
+      case MSXJCSiteType.officialSite:
+        return MsximageAsset.assetSvgMsxJcWebsite;
+      case MSXJCSiteType.regulationSite:
+        return MsximageAsset.assetSvgMsxFinanceJcRule;
+    }
   }
 }

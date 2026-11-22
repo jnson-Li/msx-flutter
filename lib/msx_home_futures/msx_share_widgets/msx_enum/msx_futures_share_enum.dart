@@ -9,10 +9,7 @@ enum MSXFuturesShareType {
   history(2),
 
   /// 3：多个仓位
-  multiple(3),
-
-  /// 分享带单员主页
-  leader(4);
+  multiple(3);
 
   final int value;
 

@@ -1,6 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/cex_copy_trade/msx_copy_trade_enum.dart';
-import 'package:msx/cex_copy_trade/msx_utils/msx_copy_trade_utils.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_future_list_controller.dart';
@@ -68,7 +67,6 @@ class MSX_FavFutureEmptyWidgetState extends State<MSXFavFutureEmptyWidget> {
                   if (MSXUserInfoManager().isLogin()) {
                     doNextIfFuturesOpened(
                       context,
-                      copyTradeType: MSXCopyTradeType.futures,
                       doNext: () {
                         controller.mutiAddFavorite();
                       },

@@ -1,6 +1,5 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_setting_dialog_mixin.dart';
@@ -446,8 +445,6 @@ class MSX_FuturesStopPLSettingsPositionDialogState
 
     if (partialOrderList.isEmpty) {
       return MSXJCFuturesEmptyGuide(
-        pageType: MSXJCFuturesPageType.none,
-        coinType: _coinType,
         padding:
             const EdgeInsets.only(top: 80, bottom: 40, left: 32, right: 32),
       );
@@ -471,8 +468,6 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   Widget? _itemBuilder(BuildContext context, int index) {
     if (allOrderList.isEmpty) {
       return MSXJCFuturesEmptyGuide(
-        pageType: MSXJCFuturesPageType.none,
-        coinType: _coinType,
         padding:
             const EdgeInsets.only(top: 80, bottom: 40, left: 32, right: 32),
       );

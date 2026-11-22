@@ -13,7 +13,7 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_spot_funds_history/msx_spot_funds_history_repository.dart';
-import 'package:msx/msx_biz/msx_finance/msx_order/msx_date_filter_view.dart';
+import 'package:msx/msx_widgets/msx_date_filter_view.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
@@ -75,15 +75,8 @@ class MSX_SpotFundsHistoryListChildViewState
   late List<String> typeList = [];
 
   //理财产品
-  late String product = "";
-  late String category = "";
-  late String productName = context.l10n().finance_all_product;
-  late List<String> productList = [];
 
   //借贷类型
-  late String borrowingType = "";
-  late String borrowingTypeName = context.l10n().all_type;
-  late List<String> borrowingTypeList = [];
 
   //分页页数
   int page = 1;
@@ -108,9 +101,7 @@ class MSX_SpotFundsHistoryListChildViewState
           widget.tag == MSXSpotFundsHistoryTag.Withdraw ||
           widget.tag == MSXSpotFundsHistoryTag.NFT ||
           widget.tag == MSXSpotFundsHistoryTag.Distribute ||
-          widget.tag == MSXSpotFundsHistoryTag.Financial ||
-          widget.tag == MSXSpotFundsHistoryTag.launchpad ||
-          widget.tag == MSXSpotFundsHistoryTag.StakingLending) {
+          widget.tag == MSXSpotFundsHistoryTag.launchpad) {
         if (spotConfig != null && spotConfig?.isNotEmpty == true) {
           _listSymbolCurrency.add(Pair(context.l10n().all_coin, "-1"));
           for (var element in spotConfig!) {
@@ -381,53 +372,6 @@ class MSX_SpotFundsHistoryListChildViewState
           doError();
         });
         break;
-      case MSXSpotFundsHistoryTag.Financial:
-
-        /// 请求理财数据
-        MSXSpotFundsHistoryRepository()
-            .getFinanceList(_currentSymbolCurrency.toLowerCase(), category,
-                type, product, startTime, endTime, fromId)
-            .then((value) {
-          List<MSXFundingHistoryPagingItem> list = [];
-          value?.items?.forEach((element) {
-            var bean = MSXFundingHistoryPagingItem(
-                id: element.id,
-                currency: element.currency,
-                price: element.amount?.toDecimalString(),
-                time: element.time,
-                bottomRightText:
-                    "${getFinancialOrderType(context, element.financeOrderType)} - ${getFinancialProductType(context, element.productType)}",
-                status: 0,
-                remark: "",
-                timeMS: DateFormat('yyyy-MM-dd HH:mm:ss').format(
-                    DateTime.fromMillisecondsSinceEpoch(element.time ?? 0)),
-                productType: "",
-                type: MSXSpotFundsHistoryTag.Financial.value);
-            list.add(bean);
-          });
-          isLoading = false;
-          if (isRefresh == true) {
-            setState(() {
-              listData = list;
-            });
-          } else {
-            setState(() {
-              listData.addAll(list);
-            });
-          }
-          if (value?.hasNext == false) {
-            refreshController.loadNoData();
-            refreshController.refreshCompleted();
-          } else {
-            refreshController.loadComplete();
-            refreshController.refreshCompleted();
-          }
-          refreshController.refreshCompleted(
-              resetFooterState: value?.hasNext == false);
-        }).onError((error, stackTrace) {
-          doError();
-        });
-        break;
       case MSXSpotFundsHistoryTag.launchpad:
         MSXSpotFundsHistoryRepository()
             .getFinanceIeoList(
@@ -476,55 +420,6 @@ class MSX_SpotFundsHistoryListChildViewState
         }).onError((error, stackTrace) {
           doError();
         });
-        break;
-      case MSXSpotFundsHistoryTag.StakingLending:
-
-        /// 请求借贷数据
-        MSXSpotFundsHistoryRepository()
-            .getLendList(_currentCurrencyID == "-1" ? "" : _currentCurrencyID,
-                borrowingType, startTime, endTime, fromId == "-1" ? "" : fromId)
-            .then((value) {
-          List<MSXFundingHistoryPagingItem> list = [];
-          value?.items?.forEach((element) {
-            var bean = MSXFundingHistoryPagingItem(
-                id: element.id.toString(),
-                currency: element.currency,
-                price: element.amount?.toDecimalString(),
-                time: element.time,
-                bottomRightText:
-                    getLendProduceType(context, element.financeOrderType),
-                status: 0,
-                remark: "",
-                timeMS: DateFormat('yyyy-MM-dd HH:mm:ss').format(
-                    DateTime.fromMillisecondsSinceEpoch(element.time ?? 0)),
-                productType: "",
-                type: MSXSpotFundsHistoryTag.StakingLending.value);
-            list.add(bean);
-          });
-          isLoading = false;
-          if (isRefresh == true) {
-            setState(() {
-              listData = list;
-            });
-          } else {
-            setState(() {
-              listData.addAll(list);
-            });
-          }
-          if (value?.hasNext == false) {
-            refreshController.loadNoData();
-            refreshController.refreshCompleted();
-          } else {
-            refreshController.loadComplete();
-            refreshController.refreshCompleted();
-          }
-          refreshController.refreshCompleted(
-              resetFooterState: value?.hasNext == false);
-        }).onError((error, stackTrace) {
-          doError();
-        });
-        break;
-      case MSXSpotFundsHistoryTag.OTCBuy:
         break;
       case MSXSpotFundsHistoryTag.Trade:
         break;
@@ -731,54 +626,18 @@ class MSX_SpotFundsHistoryListChildViewState
     );
   }
 
-  /// 理财产品类型筛选弹框
+  /// Launchpad 类型筛选。
   void getTypeWidget() {
-    if (widget.tag == MSXSpotFundsHistoryTag.Financial) {
-      typeList = [
-        context.l10n().all_type,
-        context.l10n().finance_subscribe,
-        context.l10n().finance_redeem,
-        context.l10n().finance_settle_interest,
-      ];
-    } else if (widget.tag == MSXSpotFundsHistoryTag.launchpad) {
-      typeList = MSXLaunchpadFundType.values.map((e) => e.name(context)).toList();
-      typeList.insert(0, context.l10n().all_type);
-    }
-    // 点选后写入类型筛选值。理财和 Launchpad 共用这段，展示层分开。
+    typeList = [
+      context.l10n().all_type,
+      ...MSXLaunchpadFundType.values.map((item) => item.name(context)),
+    ];
     void applyTypeSelection(int index) {
       setState(() {
-        if (index == 0) {
-          type = "";
-          typeName = context.l10n().all_type;
-        } else {
-          typeName = typeList[index];
-          if (widget.tag == MSXSpotFundsHistoryTag.Financial) {
-            if (typeName == context.l10n().finance_subscribe) {
-              type = FINANCE_SUBSCRIBE;
-            } else if (typeName == context.l10n().finance_redeem) {
-              type = FINANCE_REDEEM;
-            } else if (typeName == context.l10n().finance_settle_interest) {
-              type = FINANCE_INTEREST;
-            }
-          } else if (widget.tag == MSXSpotFundsHistoryTag.launchpad) {
-            final t = MSXLaunchpadFundType.values[index - 1];
-            type = t.value;
-          }
-        }
+        type = index == 0 ? '' : MSXLaunchpadFundType.values[index - 1].value;
+        typeName = typeList[index];
         refreshData();
       });
-    }
-
-    if (widget.tag != MSXSpotFundsHistoryTag.launchpad) {
-      showActionChooseBottomSheet(
-        context,
-        title: context.l10n().type,
-        actions: typeList,
-        defaultSelectedItem:
-            typeName.isNullOrBlank ? context.l10n().all_type : typeName,
-        itemClicked: applyTypeSelection,
-      );
-      return;
     }
 
     final selectedLabel =
@@ -844,109 +703,6 @@ class MSX_SpotFundsHistoryListChildViewState
             ],
           ),
         );
-      },
-    );
-  }
-
-  /// 借贷产品类型筛选弹框
-  void getBorrowingTypeWidget() {
-    if (borrowingTypeList.isEmpty) {
-      borrowingTypeList.add(context.l10n().all_type);
-      borrowingTypeList.add(context.l10n().staking_deductions);
-      borrowingTypeList.add(context.l10n().stake_refund);
-      borrowingTypeList.add(context.l10n().lending_and_lending);
-      borrowingTypeList.add(context.l10n().loan_repayment);
-      borrowingTypeList.add(context.l10n().forced_liquidation_return);
-    }
-    showActionChooseBottomSheet(
-      context,
-      title: context.l10n().type,
-      actions: borrowingTypeList,
-      defaultSelectedItem: borrowingTypeName.isNullOrBlank
-          ? context.l10n().all_type
-          : borrowingTypeName,
-      itemClicked: (index) {
-        setState(() {
-          if (index == 0) {
-            borrowingType = "";
-            borrowingTypeName = context.l10n().all_type;
-          } else {
-            borrowingTypeName = borrowingTypeList[index];
-            //需要根据接口定义设置borrowingType值
-            if (borrowingTypeName == context.l10n().staking_deductions) {
-              borrowingType =
-                  MSXStakingLendingTypeTag.FINANCE_PLEDGE_DEDUCTION.value;
-            } else if (borrowingTypeName == context.l10n().stake_refund) {
-              borrowingType = MSXStakingLendingTypeTag.FINANCE_PLEDGE_RETURN.value;
-            } else if (borrowingTypeName ==
-                context.l10n().lending_and_lending) {
-              borrowingType = MSXStakingLendingTypeTag.FINANCE_LOAN_LENDING.value;
-            } else if (borrowingTypeName == context.l10n().loan_repayment) {
-              borrowingType =
-                  MSXStakingLendingTypeTag.FINANCE_LOAN_REPAYMENT.value;
-            } else {
-              borrowingType =
-                  MSXStakingLendingTypeTag.FINANCE_FORCE_LIQUIDATE_RETURN.value;
-            }
-          }
-          refreshData();
-        });
-      },
-    );
-  }
-
-  /// 理财产品筛选弹框
-  void getProductWidget() {
-    if (productList.isEmpty) {
-      productList.add(context.l10n().finance_all_product);
-      // productList.add(context.l10n().finance_huo_qi);
-      // productList.add(context.l10n().finance_hash_rate);
-      productList.add(context.l10n().finance_launch_pool);
-      // productList.add(context.l10n().finance_pos);
-      // productList.add(context.l10n().finance_rush);
-      productList.add(context.l10n().finance_ding_qi);
-      // productList.add(context.l10n().finance_sharkfin);
-    }
-    showActionChooseBottomSheet(
-      context,
-      title: context.l10n().type,
-      actions: productList,
-      defaultSelectedItem: productName.isNullOrBlank ||
-              productName == context.l10n().finance_all_product
-          ? context.l10n().all
-          : productName,
-      itemClicked: (index) {
-        setState(() {
-          if (index == 0) {
-            product = "";
-            productName = context.l10n().finance_all_product;
-          } else {
-            productName = productList[index];
-            if (productName == context.l10n().finance_huo_qi) {
-              product = DEMAND_SAVING;
-              category = "";
-            } else if (productName == context.l10n().finance_hash_rate) {
-              product = "";
-              category = HASH_RATE;
-            } else if (productName == context.l10n().finance_launch_pool) {
-              product = LAUNCH_POOL;
-              category = "";
-            } else if (productName == context.l10n().finance_pos) {
-              product = POS_STAKING;
-              category = "";
-            } else if (productName == context.l10n().finance_rush) {
-              product = RUSH;
-              category = "";
-            } else if (productName == context.l10n().finance_ding_qi) {
-              product = TIME_SAVING;
-              category = "";
-            } else if (productName == context.l10n().finance_sharkfin) {
-              product = SHARK_FIN;
-              category = "";
-            }
-          }
-          refreshData();
-        });
       },
     );
   }
@@ -1087,9 +843,7 @@ class MSX_SpotFundsHistoryListChildViewState
                   widget.tag == MSXSpotFundsHistoryTag.NFT ||
                   widget.tag == MSXSpotFundsHistoryTag.Trade ||
                   widget.tag == MSXSpotFundsHistoryTag.Distribute ||
-                  widget.tag == MSXSpotFundsHistoryTag.Financial ||
-                  widget.tag == MSXSpotFundsHistoryTag.launchpad ||
-                  widget.tag == MSXSpotFundsHistoryTag.StakingLending)
+                  widget.tag == MSXSpotFundsHistoryTag.launchpad)
                 _dropdownButton(
                     title: _currentSymbolCurrencyName.isNullOrEmpty
                         ? context.l10n().all_coin
@@ -1108,28 +862,10 @@ class MSX_SpotFundsHistoryListChildViewState
                       getStatusWidget();
                     }),
               //全部类型
-              if (widget.tag == MSXSpotFundsHistoryTag.Financial ||
-                  widget.tag == MSXSpotFundsHistoryTag.launchpad ||
-                  widget.tag == MSXSpotFundsHistoryTag.StakingLending)
+              if (widget.tag == MSXSpotFundsHistoryTag.launchpad)
                 _dropdownButton(
-                    title: widget.tag == MSXSpotFundsHistoryTag.StakingLending
-                        ? borrowingTypeName
-                        : typeName,
-                    onTap: () {
-                      if (widget.tag == MSXSpotFundsHistoryTag.Financial ||
-                          widget.tag == MSXSpotFundsHistoryTag.launchpad) {
-                        getTypeWidget();
-                      } else {
-                        getBorrowingTypeWidget();
-                      }
-                    }),
-              //全部产品
-              if (widget.tag == MSXSpotFundsHistoryTag.Financial)
-                _dropdownButton(
-                    title: productName,
-                    onTap: () {
-                      getProductWidget();
-                    }),
+                    title: typeName,
+                    onTap: getTypeWidget),
               if (widget.tag == MSXSpotFundsHistoryTag.MSXTransfer ||
                   widget.tag == MSXSpotFundsHistoryTag.ExchangeXT)
                 _dropdownButton(
@@ -1145,10 +881,8 @@ class MSX_SpotFundsHistoryListChildViewState
               widget.tag == MSXSpotFundsHistoryTag.ExchangeXT ||
               widget.tag == MSXSpotFundsHistoryTag.NFT ||
               widget.tag == MSXSpotFundsHistoryTag.Distribute ||
-              widget.tag == MSXSpotFundsHistoryTag.Financial ||
               widget.tag == MSXSpotFundsHistoryTag.Withdraw ||
-              widget.tag == MSXSpotFundsHistoryTag.launchpad ||
-              widget.tag == MSXSpotFundsHistoryTag.StakingLending)
+              widget.tag == MSXSpotFundsHistoryTag.launchpad)
             InkWell(
               onTap: () {
                 if (widget.tag == MSXSpotFundsHistoryTag.Withdraw) {

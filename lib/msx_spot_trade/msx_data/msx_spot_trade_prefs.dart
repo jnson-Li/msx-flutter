@@ -309,17 +309,6 @@ class MSXSpotTradePrefs {
     return sp;
   }
 
-  /// 隐藏现货理财提示的截止时间（时间戳）
-  static Future<void> setTradeFinancialTipsHideUntil(int timestamp) async {
-    final mmkv = MMKV.defaultMMKV();
-    mmkv.encodeInt('tradeFinancialTipsHideUntil', timestamp);
-  }
-
-  static Future<int?> getTradeFinancialTipsHideUntil() async {
-    final mmkv = MMKV.defaultMMKV();
-    return mmkv.decodeInt('tradeFinancialTipsHideUntil');
-  }
-
   ///设置盘口类型
   static void setSpotDepthType({required MSXDepthType depthType}) async {
      

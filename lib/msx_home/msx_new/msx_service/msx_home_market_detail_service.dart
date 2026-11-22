@@ -1,7 +1,6 @@
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
 import 'package:msx/msx_biz/msx_futures/msx_models/msx_leverage_mode.dart';
-import 'package:msx/msx_futures/msx_models/msx_futures_leader_order_model.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_order_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
@@ -1242,26 +1241,6 @@ class MSXHomeFuturesListener extends FuturesListener {
   void didReceiveFuturesUserOrderData(FuturesWsManager manager, MSXFuturesOrder data) {
   }
 
-  /// 用户当前带单 (明细)
-  @override
-  void didReceiveFuturesUserLeaderOrderData(FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-  }
-
-  /// 用户当前带单 (汇总)
-  @override
-  void didReceiveFuturesUserLeaderOrderSummaryData(FuturesWsManager manager, List<MSXFuturesLeaderOrderModel> list) {
-  }
-
-  /// 用户当前跟单 (明细)
-  @override
-  void didReceiveFuturesUserFollowOrderData(FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-  }
-
-  /// 用户当前跟单 (汇总)
-  @override
-  void didReceiveFuturesUserFollowOrderSummaryData(FuturesWsManager manager, MSXFuturesLeaderOrderModel data) {
-  }
-
   /// 用户消息
   @override
   void didReceiveFuturesUserNotifyData(FuturesWsManager manager, MSXFuturesNotify data) {
@@ -1316,10 +1295,5 @@ class MSXHomeFuturesListener extends FuturesListener {
       }
     } catch (e) {
     }
-  }
-
-  @override
-  void didReceiveFuturesUserFollowBalanceData(FuturesWsManager manager, MSXFuturesBalance data) {
-    // TODO: implement didReceiveFuturesUserFollowBalanceData
   }
 }
