@@ -40,7 +40,7 @@ class DateTimeFormatter {
         dateFormat.split(RegExp(dateFormatSeparator ?? DATE_FORMAT_SEPARATOR));
     if (mode == DateTimePickerMode.datetime) {
       // datetime mode need join day format
-      List<String> temp = [];
+      List<String> dateAndTimeFormats = [];
       StringBuffer dayFormat = StringBuffer();
       for (int i = 0; i < result.length; i++) {
         String format = result[i];
@@ -56,16 +56,16 @@ class DateTimeFormatter {
           }
           dayFormat.write(format);
         } else if (isTimeFormat(format)) {
-          temp.add(format);
+          dateAndTimeFormats.add(format);
         }
       }
       if (dayFormat.length > 0) {
-        temp.insert(0, dayFormat.toString());
+        dateAndTimeFormats.insert(0, dayFormat.toString());
       } else {
         // add default date format
-        temp.insert(0, DATETIME_PICKER_DATE_FORMAT);
+        dateAndTimeFormats.insert(0, DATETIME_PICKER_DATE_FORMAT);
       }
-      result = temp;
+      result = dateAndTimeFormats;
     }
     return result;
   }

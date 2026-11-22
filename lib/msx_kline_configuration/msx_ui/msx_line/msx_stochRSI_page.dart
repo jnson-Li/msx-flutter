@@ -4,8 +4,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -28,7 +27,7 @@ class MSX_StochRSIPageState extends ConsumerState<MSXStochRSIPage> {
   var controllerStochPeriod = TextEditingController();
   var controllerKValue = TextEditingController();
   var controllerDValue = TextEditingController();
-  late List<GlobalKey> _key; //用于获取颜色选择弹窗的位置之用
+  final _key = List.generate(2, (_) => GlobalKey());
 
   @override
   void initState() {
@@ -49,7 +48,6 @@ class MSX_StochRSIPageState extends ConsumerState<MSXStochRSIPage> {
       stochRSIData?.dValue?.toString().let((self) {
         controllerDValue.text = self;
       });
-      _key = List.generate(2, (index) => GlobalKey());
 
       controllerRsiPeriod.addListener(() {
         if (controllerRsiPeriod.text.toString() == '0') {
@@ -104,77 +102,39 @@ class MSX_StochRSIPageState extends ConsumerState<MSXStochRSIPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MSXJCAppBar(
-        title: 'StochRSI',
-        actions: [
-          InkWell(
-            onTap: () {
-              // 重置
-              setState(() {
-                stochRSIData = MSXDefaultKlineData.getDefaultStochRSIData();
-              });
-              stochRSIData?.rsiPeriod
-                  ?.toString()
-                  .let((self) => controllerRsiPeriod.text = self);
-              stochRSIData?.stochPeriod
-                  ?.toString()
-                  .let((self) => controllerStochPeriod.text = self);
-              stochRSIData?.kValue
-                  ?.toString()
-                  .let((self) => controllerKValue.text = self);
-              stochRSIData?.dValue
-                  ?.toString()
-                  .let((self) => controllerDValue.text = self);
-              FocusScope.of(context).unfocus();
-            },
-            child: Text(
-              context.l10n().reset,
-              style: context.h3().copyWith(color: context.cvColors().main),
-            ),
-          )
-        ],
-      ),
-      body: _pageWidget(),
+    return MSXIndicatorSettingsScaffold(
+      title: 'StochRSI',
+      body: _bollSettingWidget(),
+      onReset: () {
+        setState(() {
+          stochRSIData = MSXDefaultKlineData.getDefaultStochRSIData();
+        });
+        stochRSIData?.rsiPeriod
+            ?.toString()
+            .let((self) => controllerRsiPeriod.text = self);
+        stochRSIData?.stochPeriod
+            ?.toString()
+            .let((self) => controllerStochPeriod.text = self);
+        stochRSIData?.kValue
+            ?.toString()
+            .let((self) => controllerKValue.text = self);
+        stochRSIData?.dValue
+            ?.toString()
+            .let((self) => controllerDValue.text = self);
+        FocusScope.of(context).unfocus();
+      },
+      onSave: () {
+        var stochRSI = stochRSIData;
+        var defaultStochRSI = MSXDefaultKlineData.getDefaultStochRSIData();
+        stochRSI?.rsiPeriod ??= defaultStochRSI.rsiPeriod;
+        stochRSI?.stochPeriod ??= defaultStochRSI.stochPeriod;
+        stochRSI?.kValue ??= defaultStochRSI.kValue;
+        stochRSI?.dValue ??= defaultStochRSI.dValue;
+        stochRSI?.let((self) => ref
+            .read(klineIndicatorParamsProvider.notifier)
+            .updateStochRSI(self));
+      },
     );
-  }
-
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Expanded(child: _bollSettingWidget()),
-        InkWell(
-          onTap: () {
-            //确认
-            var stochRSI = stochRSIData;
-            var defaultStochRSI = MSXDefaultKlineData.getDefaultStochRSIData();
-            stochRSI?.rsiPeriod ??= defaultStochRSI.rsiPeriod;
-            stochRSI?.stochPeriod ??= defaultStochRSI.stochPeriod;
-            stochRSI?.kValue ??= defaultStochRSI.kValue;
-            stochRSI?.dValue ??= defaultStochRSI.dValue;
-            stochRSI?.let((self) => ref
-                .read(klineIndicatorParamsProvider.notifier)
-                .updateStochRSI(self));
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(color: context.cvColors().textWhite,fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
   }
 
   //boll的主设置页面

@@ -32,7 +32,7 @@ class MSXOnChainHistoryOrderController extends GetxController {
       pageNo++;
     }
 
-    MSXOnChainOrderResponse? result = await tradeRepository.getOnChainHistoryOrder(
+    MSXOnChainOrderResponse? response = await tradeRepository.getOnChainHistoryOrder(
       entrustType: MSXOnChainEntrustType.history,
       // chain: chain,
       // symbol: symbol,
@@ -44,13 +44,13 @@ class MSXOnChainHistoryOrderController extends GetxController {
     if (isRefresh) {
       listData.clear();
     }
-    if (result?.items?.isNotEmpty ?? false) {
+    if (response?.items?.isNotEmpty ?? false) {
       listData
-          .addAll(result?.items ?? []);
+          .addAll(response?.items ?? []);
     }
     isLoading = false;
     hasNext =
-        listData.length < (result?.total ?? 0);
+        listData.length < (response?.total ?? 0);
 
     update([onChainHistoryOrderListUpdate]);
   }

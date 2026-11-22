@@ -18,11 +18,9 @@ import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_data/msx_on_cha
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_clear_input_controller.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_state_change_controller.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_market_controllers.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_input_controllers.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_on_chain_pres.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_controller/msx_spot_on_chain_trade_controller.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_dialog/msx_on_chain_add_balance_option_dialog.dart';

@@ -31,9 +31,9 @@ extension MSXSecurityAuthenticationRequest on MSXSecurityAuthenticationRepositor
         "faBizType": faBizType,
       };
     }
-    final result =
+    final response =
         await MSXRequest().get(path: _getFaResultV2, queryParameters: parameters);
-    return result == null ? null : MSXFaAuthItemsModel.fromMap(result);
+    return response == null ? null : MSXFaAuthItemsModel.fromMap(response);
   }
 
   ///获取邮箱，谷歌验证器，手机，通行密钥的启用状态

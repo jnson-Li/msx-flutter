@@ -36,8 +36,8 @@ extension MSXIntExtension on int {
   }
 
   DateTime get dateTime {
-    final res = DateTime.fromMillisecondsSinceEpoch(this);
-    return res;
+    final result = DateTime.fromMillisecondsSinceEpoch(this);
+    return result;
   }
 
   int get timeIntervalSinceNow {

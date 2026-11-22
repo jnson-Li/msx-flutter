@@ -4,8 +4,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -27,7 +26,7 @@ class MSX_KdjPageState extends ConsumerState<MSXKdjPage> {
   var controllerPeriod = TextEditingController();
   var controllerAvgPeriod1 = TextEditingController();
   var controllerAvgPeriod2 = TextEditingController();
-  late List<GlobalKey> _key; //用于获取颜色选择弹窗的位置之用
+  final _key = List.generate(3, (_) => GlobalKey());
   @override
   void initState() {
     super.initState();
@@ -44,7 +43,6 @@ class MSX_KdjPageState extends ConsumerState<MSXKdjPage> {
       kdjData?.avgPeriod2?.toString().let((self) {
         controllerAvgPeriod2.text = self;
       });
-      _key = List.generate(3, (index) => GlobalKey());
 
       controllerPeriod.addListener(() {
         if (controllerPeriod.text.toString() == '0') {
@@ -87,75 +85,35 @@ class MSX_KdjPageState extends ConsumerState<MSXKdjPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MSXJCAppBar(
-        title: 'KDJ',
-        actions: [
-          InkWell(
-            onTap: () {
-              // 重置
-              setState(() {
-                kdjData = MSXDefaultKlineData.getDefaultKdjData();
-              });
-              kdjData?.period
-                  ?.toString()
-                  .let((self) => controllerPeriod.text = self);
-              kdjData?.avgPeriod1
-                  ?.toString()
-                  .let((self) => controllerAvgPeriod1.text = self);
-              kdjData?.avgPeriod2
-                  ?.toString()
-                  .let((self) => controllerAvgPeriod2.text = self);
-              FocusScope.of(context).unfocus();
-            },
-            child: Text(
-              context.l10n().reset,
-              style: context.h3().copyWith(color: context.cvColors().main),
-            ),
-          )
-        ],
-      ),
-      body: _pageWidget(),
+    return MSXIndicatorSettingsScaffold(
+      title: 'KDJ',
+      body: _bollSettingWidget(),
+      onReset: () {
+        setState(() {
+          kdjData = MSXDefaultKlineData.getDefaultKdjData();
+        });
+        kdjData?.period
+            ?.toString()
+            .let((self) => controllerPeriod.text = self);
+        kdjData?.avgPeriod1
+            ?.toString()
+            .let((self) => controllerAvgPeriod1.text = self);
+        kdjData?.avgPeriod2
+            ?.toString()
+            .let((self) => controllerAvgPeriod2.text = self);
+        FocusScope.of(context).unfocus();
+      },
+      onSave: () {
+        var kdj = kdjData;
+        var defaultKdj = MSXDefaultKlineData.getDefaultKdjData();
+        kdj?.period ??= defaultKdj.period;
+        kdj?.avgPeriod1 ??= defaultKdj.avgPeriod1;
+        kdj?.avgPeriod2 ??= defaultKdj.avgPeriod2;
+        kdj?.let((self) => ref
+            .read(klineIndicatorParamsProvider.notifier)
+            .updateKdj(self));
+      },
     );
-  }
-
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Expanded(child: _bollSettingWidget()),
-        InkWell(
-          onTap: () {
-            //确认
-            var kdj = kdjData;
-            var defaultKdj = MSXDefaultKlineData.getDefaultKdjData();
-            kdj?.period ??= defaultKdj.period;
-            kdj?.avgPeriod1 ??= defaultKdj.avgPeriod1;
-            kdj?.avgPeriod2 ??= defaultKdj.avgPeriod2;
-            kdj?.let((self) => ref
-                .read(klineIndicatorParamsProvider.notifier)
-                .updateKdj(self));
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(
-                  color: context.cvColors().textWhite,
-                  fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
   }
 
   //boll的主设置页面

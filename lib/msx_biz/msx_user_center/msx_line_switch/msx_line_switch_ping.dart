@@ -36,8 +36,8 @@ Future<bool> isNetworkAvailable() async {
 /// 判断一个域名是否可以连接
 Future<bool> pingDomain(String domain) async {
   try {
-    final result = await InternetAddress.lookup(domain);
-    if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
+    final addresses = await InternetAddress.lookup(domain);
+    if (addresses.isNotEmpty && addresses[0].rawAddress.isNotEmpty) {
       return true;
     }
   } catch (e) {

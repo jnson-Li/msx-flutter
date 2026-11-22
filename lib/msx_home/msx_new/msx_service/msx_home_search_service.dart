@@ -42,8 +42,8 @@ class MSXHomeSearchService extends GetxController {
         tickers: spotTickers, spotMarketConfigs: spotMarketConfig);
     topHotList = mTopHotList;
     if (mTopHotList.length > 1) {
-      final tmp = mTopHotList.first.symbol.replaceAll('_', '/');
-      searchHitText.value = '🔥 ${tmp.toUpperCase()}';
+      final displaySymbol = mTopHotList.first.symbol.replaceAll('_', '/');
+      searchHitText.value = '🔥 ${displaySymbol.toUpperCase()}';
     }
   }
 

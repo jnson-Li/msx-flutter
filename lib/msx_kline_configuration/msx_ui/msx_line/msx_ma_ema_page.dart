@@ -7,7 +7,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 import 'package:msx/msx_widgets/msx_checkbox.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
@@ -96,73 +96,36 @@ class MSX_MaEmaPageState extends ConsumerState<MSXMaEmaPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: MSXJCAppBar(
-          title: widget.title,
-          actions: [
-            InkWell(
-              onTap: () {
-                listData.clear();
-                setState(() {
-                  listData.addAll(MSXDefaultKlineData.getDefaultMaEmaData());
-                });
-                FocusScope.of(context).unfocus();
-                _controller.forEachIndexed((controller, index) {
-                  if (listData[index].referenceValue == null) {
-                    controller.text = '';
-                  } else {
-                    controller.text = listData[index].referenceValue.toString();
-                  }
-                });
-              },
-              child: Text(
-                context.l10n().reset,
-                style: context.h3().copyWith(color: context.cvColors().main),
-              ),
-            )
-          ],
-        ),
-        body: _pageWidget());
-  }
-
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: getListHeadView(context),
-        ),
-        Expanded(child: _pageList()),
-        InkWell(
-          onTap: () {
-            //确认
-            var refUntil = ref.read(klineIndicatorParamsProvider.notifier);
-            if (widget.title == 'MA') {
-              refUntil.updateMA(listData);
-            } else {
-              refUntil.updateEMA(listData);
-            }
-
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(color: context.cvColors().textWhite,fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
+    return MSXIndicatorSettingsScaffold(
+      title: widget.title,
+      header: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: getListHeadView(context),
+      ),
+      body: _pageList(),
+      onReset: () {
+        listData.clear();
+        setState(() {
+          listData.addAll(MSXDefaultKlineData.getDefaultMaEmaData());
+        });
+        FocusScope.of(context).unfocus();
+        _controller.forEachIndexed((controller, index) {
+          if (listData[index].referenceValue == null) {
+            controller.text = '';
+          } else {
+            controller.text = listData[index].referenceValue.toString();
+          }
+        });
+      },
+      onSave: () {
+        var refUntil = ref.read(klineIndicatorParamsProvider.notifier);
+        if (widget.title == 'MA') {
+          refUntil.updateMA(listData);
+        } else {
+          refUntil.updateEMA(listData);
+        }
+      },
+    );
   }
 
   //listview组件

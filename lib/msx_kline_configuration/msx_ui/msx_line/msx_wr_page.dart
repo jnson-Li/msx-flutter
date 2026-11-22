@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -71,70 +69,30 @@ class MSX_WrPageState extends ConsumerState<MSXWrPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MSXJCAppBar(
-        title: 'WR',
-        actions: [
-          InkWell(
-            onTap: () {
-              // 重置
-              setState(() {
-                wrData = MSXDefaultKlineData.getDefaultWrData();
-              });
-              wrData?.wr1Value
-                  ?.toString()
-                  .let((self) => controllerWr1.text = self);
-              wrData?.wr2Value
-                  ?.toString()
-                  .let((self) => controllerWr2.text = self);
-              FocusScope.of(context).unfocus();
-            },
-            child: Text(
-              context.l10n().reset, //重置
-              style: context.h3().copyWith(color: context.cvColors().main),
-            ),
-          )
-        ],
-      ),
-      body: _pageWidget(),
+    return MSXIndicatorSettingsScaffold(
+      title: 'WR',
+      body: _bollSettingWidget(),
+      onReset: () {
+        setState(() {
+          wrData = MSXDefaultKlineData.getDefaultWrData();
+        });
+        wrData?.wr1Value
+            ?.toString()
+            .let((self) => controllerWr1.text = self);
+        wrData?.wr2Value
+            ?.toString()
+            .let((self) => controllerWr2.text = self);
+        FocusScope.of(context).unfocus();
+      },
+      onSave: () {
+        var wr = wrData;
+        var defaultWr = MSXDefaultKlineData.getDefaultWrData();
+        wr?.wr1Value ??= defaultWr.wr1Value;
+        wr?.wr2Value ??= defaultWr.wr2Value;
+        wr?.let((self) =>
+            ref.read(klineIndicatorParamsProvider.notifier).updateWr(self));
+      },
     );
-  }
-
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Expanded(child: _bollSettingWidget()),
-        InkWell(
-          onTap: () {
-            //确认
-            var wr = wrData;
-            var defaultWr = MSXDefaultKlineData.getDefaultWrData();
-            wr?.wr1Value ??= defaultWr.wr1Value;
-            wr?.wr2Value ??= defaultWr.wr2Value;
-            wr?.let((self) =>
-                ref.read(klineIndicatorParamsProvider.notifier).updateWr(self));
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(
-                  color: context.cvColors().textWhite,
-                  fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
   }
 
   //RSI的主设置页面

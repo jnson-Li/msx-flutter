@@ -14,8 +14,7 @@ import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_item/msx_spot/msx_current_order_item.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_market_controllers.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
 
 ///现货交易页面中的当前委托页面

@@ -4,8 +4,7 @@ import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -27,7 +26,7 @@ class MSX_MacdPageState extends ConsumerState<MSXMacdPage> {
   var controllerShort = TextEditingController();
   var controllerLong = TextEditingController();
   var controllerAvg = TextEditingController();
-  late List<GlobalKey> _key; //用于获取颜色选择弹窗的位置之用
+  final _key = List.generate(2, (_) => GlobalKey());
 
   @override
   void initState() {
@@ -45,7 +44,6 @@ class MSX_MacdPageState extends ConsumerState<MSXMacdPage> {
       macdData?.avgPeriod?.toString().let((self) {
         controllerAvg.text = self;
       });
-      _key = List.generate(2, (index) => GlobalKey());
 
       controllerShort.addListener(() {
         if (controllerShort.text.toString() == '0') {
@@ -88,73 +86,35 @@ class MSX_MacdPageState extends ConsumerState<MSXMacdPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MSXJCAppBar(
-        title: 'MACD',
-        actions: [
-          InkWell(
-            onTap: () {
-              // 重置
-              setState(() {
-                macdData = MSXDefaultKlineData.getDefaultMacdData();
-              });
-              macdData?.shortPeriod
-                  ?.toString()
-                  .let((self) => controllerShort.text = self);
-              macdData?.longPeriod
-                  ?.toString()
-                  .let((self) => controllerLong.text = self);
-              macdData?.avgPeriod
-                  ?.toString()
-                  .let((self) => controllerAvg.text = self);
-              FocusScope.of(context).unfocus();
-            },
-            child: Text(
-              context.l10n().reset,
-              style: context.h3().copyWith(color: context.cvColors().main),
-            ),
-          )
-        ],
-      ),
-      body: _pageWidget(),
+    return MSXIndicatorSettingsScaffold(
+      title: 'MACD',
+      body: _bollSettingWidget(),
+      onReset: () {
+        setState(() {
+          macdData = MSXDefaultKlineData.getDefaultMacdData();
+        });
+        macdData?.shortPeriod
+            ?.toString()
+            .let((self) => controllerShort.text = self);
+        macdData?.longPeriod
+            ?.toString()
+            .let((self) => controllerLong.text = self);
+        macdData?.avgPeriod
+            ?.toString()
+            .let((self) => controllerAvg.text = self);
+        FocusScope.of(context).unfocus();
+      },
+      onSave: () {
+        var macd = macdData;
+        var defaultMacd = MSXDefaultKlineData.getDefaultMacdData();
+        macd?.shortPeriod ??= defaultMacd.shortPeriod;
+        macd?.longPeriod ??= defaultMacd.longPeriod;
+        macd?.avgPeriod ??= defaultMacd.avgPeriod;
+        macd?.let((self) => ref
+            .read(klineIndicatorParamsProvider.notifier)
+            .updateMacd(self));
+      },
     );
-  }
-
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Expanded(child: _bollSettingWidget()),
-        InkWell(
-          onTap: () {
-            //确认
-            var macd = macdData;
-            var defaultMacd = MSXDefaultKlineData.getDefaultMacdData();
-            macd?.shortPeriod ??= defaultMacd.shortPeriod;
-            macd?.longPeriod ??= defaultMacd.longPeriod;
-            macd?.avgPeriod ??= defaultMacd.avgPeriod;
-            macd?.let((self) => ref
-                .read(klineIndicatorParamsProvider.notifier)
-                .updateMacd(self));
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(color: context.cvColors().textWhite,fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
   }
 
   //boll的主设置页面

@@ -18,16 +18,16 @@ class MSXKlineLandStyleState extends ConsumerState<MSXKlineLandStyle> {
   @override
   Widget build(BuildContext context) {
     var landStyle = ref.watch(klineParamsProvider)?.klineLand;
-    var img = MsximageAsset.assetSvgMsxKKlineLandSolidImg;
+    var image = MsximageAsset.assetSvgMsxKKlineLandSolidImg;
     switch (landStyle) {
       case 0:
-        img = MsximageAsset.assetSvgMsxKKlineLandSolidImg;
+        image = MsximageAsset.assetSvgMsxKKlineLandSolidImg;
         break;
       case 1:
-        img = MsximageAsset.assetSvgMsxKKlineLandUpHollow;
+        image = MsximageAsset.assetSvgMsxKKlineLandUpHollow;
         break;
       case 2:
-        img = MsximageAsset.assetSvgMsxKKlineLandDownHollow;
+        image = MsximageAsset.assetSvgMsxKKlineLandDownHollow;
         break;
     }
 
@@ -66,7 +66,7 @@ class MSXKlineLandStyleState extends ConsumerState<MSXKlineLandStyle> {
                 context.l10n().effect_preview, //效果预览
                 style: context.h4(),
               )),
-          SvgPicture.asset(context.asset(img,noDark: true))
+          SvgPicture.asset(context.asset(image,noDark: true))
         ],
       )),
     );

@@ -151,8 +151,8 @@ class MSXAESFileEncryptor {
 
   ///抽取方法
   Future<File> _getEncryptedFile() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/$_fileName');
+    final directory = await getApplicationDocumentsDirectory();
+    return File('${directory.path}/$_fileName');
   }
 
 

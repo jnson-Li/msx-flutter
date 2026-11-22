@@ -88,10 +88,10 @@ class MSX_AzListIndexBarState extends State<MSXAzListIndexBar> {
     }
     observerOffset = offset;
 
-    final result = await observerController.dispatchOnceObserve(
+    final observation = await observerController.dispatchOnceObserve(
       isDependObserveCallback: false,
     );
-    final observeResult = result.observeResult;
+    final observeResult = observation.observeResult;
     if (observeResult == null) return;
 
     final firstChildModel = observeResult.firstChild;

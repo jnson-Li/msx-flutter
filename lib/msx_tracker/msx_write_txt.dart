@@ -121,10 +121,10 @@ class MSXWriteFileUtils {
     }
 
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final directory = await getApplicationDocumentsDirectory();
       final targetPath = sourceFile != null
-          ? p.join(dir.path, p.basename(sourceFile.path))
-          : p.join(dir.path, 'juapplog.txt');
+          ? p.join(directory.path, p.basename(sourceFile.path))
+          : p.join(directory.path, 'juapplog.txt');
       final file = File(targetPath);
 
       // 创建一下试试。。

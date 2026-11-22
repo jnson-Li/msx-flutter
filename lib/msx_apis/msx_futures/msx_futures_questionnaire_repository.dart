@@ -60,8 +60,8 @@ class MSXFuturesQuestionnaireRepository {
     FormData formData =
         FormData.fromMap({"file": await MultipartFile.fromFile(image.path)});
     try {
-      final res = await MSXRequest().post(path: _uploadFileUserCenter, formData: formData);
-      return res[0] as String?;
+      final response = await MSXRequest().post(path: _uploadFileUserCenter, formData: formData);
+      return response[0] as String?;
     } catch (e) {
       return null;
     }

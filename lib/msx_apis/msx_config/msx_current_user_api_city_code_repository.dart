@@ -26,9 +26,9 @@ class MSXCurrentUserApiCityCodeRepository {
     try {
 
       // 只在这里调用一次接口
-      final result = await MSXHomeRepository().getUserCityCodeData();
+      final response = await MSXHomeRepository().getUserCityCodeData();
 
-      _cachedCityCode = result?.toString();
+      _cachedCityCode = response?.toString();
 
       _completer!.complete(_cachedCityCode);
 

@@ -5,8 +5,8 @@ class MSXFuturesPublicRepository {
   /// 判断合约是否开通
   Future<MSXContractAccountInfo?> getContractState(
       {required String futuresTypeApi, ApiErrorHandler? apiErrorHandler}) async {
-    final result = await MSXRequest()
+    final response = await MSXRequest()
         .get(path: "/ex/$futuresTypeApi/user/account/info", apiErrorHandler: apiErrorHandler);
-    return result == null ? null : MSXContractAccountInfo.fromJson(result);
+    return response == null ? null : MSXContractAccountInfo.fromJson(response);
   }
 }

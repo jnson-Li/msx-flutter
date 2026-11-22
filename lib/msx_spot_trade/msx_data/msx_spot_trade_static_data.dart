@@ -16,8 +16,8 @@ class MSXSpotTradeStaticData {
   }
 
   void setShowIndent(bool value) async {
-    var result = await MSXSpotTradePrefs.setShowIndent(show: value);
+    var saveResult = await MSXSpotTradePrefs.setShowIndent(show: value);
     showIndent = value;
-    return result;
+    return saveResult;
   }
 }

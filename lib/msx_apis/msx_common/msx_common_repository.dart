@@ -20,11 +20,11 @@ class MSXCommonRepository {
 
   /// 获取翻译，类似lokalize
   Future<String?> getTranslate(String key) async {
-    final result = await MSXRequest()
+    final response = await MSXRequest()
         .get(path: _translatorPath, queryParameters: {'key': key});
-    if (result == null) {
+    if (response == null) {
       return null;
     }
-    return result['content'];
+    return response['content'];
   }
 }

@@ -4,8 +4,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_tickers_change_controller.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_market_controllers.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 

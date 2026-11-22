@@ -24,10 +24,10 @@ class MSXSpotLimitManager {
     _completer = Completer<List<UserSymbolLimitModel>?>();
 
     try {
-      final result = await MSXHomeRepository().getSpotLimitList();
+      final response = await MSXHomeRepository().getSpotLimitList();
 
-      if (result is List) {
-        _cachedSpotLimitList = result;
+      if (response is List) {
+        _cachedSpotLimitList = response;
       } else {
         _cachedSpotLimitList = null;
       }

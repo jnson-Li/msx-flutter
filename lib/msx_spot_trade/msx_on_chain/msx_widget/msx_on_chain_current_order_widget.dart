@@ -3,7 +3,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_model/msx_on_chain_token_detail_model.dart';
-import 'package:msx/msx_spot_trade/msx_controller/msx_available_change_controller.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_market_controllers.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_on_chain_pres.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_order_model.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_widget/msx_on_chain_current_order_item.dart';

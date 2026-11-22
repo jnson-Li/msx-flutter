@@ -20,12 +20,15 @@ void showColorSelectDialog(
               width: 230,
               top: top,
               right: 16,
-              child: MSXSelectColorDialogWidget(
-                selectColor: selectColor,
-                listData: MSXDefaultKlineData.getDefaultMaEmaData(),
-                onChanged: (value) {
-                  onChanged?.call(value);
-                },
+              child: Material(
+                type: MaterialType.transparency,
+                child: MSXSelectColorDialogWidget(
+                  selectColor: selectColor,
+                  listData: MSXDefaultKlineData.getDefaultMaEmaData(),
+                  onChanged: (value) {
+                    onChanged?.call(value);
+                  },
+                ),
               ),
             )
           ],

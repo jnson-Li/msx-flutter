@@ -224,17 +224,17 @@ class MSXOnChainQuotaListController extends GetxController {
     }
     sortType.generateOnChainParams(map);
     onChainApiLog("[OnChainQuotaListController] 请求代币列表，请求参数为：$map");
-    MSXOnChainQuotaList? result = await MSXOnChainQuotaApi.getQuotaLists(map);
+    MSXOnChainQuotaList? response = await MSXOnChainQuotaApi.getQuotaLists(map);
     if (isRefresh) {
       listData.clear();
     }
-    if (result?.items?.isNotEmpty ?? false) {
+    if (response?.items?.isNotEmpty ?? false) {
       listData.addAll(
-        MSXOnChainDataManager().mapToMarketList(result!.items ?? []),
+        MSXOnChainDataManager().mapToMarketList(response!.items ?? []),
       );
     }
     hasNext =
-        (result?.pageNum ?? 0) * (result?.pageSize ?? 0) < (result?.total ?? 0);
+        (response?.pageNum ?? 0) * (response?.pageSize ?? 0) < (response?.total ?? 0);
     if (isRefresh && isWaiting.value) {
       isWaiting.value = false;
     }

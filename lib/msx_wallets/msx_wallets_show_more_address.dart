@@ -391,12 +391,12 @@ class MSX_WallteShowMoreAddress extends ConsumerState<MSXWallteShowMoreAddress> 
     try {
       num chainIDNum = num.parse(widget.chainID);
 
-      final temp = await MSXWalletsReposity()
+      final addressDetails = await MSXWalletsReposity()
           .moreAddreessPage(maxAddress, chainIDNum.toInt());
 
       MSXLoading.dismiss();
       setState(() {
-        address = temp;
+        address = addressDetails;
       });
     } catch (e) {
       MSXLoading.dismiss();

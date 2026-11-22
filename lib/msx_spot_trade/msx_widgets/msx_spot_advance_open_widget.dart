@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-import 'package:msx/msx_spot_trade/msx_controller/msx_start_timer_controller.dart';
+import 'package:msx/msx_shared/msx_trade_panel/msx_trade_panel_market_controllers.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 class MSXSpotAdvanceOpenWidget extends ConsumerStatefulWidget {

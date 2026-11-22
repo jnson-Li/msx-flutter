@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart';
-import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_params.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_kline_configuration/msx_ui/msx_indicator_settings_scaffold.dart';
 
 import 'package:msx/msx_common/msx_text-input-formatter/msx_formatter.dart';
 import 'package:msx/msx_kline_configuration/msx_kline_indicator/msx_kline_indicator_prefs.dart';
@@ -27,12 +25,13 @@ class MSX_RsiPageState extends ConsumerState<MSXRsiPage> {
   var controllerRSI1 = TextEditingController();
   var controllerRSI2 = TextEditingController();
   var controllerRSI3 = TextEditingController();
-  late List<GlobalKey> _key; //用于获取颜色选择弹窗的位置之用
+  final _key = List.generate(3, (_) => GlobalKey());
 
   @override
   void initState() {
     super.initState();
     MSXKlineIndicatorPrefs.getRsi().then((value) {
+      if (!mounted) return;
       setState(() {
         rsiData = value;
       });
@@ -45,8 +44,6 @@ class MSX_RsiPageState extends ConsumerState<MSXRsiPage> {
       rsiData?.rsi3Value?.toString().let((self) {
         controllerRSI3.text = self;
       });
-      _key = List.generate(3, (index) => GlobalKey());
-
       controllerRSI1.addListener(() {
         if (controllerRSI1.text.toString() == '0') {
           controllerRSI1.text = '';
@@ -87,74 +84,44 @@ class MSX_RsiPageState extends ConsumerState<MSXRsiPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MSXJCAppBar(
-        title: 'RSI',
-        actions: [
-          InkWell(
-            onTap: () {
-              // 重置
-              setState(() {
-                rsiData = MSXDefaultKlineData.getDefaultRsiData();
-              });
-              rsiData?.rsi1Value
-                  ?.toString()
-                  .let((self) => controllerRSI1.text = self);
-              rsiData?.rsi2Value
-                  ?.toString()
-                  .let((self) => controllerRSI2.text = self);
-              rsiData?.rsi3Value
-                  ?.toString()
-                  .let((self) => controllerRSI3.text = self);
-              FocusScope.of(context).unfocus();
-            },
-            child: Text(
-              context.l10n().reset,
-              style: context.h3().copyWith(color: context.cvColors().main),
-            ),
-          )
-        ],
-      ),
-      body: _pageWidget(),
-    );
+  void dispose() {
+    controllerRSI1.dispose();
+    controllerRSI2.dispose();
+    controllerRSI3.dispose();
+    super.dispose();
   }
 
-  Widget _pageWidget() {
-    return SafeArea(
-        child: Column(
-      children: [
-        Expanded(child: _bollSettingWidget()),
-        InkWell(
-          onTap: () {
-            //确认
-            var rsi = rsiData;
-            var defaultRsi = MSXDefaultKlineData.getDefaultRsiData();
-            rsi?.rsi1Value ??= defaultRsi.rsi1Value;
-            rsi?.rsi2Value ??= defaultRsi.rsi2Value;
-            rsi?.rsi3Value ??= defaultRsi.rsi3Value;
-            rsi?.let((self) => ref
-                .read(klineIndicatorParamsProvider.notifier)
-                .updateRsi(self));
-            context.popHybrid();
-          },
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: context.cvColors().main,
-                borderRadius: const BorderRadius.all(Radius.circular(24))),
-            width: double.infinity,
-            height: 48,
-            child: Text(
-              context.l10n().confirm,
-              style: context.h3().copyWith(color: context.cvColors().textWhite,fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 30)
-      ],
-    ));
+  @override
+  Widget build(BuildContext context) {
+    return MSXIndicatorSettingsScaffold(
+      title: 'RSI',
+      body: _bollSettingWidget(),
+      onReset: () {
+        setState(() {
+          rsiData = MSXDefaultKlineData.getDefaultRsiData();
+        });
+        rsiData?.rsi1Value
+            ?.toString()
+            .let((self) => controllerRSI1.text = self);
+        rsiData?.rsi2Value
+            ?.toString()
+            .let((self) => controllerRSI2.text = self);
+        rsiData?.rsi3Value
+            ?.toString()
+            .let((self) => controllerRSI3.text = self);
+        FocusScope.of(context).unfocus();
+      },
+      onSave: () {
+        var rsi = rsiData;
+        var defaultRsi = MSXDefaultKlineData.getDefaultRsiData();
+        rsi?.rsi1Value ??= defaultRsi.rsi1Value;
+        rsi?.rsi2Value ??= defaultRsi.rsi2Value;
+        rsi?.rsi3Value ??= defaultRsi.rsi3Value;
+        rsi?.let((self) => ref
+            .read(klineIndicatorParamsProvider.notifier)
+            .updateRsi(self));
+      },
+    );
   }
 
   //RSI的主设置页面
