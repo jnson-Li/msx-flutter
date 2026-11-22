@@ -36,13 +36,15 @@ def record_identity(env):
                 project=project, mr=mr)
 
 
-def identity(env):
-    if env.get('CI_PIPELINE_SOURCE') != 'merge_request_event':
-        raise ConfigurationError('This generator only accepts MR pipelines')
+def identity(env, record_success):
+    source = 'parent_pipeline' if record_success else 'merge_request_event'
+    if env.get('CI_PIPELINE_SOURCE') != source:
+        raise ConfigurationError(f'This operation requires CI_PIPELINE_SOURCE={source}')
     ident = record_identity(env)
     if ident['project'] != positive_id(env, 'CI_MERGE_REQUEST_PROJECT_ID'):
         raise ConfigurationError('Fork MR pipelines are not supported')
-    return ident, positive_id(env, 'CI_PIPELINE_ID')
+    pipeline_key = 'MSX_MR_TEST_PARENT_PIPELINE_ID' if record_success else 'CI_PIPELINE_ID'
+    return ident, positive_id(env, pipeline_key)
 
 
 def validate_record(previous, ident):
@@ -50,7 +52,8 @@ def validate_record(previous, ident):
             or any(type(previous.get(key)) is not type(value)
                    or previous[key] != value for key, value in ident.items())
             or type(previous.get('pipeline')) is not int
-            or previous['pipeline'] <= 0):
+            or previous['pipeline'] <= 0
+            or ('test_passed' in previous and previous['test_passed'] is not True)):
         raise ConfigurationError('MR test state identity is invalid')
 
 
@@ -87,39 +90,36 @@ def atomic_json(path, data):
             temp.unlink(missing_ok=True)
 
 
-def generate(env, source, output):
-    ident, pipeline = identity(env)
-    path = state_path(env, ident)
-    # Validate before claiming the first attempt. Invalid CI syntax must not
-    # consume an MR's automatic run or leave an older generated child artifact.
-    child_config(source, True)
+def update_state(path, ident, pipeline, *, config_source=None, output=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix('.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        try:
-            previous = None
-            if path.exists():
-                if path.stat().st_size > 4096:
-                    raise ConfigurationError('MR test state is too large')
-                previous = json.loads(path.read_text(encoding='utf-8'))
-                validate_record(previous, ident)
-            automatic = previous is None or previous['pipeline'] == pipeline
-            # Prepare the child before committing a new claim. If output creation
-            # fails, another pipeline can still claim the first automatic attempt.
-            atomic_json(output, child_config(source, automatic))
-            if previous is None:
-                atomic_json(path, dict(ident, pipeline=pipeline))
-            print('[MR Flutter test] ' + json.dumps(dict(
-                project=ident['project'], mr=ident['mr'], pipeline=pipeline,
-                recorded_pipeline=pipeline if previous is None else previous['pipeline'],
-                mode='automatic' if automatic else 'manual', state_file=str(path)),
-                sort_keys=True))
-            return automatic
-        finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
+        previous = {}
+        if path.is_symlink():
+            raise ConfigurationError('Refusing a symbolic-link state record')
+        if path.exists():
+            if path.stat().st_size > 4096:
+                raise ConfigurationError('MR test state is too large')
+            previous = json.loads(path.read_text(encoding='utf-8'))
+            validate_record(previous, ident)
+        # Older records only describe an attempt and do not certify success.
+        successful_pipeline = previous['pipeline'] if previous.get('test_passed') else None
+        if output is None:
+            if successful_pipeline is None:
+                atomic_json(path, dict(ident, pipeline=pipeline, test_passed=True))
+                successful_pipeline = pipeline
+            mode = 'record-success'
+        else:
+            automatic = successful_pipeline is None
+            atomic_json(output, child_config(config_source, automatic, pipeline))
+            mode = 'automatic' if automatic else 'manual'
+        print('[MR Flutter test] ' + json.dumps(dict(
+            project=ident['project'], mr=ident['mr'], pipeline=pipeline,
+            successful_pipeline=successful_pipeline, mode=mode, state_file=str(path)),
+            sort_keys=True))
 
 
-def child_config(source, automatic):
+def child_config(source, automatic, pipeline):
     # Reuse this commit's complete CI configuration, but disable every concrete
     # job except flutter-test. Hidden templates and YAML references stay intact.
     # Top-level keys are deliberately limited to the repository's current syntax;
@@ -142,11 +142,14 @@ def child_config(source, automatic):
                                      {'when': 'never'}]}}
     for name in names:
         config[name] = {'rules': [{'when': 'never'}]}
-    config['flutter-test'] = {'rules': [{
-        'if': '$CI_PIPELINE_SOURCE == "parent_pipeline"',
-        'when': 'on_success' if automatic else 'manual',
-        'allow_failure': not automatic,
-    }, {'when': 'never'}]}
+    config['flutter-test'] = {
+        'variables': {'MSX_MR_TEST_PARENT_PIPELINE_ID': str(pipeline)},
+        'rules': [{
+            'if': '$CI_PIPELINE_SOURCE == "parent_pipeline"',
+            'when': 'on_success' if automatic else 'manual',
+            'allow_failure': not automatic,
+        }, {'when': 'never'}],
+    }
     if not automatic:
         # A manual-only child is Skipped; this instance leaves its mirror bridge
         # pending. Complete one real job without preparing Flutter or restoring
@@ -172,22 +175,28 @@ def main():
     parser.add_argument('--config', type=Path, default=Path('.gitlab-ci.yml'))
     parser.add_argument('--output', type=Path,
                         default=Path('build/ci/mr-flutter-test.yml'))
+    parser.add_argument('--record-success', action='store_true',
+                        help='Record a passing full test from an MR child pipeline')
     args = parser.parse_args()
     context = {}
     try:
-        ident, pipeline = identity(os.environ)
+        ident, pipeline = identity(os.environ, args.record_success)
         context = dict(project=ident['project'], mr=ident['mr'], pipeline=pipeline)
-        context['state_file'] = str(state_path(os.environ, ident))
-        args.output.unlink(missing_ok=True)
-        automatic = generate(os.environ, args.config.read_text(encoding='utf-8'), args.output)
-        print('MR Flutter test mode: ' + ('automatic (first recorded pipeline)' if automatic
-                                          else 'optional manual (recorded earlier attempt)'))
-    except (ConfigurationError, OSError, ValueError) as error:
-        try:
+        path = state_path(os.environ, ident)
+        context['state_file'] = str(path)
+        if args.record_success:
+            update_state(path, ident, pipeline)
+        else:
             args.output.unlink(missing_ok=True)
-        except OSError as cleanup_error:
-            print('[MR Flutter test] Cannot remove child output '
-                  f'({type(cleanup_error).__name__})', file=sys.stderr)
+            update_state(path, ident, pipeline,
+                         config_source=args.config.read_text(encoding='utf-8'), output=args.output)
+    except (ConfigurationError, OSError, ValueError) as error:
+        if not args.record_success:
+            try:
+                args.output.unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                print('[MR Flutter test] Cannot remove child output '
+                      f'({type(cleanup_error).__name__})', file=sys.stderr)
         # Never dump record contents, environment values or arbitrary exception text.
         message = (str(error) if isinstance(error, ConfigurationError)
                    else f'State/configuration operation failed ({type(error).__name__})')

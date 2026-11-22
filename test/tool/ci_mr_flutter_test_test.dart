@@ -77,6 +77,55 @@ void main() {
   void passed(ProcessResult result) =>
       expect(result.exitCode, 0, reason: '${result.stderr}');
 
+  Future<ProcessResult> runTest({
+    String parentPipeline = '500',
+    int testStatus = 0,
+    Map<String, String> environment = const {},
+  }) async {
+    final checkout = Directory.systemTemp.createTempSync('mr-flutter-child-');
+    try {
+      final tool = Directory('${checkout.path}/tool')..createSync();
+      File(script).copySync('${tool.path}/ci_mr_flutter_test.py');
+      final scripts = Directory('${checkout.path}/scripts')..createSync();
+      File('${scripts.path}/run_ci_logged.sh')
+          .writeAsStringSync('exit $testStatus\n');
+      return await Process.run(
+          'bash', ['-euc', (ci['flutter-test']['script'] as YamlList).join('\n')],
+          workingDirectory: checkout.path,
+          environment: {
+            'CI_PIPELINE_SOURCE': 'parent_pipeline',
+            'CI_PROJECT_ID': '445',
+            'CI_MERGE_REQUEST_PROJECT_ID': '445',
+            'CI_MERGE_REQUEST_IID': '12',
+            'CI_PIPELINE_ID': '700',
+            'MSX_BUNDLER_VERSION': '2.4.0',
+            'MSX_MR_TEST_PARENT_PIPELINE_ID': parentPipeline,
+            'CI_SERVER_URL': 'https://gitlab.invalid',
+            'CI_PROJECT_DIR': checkout.path,
+            'MSX_MR_TEST_STATE_ROOT': state.path,
+            ...environment,
+          });
+    } finally {
+      checkout.deleteSync(recursive: true);
+    }
+  }
+
+  test('首次单测失败后下一条分析通过仍自动，单测成功后才可选手动', () async {
+    passed(await run());
+    expect(mode(), 'on_success');
+    expect((await runTest(testStatus: 42)).exitCode, 42);
+    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
+    expect(mode(), 'on_success');
+    expect(records(), isEmpty);
+    final childVariables = Map<String, String>.from(
+        config()['flutter-test']['variables'] as Map);
+    passed(await runTest(environment: childVariables));
+    expect(jsonDecode(records().single.readAsStringSync()),
+        containsPair('pipeline', 501));
+    passed(await run(environment: {'CI_PIPELINE_ID': '502'}));
+    expect(mode(), 'manual');
+  });
+
   test('只有 MR 单测任务失败时才尝试发送 Lark 通知', () async {
     final afterScript =
         (ci['flutter-test']['after_script'] as YamlList).single as String;
@@ -136,6 +185,7 @@ urllib.request.urlopen = mock_urlopen
 
   test('无 Token 首次自动执行并持久记录，后续可选手动且不覆盖首次记录', () async {
     passed(await run());
+    passed(await runTest());
     expect(mode(), 'on_success');
     expect(config()['flutter-test']['rules'][0]['allow_failure'], isFalse);
     final marker = records().single;
@@ -144,6 +194,7 @@ urllib.request.urlopen = mock_urlopen
     passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
     expect(mode(), 'manual');
     expect(config()['flutter-test']['rules'][0]['allow_failure'], isTrue);
+    passed(await runTest(parentPipeline: '501'));
     expect(marker.readAsStringSync(), original);
   });
 
@@ -155,6 +206,7 @@ urllib.request.urlopen = mock_urlopen
       File(script).copySync('${tool.path}/ci_mr_flutter_test.py');
     }
     passed(await run(throughAnalyze: true));
+    passed(await runTest());
     expect(mode(), 'on_success');
     expect(File('${root.path}/primary/analyze-called').existsSync(), isTrue);
     passed(await run(
@@ -179,7 +231,7 @@ urllib.request.urlopen = mock_urlopen
     passed(await run(
         throughAnalyze: true, environment: {'CI_PIPELINE_ID': '501'}));
     expect(mode(), 'on_success');
-    expect(records(), hasLength(1));
+    expect(records(), isEmpty);
   });
 
   test('分析通过后配置生成失败仍使任务失败，且不消耗首次资格', () async {
@@ -196,15 +248,13 @@ urllib.request.urlopen = mock_urlopen
     expect(output().existsSync(), isFalse);
   });
 
-  test('重试首次流水线仍自动，重试后续流水线仍为手动', () async {
+  test('重新生成同一流水线的配置也以成功记录为准', () async {
     passed(await run());
     passed(await run());
     expect(mode(), 'on_success');
-    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
-    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
+    passed(await runTest());
+    passed(await run());
     expect(mode(), 'manual');
-    passed(await run());
-    expect(mode(), 'on_success');
   });
 
   test('父任务用 mirror 传递状态，首次测试仍必跑而后续手动保持可选', () async {
@@ -213,6 +263,7 @@ urllib.request.urlopen = mock_urlopen
     expect(bridge['trigger']['strategy'], 'mirror');
     expect(bridge['allow_failure'], isNot(true));
     passed(await run());
+    passed(await runTest());
     expect(mode(), 'on_success');
     expect(config()['flutter-test']['rules'][0]['allow_failure'], isFalse);
     passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
@@ -224,6 +275,7 @@ urllib.request.urlopen = mock_urlopen
 
   test('后续手动子流水线有轻量自动任务，避免所有任务未运行而进入 Skipped', () async {
     passed(await run());
+    passed(await runTest());
     expect(config().containsKey('flutter-test-ready'), isFalse);
     passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
     final ready = config()['flutter-test-ready'] as Map<String, dynamic>;
@@ -251,16 +303,43 @@ urllib.request.urlopen = mock_urlopen
     expect(jsonDecode(records().single.readAsStringSync())['pipeline'], 500);
   });
 
-  test('首次生成后即保留记录，未等待测试结果；后续不因首次失败或取消补跑', () async {
+  test('配置已生成但测试没有跑完或被取消时，下一条流水线仍自动测试', () async {
     passed(await run());
-    // 只执行配置任务就已写入记录，无需任何测试成功回调。
-    expect(records(), hasLength(1));
+    expect(records(), isEmpty);
     passed(await run(slot: 'later', environment: {'CI_PIPELINE_ID': '501'}));
-    expect(mode('later'), 'manual');
+    expect(mode('later'), 'on_success');
+  });
+
+  test('旧版认领记录不能跳过测试，成功后原地升级', () async {
+    passed(await runTest());
+    final marker = records().single;
+    final legacy = jsonDecode(marker.readAsStringSync()) as Map<String, dynamic>;
+    legacy.remove('test_passed');
+    marker.writeAsStringSync(jsonEncode(legacy));
+    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
+    expect(mode(), 'on_success');
+    expect(jsonDecode(marker.readAsStringSync()), legacy);
+    passed(await runTest(parentPipeline: '501'));
+    expect(jsonDecode(marker.readAsStringSync()),
+        {...legacy, 'pipeline': 501, 'test_passed': true});
+    passed(await run(environment: {'CI_PIPELINE_ID': '502'}));
+    expect(mode(), 'manual');
+  });
+
+  test('测试成功但写入状态失败时，测试任务明确失败', () async {
+    final blocked = File('${root.path}/blocked')..writeAsStringSync('file');
+    final result = await runTest(
+        environment: {'MSX_MR_TEST_STATE_ROOT': blocked.path});
+    expect(result.exitCode, 1);
+    expect(result.stderr, contains('State/configuration operation failed'));
+    expect(records(), isEmpty);
+    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
+    expect(mode(), 'on_success');
   });
 
   test('不同工作槽共享记录，删除检出目录不影响持久状态', () async {
     passed(await run());
+    passed(await runTest());
     Directory('${root.path}/primary').deleteSync(recursive: true);
     passed(
         await run(slot: 'other-slot', environment: {'CI_PIPELINE_ID': '501'}));
@@ -268,7 +347,7 @@ urllib.request.urlopen = mock_urlopen
     expect(records(), hasLength(1));
   });
 
-  test('多进程并发只产生一个自动资格，临时文件清理且记录完整', () async {
+  test('并发分析无成功记录时皆自动，多进程完成后只保留一条成功记录', () async {
     final results = await Future.wait(List.generate(
         8,
         (index) => run(
@@ -277,20 +356,20 @@ urllib.request.urlopen = mock_urlopen
     for (final result in results) {
       passed(result);
     }
-    final modes = List.generate(8, (index) => mode('slot-$index'));
-    expect(modes.where((value) => value == 'on_success'), hasLength(1));
-    expect(modes.where((value) => value == 'manual'), hasLength(7));
-    final marker = records().single;
-    final winner = modes.indexOf('on_success');
-    expect(jsonDecode(marker.readAsStringSync())['pipeline'], 500 + winner);
+    expect(List.generate(8, (index) => mode('slot-$index')),
+        everyElement('on_success'));
+    expect(records(), isEmpty);
+    final successes = await Future.wait(List.generate(
+        8, (index) => runTest(parentPipeline: '${500 + index}')));
+    for (final result in successes) {
+      passed(result);
+    }
+    final record = jsonDecode(records().single.readAsStringSync()) as Map;
+    expect(record['pipeline'], inInclusiveRange(500, 507));
+    expect(record['test_passed'], isTrue);
     expect(state.listSync(recursive: true).whereType<File>(), hasLength(2));
-  });
-
-  test('先到检查任务获得自动资格，较旧流水线稍后到达也不重复自动', () async {
-    passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
-    passed(await run());
+    passed(await run(environment: {'CI_PIPELINE_ID': '508'}));
     expect(mode(), 'manual');
-    expect(jsonDecode(records().single.readAsStringSync())['pipeline'], 501);
   });
 
   for (final env in [
@@ -298,17 +377,18 @@ urllib.request.urlopen = mock_urlopen
     {'CI_PROJECT_ID': '446', 'CI_MERGE_REQUEST_PROJECT_ID': '446'},
     {'CI_SERVER_URL': 'https://another-gitlab.invalid'},
   ]) {
-    test('按实例、项目、MR 隔离首次记录：${env.keys}', () async {
-      passed(await run());
+    test('按实例、项目、MR 隔离成功记录：${env.keys}', () async {
+      passed(await runTest());
       passed(await run(environment: {...env, 'CI_PIPELINE_ID': '501'}));
       expect(mode(), 'on_success');
+      passed(await runTest(parentPipeline: '501', environment: env));
       expect(records(), hasLength(2));
     });
   }
 
   for (final content in ['broken', '{}', '{"version":true}', 'x' * 4097]) {
     test('损坏记录不静默重置或改为手动：length=${content.length}', () async {
-      passed(await run());
+      passed(await runTest());
       final marker = records().single..writeAsStringSync(content);
       final result = await run(environment: {'CI_PIPELINE_ID': '501'});
       expect(result.exitCode, 1);
@@ -319,6 +399,7 @@ urllib.request.urlopen = mock_urlopen
 
   test('其他 MR 的记录不能复制成当前记录来跳过首次', () async {
     passed(await run());
+    passed(await runTest());
     final marker = records().single;
     final data = jsonDecode(marker.readAsStringSync()) as Map<String, dynamic>;
     data['mr'] = 13;
@@ -381,6 +462,7 @@ urllib.request.urlopen = mock_urlopen
 
   test('清理持久目录后会重新视为首次，正常流程不自动清理', () async {
     passed(await run());
+    passed(await runTest());
     state.deleteSync(recursive: true);
     passed(await run(environment: {'CI_PIPELINE_ID': '501'}));
     expect(mode(), 'on_success');
@@ -396,6 +478,17 @@ urllib.request.urlopen = mock_urlopen
     test('非法或 fork 上下文不创建记录：${env.keys}', () async {
       expect((await run(environment: env)).exitCode, 1);
       expect(output().existsSync(), isFalse);
+      expect(records(), isEmpty);
+    });
+  }
+
+  for (final env in [
+    {'CI_PIPELINE_SOURCE': 'merge_request_event'},
+    {'MSX_MR_TEST_PARENT_PIPELINE_ID': ''},
+    {'CI_MERGE_REQUEST_PROJECT_ID': '444'},
+  ]) {
+    test('非同项目 MR 子流水线上下文不能写入成功记录：${env.keys}', () async {
+      expect((await runTest(environment: env)).exitCode, 1);
       expect(records(), isEmpty);
     });
   }
@@ -423,7 +516,8 @@ urllib.request.urlopen = mock_urlopen
           ],
           reason: name);
     }
-    expect(child['flutter-test'].keys, ['rules']);
+    expect(child['flutter-test']['variables'],
+        {'MSX_MR_TEST_PARENT_PIPELINE_ID': '500'});
     final generator = ci['flutter-analyze'];
     final bridge = ci['flutter-test-mr'];
     for (final job in [generator, bridge]) {

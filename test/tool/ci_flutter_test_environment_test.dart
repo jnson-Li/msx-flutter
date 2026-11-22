@@ -127,6 +127,7 @@ init|install|rehash) exit 0 ;;
         contains(r'rm -rf -- "$CI_PROJECT_DIR/build"'));
     expect(job['script'], [
       testCommand,
+      'python3 tool/ci_mr_flutter_test.py --record-success',
     ]);
     expect(job['allow_failure'], isNot(true));
     expect(job['extends'], '.flutter_check');
@@ -173,7 +174,6 @@ init|install|rehash) exit 0 ;;
     expect(job['cache'], isNull);
     expect(ci['default']['cache']['paths'],
         isNot(contains('.ci-test-cache/')));
-    expect((job['script'] as YamlList), hasLength(1));
     expect(job['script'].toString(), isNot(contains('ci_test_cache.py')));
   });
 
@@ -334,7 +334,12 @@ exec "$BASH" -c 'echo TEST_STARTED; echo "$*"; read -r _ < "$FIXTURE_RELEASE"; e
           expect(calls.last, endsWith('exec fvm $expectedTest'));
         }
         final reports = File('${fixture.path}/report-calls');
-        expect(reports.existsSync(), !dependencyFailure && jobName == 'flutter-coverage');
+        expect(reports.existsSync(),
+            !dependencyFailure && (jobName == 'flutter-coverage' || !testFailure));
+        if (!dependencyFailure && !testFailure && jobName == 'flutter-test') {
+          expect(reports.readAsLinesSync(),
+              ['tool/ci_mr_flutter_test.py --record-success']);
+        }
         if (!dependencyFailure && jobName == 'flutter-coverage') {
           expect(reports.readAsLinesSync(), [
             'tool/ci_test_cache.py restore',

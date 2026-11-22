@@ -15,7 +15,8 @@ from ci_mr_flutter_test import ConfigurationError, record_identity, state_path, 
 
 def snapshot(path, ident):
     result = dict(project=ident['project'], mr=ident['mr'], state_file=str(path),
-                  status='missing', recorded_pipeline=None, record_sha256=None)
+                  status='missing', recorded_pipeline=None, successful_pipeline=None,
+                  record_sha256=None)
     if path.is_symlink():
         raise ConfigurationError('Refusing a symbolic-link state record')
     try:
@@ -41,7 +42,8 @@ def snapshot(path, ident):
         # Neither parsing exceptions nor record contents may appear in diagnostics.
         result['reason'] = 'Invalid JSON or record identity'
         return result
-    result.update(status='recorded', recorded_pipeline=data['pipeline'])
+    result.update(status='recorded', recorded_pipeline=data['pipeline'],
+                  successful_pipeline=data['pipeline'] if data.get('test_passed') else None)
     return result
 
 

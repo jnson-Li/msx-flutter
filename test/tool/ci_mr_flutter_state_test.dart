@@ -20,15 +20,18 @@ void main() {
   });
   tearDown(() => root.deleteSync(recursive: true));
 
-  Future<ProcessResult> generate({String pipeline = '500', String mr = '12'}) =>
-      Process.run('python3', [generator],
+  Future<ProcessResult> generate(
+          {String pipeline = '500', String mr = '12', bool success = false}) =>
+      Process.run('python3', [generator, if (success) '--record-success'],
           workingDirectory: checkout.path,
           environment: {
-            'CI_PIPELINE_SOURCE': 'merge_request_event',
+            'CI_PIPELINE_SOURCE':
+                success ? 'parent_pipeline' : 'merge_request_event',
             'CI_PROJECT_ID': '445',
             'CI_MERGE_REQUEST_PROJECT_ID': '445',
             'CI_MERGE_REQUEST_IID': mr,
             'CI_PIPELINE_ID': pipeline,
+            'MSX_MR_TEST_PARENT_PIPELINE_ID': pipeline,
             'CI_SERVER_URL': 'https://gitlab.invalid',
             'CI_PROJECT_DIR': checkout.path,
             'MSX_MR_TEST_STATE_ROOT': state.path,
@@ -85,8 +88,8 @@ void main() {
     expect(Directory('${checkout.path}/build').existsSync(), isFalse);
   });
 
-  test('status 输出明确身份、首次流水线和摘要，不改变首次/后续模式', () async {
-    passed(await generate());
+  test('status 输出明确身份、成功流水线和摘要，不改变后续模式', () async {
+    passed(await generate(success: true));
     final file = record();
     final before = file.readAsStringSync();
     final result = await manage('status');
@@ -95,18 +98,33 @@ void main() {
     expect(data(result)['project'], 445);
     expect(data(result)['mr'], 12);
     expect(data(result)['recorded_pipeline'], 500);
+    expect(data(result)['successful_pipeline'], 500);
     expect(data(result)['state_file'], file.resolveSymbolicLinksSync());
     expect(file.readAsStringSync(), before);
     final later = await generate(pipeline: '501');
     passed(later);
     expect(mode(), 'manual');
-    expect(later.stdout, contains('"recorded_pipeline": 500'));
+    expect(later.stdout, contains('"successful_pipeline": 500'));
     expect(later.stdout, contains('"pipeline": 501'));
     expect(later.stdout, contains('"mode": "manual"'));
   });
 
+  test('status 区分旧认领记录和实际通过单测的流水线', () async {
+    passed(await generate(success: true));
+    final file = record();
+    final legacy = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    legacy.remove('test_passed');
+    file.writeAsStringSync(jsonEncode(legacy));
+    final result = await manage('status');
+    passed(result);
+    expect(data(result)['recorded_pipeline'], 500);
+    expect(data(result)['successful_pipeline'], isNull);
+    passed(await generate(pipeline: '501'));
+    expect(mode(), 'on_success');
+  });
+
   test('reset 默认仅预览，apply 必须提供有效摘要', () async {
-    passed(await generate());
+    passed(await generate(success: true));
     final file = record();
     final before = file.readAsStringSync();
     final preview = await manage('reset');
@@ -124,8 +142,8 @@ void main() {
   });
 
   test('只重置指定 MR，备份原始字节并保留锁，下一次生成恢复自动资格', () async {
-    passed(await generate());
-    passed(await generate(mr: '13'));
+    passed(await generate(success: true));
+    passed(await generate(mr: '13', success: true));
     final file = record();
     final before = file.readAsBytesSync();
     final other = record('13').readAsBytesSync();
@@ -150,6 +168,8 @@ void main() {
         (permissions.stdout as String).trim().split('\n'), ['0o600', '0o700']);
     passed(await generate(pipeline: '501'));
     expect(mode(), 'on_success');
+    expect(file.existsSync(), isFalse);
+    passed(await generate(pipeline: '501', success: true));
     expect(jsonDecode(record().readAsStringSync())['pipeline'], 501);
     passed(await generate(pipeline: '502'));
     expect(mode(), 'manual');
@@ -157,7 +177,7 @@ void main() {
 
   for (final content in ['fixture-private-record', '{}', 'x' * 5000]) {
     test('损坏记录可诊断和备份恢复，输出不包含原始内容：length=${content.length}', () async {
-      passed(await generate());
+      passed(await generate(success: true));
       final file = record()..writeAsStringSync(content);
       final status = await manage('status');
       expect(status.exitCode, 1);
@@ -177,8 +197,8 @@ void main() {
     });
   }
 
-  test('预览后记录变化时拒绝重置，不能清除另一次认领', () async {
-    passed(await generate());
+  test('预览后记录变化时拒绝重置，不能清除变动后的记录', () async {
+    passed(await generate(success: true));
     final file = record();
     final oldDigest = digest(file);
     final changed = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -193,7 +213,7 @@ void main() {
   });
 
   test('备份失败保留原记录，不放开自动资格', () async {
-    passed(await generate());
+    passed(await generate(success: true));
     final file = record();
     final before = file.readAsStringSync();
     File('${file.parent.path}/backups').writeAsStringSync('blocked');
@@ -208,7 +228,7 @@ void main() {
   });
 
   test('并发重置同一摘要只备份清除一次，重复请求保持幂等', () async {
-    passed(await generate());
+    passed(await generate(success: true));
     final expected = digest(record());
     final results = await Future.wait(List.generate(
         4,
@@ -225,7 +245,7 @@ void main() {
   });
 
   test('错误目标、非法参数和检出目录内状态路径不会修改已有 MR', () async {
-    passed(await generate());
+    passed(await generate(success: true));
     final file = record();
     final before = file.readAsStringSync();
     final wrong = await manage('status', project: '446');
@@ -240,7 +260,7 @@ void main() {
   });
 
   test('符号链接记录不能被重置，原目标保持不变', () async {
-    passed(await generate());
+    passed(await generate(success: true));
     final file = record();
     final target = File('${root.path}/target')
       ..writeAsStringSync('private-target');
