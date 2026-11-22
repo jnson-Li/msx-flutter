@@ -797,46 +797,6 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
         ],
       ),
       // 手机号类型已移除，不再展示国家区号选择入口
-      // leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
-      //     ? InkWell(
-      //         onTap: () async {
-      //           String? code =
-      //               await context.push(MSXWalletsRouters.withdrawArea());
-      //           setState(() {
-      //             if (code != null) {
-      //               userAreaCode = code;
-      //             }
-      //           });
-      //         },
-      //         child: Row(
-      //           children: [
-      //             Text(selectAddress?.countryCode != null
-      //                 ? ("+ ${selectAddress!.countryCode}")
-      //                 : ("+$userAreaCode")),
-      //             const SizedBox(
-      //               width: 5,
-      //             ),
-      //             SvgPicture.asset(
-      //               context.asset(
-      //                   MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
-      //               width: 8,
-      //               height: 6,
-      //             ),
-      //             const SizedBox(
-      //               width: 5,
-      //             ),
-      //             Container(
-      //               width: 1,
-      //               height: 13,
-      //               color: context.cvColors().blackWhiteA20,
-      //             ),
-      //             const SizedBox(
-      //               width: 8,
-      //             )
-      //           ],
-      //         ),
-      //       )
-      //     : null,
       onChanged: (value) {
         EasyDebounce.debounce(
             "innerTextOnChange", const Duration(milliseconds: 500), () {

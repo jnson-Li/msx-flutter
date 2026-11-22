@@ -246,8 +246,6 @@ enum MSXSecurityFaType {
         return MsximageAsset.assetSvgMsxSecurityFaGoogleLogo;
       case MSXSecurityFaType.email:
         return MsximageAsset.assetSvgMsxSecurityFaEmailLogo;
-      // case MSXSecurityFaType.mobile:
-      //   return MsximageAsset.assetSvgMsxSecurityFaMobileLogo;
       case MSXSecurityFaType.passkey:
         return '';
     }

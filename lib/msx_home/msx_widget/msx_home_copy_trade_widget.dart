@@ -381,15 +381,6 @@
 //                     style: context.h8().copyWith(
 //                         color: context.cvColors().textFirst),
 //                   ),
-//                   const SizedBox(width: 2),
-//                   SvgPicture.asset(
-//                     context.asset(MsximageAsset.assetSvgMsxHomeArrowRight, noDark: true),
-//                     width: 14,
-//                     height: 14,
-//                     colorFilter: ColorFilter.mode(
-//                         context.cvColors().textFirst,
-//                         BlendMode.srcIn),
-//                   ),
 //                 ],
 //               ),
 //             ],

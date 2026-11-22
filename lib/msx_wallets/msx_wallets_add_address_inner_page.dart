@@ -305,45 +305,6 @@ class MSX_WalletsAddAddressInnerPage
       //     ? TextInputType.number
       //     : null,
       error: accountErrorText,
-      // leftActionWidget: selectAccountType == MSXWalletsWithdrawAccountType.phone
-      //     ? InkWell(
-      //         onTap: () async {
-      //           String? code =
-      //               await context.push(MSXWalletsRouters.withdrawArea());
-      //           setState(() {
-      //             userAreaCode = code;
-      //             if (inputAccountC.text.isNotEmpty) {
-      //               checkUserInfo(inputAccountC.text);
-      //             }
-      //           });
-      //         },
-      //         child: Row(
-      //           children: [
-      //             Text('+$userAreaCode'),
-      //             const SizedBox(
-      //               width: 5,
-      //             ),
-      //             SvgPicture.asset(
-      //               context.asset(
-      //                   MsximageAsset.assetSvgMsxIconsSpotFundsHistoryArrow),
-      //               width: 8,
-      //               height: 6,
-      //             ),
-      //             const SizedBox(
-      //               width: 5,
-      //             ),
-      //             Container(
-      //               width: 1,
-      //               height: 13,
-      //               color: context.cvColors().blackWhiteA20,
-      //             ),
-      //             const SizedBox(
-      //               width: 8,
-      //             )
-      //           ],
-      //         ),
-      //       )
-      //     : null,
       onSubmitted: (value) {
         FocusManager.instance.primaryFocus?.unfocus();
       },

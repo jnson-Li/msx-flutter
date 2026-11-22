@@ -124,34 +124,6 @@ class MSXHomeEventsTracker {
     });
   }
 
-  /// 13. 探索卡片曝光
-  static void trackExploreCardShow({
-    String subTab = MSXHomeEventProperties.subTabExchange,
-    required String objId,
-    required int order,
-  }) {
-    MSXEventsTrackUtil.track(eventHomeShow, properties: {
-      MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
-      MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: objId,
-      MSXHomeEventProperties.order: order,
-    });
-  }
-
-  /// 14. 点击探索卡片
-  static void trackExploreCardClick({
-    String subTab = MSXHomeEventProperties.subTabExchange,
-    required String objId,
-    required int order,
-  }) {
-    MSXEventsTrackUtil.track(eventHomeClick, properties: {
-      MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
-      MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: objId,
-      MSXHomeEventProperties.order: order,
-    });
-  }
-
   /// 15. 探索币种列表曝光
   static void trackExploreCoinListShow({
     String subTab = MSXHomeEventProperties.subTabExchange,
@@ -207,30 +179,6 @@ class MSXHomeEventsTracker {
       MSXHomeEventProperties.objId: objId,
       MSXHomeEventProperties.objText: objText,
       MSXHomeEventProperties.coinType: coinType,
-    });
-  }
-
-  /// 17. 探索模块曝光
-  static void trackExploreModuleShow({
-    String subTab = MSXHomeEventProperties.subTabExchange,
-  }) {
-    MSXEventsTrackUtil.track(eventHomeShow, properties: {
-      MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
-      MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithMSX,
-    });
-  }
-
-  /// 16. 点击探索模块
-  static void trackExploreModuleClick({
-    String subTab = MSXHomeEventProperties.subTabExchange,
-    required String objText,
-  }) {
-    MSXEventsTrackUtil.track(eventHomeClick, properties: {
-      MSXHomeEventProperties.pageId: MSXHomeEventProperties.pageName,
-      MSXHomeEventProperties.subTab: subTab,
-      MSXHomeEventProperties.objId: MSXHomeElementIds.exploreWithMSX,
-      MSXHomeEventProperties.objText: objText,
     });
   }
 
@@ -538,35 +486,6 @@ class MSXHomeEventsTracker {
       MSXHomeEventProperties.subTab: subTab,
       MSXHomeEventProperties.objId: objId,
     });
-  }
-
-  /// 27. 首页自定义事件 - 卡片编辑保存
-  static void trackHomeCustomize({
-    String? rank1,
-    String? rank2,
-    String? rank3,
-    String? rank4,
-    String? rank5,
-  }) {
-    Map<String, dynamic> properties = {};
-    
-    if (rank1 != null) {
-      properties[MSXHomeEventProperties.rank1] = rank1;
-    }
-    if (rank2 != null) {
-      properties[MSXHomeEventProperties.rank2] = rank2;
-    }
-    if (rank3 != null) {
-      properties[MSXHomeEventProperties.rank3] = rank3;
-    }
-    if (rank4 != null) {
-      properties[MSXHomeEventProperties.rank4] = rank4;
-    }
-    if (rank5 != null) {
-      properties[MSXHomeEventProperties.rank5] = rank5;
-    }
-    
-    MSXEventsTrackUtil.track(homeCustomize, properties: properties);
   }
 
   /// 首页加载时长数组：[余额, banner, 探索模块]

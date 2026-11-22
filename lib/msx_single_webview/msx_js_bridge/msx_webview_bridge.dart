@@ -59,7 +59,6 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
     registerFunction(appLang);
     registerFunction(appTheme);
     registerFunction(deniedRestrictedAlert);
-    registerFunction(msxPayFunction);
 
     registerFunction(requestOuterH5ScanResult);
     registerFunction(OuterH5DownloadImg);
@@ -307,12 +306,6 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   String appTheme(dynamic arg) {
     var theme = MSXAppInfoManager().appInfo?.themeMode ?? "light";
     return theme;
-  }
-
-  /// 兼容旧 H5 调用，已退役的支付操作直接返回原协议的错误值。
-  @pragma('vm:entry-point')
-  void msxPayFunction(dynamic arg, CompletionHandler handler) {
-    handler.complete('error');
   }
 
   // 旧 H5 协议：有效码完成回调，无效码发送 progress error。

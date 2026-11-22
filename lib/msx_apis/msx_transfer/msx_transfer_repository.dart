@@ -3,6 +3,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_rwa_contract_balance_refresh_event.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_transfer/msx_funding_transfer_rule.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_transfer/msx_transfer_amount_model.dart';
@@ -168,8 +169,9 @@ class MSXTransferRepository {
 
   ///请求划转
   Future<int?> doTransfer(MSXTransferReq bean) async {
-    if (bean.from == 'JU_PAY' || bean.to == 'JU_PAY') {
-      throw StateError('JuPay transfers are unavailable');
+    if (MSXTransferAccountTag.fromString(bean.from) == null ||
+        MSXTransferAccountTag.fromString(bean.to) == null) {
+      throw StateError('Unsupported transfer account');
     }
     // 划转完成时只通知原登录会话；请求期间退出或切账号不能刷新另一账号。
     final userManager = MSXUserInfoManager();

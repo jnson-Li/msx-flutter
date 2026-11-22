@@ -172,10 +172,6 @@ class MSXCurrencyModel {
           key: 'myr', icon: MsximageAsset.assetSvgMsxIconsMyrIcon, content: 'MYR'),
 
       // MSXCurrencyModel(
-      //     key: 'fil', icon: MsximageAsset.assetSvgMsxIconsPhpIcon, content: 'PHP'),
-      // MSXCurrencyModel(
-      //     key: 'km', icon: MsximageAsset.assetSvgMsxIconsKhrIcon, content: 'KHR'),
-      // MSXCurrencyModel(
       //     key: 'ms', icon: MsximageAsset.assetSvgMsxIconsMyrIcon, content: 'MYR'),
     ];
   }

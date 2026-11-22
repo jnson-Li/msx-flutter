@@ -48,11 +48,6 @@ void main() {
       );
     });
 
-    test('getBaseH5JuPayGateway 同样跟随线路 h5 host', () {
-      final url = MSXAppInfoManager().getBaseH5MSXPayGateway('scanPayOrder');
-      expect(url, 'https://h5.example.com/scanPayOrder');
-    });
-
     test('线路缺失 h5BaseUrl 时回退默认域名，避免拼出非法链接', () {
       MSXLineSwitchManager().currentLine = MSXNetworkLine(name: 'line-no-h5');
       final url = MSXAppInfoManager().getBaseH5('rate');

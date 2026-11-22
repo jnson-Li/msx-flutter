@@ -31,11 +31,9 @@ void main() {
           to: MSXTransferAccountTag.Spot);
     });
 
-    test('资金账户、JuPay 和股票账户都从本账户转到现货', () {
+    test('资金账户和股票账户都从本账户转到现货', () {
       expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_NEW_FUNDING),
           from: MSXTransferAccountTag.Fund, to: MSXTransferAccountTag.Spot);
-      expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_FOUNDS),
-          from: MSXTransferAccountTag.JuPay, to: MSXTransferAccountTag.Spot);
       expectEntry(MSXWalletTransferEntry.forWalletType(WALLET_STOCK),
           from: MSXTransferAccountTag.Stock, to: MSXTransferAccountTag.Spot);
     });
@@ -47,9 +45,10 @@ void main() {
           currency: 'sol');
     });
 
-    test('理财、RWA、Pre-IPO 和现货账单没有划转入口', () {
+    test('理财、RWA、旧支付、Pre-IPO 和现货账单没有划转入口', () {
       for (final type in [
         WALLET_FINANCIA,
+        WALLET_FOUNDS,
         WALLET_SPOT_BILL,
         WALLET_RWA_SPOT,
         WALLET_RWA_CONTRACT,
@@ -59,17 +58,6 @@ void main() {
         expect(MSXWalletTransferEntry.forWalletType(type), isNull,
             reason: 'wallet type $type');
       }
-    });
-
-    test('JuPay 资产详情与 RWA 合约类型值相同，按详情标记走 JuPay 划转', () {
-      expect(MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT), isNull);
-      expectEntry(
-          MSXWalletTransferEntry.forWalletType(WALLET_RWA_CONTRACT,
-              msxPayDetail: true),
-          from: MSXTransferAccountTag.JuPay,
-          to: MSXTransferAccountTag.Spot);
-      expect(MSXWalletTransferEntry.msxPayDetail,
-          same(MSXWalletTransferEntry.forWalletType(WALLET_FOUNDS)));
     });
   });
 }

@@ -157,32 +157,6 @@ class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
               const SizedBox(
                 height: 14,
               ),
-              // 标题
-              // Row(
-              //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              //   children: [
-              //     Text(
-              //       'Select Mode',
-              //       style: TextStyle(
-              //           fontSize: 18,
-              //           fontWeight: FontWeight.w600,
-              //           height: 26 / 18,
-              //           color: context.cvColors().textFirst),
-              //     ),
-              //     InkWell(
-              //       onTap: () => Navigator.of(context).pop(),
-              //       child: SvgPicture.asset(
-              //         MsximageAsset.assetSvgMsxHomeExchangeModeClose,
-              //         width: 32,
-              //         height: 32,
-              //         colorFilter: ColorFilter.mode(
-              //           context.cvColors().textFirst,
-              //           BlendMode.srcIn,
-              //         ),
-              //       ),
-              //     )
-              //   ],
-              // ),
               Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
@@ -208,14 +182,6 @@ class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
                   ),
                   const SizedBox(height: 16),
 
-                  // _buildModeItem(
-                  //   svgAsset: MsximageAsset.assetSvgMsxHomePay,
-                  //   title: context.l10n().home_pay,
-                  //   subtitle: context.l10n().home_pay_fast_receive_more,
-                  //   isSelected: false,
-                  //   // MSXHomeModeSelectionType.pay == _localCurrentType,
-                  //   onTap: () => _onTap(MSXHomeModeSelectionType.pay),
-                  // ),
                   const SizedBox(height: 16),
                   Platform.isIOS
                       ? const SizedBox(height: 20)

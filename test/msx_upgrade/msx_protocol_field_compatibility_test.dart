@@ -86,12 +86,17 @@ void main() {
 
   test('账户枚举和验证业务码保留原接口命名与取值', () {
     expect(MSXWalletContractApiType.JU_PAY.value, 'ju-pay');
-    expect(
-        transferDirectionAccount('JU_PAY'), MSXTransferDirectionAccount.juPay);
     expect(MSXFaBizType.settingJuPayPwd.value, '140');
     expect(MSXFaBizType.jucardInfo.value, '142');
     expect(MSXFaBizType.jucardRecharge.value, '141');
     expect(MSXFaBizType.jucardCancel.value, '143');
+  });
+
+  test('旧支付和未知账户的历史账单方向不冒充现货', () {
+    expect(transferDirectionAccount('JU_PAY'), MSXTransferDirectionAccount.unknown);
+    expect(transferDirectionAccount('NEW_TYPE'), MSXTransferDirectionAccount.unknown);
+    expect(transferDirectionAccount('SPOT'), MSXTransferDirectionAccount.spot);
+    expect(transferDirectionAccount(null), MSXTransferDirectionAccount.spot);
   });
 
   test('Web3 切换事件保留原命名参数及默认状态', () {

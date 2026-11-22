@@ -74,21 +74,6 @@ class MSXOnChainHeadMarketWidgetState
                 },
                 child: Row(
                   children: [
-                    // SvgPicture.asset(
-                    //   context.asset(
-                    //     MsximageAsset.assetSvgMsxSpotSpotrTradeMenuIcon,
-                    //     noDark: true,
-                    //   ),
-                    //   width: MSXUIConstants.px_20,
-                    //   height: MSXUIConstants.px_20,
-                    //   colorFilter: ColorFilter.mode(
-                    //     context.cvColors().iconFillColor,
-                    //     BlendMode.srcATop,
-                    //   ),
-                    // ),
-                    // const SizedBox(
-                    //   width: MSXUIConstants.px_8,
-                    // ),
                     MSXOnChainSymbolAvatarWidget(
                       name: widget.chainDetailModel?.symbol ?? '',
                       chainName: widget.chainDetailModel?.chain ?? '',

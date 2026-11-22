@@ -376,19 +376,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 现货账户图标，暂不展示。
-            // SvgPicture.asset(
-            //   context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountSpot, noDark: true),
-            //   width: MSXUIConstants.px_20,
-            //   height: MSXUIConstants.px_20,
-            //   colorFilter: ColorFilter.mode(
-            //     context.cvColors().textFirst,
-            //     BlendMode.srcIn,
-            //   ),
-            // ),
-            // const SizedBox(
-            //   width: MSXUIConstants.px_8,
-            // ),
             Text(
               context.l10n().wallet_crypto_spot_account,
               style: context.cvColors().textFirst.s16W400,
@@ -489,19 +476,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         },
         child: Row(
           children: [
-            // 合约账户图标，暂不展示。
-            // SvgPicture.asset(
-            //   context.asset(MsximageAsset.assetSvgMsxWalletsWalletAccountFutures, noDark: true),
-            //   width: MSXUIConstants.px_20,
-            //   height: MSXUIConstants.px_20,
-            //   colorFilter: ColorFilter.mode(
-            //     context.cvColors().textFirst,
-            //     BlendMode.srcIn,
-            //   ),
-            // ),
-            // const SizedBox(
-            //   width: MSXUIConstants.px_8,
-            // ),
             Text(
               context.l10n().wallet_crypto_contract_account,
               style: context.cvColors().textFirst.s16W400,

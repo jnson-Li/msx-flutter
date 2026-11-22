@@ -1,4 +1,3 @@
-import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_ad_banner_view.dart';
@@ -16,8 +15,6 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_home_safety_tip_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_search_view.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/msx_home/msx_new/msx_view/msx_home_card_edit_page.dart';
-import 'package:msx/msx_home/msx_new/msx_widget/msx_explore_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_spotlight_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_upcoming_card.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_savings_card.dart';
@@ -51,11 +48,8 @@ class MSXHomeCardWidget extends StatelessWidget {
           cardWidget = _buildHotCoinsCard(context);
           break;
         case MSXHomeCardType.exploreJuNoLogin:
-          cardWidget = _buildExploreMSXNoLoginCard(context);
-          break;
         case MSXHomeCardType.exploreJu:
-          cardWidget = _buildExploreMSXLoginCard(context);
-          break;
+          return const SizedBox.shrink();
         case MSXHomeCardType.fearGreedIndex:
           cardWidget = _buildFearGreedCard(context);
           break;
@@ -140,32 +134,6 @@ class MSXHomeCardWidget extends StatelessWidget {
     return Container(
       child: const MSXHomeHotCoinsView(),
     );
-  }
-
-  Widget _buildExploreMSXNoLoginCard(BuildContext context) {
-    return Container(
-      child: const SizedBox.shrink(),
-    );
-  }
-
-  /// 探索JU卡片
-  Widget _buildExploreMSXLoginCard(BuildContext context) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      MSXCommonDividerLine(
-        color: context.cvColors().borderSubtle,
-      ),
-      Container(
-          margin: const EdgeInsets.only(left: 16, top: 24, bottom: 12, right: 16),
-          child: MSXExploreJuCard(
-            onTap: () {
-              Navigator.of(context).push(
-                MSXPerformancePageRoute(
-                  builder: (context) => const MSXHomeCardEditPage(),
-                ),
-              );
-            },
-          ))
-    ]);
   }
 
   /// 恐慌情绪指数卡片

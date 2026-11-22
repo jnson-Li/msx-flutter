@@ -10,8 +10,6 @@ const String eventHomeClick = 'clk_event';
 /// 首页曝光事件
 const String eventHomeShow = 'show_event';
 
-/// 首页自定义事件
-const String homeCustomize = 'home_customize';
 
 /// 首页事件属性常量
 class MSXHomeEventProperties {
@@ -33,9 +31,6 @@ class MSXHomeEventProperties {
   /// 自定义列表
   static const String itemList = 'item_list';
   
-  /// 顺序
-  static const String order = 'order';
-  
   /// 按钮名称
   static const String buttonName = 'button_name';
   
@@ -55,21 +50,6 @@ class MSXHomeEventProperties {
   
   /// 币种类型
   static const String coinType = 'coin_type';
-
-  /// 拖拽位置
-  static const String rank1 = 'rank1';
-
-  /// 拖拽位置
-  static const String rank2 = 'rank2';
-
-  /// 拖拽位置
-  static const String rank3 = 'rank3';
-
-  /// 拖拽位置
-  static const String rank4 = 'rank4';
-
-  /// 拖拽位置
-  static const String rank5 = 'rank5';
 }
 
 /// 首页元素ID常量
@@ -130,9 +110,6 @@ class MSXHomeElementIds {
   
   /// 探索恐惧贪婪
   static const String exploreFearGreed = 'explore_fear_greed';
-  
-  /// 探索模块
-  static const String exploreWithMSX = 'ExploreWithJuCoin';
   
   /// 安全模块
   static const String secureAndTrustworthy = 'SecureAndTrustworthy';

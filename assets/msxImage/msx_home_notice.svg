@@ -1,10 +1,3 @@
-<svg width="16" height="18" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 0805ec52f0a60559da033ebef658507ddf844eb72d75c92bb49e07e1d633ef3f -->
-
-  <!-- 255783 -->
-
-<g id="Union">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M9.00003 0V1.25237C12.0986 1.34058 14.5833 3.88012 14.5833 7V12.5H15.8333V14.5H0.5V12.5H1.75V7C1.75 3.99281 4.0585 1.5248 7.00003 1.27144V0H9.00003ZM3.75 12.5H12.5833V7C12.5833 4.92893 10.9044 3.25 8.83333 3.25H7.5C5.42893 3.25 3.75 4.92893 3.75 7V12.5Z" fill="#525252"/>
-<path d="M4.66667 15.5H11.6667V17.5H4.66667V15.5Z" fill="#525252"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="18" viewBox="0 0 16 18" fill="none">
+  <path d="M6.2 15.2c.2.9.9 1.4 1.8 1.4s1.6-.5 1.8-1.4M4 6.8c0-2.4 1.6-4 4-4s4 1.6 4 4v2.3c0 1.1.5 2.2 1.3 3l.2.2c.4.4.1 1-.4 1H2.9c-.5 0-.8-.6-.4-1l.2-.2c.8-.8 1.3-1.9 1.3-3Z" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

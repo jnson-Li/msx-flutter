@@ -199,14 +199,6 @@ class MSXNotificationPopularActivityWidgetState
                 children: [
                   Row(
                     children: [
-                      // SvgPicture.asset(
-                      //   context.asset(
-                      //       MsximageAsset.assetSvgMsxIconsNotificationPopularActivityLogo,
-                      //       noDark: true),
-                      //   width: 20,
-                      //   height: 20,
-                      // ),
-                      // const SizedBox(width: 1),
                       Text(
                         model.type?.name(context) ??
                             context.l10n().notification_popular_activity,

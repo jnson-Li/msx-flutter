@@ -5,39 +5,39 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_pay/msx_deposit/msx_inr/msx_controller/msx_pay_inr_controller.dart';
-import 'package:msx/msx_pay/msx_krw/msx_model/msx_pay_krw_model.dart';
-import 'package:msx/msx_pay/msx_savo/msx_model/msx_cexpay_savo_model.dart';
+import 'package:msx/msx_pay/msx_deposit/msx_inr/msx_model/msx_pay_inr_order_model.dart';
+import 'package:msx/msx_pay/msx_pay/msx_home/msx_model/msx_fiat_payment_config.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MSXPayInrConfirmOrderPage extends StatefulWidget {
-  final MSXKrwPaymentModel? krwPaymentModel;
+  final MSXInrPaymentArgs? paymentArgs;
 
-  const MSXPayInrConfirmOrderPage(this.krwPaymentModel, {super.key});
+  const MSXPayInrConfirmOrderPage(this.paymentArgs, {super.key});
 
   @override
   State<MSXPayInrConfirmOrderPage> createState() =>
-      MSXJuPayVndConfirmOrderPageState();
+      _MSXPayInrConfirmOrderPageState();
 }
 
-class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> {
+class _MSXPayInrConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> {
   final MSXPayInrController _msxPayInrController = Get.put(MSXPayInrController());
 
-  MSXSavoChannels? get _channelInfo => widget
-              .krwPaymentModel?.channelInfo?.isNotEmpty ==
+  MSXFiatPaymentChannel? get _channelInfo => widget
+              .paymentArgs?.channelInfo?.isNotEmpty ==
           true
-      ? MSXSavoChannels.fromJson(json.decode(widget.krwPaymentModel!.channelInfo!))
+      ? MSXFiatPaymentChannel.fromJson(json.decode(widget.paymentArgs!.channelInfo!))
       : null;
 
   @override
   void initState() {
     super.initState();
-    _msxPayInrController.queto(
-        widget.krwPaymentModel?.channel,
-        widget.krwPaymentModel?.fiat,
-        widget.krwPaymentModel?.fiatAmount,
-        widget.krwPaymentModel?.crypto);
+    _msxPayInrController.loadQuote(
+        widget.paymentArgs?.channel,
+        widget.paymentArgs?.fiat,
+        widget.paymentArgs?.fiatAmount,
+        widget.paymentArgs?.crypto);
   }
 
   @override
@@ -76,7 +76,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
           Skeletonizer(
             enabled: _msxPayInrController.isLoadConfirmOrder.value,
             child: AutoSizeText(
-              '${_msxPayInrController.msxPayKrwModel.value?.paymentAmount ?? ''} ${_msxPayInrController.msxPayKrwModel.value?.paymentCurrency}',
+              '${_msxPayInrController.quote.value?.paymentAmount ?? ''} ${_msxPayInrController.quote.value?.paymentCurrency}',
               style:
                   context.cvColors().textFirst.s28W600.copyWith(fontSize: 64),
               maxLines: 1,
@@ -90,16 +90,15 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
           Expanded(child: Container()),
           MSXCommonButton(
             context.l10n().continue_txt,
-            enable: _msxPayInrController.isCanNextConirmOrder.value,
+            enable: _msxPayInrController.canConfirmOrder.value,
             enableBackgroundColor: context.cvColors().main,
             onTap: () {
               _msxPayInrController.createOrder(
                   context,
-                  widget.krwPaymentModel?.channel,
-                  _msxPayInrController.msxPayKrwModel.value?.paymentCurrency,
-                  _msxPayInrController.msxPayKrwModel.value?.paymentAmount,
-                  widget.krwPaymentModel?.crypto,
-                  null);
+                  widget.paymentArgs?.channel,
+                  _msxPayInrController.quote.value?.paymentCurrency,
+                  _msxPayInrController.quote.value?.paymentAmount,
+                  widget.paymentArgs?.crypto);
             },
           )
         ],
@@ -137,7 +136,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                 ),
                 Expanded(
                     child: Text(
-                  '${_msxPayInrController.msxPayKrwModel.value?.cryptoAmount} ${widget.krwPaymentModel?.crypto}',
+                  '${_msxPayInrController.quote.value?.cryptoAmount} ${widget.paymentArgs?.crypto}',
                   style: context
                       .cvColors()
                       .textFirst
@@ -162,7 +161,7 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                 ),
                 Expanded(
                   child: AutoSizeText(
-                    '1 ${widget.krwPaymentModel?.crypto} ≈ ${_msxPayInrController.msxPayKrwModel.value?.exchangeRate} ${_msxPayInrController.msxPayKrwModel.value?.paymentCurrency}',
+                    '1 ${widget.paymentArgs?.crypto} ≈ ${_msxPayInrController.quote.value?.exchangeRate} ${_msxPayInrController.quote.value?.paymentCurrency}',
                     style: context
                         .cvColors()
                         .textFirst
@@ -217,23 +216,6 @@ class MSXJuPayVndConfirmOrderPageState extends State<MSXPayInrConfirmOrderPage> 
                           .s14W500
                           .copyWith(height: 1),
                     ),
-                    // GestureDetector(
-                    //   child: Container(
-                    //     color: Colors.transparent,
-                    //     padding:
-                    //         EdgeInsetsDirectional.only(start: MSXUIConstants.px_8),
-                    //     child: SvgPicture.asset(
-                    //       context.assetNoDark(MsximageAsset.assetSvgMsxPayMoreInfo),
-                    //       width: MSXUIConstants.px_16,
-                    //       height: MSXUIConstants.px_16,
-                    //       colorFilter: ColorFilter.mode(
-                    //           context.cvColors().textFirst, BlendMode.srcIn),
-                    //     ),
-                    //   ),
-                    //   onTap: () {
-                    //     showMorePayInfo(context);
-                    //   },
-                    // )
                   ],
                 )
               ],

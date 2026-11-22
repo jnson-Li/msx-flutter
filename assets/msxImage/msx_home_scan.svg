@@ -1,15 +1,3 @@
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 376ff607624608a3d7dd737afcc3ba963bbaee30f91999b6ba8e98df3dd82d1d -->
-
-  <!-- 582811 -->
-
-<g id="&#230;&#137;&#171;&#228;&#184;&#128;&#230;&#137;&#171;">
-<g id="Union">
-<path d="M2 2H7V4H4V7H2V2Z" fill="#525252"/>
-<path d="M2 18H7V16H4V13H2V18Z" fill="#525252"/>
-<path d="M18 2V7H16V4H13V2H18Z" fill="#525252"/>
-<path d="M6 9H14V11H6V9Z" fill="#525252"/>
-<path d="M18 18V13H16V16H13V18H18Z" fill="#525252"/>
-</g>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+  <path d="M2.8 7V5a2.2 2.2 0 0 1 2.2-2.2h2m6 0h2A2.2 2.2 0 0 1 17.2 5v2m0 6v2a2.2 2.2 0 0 1-2.2 2.2h-2m-6 0H5A2.2 2.2 0 0 1 2.8 15v-2M5.3 10h9.4" fill="none" stroke="#525252" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

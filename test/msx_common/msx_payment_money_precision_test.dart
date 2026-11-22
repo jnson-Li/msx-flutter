@@ -1,9 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_exact_money.dart';
-import 'package:msx/msx_pay/msx_pay/msx_remittance/msx_controller/msx_cexpay_remittance_controller.dart';
-import 'package:msx/msx_pay/msx_savo/msx_controller/msx_cexpay_savo_deposit_controller.dart';
-import 'package:msx/msx_pay/msx_savo/msx_model/msx_cexpay_savo_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -39,42 +36,4 @@ void main() {
     expect(msxRechargePreview('1', '1', '1.01'), isNull);
     expect(msxRechargePreview('invalid', '1', '0.01'), isNull);
   });
-
-  // 控制器不注册到 Get，也不触发 onInit，验证换算和限额时不访问网络。
-  for (final remittance in [false, true]) {
-    test('${remittance ? '汇款' : 'Savo'} 双向换算与限额保持十进制精度', () {
-      final dynamic controller = remittance
-          ? MSXJpRemittanceController()
-          : MSXPaySavoDepositController();
-      addTearDown(() {
-        controller.fiatController.dispose();
-        controller.cryptoController.dispose();
-      });
-      controller.channel.value = MSXSavoChannels(
-          cryptoFiatRate: '3',
-          lowLimit: '1.000000000000000001',
-          upLimit: '9007199254740993.000000000000000001');
-      controller.crypto.value = MSXSavoCrypto(precision: 18);
-      controller.fiat.value = MSXSavoCrypto(precision: 18);
-      controller.fiatSavoModel.value =
-          MSXSavoModel('0', null, null, null, null, null, null, 18);
-      controller.cryptoSavoModel.value =
-          MSXSavoModel('1', null, null, null, null, null, null, 18);
-      controller.requestFiatLimit(true, '1');
-      expect(controller.cryptoController.text, '0.333333333333333333');
-      controller.requestFiatLimit(false, '0.000000000000000001');
-      expect(controller.fiatController.text, '0.000000000000000003');
-      expect(controller.fiatSavoModel.value.value, '0.000000000000000003');
-      controller.checkLimit('1');
-      expect(controller.payCanNext.value, isFalse);
-      controller.checkLimit('1.000000000000000001');
-      expect(controller.payCanNext.value, isTrue);
-      controller.checkLimit('9007199254740993.000000000000000002');
-      expect(controller.payCanNext.value, isFalse);
-      controller.channel.value = MSXSavoChannels(cryptoFiatRate: '0');
-      controller.requestFiatLimit(true, '1');
-      expect(controller.payCanNext.value, isFalse);
-      expect(controller.cryptoController.text, isEmpty);
-    });
-  }
 }

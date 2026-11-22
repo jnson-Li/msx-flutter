@@ -105,7 +105,6 @@ SvgPicture getSvgPicture({
   required String imagePath,
   required double size,
 }) {
-  // SvgPicture.asset(context.asset(MsximageAsset.assetSvgMsxFinanceFilter)),
   return SvgPicture.asset(
     context.asset(imagePath, noDark: false),
     width: size,

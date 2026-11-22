@@ -48,22 +48,12 @@ class MSXWalletSpotBillItemWidget extends StatelessWidget {
     var title = type.desc(context);
     switch (type) {
       case MSXWalletsBillType.transfer_in:
-        haveDetail = false;
-        MSXTransferAccountTag from =
-            MSXTransferAccountTag.fromString(item.from ?? '') ??
-                MSXTransferAccountTag.Spot;
-        MSXTransferAccountTag to = MSXTransferAccountTag.fromString(item.to ?? '') ??
-            MSXTransferAccountTag.Spot;
-        remark = '${from.name(context)}>${to.name(context)}';
-        break;
       case MSXWalletsBillType.transfer_out:
-        haveDetail = false;
-        MSXTransferAccountTag from =
-            MSXTransferAccountTag.fromString(item.from ?? '') ??
-                MSXTransferAccountTag.Spot;
-        MSXTransferAccountTag to = MSXTransferAccountTag.fromString(item.to ?? '') ??
-            MSXTransferAccountTag.Spot;
-        remark = '${from.name(context)}>${to.name(context)}';
+        final from = MSXTransferAccountTag.fromString(item.from)?.name(context) ??
+            getTransferAccount(context, item.from);
+        final to = MSXTransferAccountTag.fromString(item.to)?.name(context) ??
+            getTransferAccount(context, item.to);
+        remark = '$from>$to';
         break;
       case MSXWalletsBillType.finance:
         haveDetail = false;

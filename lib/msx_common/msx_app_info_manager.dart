@@ -42,16 +42,6 @@ class MSXAppInfoManager {
     return "${getScheme()}://$fixedH5Host/${getWebLang()}/$connectUrl";
   }
 
-  //获取h5前面公共的url
-  String getBaseH5MSXPayGateway(String path) {
-    final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://$h5Host/$path";
-  }
-  String getBaseH5MSXPayGatewayUtils(String path) {
-    final appInfoManager = MSXAppInfoManager();
-    return "${appInfoManager.getScheme()}://$h5Host/${MSXAppInfoManager().getWebLang()}/$path";
-  }
-
   String getCaptchaLang() {
     switch (appInfo?.lang) {
       case "zh_CN":

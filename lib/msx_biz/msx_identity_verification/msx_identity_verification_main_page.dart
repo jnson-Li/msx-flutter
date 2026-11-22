@@ -435,19 +435,6 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
               children: [
                 Row(
                   children: [
-                    // Visibility(
-                    //   visible: authLevel != MSXAuthLevel.notVerify,
-                    //   child: Padding(
-                    //     padding: const EdgeInsets.only(right: 8),
-                    //     child: Image.asset(
-                    //       context.asset(
-                    //           MsximageAsset.assetPngMsxIdentitySuccessIco,
-                    //           noDark: true),
-                    //       width: 16,
-                    //       height: 16,
-                    //     ),
-                    //   ),
-                    // ),
                     Text(
                       context.l10n().fiat,
                       style: context.font16().copyWith(fontWeight: FontWeight.w500),
@@ -482,19 +469,6 @@ class MSX_IdentityVerificationMainPageState extends State<MSXIdentityVerificatio
               children: [
                 Row(
                   children: [
-                    // Visibility(
-                    //   visible: authLevel != MSXAuthLevel.notVerify,
-                    //   child: Padding(
-                    //     padding: const EdgeInsets.only(right: 8),
-                    //     child: Image.asset(
-                    //       context.asset(
-                    //           MsximageAsset.assetPngMsxIdentitySuccessIco,
-                    //           noDark: true),
-                    //       width: 16,
-                    //       height: 16,
-                    //     ),
-                    //   ),
-                    // ),
                     Text(
                       context.l10n().encryption_currency,
                       style: context.font15().copyWith(fontWeight: FontWeight.w500),

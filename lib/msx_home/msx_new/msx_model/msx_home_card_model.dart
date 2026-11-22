@@ -16,10 +16,10 @@ enum MSXHomeCardType {
   /// 热门币种 (未登录状态)
   hotCoins,
 
-  /// 未登录探索JU
+  /// 已退役的未登录探索卡片，保留枚举值以读取历史卡片配置。
   exploreJuNoLogin,
 
-  /// 探索JU
+  /// 已退役的探索卡片，保留枚举值以读取历史卡片配置。
   exploreJu,
 
   /// 恐慌情绪指数

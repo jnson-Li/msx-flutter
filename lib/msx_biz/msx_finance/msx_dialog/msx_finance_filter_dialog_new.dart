@@ -420,14 +420,6 @@ class MSX_FinanceFilterDialogNewState extends ConsumerState<MSXFinanceFilterDial
                   height: 24,
                 ),
 
-                //以前的check UI
-                // SvgPicture.asset(
-                //   context.asset(item.isSelected
-                //       ? MsximageAsset.assetSvgMsxKCheckedIcon
-                //       : MsximageAsset.assetSvgMsxSpotUncheckedImg),
-                //   width: 16,
-                //   height: 16,
-                // ),
               ],
             ),
           ),

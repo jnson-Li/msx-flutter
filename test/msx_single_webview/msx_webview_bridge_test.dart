@@ -62,22 +62,11 @@ void main() {
     expect(bridge.functionMap.keys, containsAll(['appRoute', 'userToken']));
   });
 
-  testWidgets('旧 JuPay H5 回调返回失败并停留在当前页面', (tester) async {
+  testWidgets('旧 JuPay H5 方法已注销，普通扫码与页面导航可用', (tester) async {
     await open(tester);
-    final pay = bridge.functionMap['msxPayFunction']!;
-    for (final argument in [
-      '{"action":"pay","qr":"retired"}',
-      {'action': 'order_records'},
-      {'action': 'home'},
-    ]) {
-      final callback = _Callback();
-      pay(argument, callback);
-      await tester.pumpAndSettle();
-      expect(callback.results, ['error']);
-      expect(callback.progress, isEmpty);
-    }
+    expect(bridge.functionMap, isNot(contains('msxPayFunction')));
+    expect(bridge.functionMap.keys, containsAll(['requestOuterH5ScanResult', 'appRoute']));
     expect(find.text('web'), findsOneWidget);
-    expect(find.text('home'), findsNothing);
   });
 
   testWidgets('新旧协议更新当前导航栏，忽略错误类型', (tester) async {

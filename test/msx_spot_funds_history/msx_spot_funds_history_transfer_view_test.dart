@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_funds_history/msx_weight/msx_spot_funds_history_transfer_view.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -9,24 +10,36 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  Widget host() {
+  Widget host({String? from, String? to}) {
     return MSXAppTheme(
       theme: MSXAppThemeData.light(),
-      child: const MaterialApp(
+      child: MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: Lt.localizationsDelegates,
         supportedLocales: Lt.supportedLocales,
-        home: const Scaffold(
-          body: MSXSpotFundsHistoryTransferViewWidget(
-            coinName: 'usdt',
-            time: '2026-09-17 17:31:30',
-            amount: '2,324',
-            direction: 'Spot>Futures',
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => MSXSpotFundsHistoryTransferViewWidget(
+              coinName: 'usdt',
+              time: '2026-09-17 17:31:30',
+              amount: '2,324',
+              direction: from == null
+                  ? 'Spot>Futures'
+                  : '${getTransferAccount(context, from)}>${getTransferAccount(context, to)}',
+            ),
           ),
         ),
       ),
     );
   }
+
+  testWidgets('退役账户在历史记录中显示未知方向，原始金额保留', (tester) async {
+    await tester.pumpWidget(host(from: 'JU_PAY', to: 'SPOT'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('-->Crypto Spot'), findsOneWidget);
+    expect(find.text('2,324'), findsOneWidget);
+  });
 
   testWidgets('划转记录按三行展示币种时间、数量和方向短文案', (tester) async {
     await tester.pumpWidget(host());

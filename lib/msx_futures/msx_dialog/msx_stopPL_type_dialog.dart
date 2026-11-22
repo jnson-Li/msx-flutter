@@ -231,18 +231,6 @@ class MSX_FuturesStopPLTypeDialogState
             ),
           ),
         ),
-        // if (type == _oldType) ...[
-        //   Positioned(
-        //     top: 10,
-        //     right: 0,
-        //     child: SvgPicture.asset(
-        //       MsximageAsset.assetSvgMsxIconsStopPlTypeSelect,
-        //       width: 23,
-        //       colorFilter:
-        //           ColorFilter.mode(context.cvColors().main, BlendMode.dstIn),
-        //     ),
-        //   ),
-        // ]
       ],
     );
   }

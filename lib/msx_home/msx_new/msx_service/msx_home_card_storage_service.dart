@@ -34,14 +34,6 @@ class MSXHomeCardStorageService extends GetxService {
         showWhenLoggedIn: false,
         showWhenNotLoggedIn: true, // 热门币种只在未登录时显示
       ),
-      // 交易所矩阵-暂无探索JU模块，暂时去掉
-      // MSXHomeCardModel(
-      //   id: 'explore_ju_no_login',
-      //   type: MSXHomeCardType.exploreJuNoLogin,
-      //   isVisible: true,
-      //   showWhenLoggedIn: false,
-      //   showWhenNotLoggedIn: true, // 探索JU（未登录版）只在未登录时显示
-      // ),
       MSXHomeCardModel(
         id: 'quick_actions',
         type: MSXHomeCardType.quickActions,
@@ -78,14 +70,7 @@ class MSXHomeCardStorageService extends GetxService {
         showWhenLoggedIn: true,
         showWhenNotLoggedIn: true, // 首页轮播图在登录和未登录时均显示
       ),
-      // MSXHomeCardModel(
-      //   id: 'explore_ju',
-      //   type: MSXHomeCardType.exploreJu,
-      //   isVisible: true,
-      //   showWhenLoggedIn: true,
-      //   showWhenNotLoggedIn: false, // 探索JU（登录版）只在登录时显示
-      // ),
-      // 核心市场卡片 - 这四个卡片的顺序可以编辑，放在探索JU后边，社区卡片前边
+      // 市场卡片
       // MSXHomeCardModel(
       //   id: 'spotlight_coin',
       //   type: MSXHomeCardType.spotlightCoin,
@@ -158,9 +143,11 @@ class MSXHomeCardStorageService extends GetxService {
         final jsonList = jsonDecode(jsonString) as List<dynamic>;
         final savedCards = jsonList.map((json) => MSXHomeCardModel.fromJson(json)).toList();
         // 交易所矩阵-搜索转移到头部，暂时去首页列表中的搜索卡片
-        // 交易所矩阵-暂无探索Ju模块，暂时去掉
+        // 清除旧探索卡片，同时兼容曾经保存的卡片 ID。
         savedCards.removeWhere((item) =>
             item.type == MSXHomeCardType.community ||
+            item.type == MSXHomeCardType.exploreJu ||
+            item.type == MSXHomeCardType.exploreJuNoLogin ||
             item.id == 'community' ||
             item.id == 'search' ||
             item.id == 'explore_ju_no_login' ||

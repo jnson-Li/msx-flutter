@@ -424,7 +424,6 @@ class MSXRouterManifest {
   static const futuresCalculatorPath = '/futures-caculator-page';
 
   /// jupay main entry
-  static const msxPayHome = '/ju_pay_home';
 
   /// 通知
   static const notifications = '/notifications';

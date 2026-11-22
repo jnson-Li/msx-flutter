@@ -167,18 +167,18 @@ String getBuyCoinStatus(BuildContext context, int? type) {
   }
 }
 
-/// 划转记录方向里的账户。未识别的类型仍按现货展示。
+/// 划转记录方向里的账户。缺失时沿用现货，未识别的类型显示占位。
 enum MSXTransferDirectionAccount {
   spot,
   margin,
   usdtFutures,
   coinFutures,
   chain,
-  juPay,
   stock,
   fund,
   rwaSpot,
   rwaContract,
+  unknown,
 }
 
 MSXTransferDirectionAccount transferDirectionAccount(String? type) {
@@ -191,8 +191,6 @@ MSXTransferDirectionAccount transferDirectionAccount(String? type) {
       return MSXTransferDirectionAccount.coinFutures;
     case 'CE_DEFI':
       return MSXTransferDirectionAccount.chain;
-    case 'JU_PAY':
-      return MSXTransferDirectionAccount.juPay;
     case 'EQUITY':
       return MSXTransferDirectionAccount.stock;
     case 'FUND':
@@ -202,8 +200,11 @@ MSXTransferDirectionAccount transferDirectionAccount(String? type) {
     case 'FUTURES_RWA_U':
       return MSXTransferDirectionAccount.rwaContract;
     case 'SPOT':
-    default:
+    case '':
+    case null:
       return MSXTransferDirectionAccount.spot;
+    default:
+      return MSXTransferDirectionAccount.unknown;
   }
 }
 
@@ -217,8 +218,6 @@ String getTransferAccount(BuildContext context, String? type) {
       return context.l10n().wallet_b_contract_account_f;
     case MSXTransferDirectionAccount.chain:
       return context.l10n().wallet_b_chain_account_f;
-    case MSXTransferDirectionAccount.juPay:
-      return context.l10n().wallet_b_msx_pay_account_f;
     case MSXTransferDirectionAccount.stock:
       return context.l10n().home_stocks;
     case MSXTransferDirectionAccount.fund:
@@ -227,6 +226,8 @@ String getTransferAccount(BuildContext context, String? type) {
       return context.l10n().wallet_rwa_spot_tab;
     case MSXTransferDirectionAccount.rwaContract:
       return context.l10n().wallet_rwa_contract_tab;
+    case MSXTransferDirectionAccount.unknown:
+      return '--';
     case MSXTransferDirectionAccount.spot:
       return context.l10n().wallet_crypto_spot_account;
   }

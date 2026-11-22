@@ -7,9 +7,14 @@ import 'package:msx/msx_apis/msx_transfer/msx_transfer_repository.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 
 void main() {
-  test('JuPay 作为转入或转出账户均拒绝提交', () async {
+  test('退役和未知账户作为转入或转出均拒绝提交', () async {
     final repository = MSXTransferRepository();
-    for (final accounts in [['JU_PAY', 'SPOT'], ['SPOT', 'JU_PAY']]) {
+    for (final accounts in [
+      ['JU_PAY', 'SPOT'],
+      ['SPOT', 'JU_PAY'],
+      ['UNKNOWN', 'FUND'],
+      ['FUND', 'UNKNOWN'],
+    ]) {
       await expectLater(
         repository.doTransfer(MSXTransferReq(
           bizId: 'retired-transfer',
@@ -22,7 +27,7 @@ void main() {
         throwsA(isA<StateError>().having(
           (error) => error.message,
           'message',
-          'JuPay transfers are unavailable',
+          'Unsupported transfer account',
         )),
       );
     }
@@ -34,7 +39,6 @@ void main() {
     'FUTURES_U': MSXTransferAccountTag.USDTFutures,
     'FUTURES_C': MSXTransferAccountTag.CoinFutures,
     'CE_DEFI': MSXTransferAccountTag.CeDefi,
-    'JU_PAY': MSXTransferAccountTag.JuPay,
     'EQUITY': MSXTransferAccountTag.Stock,
     'FUND': MSXTransferAccountTag.Fund,
     'RWA_SPOT': MSXTransferAccountTag.RwaSpot,
@@ -50,6 +54,7 @@ void main() {
     null,
     '',
     'UNKNOWN',
+    'JU_PAY',
     'spot',
     ' RWA_SPOT ',
     1
@@ -59,7 +64,7 @@ void main() {
     });
   }
   // 挂载真实本地化环境，确保协议枚举对应正确账户标签而不是非空即可。
-  testWidgets('十种划转账户使用各自本地化名称', (tester) async {
+  testWidgets('现行划转账户使用各自本地化名称', (tester) async {
     await Lokalise.initMock();
     late BuildContext context;
     await tester.pumpWidget(MaterialApp(
@@ -78,7 +83,6 @@ void main() {
       l10n.wallet_crypto_contract_account,
       l10n.wallet_b_contract_account_f,
       l10n.wallet_b_chain_account_f,
-      l10n.wallet_b_msx_pay_account_f,
       l10n.wallet_b_stock_account_f,
       l10n.wallet_new_funding_account,
       l10n.wallet_rwa_spot_tab,

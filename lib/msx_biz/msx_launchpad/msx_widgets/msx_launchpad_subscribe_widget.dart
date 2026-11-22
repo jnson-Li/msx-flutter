@@ -449,21 +449,6 @@ class MSX_LaunchpadSubscribeWidgetState extends State<MSXLaunchpadSubscribeWidge
                   '${context.l10n().jc_available_balance}($currencyPayName)',
                   style: context.h4(),
                 ),
-                // const SizedBox(width: 8),
-                // InkWell(
-                //   onTap: () {
-                //     context.popHybrid();
-                //     pushToTransfer(
-                //         to: 'SPOT',
-                //         from: 'FUTURES_U',
-                //         currency: widget.model.currencyPay);
-                //   },
-                //   child: SvgPicture.asset(
-                //     context.asset(MsximageAsset.assetSvgMsxLaunchpadAdd),
-                //     width: 14,
-                //     height: 14,
-                //   ),
-                // ),
                 const Spacer(),
                 Text(
                   '${_availableAmount?.toDecimalString(scale: payPrecision, mode: MSXRoundingMode.floor) ?? zeroFormatted()}',

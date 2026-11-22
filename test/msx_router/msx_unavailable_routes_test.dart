@@ -57,7 +57,7 @@ void main() {
     }
   });
 
-  test('JuPay 旧链接和划转参数退役，内部资金划转与 XCard 入口保留', () {
+  test('旧 JuPay 地址不触发专用跳转，现有入口继续正常处理', () {
     for (final path in [
       '/ju_pay_home',
       '/ju_pay_home/savo_buy',
@@ -71,16 +71,15 @@ void main() {
       'msxpro://app.com/ju_pay_home/aeon_pay_confirm',
       'jcappinternal://jcapp.com/ju_pay_home/qr',
       'msxpro://app.com/scanPayOrder?prepayid=1',
-      '/transfer?from=SPOT&to=JU_PAY',
-      '/transfer_main?fromAccount=JU_PAY&toAccount=SPOT',
-      '/transfer_currency?fromAccount=SPOT&toAccount=JU_PAY',
-      '/transfer_market?fromAccount=SPOT&toAccount=JU_PAY',
     ]) {
-      expect(MSXUnavailableRoutes.blocks(path), isTrue, reason: path);
-      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/',
+      expect(MSXUnavailableRoutes.blocks(path), isFalse, reason: path);
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), isNull,
           reason: path);
     }
     for (final path in [
+      '/transfer_main?fromAccount=JU_PAY&toAccount=SPOT',
+      '/transfer_currency?fromAccount=SPOT&toAccount=JU_PAY',
+      '/transfer_market?fromAccount=SPOT&toAccount=JU_PAY',
       '/xcard',
       '/xcard/main',
       '/global-transfer',
@@ -251,34 +250,6 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     router.dispose();
-  });
-
-  testWidgets('冷启动和运行中打开旧 JuPay 流水都回到首页', (tester) async {
-    const legacyHistory = '/ju_pay_home/transaction_record';
-    final router = GoRouter(
-      initialLocation: legacyHistory,
-      redirect: (_, state) =>
-          MSXRedirectRouteHandler.handleInitialRoute(state.location),
-      routes: [
-        _page('/', 'app-home'),
-        _page('/source', 'source'),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    expect(find.text('app-home'), findsOneWidget);
-
-    router.go('/source');
-    await tester.pumpAndSettle();
-    MSXNativeRouteHandler.handleNativeUri(
-      tester.element(find.text('source')),
-      'jcappinternal://jcapp.com$legacyHistory',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('app-home'), findsOneWidget);
-    expect(router.canPop(), isFalse);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('冷启动进入红包旧地址时显示首页', (tester) async {
