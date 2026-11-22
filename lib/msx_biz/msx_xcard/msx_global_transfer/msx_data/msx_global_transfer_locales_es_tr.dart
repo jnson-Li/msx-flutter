@@ -283,8 +283,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesEsTr =
     'field_payee_currency_invalid_end': 'Solo se permiten letras y dígitos',
     'field_payee_currency_invalid_number_only':
         'Solo se permiten cadenas formadas por dígitos, con al menos un dígito',
-    'field_payee_currency_invalid_format_description':
-        'Los primeros 4 caracteres deben ser letras mayúsculas, el 5.º debe ser 0 y los últimos 6 deben ser letras mayúsculas o dígitos, para un total de 11 caracteres',
     'field_payee_currency_invalid_format_description_2':
         'Solo se permiten letras y dígitos, con una longitud mínima de 1 carácter',
     'field_payee_currency_invalid_format_description_3':
@@ -723,8 +721,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesEsTr =
         'Yalnızca harf ve rakamlara izin verilir',
     'field_payee_currency_invalid_number_only':
         'Yalnızca rakamlara izin verilir ve en az bir rakam olmalıdır',
-    'field_payee_currency_invalid_format_description':
-        'İlk 4 karakter büyük harf, 5. karakter 0 ve son 6 karakter büyük harf veya rakam olmalıdır (toplam 11 karakter)',
     'field_payee_currency_invalid_format_description_2':
         'En az 1 karakter uzunluğunda yalnızca harf ve rakamlara izin verilir',
     'field_payee_currency_invalid_format_description_3':

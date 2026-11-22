@@ -74,10 +74,37 @@ void main() {
     }
   });
 
+  test('红包共用关闭图标及印度国旗仍打包', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    for (final path in [
+      'assets/msxImage/msx_home_close.svg',
+      'assets/images/country/IN.png',
+    ]) {
+      expect(manifest.listAssets(), contains(path), reason: path);
+      expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0),
+          reason: path);
+    }
+  });
+
   test('退役资源的迁移前后路径均不打包', () async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final bundled = manifest.listAssets().toSet();
+    expect(bundled, isNot(contains('assets/images/currency/INR.svg')));
     const retired = <String, String>{
+      'assets/imageRes/coinvex_icons_inr_icon.svg':
+          'assets/msxImage/msx_icons_inr_icon.svg',
+      'assets/imageRes/coinvex_home_red_packet_empty_error.webp':
+          'assets/msxImage/msx_home_red_packet_empty_error.webp',
+      'assets/imageRes/coinvex_home_red_packet_expire_error.webp':
+          'assets/msxImage/msx_home_red_packet_expire_error.webp',
+      'assets/imageRes/coinvex_home_red_packet_limit_error.webp':
+          'assets/msxImage/msx_home_red_packet_limit_error.webp',
+      'assets/imageRes/coinvex_home_red_packet_repeat_error.webp':
+          'assets/msxImage/msx_home_red_packet_repeat_error.webp',
+      'assets/imageRes/coinvex_home_red_packet_take_success.webp':
+          'assets/msxImage/msx_home_red_packet_take_success.webp',
+      'assets/imageRes/coinvex_invitation_red_packet_arrow_icon.webp':
+          'assets/msxImage/msx_invitation_red_packet_arrow_icon.webp',
       'assets/imageRes/coinvex_home_edit_logo.png':
           'assets/msxImage/msx_home_edit_logo.png',
       'assets/imageRes/coinvex_home_eye-show-close.svg':

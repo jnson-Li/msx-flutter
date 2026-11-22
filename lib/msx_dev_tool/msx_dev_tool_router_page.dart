@@ -138,36 +138,6 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
                 ],
               ),
               
-              // 红包功能组
-              _buildSectionCard(
-                title: '🧧 红包功能',
-                icon: Icons.card_giftcard,
-                color: Colors.red,
-                children: [
-                  _buildActionTile(
-                    icon: Icons.history,
-                    title: '红包历史记录',
-                    subtitle: '查看红包发放历史',
-                    onTap: () => _pushToPage(MSXRouterManifest.redPacketHistoryPath, context),
-                    color: Colors.red,
-                  ),
-                  _buildActionTile(
-                    icon: Icons.send,
-                    title: '发红包',
-                    subtitle: '创建新的红包',
-                    onTap: () => _pushToPage('/red-packet-main', context),
-                    color: Colors.red,
-                  ),
-                  _buildActionTile(
-                    icon: Icons.check_circle,
-                    title: '发红包成功',
-                    subtitle: '红包发送成功页面',
-                    onTap: () => _pushToPage('/red-packet-succeed', context),
-                    color: Colors.red,
-                  ),
-                ],
-              ),
-              
               // 交易功能组
               _buildSectionCard(
                 title: '💹 交易功能',

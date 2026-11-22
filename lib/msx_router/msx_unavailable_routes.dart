@@ -19,10 +19,6 @@ class MSXUnavailableRoutes {
     '/quick-buy/third-party-payment',
     '/quick-buy/order',
     '/third-pay-order',
-    '/red-packet-main', // 红包首页
-    '/red-packet-succeed', // 发红包成功与分享页
-    '/red-packet-history', // 红包记录
-    '/red-packet-history-detail', // 红包记录详情
     '/finance/launchpool', // 旧质押挖矿入口
   };
 

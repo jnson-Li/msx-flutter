@@ -29,7 +29,6 @@ const Map<String, String> IMAGEMAP = {
   'btc': MsximageAsset.assetSvgMsxWalletsBtc,
   'usdt': MsximageAsset.assetSvgMsxWalletsUsdt,
   'usd': MsximageAsset.assetSvgMsxIconsUsdIcon,
-  'inr': MsximageAsset.assetSvgMsxIconsInrIcon,
   'idr': MsximageAsset.assetSvgMsxIconsIdrIcon,
   'cny': MsximageAsset.assetSvgMsxIconsCnyIcon,
   'hkd': MsximageAsset.assetSvgMsxIconsHkdIcon,
@@ -44,7 +43,7 @@ const Map<String, String> IMAGEMAP = {
 ///货币
 const List<String> CRYPTOS=['BTC','USDT'];
 ///法币
-const List<String> FIATS=['USD','INR','IDR','CNY','HKD','KRW','JPY','EUR','THB','VND','TRY','MYR'];
+const List<String> FIATS=['USD','IDR','CNY','HKD','KRW','JPY','EUR','THB','VND','TRY','MYR'];
 ///默认货币
 const DEFUALTCRYPTOY='USDT';
 ///默认法币

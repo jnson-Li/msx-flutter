@@ -9,13 +9,13 @@ Set<String> _extractPlaceholders(String text) =>
 
 void main() {
   group('msxGlobalTransferLocalesThVi 全球速汇多语言词典单元测试', () {
-    test('泰语 (th) 与 越南语 (vi) 均完整覆盖 378 个键且占位符一致', () {
+    test('泰语 (th) 与 越南语 (vi) 均完整覆盖 377 个键且占位符一致', () {
       final dict1 = msxGlobalTransferLocalesThVi['th'];
       final dict2 = msxGlobalTransferLocalesThVi['vi'];
       expect(dict1, isNotNull);
       expect(dict2, isNotNull);
-      expect(dict1!.length, 378);
-      expect(dict2!.length, 378);
+      expect(dict1!.length, 377);
+      expect(dict2!.length, 377);
       expect(dict2.keys.toSet(), equals(dict1.keys.toSet()));
 
       // 逐键核对双语种非空、占位符对齐及字符集约束

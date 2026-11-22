@@ -27,11 +27,6 @@ List<Map<String, String>> legalTenderConfig = [
     "decimal": "2",
   },
   {
-    "key": "inr",
-    "name": "INR",
-    "decimal": "2",
-  },
-  {
     "key": "idr",
     "name": "IDR",
     "decimal": "2",

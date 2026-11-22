@@ -34,9 +34,11 @@ void main() {
   });
 
   group('MSXGlobalTransferStrings 11 种语言完整性与语言别名归一化测试', () {
-    test('全部 11 种语言均完整覆盖 378 个基础键且占位符与 zh/en 严格一致', () {
+    test('全部 11 种语言均完整覆盖 377 个基础键且占位符与 zh/en 严格一致', () {
       final baseKeys = MSXGlobalTransferStrings.allBaseKeys;
-      expect(baseKeys.length, greaterThanOrEqualTo(378));
+      expect(baseKeys.length, greaterThanOrEqualTo(377));
+      expect(baseKeys,
+          isNot(contains('field_payee_currency_invalid_format_description')));
       expect(MSXGlobalTransferStrings.appSupportedLanguageCodes.length, 11);
 
       // 遍历 11 种应用语言校验非空、命中字典、占位符一致性与汉字残留拦截

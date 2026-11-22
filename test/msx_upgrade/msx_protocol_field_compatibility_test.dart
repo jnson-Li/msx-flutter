@@ -10,6 +10,14 @@ import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 
 void main() {
+  test('退役红包业务码仍按通用安全认证协议解析', () {
+    expect(MSXFaBizType.fromString('125'), MSXFaBizType.redPackLimit);
+    expect(MSXFaBizType.fromString('126'), MSXFaBizType.redPack);
+    expect(MSXFaBizType.redPackLimit.codeType, isNull);
+    expect(MSXFaBizType.redPack.codeType, isNull);
+    expect(MSXFaBizType.fromString('101'), MSXFaBizType.withdraw);
+  });
+
   // 接口属性名与品牌命名分离：两个资产入口均使用原字段，金额字符串不转换。
   test('首页和钱包使用 jupay 属性读取 JU_PAY 资产', () {
     const amount = '9007199254740993.000000000000000001';

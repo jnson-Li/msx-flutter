@@ -111,7 +111,6 @@ class MSXWalletSelectFiatCurrencyState
             // _localDataStore.setString(localSelectCoinKey, currency);
             MSXMMKVUtil.setString(localSelectCoinKey, currency);
           } else if (currency.toLowerCase() == "usd" ||
-              currency.toLowerCase() == "inr" ||
               currency.toLowerCase() == "idr" ||
               currency.toLowerCase() == "cny" ||
               currency.toLowerCase() == "hkd" ||

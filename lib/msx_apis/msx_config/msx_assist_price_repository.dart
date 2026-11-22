@@ -22,7 +22,6 @@ class MSXAssistPriceRepository {
     {'key': 'usd', 'name': 'USD', 'note': '\$', 'decimal': '2'},
     {'key': 'cny', 'name': 'CNY', 'note': '￥', 'decimal': '2'},
     {'key': 'krw', 'name': 'KRW', 'note': '₩', 'decimal': '0'},
-    {'key': 'inr', 'name': 'INR', 'note': '₹', 'decimal': '2'},
     {'key': 'idr', 'name': 'IDR', 'note': 'Rp', 'decimal': '2'},
     {'key': 'pbp', 'name': 'PHP', 'note': '₱', 'decimal': '2'},
     {'key': 'khr', 'name': 'KHR', 'note': '៛', 'decimal': '2'},
@@ -54,7 +53,7 @@ class MSXAssistPriceRepository {
   void updateAssistPrice() {
     _isLoading = true;
     const converts =
-        'btc,usdt,usd,inr,idr,cny,krw,jpy,hkd,eur,thb,vnd,try,myr';
+        'btc,usdt,usd,idr,cny,krw,jpy,hkd,eur,thb,vnd,try,myr';
     MSXFinanceRepository().getCurrencyConvert(converts: converts).then((value) {
       _isLoading = false;
 

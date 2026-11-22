@@ -35,7 +35,6 @@ class MSXConvertRepository {
     'CNY',
     'HKD',
     'KRW',
-    'INR',
     'IDR',
     'PHP',
     'KHR',
@@ -47,7 +46,7 @@ class MSXConvertRepository {
     'TRY'
   ];
 
-  /// 获取显示的法币单位：¥，₩，₹，Rp，$
+  /// 获取显示的法币单位：¥，₩，Rp，$
   String getLegalTenderUnit({String? currency}) {
     var coin = currency ?? _currency;
     return MSXAssistPriceRepository().getFiatSymbol(coin) ?? '\$';
@@ -64,5 +63,9 @@ class MSXConvertRepository {
   }
 
   /// 获取折合法币 (UI 页面通常读取 currency)。
-  Future<String> getCurrency() async => _read(currencyKey) ?? 'USD';
+  Future<String> getCurrency() async {
+    final currency = _read(currencyKey);
+    // 旧版本选中过 INR 的用户恢复默认计价币。
+    return currency?.trim().toUpperCase() == 'INR' ? 'USD' : currency ?? 'USD';
+  }
 }

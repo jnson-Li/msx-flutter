@@ -83,9 +83,6 @@ class MSXHomeRepository {
   /// 上报广告点击事件
   String get _adClickReport => '$_jcApp/public/ad/new/click/report';
 
-  /// 领红包
-  String get _redPacketTake => '/ex/act/public/redPacket/take';
-
   /// 获取私钥,二维码
   String get _qrKey => '$_uaUaa/authorize/token/qrKey';
 
@@ -313,14 +310,6 @@ extension MSXHomeRequest on MSXHomeRepository {
   Future reportAdEvent({String? code}) async {
     final result = await MSXRequest().get(path: '$_adClickReport/$code');
     return result;
-  }
-
-  /// 领[redPacketId]的红包
-  Future<MSXRedPacketTakeRecord?> takeRedPacket(
-      {required String redPacketId}) async {
-    final result = await MSXRequest()
-        .post(path: _redPacketTake, data: {'redPacketId': redPacketId});
-    return result != null ? MSXRedPacketTakeRecord.fromJson(result) : null;
   }
 
   /// 获取私钥,二维码

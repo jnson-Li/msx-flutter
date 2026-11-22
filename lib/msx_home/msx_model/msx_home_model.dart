@@ -571,55 +571,6 @@ class MSXHomeAdModel {
   }
 }
 
-class MSXRedPacketTakeRecord {
-  int? accountId;
-  int? createdTime;
-  int? currencyId;
-  int? fromId;
-  String? id;
-  int? isNewUser;
-  String? mobile;
-  String? redPacketId;
-  // [ EXPIRED, INIT, RECEIVED, TRANSFERRING, TRANSFER_FAIL ]
-  String? status;
-  num? takeAmount;
-  int? tenantId;
-  int? updatedTime;
-  int? userId;
-
-  MSXRedPacketTakeRecord({
-    this.accountId,
-    this.createdTime,
-    this.currencyId,
-    this.fromId,
-    this.id,
-    this.isNewUser,
-    this.mobile,
-    this.redPacketId,
-    this.status,
-    this.takeAmount,
-    this.tenantId,
-    this.updatedTime,
-    this.userId,
-  });
-
-  MSXRedPacketTakeRecord.fromJson(Map<String, dynamic> json) {
-    accountId = json['accountId'];
-    createdTime = json['createdTime'];
-    currencyId = json['currencyId'];
-    fromId = json['fromId'];
-    id = json['id'];
-    isNewUser = json['isNewUser'];
-    mobile = json['mobile'];
-    redPacketId = json['redPacketId'];
-    status = json['status'];
-    takeAmount = json['takeAmount'];
-    tenantId = json['tenantId'];
-    updatedTime = json['updatedTime'];
-    userId = json['userId'];
-  }
-}
-
 class MSXQrLoginPrivateKey {
   String? qrKey;
   String? privateKey;

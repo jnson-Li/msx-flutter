@@ -84,6 +84,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('钱包和设置不再提供 INR 计价，历史偏好回到 USD', (tester) async {
+    final repository = MSXConvertRepository.forTesting(
+      read: (_) => 'INR',
+      write: (_, __) => true,
+    );
+    expect(await repository.getCurrency(), 'USD');
+    expect(repository.setCurrency('INR'), isFalse);
+    final router = await open(tester, repository);
+    router.push('/wallet-currency');
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(MSXWalletSelectFiatCurrency));
+    await tester.tap(find.text(Lt.of(context).change_fiat_name));
+    await tester.pumpAndSettle();
+
+    expect(find.text('INR'), findsNothing);
+    expect(find.text('USD'), findsOneWidget);
+
+    router.go('/currency');
+    await tester.pumpAndSettle();
+    await search(tester, 'INR');
+    expect(find.text('INR'), findsOneWidget); // 仅搜索框中的输入值
+    expect(find.byType(MSXEmptyDataWidget), findsOneWidget);
+  });
+
   bool selected(WidgetTester tester, String currency) {
     final row = find
         .ancestor(of: find.text(currency), matching: find.byType(InkWell))

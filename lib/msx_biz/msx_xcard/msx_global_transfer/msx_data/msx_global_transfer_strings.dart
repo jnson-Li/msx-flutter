@@ -299,8 +299,6 @@ class MSXGlobalTransferStrings {
           '只允许输入由英文字母、空格、点（.）、逗号（,）、横杠（-）组成，并且至少1个字符',
       'field_payee_currency_invalid_end': '只允许是字母和数字',
       'field_payee_currency_invalid_number_only': '只允许输入由数字组成，且至少有一个数字',
-      'field_payee_currency_invalid_format_description':
-          '必须是前4位大写字母，第5位固定是0，后6位是大写字母或数字，总共11位',
       'field_payee_currency_invalid_format_description_2':
           '只允许输入字母和数字,且长度至少1个字符',
       'field_payee_currency_invalid_format_description_3':
@@ -687,8 +685,6 @@ class MSXGlobalTransferStrings {
           '只允許輸入由英文字母、空格、點（.）、逗號（,）、橫槓（-）組成，且至少 1 個字元',
       'field_payee_currency_invalid_end': '只允許為字母和數字',
       'field_payee_currency_invalid_number_only': '只允許輸入由數字組成，且至少有 1 個數字',
-      'field_payee_currency_invalid_format_description':
-          '必須是前 4 位大寫字母，第 5 位固定為 0，後 6 位為大寫字母或數字，總共 11 位',
       'field_payee_currency_invalid_format_description_2':
           '只允許輸入字母和數字，且長度至少 1 個字元',
       'field_payee_currency_invalid_format_description_3':
@@ -1093,8 +1089,6 @@ class MSXGlobalTransferStrings {
       'field_payee_currency_invalid_end': 'Only letters and digits are allowed',
       'field_payee_currency_invalid_number_only':
           'Only digits are allowed, and there must be at least one digit',
-      'field_payee_currency_invalid_format_description':
-          'The first 4 characters must be uppercase letters, the 5th must be 0, and the last 6 must be uppercase letters or digits, for a total of 11 characters',
       'field_payee_currency_invalid_format_description_2':
           'Only letters and digits are allowed, with a minimum length of 1 character',
       'field_payee_currency_invalid_format_description_3':

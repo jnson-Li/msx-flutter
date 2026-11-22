@@ -169,10 +169,6 @@ void main() {
     expect(MSXUnavailableRoutes.blocks('/finance?index=financial'), isFalse);
     for (final path in [
       '/finance/launchpool?index=1',
-      '/red-packet-main',
-      '/red-packet-history',
-      '/red-packet-succeed',
-      'jcappinternal://jcapp.com/red-packet-history-detail?id=42',
       '/web3WalletEntry/dAppSearch',
     ]) {
       expect(MSXUnavailableRoutes.blocks(path), isTrue, reason: path);
@@ -252,16 +248,31 @@ void main() {
     router.dispose();
   });
 
-  testWidgets('冷启动进入红包旧地址时显示首页', (tester) async {
+  test('旧红包路径及内部链接均不触发专用重定向', () {
+    for (final path in [
+      '/red-packet-main?id=42',
+      '/red-packet-history',
+      '/red-packet-succeed',
+      'jcappinternal://jcapp.com/red-packet-history-detail?id=42',
+    ]) {
+      expect(MSXUnavailableRoutes.blocks(path), isFalse, reason: path);
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), isNull,
+          reason: path);
+    }
+  });
+
+  testWidgets('冷启动旧红包地址进入普通未匹配路由处理', (tester) async {
     final router = GoRouter(
       initialLocation: '/red-packet-main?id=42',
       redirect: (_, state) =>
           MSXRedirectRouteHandler.handleInitialRoute(state.location),
+      errorBuilder: (_, __) => const Scaffold(body: Text('unmatched-route')),
       routes: [_page('/', 'app-home')],
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('app-home'), findsOneWidget);
+    expect(find.text('unmatched-route'), findsOneWidget);
+    expect(find.text('app-home'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     router.dispose();

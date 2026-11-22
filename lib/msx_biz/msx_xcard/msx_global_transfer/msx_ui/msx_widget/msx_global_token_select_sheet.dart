@@ -82,7 +82,6 @@ class _MSXGlobalTokenSelectSheetState
     'KRW': 'KR',
     'MNT': 'MN',
     'USD': 'US',
-    'INR': 'IN',
     'IDR': 'ID',
     'MYR': 'MY',
     'PHP': 'PH',

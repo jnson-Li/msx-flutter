@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 enum MSXWalletShowFreezeType {
   withdraw,
-  sendRed,
   p2p,
 }
 
@@ -14,7 +13,6 @@ extension MSXWalletShowFreezeTypeExtension on MSXWalletShowFreezeType {
     switch (this) {
       case MSXWalletShowFreezeType.withdraw:
         return context.l10n().withdraw_limit;
-      case MSXWalletShowFreezeType.sendRed:
       case MSXWalletShowFreezeType.p2p:
         return context.l10n().withdraw_unlocked_freeze_amount;
       default:
@@ -26,8 +24,6 @@ extension MSXWalletShowFreezeTypeExtension on MSXWalletShowFreezeType {
     switch (this) {
       case MSXWalletShowFreezeType.withdraw:
         return context.l10n().withdraw_unlocked_T_limit_content_fait;
-      case MSXWalletShowFreezeType.sendRed:
-        return context.l10n().send_red_unlocked_T_limit_content_fait;
       case MSXWalletShowFreezeType.p2p:
         return context.l10n().p2p_unlocked_T_limit_content_fait;
       default:
@@ -39,24 +35,10 @@ extension MSXWalletShowFreezeTypeExtension on MSXWalletShowFreezeType {
     switch (this) {
       case MSXWalletShowFreezeType.withdraw:
         return context.l10n().withdraw_unlocked_deposit_lock_content;
-      case MSXWalletShowFreezeType.sendRed:
       case MSXWalletShowFreezeType.p2p:
         return context.l10n().send_red_unlocked_deposit_lock_content;
       default:
         return context.l10n().withdraw_unlocked_deposit_lock_content;
-    }
-  }
-
-  String getDescForSendRed(BuildContext context) {
-    switch (this) {
-      case MSXWalletShowFreezeType.withdraw:
-        return context.l10n().withdraw_unlocked_T_limit_content_red_packet;
-      case MSXWalletShowFreezeType.sendRed:
-        return context.l10n().send_red_unlocked_T_limit_content_red_packet;
-      case MSXWalletShowFreezeType.p2p:
-        return context.l10n().p2p_unlocked_T_limit_content_red_packet;
-      default:
-        return context.l10n().withdraw_unlocked_T_limit_content_red_packet;
     }
   }
 }
@@ -77,7 +59,7 @@ class MSXWalletShowFreezePage extends StatelessWidget {
   }
 
   Widget freezeDetail(BuildContext context) {
-    List<MSXRiskFreezeTotalDetail> details = risk.details ?? [];
+    final details = risk.details?.where((detail) => detail.type != 2) ?? [];
     return Column(
       children: [
         const SizedBox(
@@ -177,12 +159,6 @@ class MSXWalletShowFreezePage extends StatelessWidget {
         title = context.l10n().withdraw_unlocked_deposit_lock;
         desc = type.getDescForDesposit(context) +
             context.l10n().withdraw_unlock_confirm_assets.format([currencys]);
-        break;
-      case 2: // 红包
-        title = context.l10n().withdraw_unlocked_nex_limit;
-        desc = type
-            .getDescForSendRed(context)
-            .format([deatil.unLockTime?.toString().toTimeString() ?? '']);
         break;
       default:
     }

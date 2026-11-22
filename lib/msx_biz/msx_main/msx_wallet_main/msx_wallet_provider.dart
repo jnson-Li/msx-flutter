@@ -11,7 +11,6 @@ const Map<String, String> walletAssistDic = {
   "JPY": "￥",
   "USD": "\$",
   "IDR": "Rp",
-  "INR": "₹",
   "KRW": "₩",
   "HKD": "HK\$",
   "EUR": "€",

@@ -293,8 +293,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesIdMs =
         'Hanya huruf dan angka yang diperbolehkan',
     'field_payee_currency_invalid_number_only':
         'Hanya angka yang diperbolehkan, minimal satu angka',
-    'field_payee_currency_invalid_format_description':
-        '4 karakter pertama harus huruf besar, karakter ke-5 harus 0, dan 6 karakter terakhir harus huruf besar atau angka (total 11 karakter)',
     'field_payee_currency_invalid_format_description_2':
         'Hanya huruf dan angka yang diperbolehkan, minimal 1 karakter',
     'field_payee_currency_invalid_format_description_3':
@@ -726,8 +724,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesIdMs =
     'field_payee_currency_invalid_end': 'Hanya huruf dan angka dibenarkan',
     'field_payee_currency_invalid_number_only':
         'Hanya angka dibenarkan dan mesti ada sekurang-kurangnya satu angka',
-    'field_payee_currency_invalid_format_description':
-        '4 aksara pertama mestilah huruf besar, aksara ke-5 mestilah 0, dan 6 aksara terakhir mestilah huruf besar atau angka (jumlah 11 aksara)',
     'field_payee_currency_invalid_format_description_2':
         'Hanya huruf dan angka dibenarkan, panjang minimum 1 aksara',
     'field_payee_currency_invalid_format_description_3':

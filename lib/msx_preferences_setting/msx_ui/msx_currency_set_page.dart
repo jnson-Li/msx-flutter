@@ -148,8 +148,6 @@ class MSXCurrencyModel {
       MSXCurrencyModel(
           key: 'krw', icon: MsximageAsset.assetSvgMsxIconsKrwIcon, content: 'KRW'),
       MSXCurrencyModel(
-          key: 'inr', icon: MsximageAsset.assetSvgMsxIconsInrIcon, content: 'INR'),
-      MSXCurrencyModel(
           key: 'idr', icon: MsximageAsset.assetSvgMsxIconsIdrIcon, content: 'IDR'),
       MSXCurrencyModel(
           key: 'cny', icon: MsximageAsset.assetSvgMsxIconsCnyIcon, content: 'CNY'),

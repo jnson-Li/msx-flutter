@@ -8,11 +8,17 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_ui/msx_widget/msx_
 import 'package:msx/msx_common/msx_common_export.dart';
 
 class _FakeEurLogoTransferRepository extends MSXGlobalTransferRepository {
+  _FakeEurLogoTransferRepository({this.onlyInr = false});
+
+  final bool onlyInr;
   @override
   Future<dynamic> getAvailableCurrencies([Map<String, dynamic>? data]) async {
+    const retiredCurrency = {'payoutCurrency': ' inr '};
+    if (onlyInr) return {'code': 0, 'data': [retiredCurrency]};
     return {
       'code': 0,
       'data': [
+        retiredCurrency,
         {
           'payoutCurrency': 'EUR',
           'currencyNameEn': 'Euro',
@@ -161,6 +167,29 @@ Widget _buildHostApp({VoidCallback? onCurrencySelected}) {
 }
 
 void main() {
+  test('全球速汇过滤 INR 并默认选择其余可用币种', () async {
+    final controller = MSXGlobalTransferController(
+      repository: _FakeEurLogoTransferRepository(),
+    );
+    await controller.fetchCurrencies();
+    expect(controller.currencies, hasLength(7));
+    expect(controller.selectedCurrency.value?['payoutCurrency'], 'EUR');
+    controller.selectCurrency({'payoutCurrency': 'INR'});
+    expect(controller.selectedCurrency.value?['payoutCurrency'], 'EUR');
+  });
+
+  test('全球速汇只收到 INR 时没有可选币种', () async {
+    final controller = MSXGlobalTransferController(
+      repository: _FakeEurLogoTransferRepository(onlyInr: true),
+    );
+    controller.selectedCurrency.value = {'payoutCurrency': 'INR'};
+    await controller.fetchCurrencies();
+    expect(controller.currencies, isEmpty);
+    expect(controller.selectedCurrency.value, isNull);
+    expect(controller.currencyLoadError.value, isFalse);
+  });
+
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {

@@ -448,13 +448,22 @@ class MSXGlobalTransferController extends GetxController {
     }
   }
 
+  bool _isRetiredPayoutCurrency(dynamic currency) =>
+      currency is Map &&
+      currency['payoutCurrency']?.toString().trim().toUpperCase() == 'INR';
+
   /// 1. 获取支持的币种列表并设定初始币种（失败时标记 currencyLoadError 支持重试）
   Future<void> fetchCurrencies() async {
     currencyLoadError.value = false;
     try {
       final res = await _repository.getAvailableCurrencies();
-      final list = _extractRecordsList(res);
+      final list = _extractRecordsList(res)
+          .where((item) => !_isRetiredPayoutCurrency(item))
+          .toList();
       currencies.value = list;
+      if (_isRetiredPayoutCurrency(selectedCurrency.value)) {
+        selectedCurrency.value = null;
+      }
       if (list.isNotEmpty) {
         if (selectedCurrency.value == null) {
           selectedCurrency.value = list.first;
@@ -954,6 +963,7 @@ class MSXGlobalTransferController extends GetxController {
 
   /// 切换选中币种：清理旧币种动态表单状态，按最后编辑方向重算金额并刷新当前币种列表
   void selectCurrency(dynamic currency) {
+    if (_isRetiredPayoutCurrency(currency)) return;
     selectedCurrency.value = currency;
     commonFields.clear();
     idTypeSelectValues.clear();

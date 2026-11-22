@@ -10,7 +10,7 @@ import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
 /// 严格对齐 Web 端 `src/view/global-transfer/payer-kyc.jsx` 与 `payee-kyc.jsx`：
 /// 1. 解析 `POST /api/xcard/gt/availableFieldParams` 下发的 `sender` / `receiver` 字段定义、排序、必填项与下拉枚举；
 /// 2. 兼容 `extData` 为 `Map` 或 JSON 字符串的编辑回显，自动将 `senderIdType` / `receiverIdType` 与 `selectValues` 对齐；
-/// 3. 执行必填、最小/最大字符数及币种专属正则校验（含 THB/TWD/CNY/INR/USD 规则）；
+/// 3. 执行必填、最小/最大字符数及币种专属正则校验（含 THB/TWD/CNY/USD 规则）；
 /// 4. 统一处理写接口成功判定（兼容 `MSXDioWrapper.responseWrapper` 在 `code=0, data=null` 时返回 `null`）与 `MSXJCBizError` 错误提示防覆盖。
 class MSXKycDynamicFieldHelper {
   const MSXKycDynamicFieldHelper._();
@@ -1063,9 +1063,7 @@ class MSXKycDynamicFieldHelper {
       return _joinLabelAndRule(
         context,
         label,
-        payoutCurrency == 'INR'
-            ? 'field_payee_currency_invalid_format_description'
-            : 'field_payee_currency_invalid_number_only',
+        'field_payee_currency_invalid_number_only',
       );
     }
 

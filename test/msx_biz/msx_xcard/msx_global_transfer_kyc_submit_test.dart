@@ -234,19 +234,19 @@ void main() {
       );
       expect(twdNameError, '收款人中文名字请输入中文名字');
 
-      // 4. INR 分行代码 IFSC 正则提示校验
-      final inrIfscError = MSXKycDynamicFieldHelper.validateField(
+      // 4. 其他币种的银行分行代码仍按服务端正则校验
+      final branchCodeError = MSXKycDynamicFieldHelper.validateField(
         context: null,
         field: const <String, dynamic>{
           'fieldName': 'receiverBankBranchCode',
           'fieldUserType': 'receiver',
           'required': true,
-          'regex': r'^[A-Z]{4}0[A-Z0-9]{6}$',
+          'regex': r'^[0-9]{6}$',
         },
-        value: '12345',
-        payoutCurrency: 'INR',
+        value: 'A2345',
+        payoutCurrency: 'AUD',
       );
-      expect(inrIfscError, contains('前4位大写字母'));
+      expect(branchCodeError, contains('只允许输入由数字组成'));
     });
 
     test(

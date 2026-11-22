@@ -311,22 +311,11 @@ class MSXRouterManifest {
   /// 扫码登录结果页
   static const qrLoginPath = '/home/qr-login';
 
-  //发红包主页面
-  static const redPacketMainPath = "/red-packet-main";
-
   //现货资产列表
   static const spotAssetCoinList = "/spot-asset-coin-list";
 
-  static const redPacketSucceedPath = "/red-packet-succeed";
-
-  /// 红包收发历史
-  static const redPacketHistoryPath = '/red-packet-history';
-
   //合约信息页面
   static const futuresInformationPage = "/futures_information_page";
-
-  /// 红包领取历史详情
-  static const redPacketHistoryDetailPath = '/red-packet-history-detail';
 
   //邀请返佣
   static const invitationCommissionPath = '/invitation_commission';
@@ -560,27 +549,6 @@ class MSXRouterManifest {
 
   static String stockAllOrdersPage() {
     return stockAllOrders;
-  }
-
-  // 红包发送成功页面
-  static String redPacketSucceed(
-      {required String typeEnum,
-      required String totalAmount, // 红包总额
-      required String coinName, // 币种名称
-      required String redPacketId, // 分享ID
-      required String desc,
-      bool showSucceedTitle = true}) {
-    // 描述
-    return "$redPacketSucceedPath?type=$typeEnum&totalAmount=$totalAmount&coinName=$coinName&redPacketId=$redPacketId&desc=$desc&showSucceedTitle=$showSucceedTitle";
-  }
-
-  /// 红包领取历史详情页面
-  static String redPacketHistoryDetail(
-      {required String redPacketId,
-      required bool isSender,
-      String? senderName,
-      String? takeAmount}) {
-    return '$redPacketHistoryDetailPath?redPacketId=$redPacketId&isSender=$isSender&senderName=$senderName&takeAmount=$takeAmount';
   }
 
   /// onChain K线详情主页

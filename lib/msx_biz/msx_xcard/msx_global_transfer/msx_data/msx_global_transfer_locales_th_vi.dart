@@ -279,8 +279,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesThVi =
     'field_payee_currency_invalid_end': 'อนุญาตเฉพาะตัวอักษรและตัวเลข',
     'field_payee_currency_invalid_number_only':
         'อนุญาตเฉพาะสตริงที่ประกอบด้วยตัวเลขเท่านั้น และต้องมีตัวเลขอย่างน้อยหนึ่งหลัก',
-    'field_payee_currency_invalid_format_description':
-        '4 ตัวอักษรแรกต้องเป็นตัวอักษรตัวพิมพ์ใหญ่ ตัวที่ 5 ต้องเป็นเลข 0 และ 6 ตัวท้ายต้องเป็นตัวอักษรตัวพิมพ์ใหญ่หรือตัวเลข รวมทั้งหมด 11 ตัวอักษร',
     'field_payee_currency_invalid_format_description_2':
         'อนุญาตเฉพาะตัวอักษรและตัวเลข โดยมีความยาวอย่างน้อย 1 ตัวอักษร',
     'field_payee_currency_invalid_format_description_3':
@@ -701,8 +699,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesThVi =
     'field_payee_currency_invalid_end': 'Chỉ cho phép chữ cái và chữ số',
     'field_payee_currency_invalid_number_only':
         'Chỉ cho phép chuỗi gồm toàn chữ số, và phải có ít nhất một chữ số',
-    'field_payee_currency_invalid_format_description':
-        '4 ký tự đầu phải là chữ cái in hoa, ký tự thứ 5 cố định là 0, 6 ký tự cuối là chữ cái in hoa hoặc chữ số, tổng cộng 11 ký tự',
     'field_payee_currency_invalid_format_description_2':
         'Chỉ cho phép chữ cái và chữ số, với độ dài tối thiểu 1 ký tự',
     'field_payee_currency_invalid_format_description_3':

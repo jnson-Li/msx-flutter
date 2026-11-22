@@ -272,8 +272,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesJaKo =
         '英字、スペース、ピリオド（.）、カンマ（,）、ハイフン（-）のみ入力でき、少なくとも 1 文字が必要です',
     'field_payee_currency_invalid_end': '英字と数字のみ許可されます',
     'field_payee_currency_invalid_number_only': '数字のみ入力でき、少なくとも 1 桁を含む必要があります',
-    'field_payee_currency_invalid_format_description':
-        '先頭 4 文字は大文字アルファベット、第 5 文字は固定で 0、最後の 6 文字は大文字アルファベットまたは数字とし、合計 11 文字である必要があります',
     'field_payee_currency_invalid_format_description_2':
         '英字と数字のみ入力でき、長さは少なくとも 1 文字である必要があります',
     'field_payee_currency_invalid_format_description_3':
@@ -667,8 +665,6 @@ const Map<String, Map<String, String>> msxGlobalTransferLocalesJaKo =
     'field_payee_currency_invalid_end': '문자와 숫자만 허용됩니다',
     'field_payee_currency_invalid_number_only':
         '숫자로만 구성되어야 하며 최소 한 자리 이상이어야 합니다',
-    'field_payee_currency_invalid_format_description':
-        '처음 4자는 대문자 알파벳, 5번째 문자는 0이어야 하며, 마지막 6자는 대문자 알파벳 또는 숫자여야 하고 전체 길이는 11자여야 합니다',
     'field_payee_currency_invalid_format_description_2':
         '문자와 숫자만 입력할 수 있으며 길이는 최소 1자 이상이어야 합니다',
     'field_payee_currency_invalid_format_description_3':
