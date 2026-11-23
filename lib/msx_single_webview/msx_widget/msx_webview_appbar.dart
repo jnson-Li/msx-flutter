@@ -122,23 +122,21 @@ class MSXWebViewCloseButton extends StatelessWidget {
     required this.onPressed,
     this.color,
     this.useBackIcon = false,
-    this.useCompactBackLayout = false,
   });
+
+  // 固定返回按钮含 10dp 内边距，左侧预留 6dp 让箭头对齐 App 导航栏。
+  static const fixedBackLeftInset = MSXUIConstants.px_6;
 
   final VoidCallback onPressed;
   final Color? color;
   final bool useBackIcon;
-  final bool useCompactBackLayout;
 
   @override
   Widget build(BuildContext context) {
     final icon = useBackIcon
         ? MsximageAsset.assetSvgMsxIconsIconBack
         : MsximageAsset.assetSvgMsxIconsClose;
-    final compact = useBackIcon && useCompactBackLayout;
-    final size = useBackIcon && !compact
-        ? MSXUIConstants.px_24
-        : MSXUIConstants.px_20;
+    final size = useBackIcon ? MSXUIConstants.px_24 : MSXUIConstants.px_20;
     final tint = ColorFilter.mode(
       color ?? context.cvColors().textFirst,
       BlendMode.srcATop,
@@ -149,7 +147,7 @@ class MSXWebViewCloseButton extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: EdgeInsets.all(compact ? 12 : 10),
+          padding: const EdgeInsets.all(10),
           child: SvgPicture.asset(context.assetNoDark(icon),
               width: size, height: size, colorFilter: tint),
         ),

@@ -44,9 +44,6 @@ class MSX_DappPageState
     extends MSXBaseState<MSXWebViewPage, MSXWebViewController>
     with LifecycleAware, LifecycleMixin {
   static const _loadingFadeDuration = Duration(milliseconds: 400);
-  static final _celebrityPagePath = RegExp(
-    r'^/(?:[^/]+/)?market/(?:chance-list|chance-details/[0-9]+)/?$',
-  );
 
   /// 页面当前是否对用户可见（被其他页面覆盖或 App 退到后台时为 false）。
   bool _isVisible = false;
@@ -274,8 +271,6 @@ class MSX_DappPageState
     required bool hasError,
     required bool showWebViewArea,
   }) {
-    final url = controller.currentProcessUri.value ?? widget.initRequest.url;
-    final matchH5Back = _celebrityPagePath.hasMatch(Uri.tryParse(url)?.path ?? '');
     return Positioned.fill(
       key: const Key('msx-webview-loading-controls'),
       child: SafeArea(
@@ -284,7 +279,6 @@ class MSX_DappPageState
         right: false,
         child: Stack(
           children: [
-            // 进度条在原位置淡出，箭头独立对齐 H5 的 47px 导航栏。
             if (!hasError)
               Positioned(
                 top: MSXUIConstants.px_44,
@@ -297,12 +291,11 @@ class MSX_DappPageState
               ),
             if (showNativeClose)
               Positioned(
-                top: matchH5Back ? 1.5 : 0,
+                top: 0,
                 left: 0,
                 child: _buildNativeClose(
                   hasError: hasError,
                   showWebViewArea: showWebViewArea,
-                  matchH5Back: matchH5Back,
                 ),
               ),
           ],
@@ -314,7 +307,6 @@ class MSX_DappPageState
   Widget _buildNativeClose({
     required bool hasError,
     required bool showWebViewArea,
-    required bool matchH5Back,
   }) {
     final button = Material(
       type: hasError || showWebViewArea
@@ -328,7 +320,6 @@ class MSX_DappPageState
       child: MSXWebViewCloseButton(
         key: const Key('msx-webview-native-close'),
         useBackIcon: true,
-        useCompactBackLayout: matchH5Back,
         color: showWebViewArea
             ? const Color(0xFF412300)
             : controller.isDarkOnlyPage
@@ -341,8 +332,9 @@ class MSX_DappPageState
       top: false,
       bottom: false,
       right: false,
-      // 名人持仓的 H5 按钮从 x=20 开始、宽 24，44dp 原生点击区也以 x=32 居中。
-      minimum: EdgeInsets.only(left: matchH5Back ? 10 : 3),
+      minimum: const EdgeInsets.only(
+        left: MSXWebViewCloseButton.fixedBackLeftInset,
+      ),
       child: showWebViewArea ? _buildNativeCloseDebugOverlay(button) : button,
     );
   }

@@ -291,8 +291,8 @@ void main() {
       expect(find.byType(MSXJCAppBar), findsNothing);
       final webTopLeft = tester.getTopLeft(find.byType(WebViewWidget));
       final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
-      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
-      expectWebViewBounds(tester, icon, const Rect.fromLTWH(13, 10, 24, 24));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(6, 0, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(16, 10, 24, 24));
       expect(tester.getTopLeft(find.byType(LinearProgressIndicator)).dy,
           webTopLeft.dy + 44);
       expect(
@@ -307,7 +307,8 @@ void main() {
 
       expect(close, findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(6, 0, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(16, 10, 24, 24));
 
       platform.navigation.started('https://fixture.example/next?hidNav=false');
       platform.navigation.error(const WebResourceError(
@@ -317,7 +318,8 @@ void main() {
       ));
       await tester.pump();
       expect(close, findsOneWidget);
-      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(6, 0, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(16, 10, 24, 24));
       final l10n = Lt.of(tester.element(close));
       expect(find.text(l10n.webview_load_fail), findsOneWidget);
       await tester.tap(find.text(l10n.auth_retry));
@@ -332,7 +334,7 @@ void main() {
       expect(platform.controller.goBackCalls, 0);
     });
 
-    testWidgets('固定关闭按钮沿用名人持仓网页的返回箭头布局', (tester) async {
+    testWidgets('调试容器的名人持仓详情使用统一返回箭头布局', (tester) async {
       setFixtureUserAgent(null);
       tester.view.padding = const FakeViewPadding(top: 44);
       addTearDown(tester.view.resetPadding);
@@ -348,10 +350,10 @@ void main() {
       expect(tester.widget<SvgPicture>(icon).bytesLoader,
           isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
               MsximageAsset.assetSvgMsxIconsIconBack));
-      expectWebViewBounds(tester, close, const Rect.fromLTWH(10, 1.5, 44, 44));
-      expectWebViewBounds(tester, icon, const Rect.fromLTWH(22, 13.5, 20, 20));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(6, 0, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(16, 10, 24, 24));
       expect(tester.getTopLeft(close).dy,
-          closeTo(44 / tester.view.devicePixelRatio + 1.5, 0.01));
+          closeTo(44 / tester.view.devicePixelRatio, 0.01));
     });
 
     testWidgets('独立测试容器的固定 App 导航栏忽略 hidNav 并显示网页标题',
@@ -562,8 +564,8 @@ void main() {
     expect(tester.getSize(progressBar), Size(pageWidth * 0.4, 2));
     final safeTop = 44 / tester.view.devicePixelRatio;
     final closeBounds = tester.getRect(find.byKey(_closeKey));
-    expect(closeBounds.left, closeTo(10, 0.01));
-    expect(closeBounds.top, closeTo(safeTop + 1.5, 0.01));
+    expect(closeBounds.left, closeTo(6, 0.01));
+    expect(closeBounds.top, closeTo(safeTop, 0.01));
     expect(closeBounds.size, const Size(44, 44));
     final overlayLabel = find.text('App 返回 · 44 × 44 dp · 非导航栏');
     final sizeLabel = find.textContaining(RegExp(r'^WebView .* dp$'));
@@ -603,9 +605,9 @@ void main() {
       matching: find.byType(SvgPicture),
     );
     final iconBounds = tester.getRect(closeIcon).shift(-webBounds.topLeft);
-    expect(iconBounds.left, closeTo(22, 0.01));
-    expect(iconBounds.top, closeTo(13.5, 0.01));
-    expect(tester.getSize(closeIcon), const Size(20, 20));
+    expect(iconBounds.left, closeTo(16, 0.01));
+    expect(iconBounds.top, closeTo(10, 0.01));
+    expect(tester.getSize(closeIcon), const Size(24, 24));
     MSXDevToolConfig.setShowWebViewArea(false);
     await tester.pump();
     expect(overlayLabel, findsNothing);
@@ -618,7 +620,7 @@ void main() {
     expect(Get.isRegistered<MSXWebViewController>(), isFalse);
   });
 
-  testWidgets('名人持仓详情的 App 箭头与 QA 网页坐标对齐', (tester) async {
+  testWidgets('名人持仓详情使用统一返回箭头布局', (tester) async {
     final url = 'https://fixture.example/zh-CN/${msxQuotaCelebrityDetailH5Path(1)}';
     await open(tester, url: url);
     final close = find.byKey(_closeKey);
@@ -630,9 +632,9 @@ void main() {
         const ColorFilter.mode(Color(0xFF0D0E0F), BlendMode.srcATop));
     final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
     expect(tester.getRect(icon).shift(-webTopLeft),
-        const Rect.fromLTWH(22, 13.5, 20, 20));
+        const Rect.fromLTWH(16, 10, 24, 24));
     expect(tester.getRect(close).shift(-webTopLeft),
-        const Rect.fromLTWH(10, 1.5, 44, 44));
+        const Rect.fromLTWH(6, 0, 44, 44));
     await tester.tapAt(tester.getTopLeft(close) + const Offset(2, 2));
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
@@ -659,13 +661,15 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('其他隐藏导航网页保留原有 App 返回按钮布局', (tester) async {
+  testWidgets('其他隐藏导航网页使用统一返回箭头布局', (tester) async {
     await open(tester, url: 'https://fixture.example/preipo?hidNav=true');
     final close = find.byKey(_closeKey);
     final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
     final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
     expect(tester.getRect(close).shift(-webTopLeft),
-        const Rect.fromLTWH(3, 0, 44, 44));
+        const Rect.fromLTWH(6, 0, 44, 44));
+    expect(tester.getRect(icon).shift(-webTopLeft),
+        const Rect.fromLTWH(16, 10, 24, 24));
     expect(
         (tester.widget<SvgPicture>(icon).bytesLoader as SvgAssetLoader).assetName,
         MsximageAsset.assetSvgMsxIconsIconBack);
@@ -813,6 +817,9 @@ void main() {
     expect(close, findsOneWidget);
     expect(tester.getRect(close), loadingCloseBounds);
     final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
+    expect(tester.getRect(icon).shift(-webTopLeft),
+        const Rect.fromLTWH(16, 10, 24, 24));
     expect(tester.widget<SvgPicture>(icon).bytesLoader,
         isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
             MsximageAsset.assetSvgMsxIconsIconBack));

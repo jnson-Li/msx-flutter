@@ -33,13 +33,8 @@ class MSXDevToolWebViewTestPage extends StatefulWidget {
 }
 
 class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
-  static final _celebrityPagePath = RegExp(
-    r'^/(?:[^/]+/)?market/(?:chance-list|chance-details/[0-9]+)/?$',
-  );
-
   late final WebViewController _controller;
   late final bool _isDarkOnlyPage = isDarkOnlyWebViewUrl(widget.uri.toString());
-  late String _currentPath = widget.uri.path;
   String? _title;
   int _progress = 0;
   int _navigation = 0;
@@ -82,19 +77,17 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
       _navigation++;
       _progress = 0;
       _loadFailed = false;
-      _currentPath = widget.uri.path;
     });
     try {
       await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
       if (!isCurrent()) return;
       await _controller.setNavigationDelegate(NavigationDelegate(
-        onPageStarted: (url) {
+        onPageStarted: (_) {
           if (!mounted) return;
           setState(() {
             _navigation++;
             _progress = 0;
             _loadFailed = false;
-            _currentPath = Uri.tryParse(url)?.path ?? '';
           });
         },
         onPageFinished: _onPageFinished,
@@ -218,25 +211,24 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
     );
   }
 
-  // 与通用 WebView 的隐藏导航模式对齐，名人持仓使用网页返回箭头的专用位置。
   Widget _buildFixedCloseButton(BuildContext context) {
-    final matchH5Back = _celebrityPagePath.hasMatch(_currentPath);
     final colors = _isDarkOnlyPage ? MSXColors.dark() : context.cvColors();
     return Positioned(
-      top: matchH5Back ? 1.5 : 0,
+      top: 0,
       left: 0,
       child: SafeArea(
         top: false,
         bottom: false,
         right: false,
-        minimum: EdgeInsets.only(left: matchH5Back ? 10 : 3),
+        minimum: const EdgeInsets.only(
+          left: MSXWebViewCloseButton.fixedBackLeftInset,
+        ),
         child: Material(
           type: _loadFailed ? MaterialType.canvas : MaterialType.transparency,
           color: _loadFailed ? colors.bgFirst : null,
           child: MSXWebViewCloseButton(
             key: const Key('msx-dev-tool-webview-close'),
             useBackIcon: true,
-            useCompactBackLayout: matchH5Back,
             color: colors.textFirst,
             onPressed: _close,
           ),
