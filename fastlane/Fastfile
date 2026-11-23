@@ -486,6 +486,7 @@ lane :ios do |options|
     "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
     "--dart-define=MSX_PACKAGE_PURPOSE=internal"
   ]
+  cmd << "--dart-define=MSX_IOS_TESTFLIGHT=true" if upload_testflight
   cmd << "--dart-define=MSX_LOCAL_BUILD_SEQUENCE=#{display_build_sequence}" if display_build_sequence
   cmd << "--build-name=#{build_name}" if build_name
   cmd << "--build-number=#{build_number}" if build_number

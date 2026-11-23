@@ -24,7 +24,8 @@ def write_build_number_file(*); end
 def write_xcode_build_number(*); end
 def fvm_flutter(*); end
 def ensure_l10n_generated; end
-def fvm_flutter_build(*)
+def fvm_flutter_build(args, **)
+  $build_args = args
   $builds += 1
   raise 'mock build failure' if $scenario == 'build failure'
 end
@@ -53,7 +54,8 @@ rescue => e
   error = e.message
 end
 puts JSON.generate(uploads: $uploads, builds: $builds, error: error,
-  build_config: $ios_options[:build_config], export_options: $ios_options[:export_options])
+  build_config: $ios_options[:build_config], export_options: $ios_options[:export_options],
+  build_args: $build_args)
 ''';
 
   for (final scenario in [
@@ -91,6 +93,10 @@ puts JSON.generate(uploads: $uploads, builds: $builds, error: error,
       expect(data['builds'], 1);
       expect(data['build_config'], 'release');
       expect(data['export_options'], 'ios/ExportOptionsDev.plist');
+      expect(data['build_args'],
+          contains('--dart-define=MSX_PACKAGE_PURPOSE=internal'));
+      expect(data['build_args'],
+          isNot(contains('--dart-define=MSX_IOS_TESTFLIGHT=true')));
       expect(
         data['uploads'],
         scenario == 'disabled' || scenario == 'build failure' ? 0 : 1,

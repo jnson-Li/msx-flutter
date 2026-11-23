@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
@@ -30,7 +31,9 @@ extension MSXUserCenterRequest on MSXUserCenterRepository {
       };
     } else {
       parameters = {
-        "client": MSXAppInfoManager().appInfo?.appChannel == "apple-store" ? "ios" : "ios-enterprise",
+        "client": defaultTargetPlatform == TargetPlatform.iOS
+            ? "ios"
+            : "ios-enterprise",
         "lang": lang,
         "build": MSXAppInfoManager().appInfo?.versionCode,
       };

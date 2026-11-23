@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:app_installer/app_installer.dart';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
@@ -200,8 +202,25 @@ class MSXCheckVersionDialogPageState
     return false;
   }
 
-  /// 跳转APP Store
-  void _launchAppStore() async {
+  Future<void> _launchUpdateLink() async {
+    const isStorePackage =
+        String.fromEnvironment('MSX_PACKAGE_PURPOSE') == 'store';
+    if (defaultTargetPlatform == TargetPlatform.iOS && isStorePackage) {
+      // 商店包只打开本应用的正式商店页，强更也不使用服务端地址或官网兜底。
+      final storeUri = Uri.parse(MSXHostAppRepository.appStoreUrl());
+      try {
+        if (await launchUrl(storeUri, mode: LaunchMode.externalApplication)) {
+          return;
+        }
+      } on PlatformException catch (error) {
+        logger.w('打开 iOS App Store 更新页失败: ${error.code}');
+      }
+      if (mounted) {
+        XCMToast.warning(context.l10n().xcard_application_open_failed);
+      }
+      return;
+    }
+
     final rawUrl = widget.appVersionModel.url;
     if (rawUrl != null && rawUrl.isNotNullOrBlank) {
       final uri = Uri.tryParse(rawUrl);
@@ -304,7 +323,7 @@ class MSXCheckVersionDialogPageState
                           if (_canDownloadApk()) {
                             _doDownload();
                           } else {
-                            _launchAppStore();
+                            unawaited(_launchUpdateLink());
                           }
                         },
                       );

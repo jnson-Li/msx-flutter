@@ -30,6 +30,7 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_m
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_common_button_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
   late bool previousNetworkBlocked;
@@ -78,12 +79,13 @@ void main() {
     await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
         unit: MSXUnitType.amount, loadRepository: false, loadProvider: false,
         configDelay: delayed, settle: false);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     delayed.complete();
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1.000');
     expect(find.text('AAPLUSDT 永续'), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     final disposed = Completer<void>();
     await tester.pumpWidget(const SizedBox());
     await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,

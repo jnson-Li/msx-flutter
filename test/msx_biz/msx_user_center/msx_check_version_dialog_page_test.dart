@@ -1,15 +1,27 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_dialog_page.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const packagePurpose = String.fromEnvironment('MSX_PACKAGE_PURPOSE');
+  const isStorePackage = packagePurpose == 'store';
+  const isTestFlight = bool.fromEnvironment('MSX_IOS_TESTFLIGHT');
+
   setUp(() async {
     await Lokalise.initMock();
   });
@@ -30,6 +42,93 @@ void main() {
       ),
     );
   }
+
+  group('iOS 更新渠道', () {
+    test('iOS 各分发渠道都发送 client=ios，并保留 build 参数', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final appInfoManager = MSXAppInfoManager();
+      final previousAppInfo = appInfoManager.appInfo;
+      final channel = resolveAppChannel(isAndroid: false, isIOS: true);
+      appInfoManager.appInfo = MSXAppInfo(
+        appChannel: channel,
+        versionCode: '100',
+      );
+      addTearDown(() => appInfoManager.appInfo = previousAppInfo);
+
+      RequestOptions? request;
+      final interceptors = MSXRequest().dioForTesting.interceptors;
+      final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+        request = options;
+        handler.resolve(Response<Object>(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'code': 200, 'data': {'build': 101}},
+        ));
+      });
+      interceptors.insert(0, interceptor);
+      addTearDown(() => interceptors.remove(interceptor));
+
+      final version = await MSXUserCenterRepository().getAppVersion();
+
+      expect(request?.method, 'GET');
+      expect(request?.uri.path, '/ex/app/public/app-info/version');
+      if (isStorePackage) {
+        expect(channel, 'apple-store');
+      } else if (isTestFlight) {
+        expect(channel, 'testflight');
+      } else {
+        expect(channel, packagePurpose == 'internal' ? 'AdHoc' : 'ipa');
+      }
+      expect(request?.queryParameters['client'], 'ios');
+      expect(request?.queryParameters['build'], '100');
+      expect(version?.build, 101);
+    });
+
+    for (final url in [
+      null,
+      'https://example.com/internal/install',
+      'itms-beta://testflight',
+    ]) {
+      testWidgets('更新滑块处理服务端地址 $url', (tester) async {
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        final launchedUrls = <String>[];
+        messenger.setMockMethodCallHandler(launcher, (call) async {
+          if (call.method == 'canLaunch') return true;
+          if (call.method == 'launch') {
+            launchedUrls.add((call.arguments as Map)['url'] as String);
+            // 正式包唤起失败时也不能跳转服务端地址或官网。
+            return !isStorePackage || url != 'itms-beta://testflight';
+          }
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+
+        await tester.pumpWidget(buildTestDialog(MSXAppVersionModel(
+          version: '3.2.5',
+          alertType: 0,
+          url: url,
+        )));
+        await tester.pumpAndSettle();
+        await tester.drag(
+            find.byType(MSXSlideToUpdateButton), const Offset(750, 0));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+
+        if (isStorePackage) {
+          expect(launchedUrls, [
+            'https://apps.apple.com/us/app/msx-buy-bitcoin-crypto/id6759999989',
+          ]);
+        } else if (url == null) {
+          expect(Uri.parse(launchedUrls.single).path, endsWith('/app'));
+        } else {
+          expect(launchedUrls, [url]);
+        }
+      }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+    }
+  });
 
   testWidgets('展示版本号、更新内容与滑动更新样式按钮', (tester) async {
     final model = MSXAppVersionModel(

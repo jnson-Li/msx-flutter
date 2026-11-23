@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_spot_asset_cost_repository.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 仅编辑成本价；提交期间阻止关闭和重复提交，失败保留输入。
 Future<bool?> showModifyAssetCostDialog(
@@ -182,12 +183,7 @@ class _ModifyAssetCostState extends State<MSXModifyAssetCostDialog> {
                         color: context.cvColors().main,
                         borderRadius: BorderRadius.circular(3)),
                     child: _saving
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: context.cvColors().textBlack))
+                        ? const MSXLogoLoadingIndicator(size: 18)
                         : Text(context.l10n().confirm,
                             style: context
                                 .h2()

@@ -235,12 +235,21 @@ Future<String> _getAppChannel() async {
       installerStore: packageInfo.installerStore,
     );
   } else {
-    return resolveAppChannel(isAndroid: false);
+    return resolveAppChannel(isAndroid: false, isIOS: Platform.isIOS);
   }
 }
 
-/// 根据安装来源返回渠道；包名标识应用本身，不能用于判断应用商店来源。
-String resolveAppChannel({required bool isAndroid, String? installerStore}) {
+/// iOS 以构建配置区分分发渠道，Android 以实际安装来源区分。
+String resolveAppChannel({
+  required bool isAndroid,
+  bool isIOS = false,
+  String packagePurpose = const String.fromEnvironment('MSX_PACKAGE_PURPOSE'),
+  bool isTestFlight = const bool.fromEnvironment('MSX_IOS_TESTFLIGHT'),
+  String? installerStore,
+}) {
+  if (isIOS && packagePurpose == 'store') return 'apple-store';
+  if (isIOS && isTestFlight) return 'testflight';
+  if (isIOS && packagePurpose == 'internal') return 'AdHoc';
   if (!isAndroid) return 'ipa';
   return installerStore?.toLowerCase() == 'com.android.vending'
       ? 'google-play'

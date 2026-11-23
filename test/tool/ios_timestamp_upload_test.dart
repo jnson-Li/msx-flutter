@@ -140,6 +140,11 @@ puts JSON.generate(value: value, error: error, queries: $queries,
           data['build_args'],
           contains('--dart-define=MSX_PACKAGE_PURPOSE=${lane == 'ios' ? 'internal' : 'store'}'),
         );
+        const testFlightFlag = '--dart-define=MSX_IOS_TESTFLIGHT=true';
+        expect(
+          data['build_args'],
+          lane == 'ios' ? contains(testFlightFlag) : isNot(contains(testFlightFlag)),
+        );
         expect(
           data['build_args'],
           contains('--dart-define=ENABLE_DEVTOOL=${lane == 'ios' ? 'true' : 'false'}'),

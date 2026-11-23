@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
   setUp(() async => Lokalise.initMock());
@@ -39,19 +40,23 @@ void main() {
         }),
       ),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(tester.takeException(), isNull);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
     update(() => status = 1);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     await tester.tap(find.byType(TextButton));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(retries, 1);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
     expect(tester.takeException(), isNull);
     update(() => status = 2);
     await tester.pumpAndSettle();
     expect(find.text('Order'), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);

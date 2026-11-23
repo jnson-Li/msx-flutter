@@ -21,6 +21,7 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_ui_common.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_order_controller.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 enum MSXJCInputType {
   price, // 价格
@@ -332,7 +333,7 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
       return SizedBox(height: 160, child: Center(child: _configFailed
           ? TextButton(onPressed: () { setState(() => _configFailed = false); _initData(); },
               child: Text(context.l10n().load_error))
-          : const CircularProgressIndicator()));
+          : const MSXLogoLoadingIndicator()));
     }
     ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
         (previous, next) {

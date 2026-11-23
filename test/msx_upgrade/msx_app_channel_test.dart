@@ -21,10 +21,55 @@ void main() {
       );
     });
 
-    test('uses ipa on iOS regardless of installer value', () {
+    test('uses apple-store on iOS regardless of installer value', () {
+      expect(
+        resolveAppChannel(isAndroid: false, isIOS: true, packagePurpose: 'store'),
+        'apple-store',
+      );
       expect(
         resolveAppChannel(
-            isAndroid: false, installerStore: 'com.android.vending'),
+          isAndroid: false,
+          isIOS: true,
+          packagePurpose: 'store',
+          installerStore: 'com.android.vending',
+        ),
+        'apple-store',
+      );
+    });
+
+    test('build marks only iOS TestFlight as testflight', () {
+      expect(
+        resolveAppChannel(
+          isAndroid: false,
+          isIOS: true,
+          packagePurpose: 'internal',
+          isTestFlight: true,
+        ),
+        'testflight',
+      );
+      expect(resolveAppChannel(isAndroid: false, isTestFlight: true), 'ipa');
+    });
+
+    test('marks internal iOS Ad Hoc/FIR packages as AdHoc', () {
+      expect(
+        resolveAppChannel(
+          isAndroid: false,
+          isIOS: true,
+          packagePurpose: 'internal',
+          isTestFlight: false,
+        ),
+        'AdHoc',
+      );
+    });
+
+    test('keeps ipa for iOS builds without distribution flags', () {
+      expect(
+        resolveAppChannel(
+          isAndroid: false,
+          isIOS: true,
+          packagePurpose: '',
+          isTestFlight: false,
+        ),
         'ipa',
       );
     });

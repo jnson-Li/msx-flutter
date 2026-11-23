@@ -9,6 +9,7 @@ import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart'
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_current_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_config_gate.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_order_model.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -74,7 +75,7 @@ void main() {
           builder: (_) => Text(repository.symbol(rwa, 'spcx_usdt')!.symbol)),
     );
     await mount(tester, gate);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
     expect(find.text('spcx_usdt'), findsNothing);
     pending.complete([
       MSXFuturesSymbolModel.fromMap(
@@ -82,6 +83,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(find.text('spcx_usdt'), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     expect(repository.peek(MSXKlineMarketType.uType), isEmpty);
     await mount(tester, gate);
     expect(calls, 1);
@@ -136,7 +138,7 @@ void main() {
           child: const Text('ordinary orders'),
         ));
     expect(find.text('ordinary orders'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
   });
 
   for (final current in [true, false]) {

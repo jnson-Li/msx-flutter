@@ -2,6 +2,7 @@ import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart'
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// RWA 记录页先加载本市场币对配置，再挂载依赖精度与面值的订单列表。
 class MSXFuturesHistoryConfigGate extends StatefulWidget {
@@ -62,7 +63,7 @@ class _MSXFuturesHistoryConfigGateState
       builder: (context, snapshot) {
         // 配置未准备好时不创建订单列表；失败信息仅显示本地化文案，不暴露请求数据。
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: MSXLogoLoadingIndicator());
         }
         if (snapshot.hasError) {
           return Center(

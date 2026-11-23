@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 交易页行情配置不可用时的顶部提示：固定 36 高度，图标与文字间距为 8。
 class MSXTradeConnectionBanner extends StatelessWidget {
@@ -220,8 +221,11 @@ class MSXSpotUnavailableOrders extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(isLoading ? Icons.hourglass_empty : Icons.wifi_off,
-                  size: 48, color: context.cvColors().textThird),
+              if (isLoading)
+                const MSXLogoLoadingIndicator()
+              else
+                Icon(Icons.wifi_off,
+                    size: 48, color: context.cvColors().textThird),
               const SizedBox(height: 12),
               Text(isLoading
                   ? context.l10n().k_line_data_loading

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_modify_asset_cost_dialog.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
   late bool previousNetworkBlocked;
@@ -14,6 +17,20 @@ void main() {
     MSXEnvironmentSwitchGate.blocked = true;
   });
   tearDown(() => MSXEnvironmentSwitchGate.blocked = previousNetworkBlocked);
+
+  testWidgets('保存成本价期间显示新版 Logo，完成后关闭弹窗', (tester) async {
+    final pending = Completer<void>();
+    final submissions = <String>[];
+    await _pumpDialog(tester, submissions: submissions, pending: pending);
+    await tester.tap(find.byKey(const ValueKey('asset-cost-confirm')));
+    await tester.pump();
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    expect(submissions, ['338.30']);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
+    expect(find.byType(MSXModifyAssetCostDialog), findsNothing);
+  });
 
   // 超限输入原样保留，提示请输入有效价格；确认不能调用保存接口。
   for (final price in ['123456789', '123456789.12', '338.305', '1.230']) {
@@ -93,6 +110,7 @@ Future<void> _pumpDialog(
   required List<String> submissions,
   int? precision = 2,
   String initialPrice = '338.30',
+  Completer<void>? pending,
   Locale locale = const Locale('zh', 'CN'),
 }) async {
   await tester.pumpWidget(MaterialApp(
@@ -105,7 +123,10 @@ Future<void> _pumpDialog(
           context,
           initialPrice: initialPrice,
           pricePrecision: precision,
-          onSubmit: (price) async => submissions.add(price),
+          onSubmit: (price) async {
+            submissions.add(price);
+            await pending?.future;
+          },
         ),
         child: const Text('open'),
       );
