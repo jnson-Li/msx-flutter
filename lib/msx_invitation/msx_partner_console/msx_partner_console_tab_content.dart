@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:msx/msx_invitation/msx_invitation_routers.dart';
 import 'package:msx/msx_invitation/msx_partner_console/commission/msx_console_commission_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/commission/msx_console_commission_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/commission/msx_console_payout_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/dashboard/msx_console_dashboard_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_direct_client_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_partner_view.dart';
-import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_controllers.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_promotion_performance_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_invite_code_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_order_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_views.dart';
-import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_register_page_view.dart';
-import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_short_link_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_menu.dart';
 import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_shell_controller.dart';
 import 'package:msx/msx_invitation/msx_partner_console/risk_rule/msx_console_risk_rule_view.dart';
@@ -35,20 +31,6 @@ Widget buildConsoleTabContent(
         onPerformance: () =>
             shell.selectTab(MSXConsoleTab.performanceInviteCode),
       );
-    case MSXConsoleTab.shortLink:
-      return MSXConsoleShortLinkView(
-        onPerformance: () =>
-            shell.selectTab(MSXConsoleTab.performanceShortLink),
-      );
-    case MSXConsoleTab.registerPage:
-      return MSXConsoleRegisterPageView(
-        onPreview: (context, profile, inviteCode) =>
-            MSXInvitationRouters.startRegisterPreviewPage(
-          context,
-          profile: profile,
-          inviteCode: inviteCode,
-        ),
-      );
     case MSXConsoleTab.contractCommission:
       return const MSXConsoleCommissionView(
         market: MSXCommissionMarket.contract,
@@ -68,13 +50,7 @@ Widget buildConsoleTabContent(
             shell.openWithKeyword(MSXConsoleTab.contractOrder, uid),
       );
     case MSXConsoleTab.performanceInviteCode:
-      return const MSXConsolePromotionPerformanceView(
-        kind: MSXPromotionPerformanceKind.inviteCode,
-      );
-    case MSXConsoleTab.performanceShortLink:
-      return const MSXConsolePromotionPerformanceView(
-        kind: MSXPromotionPerformanceKind.shortLink,
-      );
+      return const MSXConsolePromotionPerformanceView();
     case MSXConsoleTab.position:
       return const MSXConsolePositionView();
     case MSXConsoleTab.depositWithdraw:

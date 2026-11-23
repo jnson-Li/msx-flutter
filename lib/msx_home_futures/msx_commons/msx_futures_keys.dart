@@ -72,7 +72,6 @@ String kFuturesShowPowerSubsidy = "kFuturesShowPowerSubsidy";
 double kDropdownListHeight = 30.0;
 
 //MARK: EasyDebounce
-String kThrottleCheckIsOpenFutures = "_keyThrottleCheckIsOpenFutures";
 String kFuturesBuySellWidgetRefreshData = "kFuturesBuySellWidgetRefreshData";
 
 String kDebounceFetchAllStopPLEntrustList = "kDebounceFetchAllStopPLEntrustList";

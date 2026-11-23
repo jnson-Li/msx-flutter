@@ -5,14 +5,12 @@ import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_cards.
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_date_range.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_filter_bar.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_keyword_filter.dart';
-import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_state.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_mock.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_select_sheet.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_direct_client_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_export_task.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_partner_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_controllers.dart';
-import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_promotion_performance_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/widgets/msx_performance_cells.dart';
@@ -75,27 +73,29 @@ void main() {
       );
     });
 
-    test('邀请码和短链接表现分别加载各自数据', () async {
+    test('邀请码表现加载邀请码数据', () async {
       final codes = MSXConsolePromotionPerformanceController(
-        kind: MSXPromotionPerformanceKind.inviteCode,
         autoLoad: false,
       );
       await codes.refreshList();
       expect(codes.items.single.title, 'JW1SDU');
-
-      final links = MSXConsolePromotionPerformanceController(
-        kind: MSXPromotionPerformanceKind.shortLink,
-        autoLoad: false,
-        dataSource: MSXConsolePerformanceMockDataSource(
-          scenario: MSXConsoleMockScenario.empty,
-        ),
-      );
-      await links.refreshList();
-      expect(links.status.value, MSXConsoleLoadStatus.empty);
     });
   });
 
   group('我的表现页面', () {
+    testWidgets('邀请码表现展示邀请码和佣金列', (tester) async {
+      await setUpConsoleTest(tester);
+      await pumpConsoleApp(
+        tester,
+        const Scaffold(body: MSXConsolePromotionPerformanceView()),
+      );
+      final l10n = consoleL10n(tester);
+      expect(find.text(l10n.partner_console_tab_invite_code), findsOneWidget);
+      expect(find.text(l10n.partner_console_depositors), findsOneWidget);
+      expect(find.text('JW1SDU'), findsOneWidget);
+      expect(find.text('0 USDT'), findsNWidgets(3));
+    });
+
     testWidgets('直属直客点击查看订单回调对应 UID', (tester) async {
       await setUpConsoleTest(tester);
       String? viewed;
@@ -208,23 +208,5 @@ void main() {
       expect(find.text('Lv.2'), findsWidgets);
     });
 
-    testWidgets('短链接表现展示名称和短链接列', (tester) async {
-      await setUpConsoleTest(tester);
-      await pumpConsoleApp(
-        tester,
-        const Scaffold(
-          body: MSXConsolePromotionPerformanceView(
-            kind: MSXPromotionPerformanceKind.shortLink,
-          ),
-        ),
-      );
-      final l10n = consoleL10n(tester);
-      expect(find.text(l10n.partner_console_click_count), findsOneWidget);
-      expect(find.text('活动邀请'), findsOneWidget);
-      // 与 Web bigFormat 一致：零值不补小数位；预计、我的、受邀人三列佣金
-      expect(find.text('0 USDT'), findsNWidgets(3));
-      expect(find.text(l10n.partner_console_depositors), findsOneWidget);
-      expect(find.text('国庆活动'), findsOneWidget);
-    });
   });
 }

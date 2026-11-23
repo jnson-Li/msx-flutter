@@ -2,7 +2,6 @@ import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
@@ -31,7 +30,6 @@ import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
-import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_single_webview/msx_pdf_screen.dart';
 import 'package:msx/main.dart';
@@ -269,18 +267,7 @@ void pushTo(BuildContext context, {String? uri}) async {
     MSXSecurityCheckFaManager().checkSecurity(context, () {
       context.push(MSXWalletsRouters.withdrawWithCoinSelectPath(true));
     });
-  } else if (uri == '$baseUrl/strategy-trading/grid/futures') {
-    // 策略网格
-    pushToStrategyTrading(context);
   } else {
-    // 跟单网格校验
-    final isTradeGrid = uri?.contains('/strategy-trading/grid/futures') == true;
-    if (isTradeGrid) {
-      // 校验开通合约
-      final isOpen = await checkIsOpenFutures();
-      if (!isOpen) return;
-    }
-
     ///判断是否是合约分享
     if (uri != null) {
       Uri uriWeb = Uri.parse(uri);
@@ -535,16 +522,6 @@ void pushToStockTrade({String? symbol, String? side}) {
       '${MSXRouteScheme.baseUri}/trade/stock?market=${symbol ?? ''}&side=${side ?? ''}');
 }
 
-/// 策略交易 网格
-void pushToStrategyTrading(BuildContext context,
-    {String market = "btc_usdt"}) async {
-  // 限制重复点击
-  EasyThrottle.throttle(kThrottleCheckIsOpenFutures, const Duration(seconds: 2),
-      () {
-    _pushToStrategyTrading(context, market: market);
-  });
-}
-
 /// 测试中心
 void pushToTestCenter() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/test-center');
@@ -666,12 +643,4 @@ void pushWalletsPage({String? index}) {
     return;
   }
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
-}
-
-void _pushToStrategyTrading(BuildContext context,
-    {String market = "btc_usdt"}) async {
-  // 校验开通合约
-  final isOpen = await checkIsOpenFutures();
-  if (!isOpen) return;
-  if (!context.mounted) return;
 }

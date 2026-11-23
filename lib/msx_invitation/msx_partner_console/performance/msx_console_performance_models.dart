@@ -171,7 +171,7 @@ class MSXPartnerClientRow {
   final MSXMarketBreakdown breakdown;
 }
 
-/// 邀请码或短链接的推广表现。
+/// 邀请码的推广表现。
 class MSXPromotionPerformanceRow {
   const MSXPromotionPerformanceRow({
     required this.title,
@@ -179,18 +179,14 @@ class MSXPromotionPerformanceRow {
     required this.myCommission,
     required this.registerCount,
     required this.traderCount,
-    this.subtitle = '',
     this.clickCount = '0',
     this.inviteeCommission = '0',
     this.time,
-    this.remark = '',
   });
 
-  /// 邀请码，或短链接名称
+  /// 邀请码
   final String title;
 
-  /// 短链接地址；邀请码为空
-  final String subtitle;
   final String estimatedCommission;
   final String myCommission;
   final String registerCount;
@@ -202,11 +198,8 @@ class MSXPromotionPerformanceRow {
   /// 受邀人佣金
   final String inviteeCommission;
 
-  /// 邀请码为创建时间，短链接为更新时间
+  /// 邀请码创建时间
   final DateTime? time;
-
-  /// 短链接备注
-  final String remark;
 }
 
 /// 下级用户资产汇总（USDT）。

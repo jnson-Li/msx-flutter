@@ -15,6 +15,4 @@ class MSXConsoleLinks {
   static String invite(String code) =>
       '${origin()}/${MSXAppInfoManager().getWebLang()}/accounts/register?ref=$code';
 
-  /// 短链接前缀：{站点}/pro/，后面拼接短链接后缀。
-  static String shortLinkDomain() => '${origin()}/pro/';
 }

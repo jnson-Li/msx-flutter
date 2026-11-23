@@ -14,7 +14,6 @@ import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_inv
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_controllers.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_models.dart';
-import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_short_link_view.dart';
 
 import '../msx_console_test_app.dart';
 import '../promotion/msx_console_promotion_test_helpers.dart';
@@ -297,47 +296,5 @@ void main() {
       expect(find.text('MSX2026'), findsOneWidget);
     });
 
-    testWidgets('短链接编辑名称和备注、确认后删除', (tester) async {
-      await setUpConsoleTest(tester);
-      final source = MSXConsolePromotionMockDataSource();
-      await source.createShortLink(const MSXShortLinkDraft(
-        inviteCode: 'JW1SDU',
-        name: '活动邀请',
-        domain: 'https://test.msxzcun.click/pro/',
-        suffix: 'msx2026',
-        targetUrl: 'https://test.msxzcun.click/act',
-      ));
-      await pumpConsoleApp(
-        tester,
-        Scaffold(
-          body: MSXConsoleShortLinkView(
-            onPerformance: () {},
-            create: () => MSXConsoleShortLinkController(dataSource: source),
-          ),
-        ),
-      );
-
-      await _tapVisible(
-          tester, find.byKey(MSXConsoleShortLinkView.editKey('1')));
-      expect(find.byType(MSXEditShortLinkSheet), findsOneWidget);
-      await tester.enterText(
-          promotionField(MSXEditShortLinkSheet.nameKey), '双十一');
-      await tester.enterText(
-          promotionField(MSXEditShortLinkSheet.remarkKey), '主推');
-      await tester.pump();
-      await tester.tap(find.byKey(MSXConsoleFormSheet.confirmKey));
-      await tester.pumpAndSettle();
-      expect(find.text('双十一'), findsOneWidget);
-      expect(find.text('主推'), findsOneWidget);
-      // 短链接地址不可编辑
-      expect(
-          find.text('https://test.msxzcun.click/pro/MSX2026'), findsOneWidget);
-
-      await _tapVisible(
-          tester, find.byKey(MSXConsoleShortLinkView.deleteKey('1')));
-      await tester.tap(find.byKey(MSXConsoleFormSheet.confirmKey));
-      await tester.pumpAndSettle();
-      expect(find.byKey(MSXConsoleShortLinkView.emptyKey), findsOneWidget);
-    });
   });
 }

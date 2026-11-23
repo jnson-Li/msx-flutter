@@ -606,9 +606,6 @@ class MSXJCFuturesHeadMarketWidgetState
       // 划转
       pushToTransferWithCoinType(
           coinType: _coinType, symbolM: _futuresState.symbolM);
-    } else if (moreType == MSXJCFuturesMoreType.strategy) {
-      // 策略交易
-      pushToStrategyTrading(context, market: _futuresState.symbolM.symbol);
     } else if (moreType == MSXJCFuturesMoreType.settings) {
       // 偏好设置
       if (MSXUserInfoManager().isLogin() == false) {

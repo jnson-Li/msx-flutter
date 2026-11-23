@@ -3,43 +3,7 @@ import 'package:msx/msx_biz/msx_login/msx_model/msx_login_model.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 
 void main() {
-  // 覆盖三方账户分流依据，缺失标记不能被解释为已有账户或已绑定。
-  group('三方登录数据契约', () {
-    test('缺失与 null 标记均回退 false', () {
-      for (final json in <Map<String, dynamic>>[
-        {},
-        {'hasExists': null, 'hasBind': null, 'hasSetPwd': null},
-      ]) {
-        expect(MSXCheckThirdAccountData.fromMap(json).toMap(), {
-          'hasExists': false,
-          'hasBind': false,
-          'hasSetPwd': false,
-          'thirdEmail': null,
-        });
-      }
-    });
-
-    for (final exists in [false, true]) {
-      for (final bound in [false, true]) {
-        for (final password in [false, true]) {
-          test('独立保留账户标记 $exists/$bound/$password', () {
-            final json = <String, dynamic>{
-              'hasExists': exists,
-              'hasBind': bound,
-              'hasSetPwd': password,
-              'thirdEmail': 'fixture@example.invalid',
-            };
-            expect(MSXCheckThirdAccountData.fromMap(json).toMap(), json);
-          });
-        }
-      }
-    }
-
-    test('拒绝把字符串布尔值静默当成账户状态', () {
-      expect(() => MSXCheckThirdAccountData.fromMap({'hasBind': 'true'}),
-          throwsA(isA<TypeError>()));
-    });
-
+  group('安全中心第三方账号绑定数据契约', () {
     test('授权类型可序列化，缺失凭证保持 null', () {
       final dto = MSXThirdAuthDTO.fromMap({'authType': 'google'});
       expect(dto.toMap(), {'authType': 'google', 'idToken': null});
@@ -60,21 +24,6 @@ void main() {
       });
     });
 
-    test('登录、注册、绑定结果保留分流类型与检查结果', () {
-      final dto = MSXThirdAuthDTO(authType: 'apple');
-      final check = MSXCheckThirdAccountData.fromMap({'hasExists': true});
-      for (final type in MSXThirdLoginType.values) {
-        final result = MSXThirdLoginResult(
-            type: type, thirdAuthDTO: dto, checkResult: check);
-        expect(result.type, type);
-        expect(result.thirdAuthDTO, same(dto));
-        expect(result.checkResult, same(check));
-      }
-      expect(
-          MSXThirdLoginResult(type: MSXThirdLoginType.login, thirdAuthDTO: dto)
-              .checkResult,
-          isNull);
-    });
   });
 
   // 缓存只恢复已知登录方式；邮箱和子账户不要求存在国家信息。

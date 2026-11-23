@@ -2,23 +2,23 @@
   "counts": {
     "image_path_mapping.constant_mapping.json": {
       "input": 1327,
-      "resolved": 583,
-      "unresolved": 744
+      "resolved": 582,
+      "unresolved": 745
     },
     "image_path_mapping.constant_to_path.json": {
       "input": 1327,
-      "resolved": 583,
-      "unresolved": 744
+      "resolved": 582,
+      "unresolved": 745
     },
     "image_path_mapping.json": {
       "input": 1327,
-      "resolved": 583,
-      "unresolved": 744
+      "resolved": 582,
+      "unresolved": 745
     },
     "image_path_mapping.md5.json": {
       "input": 1325,
-      "resolved": 582,
-      "unresolved": 743
+      "resolved": 581,
+      "unresolved": 744
     }
   },
   "description": "未找到现有文件或唯一生成常量的记录；不参与有效映射，补齐资源后可重新刷新。",
@@ -252,6 +252,7 @@
       "ImageresAsset.assetSvgCoinvexFuturesShareMore": "MsximageAsset.assetSvgMsxFuturesShareMore",
       "ImageresAsset.assetSvgCoinvexFuturesShareSave": "MsximageAsset.assetSvgMsxFuturesShareSave",
       "ImageresAsset.assetSvgCoinvexFuturesSimAdd": "MsximageAsset.assetSvgMsxFuturesSimAdd",
+      "ImageresAsset.assetSvgCoinvexFuturesStrategy": "MsximageAsset.assetSvgMsxFuturesStrategy",
       "ImageresAsset.assetSvgCoinvexHomeArrowRight": "MsximageAsset.assetSvgMsxHomeArrowRight",
       "ImageresAsset.assetSvgCoinvexHomeBalanceDropdown": "MsximageAsset.assetSvgMsxHomeBalanceDropdown",
       "ImageresAsset.assetSvgCoinvexHomeDepositGuideHint": "MsximageAsset.assetSvgMsxHomeDepositGuideHint",
@@ -998,6 +999,7 @@
       "ImageresAsset.assetSvgCoinvexFuturesShareMore": "assets/msxImage/msx_futures_share_more.svg",
       "ImageresAsset.assetSvgCoinvexFuturesShareSave": "assets/msxImage/msx_futures_share_save.svg",
       "ImageresAsset.assetSvgCoinvexFuturesSimAdd": "assets/msxImage/msx_futures_sim_add.svg",
+      "ImageresAsset.assetSvgCoinvexFuturesStrategy": "assets/msxImage/msx_futures_strategy.svg",
       "ImageresAsset.assetSvgCoinvexHomeArrowRight": "assets/msxImage/msx_home_arrow_right.svg",
       "ImageresAsset.assetSvgCoinvexHomeBalanceDropdown": "assets/msxImage/msx_home_balance_dropdown.svg",
       "ImageresAsset.assetSvgCoinvexHomeDepositGuideHint": "assets/msxImage/msx_home_deposit_guide_hint.svg",
@@ -1671,6 +1673,7 @@
       "assets/imageRes/coinvex_futures_share_more.svg": "assets/msxImage/msx_futures_share_more.svg",
       "assets/imageRes/coinvex_futures_share_save.svg": "assets/msxImage/msx_futures_share_save.svg",
       "assets/imageRes/coinvex_futures_sim_add.svg": "assets/msxImage/msx_futures_sim_add.svg",
+      "assets/imageRes/coinvex_futures_strategy.svg": "assets/msxImage/msx_futures_strategy.svg",
       "assets/imageRes/coinvex_home_arrow_right.svg": "assets/msxImage/msx_home_arrow_right.svg",
       "assets/imageRes/coinvex_home_balance_dropdown.svg": "assets/msxImage/msx_home_balance_dropdown.svg",
       "assets/imageRes/coinvex_home_deposit_bottom_icon_dark.png": "assets/msxImage/msx_home_deposit_bottom_icon_dark.png",
@@ -2849,6 +2852,7 @@
       "c7cf184049df002df7f4f328433df1ea": "assets/msxImage/msx_copy_camera.svg",
       "c9113c6d0a187f1007e759ceaf7865df": "assets/msxImage/msx_p2p_otc_add_payment.webp",
       "c9e27f12d30f03f97d60701f2430da8b": "assets/msxImage/msx_wallets_mnemonic_warn4_img.svg",
+      "cab8401166fa41a4808e435f080709a8": "assets/msxImage/msx_futures_strategy.svg",
       "cad4a7abdb01e0a7e849dc2815976fed": "assets/msxImage/msx_copy_share_bg.svg",
       "cb4c9a983a464d8b4952ef16ebb0efa6": "assets/msxImage/msx_wallets_wrong_img.svg",
       "cb8c2da389951db9dd47d3a7b426fe65": "assets/msxImage/msx_copy_trade_vip5.svg",

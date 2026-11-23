@@ -30,10 +30,6 @@ abstract class MSXConsolePerformanceDataSource {
     MSXConsolePageRequest request,
   );
 
-  Future<MSXConsolePage<MSXPromotionPerformanceRow>> fetchShortLinkPerformance(
-    MSXConsolePageRequest request,
-  );
-
   /// 创建直属直客 / 合伙人 / 合伙人直客数据导出任务，由服务端异步生成文件
   Future<MSXConsoleExportCreateResult> createExportTask(
     MSXConsoleExportBiz biz,
@@ -253,27 +249,6 @@ class MSXConsolePerformanceMockDataSource
           myCommission: '0',
           registerCount: '0',
           traderCount: '0',
-        ),
-      ],
-      request,
-    );
-  }
-
-  @override
-  Future<MSXConsolePage<MSXPromotionPerformanceRow>> fetchShortLinkPerformance(
-    MSXConsolePageRequest request,
-  ) {
-    return _page(
-      () => const [
-        MSXPromotionPerformanceRow(
-          title: '活动邀请',
-          subtitle: 'https://test.msxzcun.click/pro/msx2026',
-          estimatedCommission: '0',
-          myCommission: '0',
-          registerCount: '0',
-          traderCount: '0',
-          clickCount: '0',
-          remark: '国庆活动',
         ),
       ],
       request,

@@ -158,6 +158,32 @@ void main() {
     }
   });
 
+  testWidgets('旧合约网格和旧注册页预览回到首页', (tester) async {
+    const grid = '/strategy-trading/grid/futures';
+    const preview = '/invitation/partner_console/register_preview';
+    for (final path in [grid, '$grid?market=btc_usdt', preview]) {
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/');
+    }
+    expect(MSXUnavailableRoutes.blocks('/invitation/partner_console'), isFalse);
+    expect(MSXUnavailableRoutes.blocks('https://example.com$grid'), isFalse);
+
+    final router = GoRouter(
+      initialLocation: '/source',
+      routes: [_page('/', 'app-home'), _page('/source', 'source')],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    MSXNativeRouteHandler.handleNativeUri(
+      tester.element(find.text('source')),
+      'jcappinternal://jcapp.com$grid?market=btc_usdt',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('app-home'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
   testWidgets('冷启动旧红包地址进入普通未匹配路由处理', (tester) async {
     final router = GoRouter(
       initialLocation: '/red-packet-main?id=42',

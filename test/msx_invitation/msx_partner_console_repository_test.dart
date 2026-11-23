@@ -48,18 +48,6 @@ void main() {
       expect(calls[1].query, {'startTime': 1, 'endTime': 2});
     });
 
-    test('shortLinks 首页不带 fromId，翻页带 fromId 并固定 NEXT 方向', () async {
-      await repository.shortLinks(limit: 20);
-      await repository.shortLinks(limit: 20, fromId: '99');
-
-      final calls = request.callsTo('/ex/invite/short/website');
-      expect(calls[0].query, {'limit': 20, 'direction': 'NEXT'});
-      expect(
-        calls[1].query,
-        {'limit': 20, 'direction': 'NEXT', 'fromId': '99'},
-      );
-    });
-
     test('userTree 未指定业务类型时不带 bizType', () async {
       await repository.userTree();
       await repository.userTree(bizType: 'FUTURES');
@@ -118,33 +106,10 @@ void main() {
       });
     });
 
-    test('updateShortLink 回传全部字段并带上 id', () async {
-      await repository.updateShortLink(
-        '5',
-        inviteCode: 'c',
-        shortUrlName: 'name',
-        shortUrl: 'u',
-        targetUrl: 't',
-        remark: '',
-      );
-
-      final call = request.lastCall('/ex/invite/short/website/5');
-      expect(call.method, 'PUT');
-      expect(call.data, {
-        'id': '5',
-        'inviteCode': 'c',
-        'shortUrlName': 'name',
-        'shortUrl': 'u',
-        'targetUrl': 't',
-        'remark': '',
-      });
-    });
-
     test('邀请码备注、默认邀请码和删除使用各自的方法与路径', () async {
       await repository.updateInviteCodeRemark('3', 'r');
       await repository.setDefaultInviteCode('3');
       await repository.deleteInviteCode('3');
-      await repository.deleteShortLink('4');
 
       final remark = request.lastCall('/ex/invite/invite-code/remark/3');
       expect(remark.method, 'PUT');
@@ -152,10 +117,9 @@ void main() {
       expect(
           request.lastCall('/ex/invite/invite-code/default/3').method, 'PUT');
       expect(request.lastCall('/ex/invite/invite-code/3').method, 'DELETE');
-      expect(request.lastCall('/ex/invite/short/website/4').method, 'DELETE');
     });
 
-    test('createCustomInviteCode 和 createShortLink 以 POST 请求体提交', () async {
+    test('createCustomInviteCode 以 POST 请求体提交', () async {
       await repository.createCustomInviteCode(
         inviteCode: 'ABC',
         remark: 'r',
@@ -164,14 +128,6 @@ void main() {
         spotCommissionRate: '0.3',
         spotSelfCommissionRate: '0',
       );
-      await repository.createShortLink(
-        inviteCode: 'ABC',
-        shortUrlName: 'name',
-        shortUrl: 'u',
-        targetUrl: 't',
-        remark: 'r',
-      );
-
       final custom = request.lastCall('/ex/invite/invite-code/custom');
       expect(custom.method, 'POST');
       expect(custom.data, {
@@ -181,15 +137,6 @@ void main() {
         'partnerFutureSelfCommissionRate': '0.18',
         'partnerSpotCommissionRate': '0.3',
         'partnerSpotSelfCommissionRate': '0',
-      });
-      final link = request.lastCall('/ex/invite/short/website');
-      expect(link.method, 'POST');
-      expect(link.data, {
-        'inviteCode': 'ABC',
-        'shortUrlName': 'name',
-        'shortUrl': 'u',
-        'targetUrl': 't',
-        'remark': 'r',
       });
     });
   });
@@ -273,12 +220,13 @@ void main() {
       request.responses['/ex/invite/partner/asset/export'] = [1];
 
       await repository.riskRule();
-      await repository.createShortLink(
+      await repository.createCustomInviteCode(
         inviteCode: 'c',
-        shortUrlName: 'n',
-        shortUrl: 'u',
-        targetUrl: 't',
         remark: '',
+        futureCommissionRate: '0.3',
+        futureSelfCommissionRate: '0.1',
+        spotCommissionRate: '0.3',
+        spotSelfCommissionRate: '0.1',
       );
       await repository.setDefaultInviteCode('1');
       await repository.deleteInviteCode('1');

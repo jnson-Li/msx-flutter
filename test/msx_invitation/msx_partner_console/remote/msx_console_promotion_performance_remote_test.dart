@@ -42,7 +42,6 @@ void main() {
         repository: fakeConsoleRepository(request),
         inviteLink: (code) =>
             'https://www.msx.com/zh-CN/accounts/register?ref=$code',
-        shortLinkDomain: () => 'https://www.msx.com/pro/',
       );
       request.responses['$_base/invite-code/list'] = {
         'items': [
@@ -204,55 +203,6 @@ void main() {
       expect(call.data, {'remark': '渠道 B'});
     });
 
-    test('短链接：按游标连续拉取全部页，创建时后缀大写拼在前缀后', () async {
-      request.responses['$_base/short/website'] = (query) {
-        final fromId = (query as Map)['fromId'];
-        return fromId == null
-            ? {
-                'hasNext': true,
-                'items': [
-                  {
-                    'id': 2,
-                    'shortUrlName': '活动 A',
-                    'shortUrl': 'https://www.msx.com/pro/AAAA',
-                    'targetUrl': 'https://www.msx.com/a',
-                    'inviteCode': 'JW1SDU',
-                    'createdTime': 1761459600000,
-                  },
-                ],
-              }
-            : {
-                'hasNext': false,
-                'items': [
-                  {'id': 1, 'shortUrlName': '活动 B'},
-                ],
-              };
-      };
-      final links = await source.fetchShortLinks();
-      expect(links.map((l) => l.name), ['活动 A', '活动 B']);
-      final calls = request.callsTo('$_base/short/website');
-      expect(calls.first.query, {'limit': 20, 'direction': 'NEXT'});
-      expect(calls.last.query?['fromId'], '2');
-      expect(
-          await source.fetchShortLinkDomains(), ['https://www.msx.com/pro/']);
-
-      await source.createShortLink(const MSXShortLinkDraft(
-        inviteCode: 'JW1SDU',
-        name: ' 活动 C ',
-        domain: 'https://www.msx.com/pro/',
-        suffix: 'msx2026',
-        targetUrl: 'https://www.msx.com/act',
-      ));
-      final created = request.calls.lastWhere(
-          (c) => c.method == 'POST' && c.path == '$_base/short/website');
-      expect(created.data, {
-        'inviteCode': 'JW1SDU',
-        'shortUrlName': '活动 C',
-        'shortUrl': 'https://www.msx.com/pro/MSX2026',
-        'targetUrl': 'https://www.msx.com/act',
-        'remark': '',
-      });
-    });
   });
 
   group('我的表现接口', () {
@@ -407,12 +357,10 @@ void main() {
       expect(options.single.name, 'Partner');
     });
 
-    test('邀请码 / 短链接表现字段映射，交易人数取入金人数', () async {
+    test('邀请码表现字段映射，交易人数取入金人数', () async {
       final row = {
         'id': 1,
         'inviteCode': 'JW1SDU',
-        'shortUrlName': '活动',
-        'shortUrl': 'https://www.msx.com/pro/MSX',
         'totalCommissionAmountU': '10.5',
         'userCommissionAmountU': '6.3',
         'regUserNum': 12,
@@ -420,10 +368,6 @@ void main() {
         'clickCount': 99,
       };
       request.responses['$_base/invite-code/stats'] = {
-        'hasNext': false,
-        'items': [row],
-      };
-      request.responses['$_base/short/website/stats'] = {
         'hasNext': false,
         'items': [row],
       };
@@ -435,11 +379,6 @@ void main() {
       expect(code.registerCount, '12');
       expect(code.traderCount, '5');
       expect(code.clickCount, '99');
-
-      final link =
-          (await source.fetchShortLinkPerformance(_first)).items.single;
-      expect(link.title, '活动');
-      expect(link.subtitle, 'https://www.msx.com/pro/MSX');
     });
 
     test('数据导出：三类各用 Web 对应路径创建任务，按当地日期提交起止时间', () async {

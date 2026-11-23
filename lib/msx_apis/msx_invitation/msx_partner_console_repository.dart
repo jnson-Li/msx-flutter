@@ -142,52 +142,6 @@ class MSXPartnerConsoleRepository {
 
   Future<dynamic> deleteInviteCode(String id) => _delete('/invite-code/$id');
 
-  /// 编辑短链接：Web 端只允许修改名称和备注，其余字段原样回传
-  Future<dynamic> updateShortLink(
-    String id, {
-    required String inviteCode,
-    required String shortUrlName,
-    required String shortUrl,
-    required String targetUrl,
-    required String remark,
-  }) =>
-      _put('/short/website/$id', data: {
-        'id': id,
-        'inviteCode': inviteCode,
-        'shortUrlName': shortUrlName,
-        'shortUrl': shortUrl,
-        'targetUrl': targetUrl,
-        'remark': remark,
-      });
-
-  Future<dynamic> deleteShortLink(String id) => _delete('/short/website/$id');
-
-  Future<dynamic> shortLinks({required int limit, String? fromId}) =>
-      _get('/short/website', {
-        'limit': limit,
-        'direction': 'NEXT',
-        'fromId': fromId,
-      });
-
-  Future<dynamic> createShortLink({
-    required String inviteCode,
-    required String shortUrlName,
-    required String shortUrl,
-    required String targetUrl,
-    required String remark,
-  }) =>
-      _request.post(
-        path: '$_base/short/website',
-        data: {
-          'inviteCode': inviteCode,
-          'shortUrlName': shortUrlName,
-          'shortUrl': shortUrl,
-          'targetUrl': targetUrl,
-          'remark': remark,
-        },
-        apiErrorHandler: _handleError,
-      );
-
   // ---------- 我的表现 ----------
 
   Future<dynamic> performanceDirector(Map<String, dynamic> query) =>
@@ -205,9 +159,6 @@ class MSXPartnerConsoleRepository {
 
   Future<dynamic> inviteCodeStats(Map<String, dynamic> query) =>
       _get('/invite-code/stats', query);
-
-  Future<dynamic> shortLinkStats(Map<String, dynamic> query) =>
-      _get('/short/website/stats', query);
 
   /// 下级用户资产汇总：总资产、现货、U 本位 / 币本位合约（均为 USDT 折算）
   Future<dynamic> userBalance(String uid) =>

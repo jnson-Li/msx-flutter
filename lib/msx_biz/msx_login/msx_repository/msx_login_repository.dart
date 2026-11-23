@@ -61,9 +61,6 @@ class MSXLoginRepository {
   ///解绑三方账户
   String get _unbindThirdAuth => '/ex/user/user/third-auth/unbind';
 
-  ///检查三方账户是否存在
-  String get _checkThirdAccount => '/ex/uaa/authorize/check-third-account';
-
   ///用户保存的登录过的用户信息，方便下次登录页面自动填充
   static const String _loginUserCache = 'loginUser-Cache';
 
@@ -76,7 +73,6 @@ class MSXLoginRepository {
     String? userName,
     String? loginPwd,
     String? puzzleValidateString,
-    MSXThirdAuthDTO? thirdAuthDTO, // 三方授权信息
   }) async {
     var dataMap = <String, dynamic>{};
     var headers = <String, String?>{};
@@ -104,11 +100,6 @@ class MSXLoginRepository {
       dataMap['countryCode'] = countryCode;
       dataMap['userName'] = userName;
       dataMap['version'] = '1.0';
-    }
-
-    // 如果提供了三方授权信息，添加到请求数据中
-    if (thirdAuthDTO != null) {
-      dataMap['thirdAuthDTO'] = thirdAuthDTO.toMap();
     }
 
     dataMap.removeWhere((key, value) => value == null);
@@ -210,7 +201,6 @@ class MSXLoginRepository {
       String? loginPwd,
       String? mPuzzleValidateString,
       String? countryId,
-      MSXThirdAuthDTO? thirdAuthDTO,
       String? channelTag,
       }) async {
     var publicKey = await MSXSecurityCenterRepository().publicKey();
@@ -230,11 +220,6 @@ class MSXLoginRepository {
       'regChannel': 'vex',
       // 'jcCountryId': countryId
     };
-
-    // 如果提供了三方授权信息，添加到请求数据中
-    if (thirdAuthDTO != null) {
-      requestData['thirdAuthDTO'] = thirdAuthDTO.toMap();
-    }
 
     final resultJson = await MSXRequest().post(path: _reg, headers: {
       'client-device-id': MSXAppInfoManager()
@@ -322,53 +307,5 @@ class MSXLoginRepository {
       },
     );
     return resultJson;
-  }
-
-  /// 检查三方账户是否存在
-  Future<MSXCheckThirdAccountData?> checkThirdAccount({
-required MSXThirdAuthDTO thirdAuthDTO,
-  }) async {
-    try {
-      final resultJson = await MSXRequest().post(
-        path: _checkThirdAccount,
-        data: {
-          'idToken': thirdAuthDTO.idToken,
-          'authType': thirdAuthDTO.authType,
-        },
-      );
-      
-      if (resultJson != null) {
-        final data = MSXCheckThirdAccountData.fromMap(resultJson);
-        return data;
-      }
-      
-      return null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /// 关联三方账号
-  Future<bool> connectAccount({
-    required String email,
-    String? password,
-    String? countryCode,
-  }) async {
-    try {
-      final data = {
-        'email': email,
-        if (password != null) 'password': password,
-        if (countryCode != null) 'countryCode': countryCode,
-      };
-      
-      final result = await MSXRequest().post(
-        path: '/ex/uaa/authorize/connect-account',
-        data: data,
-      );
-      
-      return result != null;
-    } catch (e) {
-      return false;
-    }
   }
 }

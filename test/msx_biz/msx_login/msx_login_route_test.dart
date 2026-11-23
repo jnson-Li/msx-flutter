@@ -37,7 +37,6 @@ class _FakeLoginRepository extends MSXLoginRepository {
     String? userName,
     String? loginPwd,
     String? puzzleValidateString,
-    MSXThirdAuthDTO? thirdAuthDTO,
   }) async {
     return MSXFaAuthItemsModel(
       faCheckId: 'check123',

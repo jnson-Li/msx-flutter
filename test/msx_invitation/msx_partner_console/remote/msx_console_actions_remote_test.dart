@@ -3,7 +3,6 @@ import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_keywor
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_state.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_remote_data_source.dart';
-import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/promotion/msx_console_promotion_remote_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_models.dart';
 import 'package:msx/msx_invitation/msx_partner_console/query/msx_console_query_remote_data_source.dart';
@@ -175,34 +174,23 @@ void main() {
       expect(remark.query, {'uid': '11', 'remark': ''});
     });
 
-    test('推广表现解析受邀人佣金、时间和短链备注', () async {
+    test('邀请码表现解析受邀人佣金和创建时间', () async {
       final row = {
         'id': 1,
         'downPartnerCommissionAmountU': '1.5',
         'createdTime': 1761459600000,
-        'updatedTime': 1761463200000,
-        'remark': '活动',
       };
       request.responses['$_base/invite-code/stats'] = {
-        'hasNext': false,
-        'items': [row],
-      };
-      request.responses['$_base/short/website/stats'] = {
         'hasNext': false,
         'items': [row],
       };
       final code =
           (await source.fetchInviteCodePerformance(_first)).items.single;
       expect(code.inviteeCommission, '1.5');
-      expect(code.time, DateTime.fromMillisecondsSinceEpoch(1761459600000));
-      final link =
-          (await source.fetchShortLinkPerformance(_first)).items.single;
-      expect(link.time, DateTime.fromMillisecondsSinceEpoch(1761463200000));
-      expect(link.remark, '活动');
-    });
+      expect(code.time, DateTime.fromMillisecondsSinceEpoch(1761459600000));    });
   });
 
-  group('推广工具：设为默认、删除、编辑短链', () {
+  group('推广工具：设为默认、删除邀请码', () {
     late FakeConsoleRequest request;
     late MSXConsolePromotionRemoteDataSource source;
 
@@ -211,7 +199,6 @@ void main() {
       source = MSXConsolePromotionRemoteDataSource(
         repository: fakeConsoleRepository(request),
         inviteLink: (code) => 'https://a.b/ref=$code',
-        shortLinkDomain: () => 'https://a.b/pro/',
       );
     });
 
@@ -231,30 +218,6 @@ void main() {
       expect(request.lastCall('$_base/invite-code/2').method, 'DELETE');
     });
 
-    test('编辑短链只改名称和备注，其余字段原样回传；删除走 DELETE', () async {
-      final item = MSXShortLinkItem(
-        id: '9',
-        name: '旧名称',
-        shortUrl: 'https://a.b/pro/MSX',
-        targetUrl: 'https://a.b/act',
-        inviteCode: 'A',
-        createdAt: DateTime(2026),
-      );
-      await source.updateShortLink(item, name: ' 新名称 ', remark: ' 新备注 ');
-      final call = request.lastCall('$_base/short/website/9');
-      expect(call.method, 'PUT');
-      expect(call.data, {
-        'id': '9',
-        'inviteCode': 'A',
-        'shortUrlName': '新名称',
-        'shortUrl': 'https://a.b/pro/MSX',
-        'targetUrl': 'https://a.b/act',
-        'remark': '新备注',
-      });
-
-      await source.deleteShortLink('9');
-      expect(request.callsTo('$_base/short/website/9').last.method, 'DELETE');
-    });
   });
 
   group('数据查询：新增列', () {

@@ -27,7 +27,7 @@ Future<void> showMSXConsoleTipSheet(
   );
 }
 
-/// 二次确认浮层：标题 + 说明 + 取消 / 确认，例如删除邀请码、删除短链接。
+/// 二次确认浮层，用于删除邀请码等操作。
 ///
 /// 点确认返回 true，取消或关闭返回 false。
 Future<bool> showMSXConsoleConfirmSheet(

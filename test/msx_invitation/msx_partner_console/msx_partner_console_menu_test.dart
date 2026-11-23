@@ -42,33 +42,6 @@ void main() {
       expect(MSXConsoleModule.riskRule.tabs, [MSXConsoleTab.riskRule]);
     });
 
-    test('我的注册页暂时隐藏，不在推广工具的二级 Tab 中，打开时回落到邀请码', () {
-      expect(MSXConsoleTab.registerPage.isHidden, isTrue);
-      expect(
-        MSXConsoleModule.promotion.tabs,
-        isNot(contains(MSXConsoleTab.registerPage)),
-      );
-      expect(MSXConsoleTab.registerPage.visible, MSXConsoleTab.inviteCode);
-    });
-
-    test('短链接暂时隐藏：推广工具和我的表现都不展示，打开时回落到各自模块默认页', () {
-      expect(MSXConsoleTab.shortLink.isHidden, isTrue);
-      expect(MSXConsoleTab.performanceShortLink.isHidden, isTrue);
-      expect(
-        MSXConsoleModule.promotion.tabs,
-        isNot(contains(MSXConsoleTab.shortLink)),
-      );
-      expect(
-        MSXConsoleModule.performance.tabs,
-        isNot(contains(MSXConsoleTab.performanceShortLink)),
-      );
-      expect(MSXConsoleTab.shortLink.visible, MSXConsoleTab.inviteCode);
-      expect(
-        MSXConsoleTab.performanceShortLink.visible,
-        MSXConsoleTab.directClient,
-      );
-    });
-
     test('只有单页的模块不展示二级 Tab', () {
       expect(MSXConsoleModule.dashboard.hasSubTabs, isFalse);
       expect(MSXConsoleModule.riskRule.hasSubTabs, isFalse);
@@ -118,7 +91,7 @@ void main() {
       );
     });
 
-    test('链接指向隐藏的我的注册页时打开推广工具默认页', () {
+    test('链接指向已退役的我的注册页时打开推广工具默认页', () {
       expect(
         MSXConsoleTab.resolve(tab: 'register_page'),
         MSXConsoleTab.inviteCode,
@@ -129,7 +102,7 @@ void main() {
       );
     });
 
-    test('链接指向隐藏的短链接时打开所属模块默认页', () {
+    test('链接指向已退役的短链接时打开所属模块默认页', () {
       expect(
         MSXConsoleTab.resolve(tab: 'short_link'),
         MSXConsoleTab.inviteCode,

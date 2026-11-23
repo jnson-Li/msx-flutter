@@ -54,21 +54,6 @@ void main() {
       expect(controller.current.value, MSXConsoleTab.payoutRecord);
     });
 
-    test('隐藏的二级页不会成为当前页，回落到所属模块默认页', () {
-      final controller = MSXPartnerConsoleShellController(
-        initialTab: MSXConsoleTab.registerPage,
-      );
-      expect(controller.current.value, MSXConsoleTab.inviteCode);
-
-      controller.selectTab(MSXConsoleTab.shortLink);
-      controller.selectTab(MSXConsoleTab.registerPage);
-      expect(controller.current.value, MSXConsoleTab.inviteCode);
-
-      controller.selectModule(MSXConsoleModule.dashboard);
-      controller.selectModule(MSXConsoleModule.promotion);
-      expect(controller.current.value, MSXConsoleTab.inviteCode);
-    });
-
     test('带关键词跳转时切到目标页，关键词只能取走一次', () {
       final controller = MSXPartnerConsoleShellController();
       controller.openWithKeyword(MSXConsoleTab.contractOrder, '329648558131');
@@ -141,7 +126,9 @@ void main() {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
-        const MSXPartnerConsolePage(initialTab: MSXConsoleTab.registerPage),
+        MSXPartnerConsolePage(
+          initialTab: MSXConsoleTab.resolve(tab: 'register_page'),
+        ),
       );
       final l10n = consoleL10n(tester);
       final subTabs = find.byKey(MSXPartnerConsolePage.subTabsKey);
@@ -163,35 +150,20 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(l10n.partner_console_tab_short_link), findsNothing);
-      expect(find.text(l10n.partner_console_tab_register_page), findsNothing);
-      for (final hidden in [
-        MSXConsoleTab.shortLink,
-        MSXConsoleTab.registerPage,
-      ]) {
-        expect(
-          find.byKey(
-            MSXPartnerConsolePage.tabSlotKey(hidden),
-            skipOffstage: false,
-          ),
-          findsNothing,
-          reason: '${hidden.id} 不应被创建',
-        );
-      }
     });
 
     testWidgets('我的表现只展示直属直客、合伙人、邀请码三个二级 Tab，不展示短链接', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
         tester,
-        const MSXPartnerConsolePage(
-          initialTab: MSXConsoleTab.performanceShortLink,
+        MSXPartnerConsolePage(
+          initialTab: MSXConsoleTab.resolve(tab: 'performance_short_link'),
         ),
       );
       final l10n = consoleL10n(tester);
       final subTabs = find.byKey(MSXPartnerConsolePage.subTabsKey);
 
-      // 指向隐藏的短链接表现时回落到我的表现默认页（直属直客）
+      // 指向已退役的短链接表现时回落到我的表现默认页（直属直客）
       expect(consoleSubController(tester).length, 3);
       expect(consoleSubController(tester).index, 0);
       expect(
@@ -206,20 +178,6 @@ void main() {
           matching: find.text(l10n.partner_console_tab_invite_code),
         ),
         findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: subTabs,
-          matching: find.text(l10n.partner_console_tab_short_link),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.byKey(
-          MSXPartnerConsolePage.tabSlotKey(MSXConsoleTab.performanceShortLink),
-          skipOffstage: false,
-        ),
-        findsNothing,
       );
     });
 

@@ -219,34 +219,14 @@ class MSXConsolePerformanceRemoteDataSource
     );
   }
 
-  @override
-  Future<MSXConsolePage<MSXPromotionPerformanceRow>> fetchShortLinkPerformance(
-    MSXConsolePageRequest request,
-  ) async {
-    final json = await _repository.shortLinkStats(_cursor(request));
-    return MSXConsoleJson.cursorPage(
-      json,
-      (item) => _promotionRow(
-        item,
-        MSXConsoleJson.string(item['shortUrlName']),
-        subtitle: MSXConsoleJson.string(item['shortUrl']),
-        time: MSXConsoleJson.time(item['updatedTime']),
-        remark: MSXConsoleJson.string(item['remark']),
-      ),
-    );
-  }
-
   /// 入金人数取 Web 端 depositUserNum。
   static MSXPromotionPerformanceRow _promotionRow(
     Map<String, dynamic> item,
     String title, {
-    String subtitle = '',
     DateTime? time,
-    String remark = '',
   }) {
     return MSXPromotionPerformanceRow(
       title: title,
-      subtitle: subtitle,
       estimatedCommission:
           MSXConsoleJson.decimal(item['totalCommissionAmountU']),
       myCommission: MSXConsoleJson.decimal(item['userCommissionAmountU']),
@@ -256,7 +236,6 @@ class MSXConsolePerformanceRemoteDataSource
       inviteeCommission:
           MSXConsoleJson.decimal(item['downPartnerCommissionAmountU']),
       time: time,
-      remark: remark,
     );
   }
 

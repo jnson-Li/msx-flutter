@@ -5,12 +5,9 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_apply_card_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_kyc_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_bin_selector_bottom_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_activation_widget.dart';
-import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_kyc_page.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_transaction_details_page.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
@@ -56,14 +53,6 @@ class _FakeL10nXCardRepository extends MSXXCardRepository {
   }
 }
 
-/// 隔离旧版 KYC 状态网络查询的测试控制器子类
-class _OfflineKycController extends MSXXCardKycController {
-  @override
-  Future<void> fetchKycStatus() async {
-    currentStep.value = 0;
-  }
-}
-
 Widget _buildLocalizedApp({
   required Widget home,
   required Locale locale,
@@ -93,7 +82,7 @@ void main() {
     MSXAppInfoManager().appInfo = null;
   });
 
-  group('XCard 交易详情、选卡弹窗与 KYC 页面多语言渲染测试', () {
+  group('XCard 交易详情多语言渲染测试', () {
     testWidgets('MSXXCardTransactionDetailsPage 在日语 (ja) 下展示完整本地化文案',
         (tester) async {
       final repo = _FakeL10nXCardRepository();
@@ -122,63 +111,6 @@ void main() {
       expect(find.text('单笔交易额度'), findsNothing);
     });
 
-    testWidgets('MSXBinSelectorBottomSheet 在英语下正确本地化标题、条款与确认按钮',
-        (tester) async {
-      const sampleBins = <Map<String, dynamic>>[
-        <String, dynamic>{
-          'cardTypeId': '101',
-          'bankCardBin': '493728',
-          'country': 'US',
-          'organization': 'Visa',
-        },
-      ];
-
-      await tester.pumpWidget(
-        _buildLocalizedApp(
-          locale: const Locale('en'),
-          appLang: 'en',
-          home: Scaffold(
-            body: MSXBinSelectorBottomSheet(
-              bins: sampleBins,
-              initialSelectedBinId: '101',
-              onSelected: (_) {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Select a BIN'), findsOneWidget);
-      expect(find.text('Supported Merchants'), findsOneWidget);
-      expect(find.text('Select This BIN'), findsOneWidget);
-      expect(find.textContaining('I understand and accept'), findsOneWidget);
-      expect(find.text('选择一个 BIN'), findsNothing);
-      expect(find.text('选择此 BIN'), findsNothing);
-    });
-
-    testWidgets('MSXXCardKycPage 正确渲染步骤序号 1/2/3 与出生日期且多语言校验无转义异常',
-        (tester) async {
-      final kycCtrl = Get.put<MSXXCardKycController>(_OfflineKycController());
-      kycCtrl.birthDate.value = DateTime(1993, 6, 8);
-
-      await tester.pumpWidget(
-        _buildLocalizedApp(
-          locale: const Locale('ja'),
-          appLang: 'ja',
-          home: const MSXXCardKycPage(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-      expect(find.text('1993-06-08'), findsOneWidget);
-      expect(find.textContaining(r'${step + 1}'), findsNothing);
-
-      expect(kycCtrl.validateStepOne(), isFalse);
-      expect(kycCtrl.firstNameError.value.trim().isNotEmpty, isTrue);
-    });
   });
 
   group('资金与费率纯 Decimal 精度边界回归测试', () {

@@ -978,7 +978,6 @@ class MsximageAsset {
   static const String assetSvgMsxHomeVajraPlaceholder = 'assets/msxImage/msx_home_vajra_placeholder.svg';
   static const String assetSvgMsxIdentityVideoIco = 'assets/msxImage/msx_identity_video_ico.svg';
   static const String assetSvgMsxKDrawExtendedTrendLine = 'assets/msxImage/msx_k_draw_extended_trend_line.svg';
-  static const String assetSvgMsxFuturesStrategy = 'assets/msxImage/msx_futures_strategy.svg';
   static const String assetSvgMsxIconsShareXIcon = 'assets/msxImage/msx_icons_share_x_icon.svg';
   static const String assetSvgMsxFuturesReverseArrowDown = 'assets/msxImage/msx_futures_reverse_arrow_down.svg';
   static const String assetSvgMsxHomeNavigationNotify = 'assets/msxImage/msx_home_navigation_notify.svg';

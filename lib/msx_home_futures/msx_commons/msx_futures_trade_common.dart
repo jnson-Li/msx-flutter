@@ -209,12 +209,11 @@ enum MSXJCAllCoinStrategyType {
 
 /// 合约头部的更多弹窗
 enum MSXJCFuturesMoreType {
-  // 划转  策略交易  偏好设置  计算器   合约信息   合约费率   新手引导   交易教程   取消自选   自选
+  // 划转  偏好设置  计算器   合约信息   合约费率   新手引导   交易教程   取消自选   自选
   // 充值  划转  偏好设置  合约费率  新手引导  交易教程  取消自选  自选
 
   recharge, // 充值
   transfer, // 划转
-  strategy, // 策略交易
   settings, // 偏好设置
   calculator, // 计算器
   futuresInfo, // 合约信息
@@ -234,9 +233,6 @@ enum MSXJCFuturesMoreType {
       // 划转
       case MSXJCFuturesMoreType.transfer:
         return context.l10n().app_common_transfer;
-      // 策略交易
-      case MSXJCFuturesMoreType.strategy:
-        return context.l10n().futures_strategic_trading;
       // 偏好设置
       case MSXJCFuturesMoreType.settings:
         return context.l10n().futures_preferences;
@@ -279,9 +275,6 @@ enum MSXJCFuturesMoreType {
       // 划转
       case MSXJCFuturesMoreType.transfer:
         return MsximageAsset.assetSvgMsxFuturesTransfer;
-      // 策略交易
-      case MSXJCFuturesMoreType.strategy:
-        return MsximageAsset.assetSvgMsxFuturesStrategy;
       // 偏好设置
       case MSXJCFuturesMoreType.settings:
         return MsximageAsset.assetSvgMsxFuturesSettings;
@@ -319,7 +312,6 @@ enum MSXJCFuturesMoreType {
       list = [
         if (Global.channelConfigModel?.appConfig?.showTransfer == true)
           MSXJCFuturesMoreType.transfer,
-        // MSXJCFuturesMoreType.strategy,
         MSXJCFuturesMoreType.settings,
         MSXJCFuturesMoreType.calculator,
         MSXJCFuturesMoreType.futuresInfo,
@@ -350,11 +342,7 @@ enum MSXJCFuturesMoreType {
   }
 
   bool get isNewType {
-    if (this == MSXJCFuturesMoreType.strategy ||
-        this == MSXJCFuturesMoreType.powerSubsidy) {
-      return true;
-    }
-    return false;
+    return this == MSXJCFuturesMoreType.powerSubsidy;
   }
 }
 

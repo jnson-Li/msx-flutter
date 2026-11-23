@@ -75,7 +75,6 @@ class FakeLoginRepository extends MSXLoginRepository {
       String? loginPwd,
       String? mPuzzleValidateString,
       String? countryId,
-      MSXThirdAuthDTO? thirdAuthDTO,
       String? channelTag}) async {
     registrations++;
     regCertificates.add(mPuzzleValidateString);
@@ -93,8 +92,7 @@ class FakeLoginRepository extends MSXLoginRepository {
       String? countryCode,
       String? userName,
       String? loginPwd,
-      String? puzzleValidateString,
-      MSXThirdAuthDTO? thirdAuthDTO}) async {
+      String? puzzleValidateString}) async {
     authCalls++;
     if (authError != null) {
       if (presentAuthError && authError is MSXJCBizError) {

@@ -134,10 +134,10 @@ void main() {
         requestOptions: RequestOptions(path: '/'),
         code: '500',
         ma: const [],
-        reason: 'COSMOS_1032',
+        reason: 'COSMOS_1031',
       );
       expect(
-          MSXConsoleErrorCode.of(error), MSXConsoleErrorCode.shortLinkExists);
+          MSXConsoleErrorCode.of(error), MSXConsoleErrorCode.inviteCodeExists);
       expect(MSXConsoleErrorCode.of(StateError('x')), isNull);
     });
   });

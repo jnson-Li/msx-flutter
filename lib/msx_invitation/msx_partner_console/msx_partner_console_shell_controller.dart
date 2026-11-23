@@ -4,13 +4,11 @@ import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_keywor
 import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_menu.dart';
 
 /// 合伙人后台外壳的导航状态：当前二级页、各模块上次停留的二级页。
-///
-/// 隐藏的二级页不会成为当前页，传入时回落到所属模块的默认页。
 class MSXPartnerConsoleShellController extends GetxController {
   MSXPartnerConsoleShellController({
     MSXConsoleTab initialTab = MSXConsoleTab.dashboard,
-  }) : current = initialTab.visible.obs {
-    _lastTabOfModule[initialTab.module] = initialTab.visible;
+  }) : current = initialTab.obs {
+    _lastTabOfModule[initialTab.module] = initialTab;
   }
 
   final Rx<MSXConsoleTab> current;
@@ -25,9 +23,8 @@ class MSXPartnerConsoleShellController extends GetxController {
   }
 
   void selectTab(MSXConsoleTab tab) {
-    final target = tab.visible;
-    _lastTabOfModule[target.module] = target;
-    current.value = target;
+    _lastTabOfModule[tab.module] = tab;
+    current.value = tab;
   }
 
   /// 跨页面带搜索关键词跳转，例如直属直客「查看订单」打开合约订单并预填 UID。

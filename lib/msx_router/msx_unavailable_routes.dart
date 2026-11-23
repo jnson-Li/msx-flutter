@@ -18,6 +18,8 @@ class MSXUnavailableRoutes {
     '/quick-buy/third-party-payment',
     '/quick-buy/order',
     '/third-pay-order',
+    '/strategy-trading/grid/futures',
+    '/invitation/partner_console/register_preview',
   };
 
   static bool blocks(String? location) {

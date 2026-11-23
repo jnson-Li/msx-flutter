@@ -232,20 +232,15 @@ class MSXConsoleExportTasks {
       _dataSource.fetchExportTasks(biz);
 }
 
-/// 推广表现的数据来源：邀请码或短链接。
-enum MSXPromotionPerformanceKind { inviteCode, shortLink }
-
-/// 我的表现 · 邀请码 / 短链接：无筛选的分页表现列表。
+/// 我的表现 · 邀请码：无筛选的分页表现列表。
 class MSXConsolePromotionPerformanceController
     extends MSXConsoleListController<MSXPromotionPerformanceRow, int> {
   MSXConsolePromotionPerformanceController({
-    required this.kind,
     MSXConsolePerformanceDataSource? dataSource,
     bool autoLoad = true,
   })  : _dataSource = dataSource ?? _defaultSource(),
         super(defaultFilter: 0, autoLoad: autoLoad);
 
-  final MSXPromotionPerformanceKind kind;
   final MSXConsolePerformanceDataSource _dataSource;
 
   @override
@@ -253,8 +248,6 @@ class MSXConsolePromotionPerformanceController
     int filter,
     MSXConsolePageRequest request,
   ) {
-    return kind == MSXPromotionPerformanceKind.inviteCode
-        ? _dataSource.fetchInviteCodePerformance(request)
-        : _dataSource.fetchShortLinkPerformance(request);
+    return _dataSource.fetchInviteCodePerformance(request);
   }
 }
