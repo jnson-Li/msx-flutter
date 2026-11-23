@@ -8,6 +8,7 @@ import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_list_h
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_quota_shimmer_widget.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_empty_card.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures_quota_item.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:msx/msx_quota/msx_dialog/msx_spot_item_select_dialog.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_edit_optional_page.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -96,9 +97,31 @@ class _MSXFavRwaFuturesListState extends State<MSXFavRwaFuturesList>
                 enablePullUp: false,
                 enablePullDown: true,
                 onRefresh: () async {
-                  await controller.refreshData();
-                  if (mounted) {
-                    _refreshController.refreshCompleted();
+                  // 文案在 await 之前取出，避免跨异步间隙使用 context。
+                  final failedText = context.l10n().quota_data_load_failed;
+                  // 只看本次调用自己的结果，不读控制器上的共享标志：
+                  // 两次刷新重叠时，共享标志会被后发起的那次改写。
+                  final result = await controller.refreshData();
+                  if (!mounted) {
+                    return;
+                  }
+                  switch (result) {
+                    case MSXRwaFuturesRefreshResult.success:
+                      _refreshController.refreshCompleted();
+                      break;
+                    case MSXRwaFuturesRefreshResult.failure:
+                      // 有旧列表时页面不会切到失败空态，额外提示一次，
+                      // 避免用户误以为已经刷新成功。
+                      _refreshController.refreshFailed();
+                      if (controller.listData.isNotEmpty) {
+                        XCMToast.error(failedText);
+                      }
+                      break;
+                    case MSXRwaFuturesRefreshResult.cancelled:
+                      // 被更新的刷新取代：结果由那一次负责展示，这里不提示失败，
+                      // 但仍要结束本次下拉，否则刷新头会一直停在刷新中。
+                      _refreshController.refreshCompleted();
+                      break;
                   }
                 },
                 child: CustomScrollView(

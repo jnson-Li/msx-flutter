@@ -6,6 +6,7 @@ import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_rwa_futures_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_rwa_spot_list_controller.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_spot/msx_repository/msx_rwa_spot_quota_repository.dart';
@@ -171,11 +172,94 @@ void main() {
     });
 
     test('最新请求失败且没有旧列表时，显示失败态', () async {
-      catalog.calls[0].completeError(StateError('failed'));
+      // setUp 里 onInit 发起的刷新拿不到返回值，这里另发一次来断言结果。
+      final refresh = controller.refreshData();
       await _flush();
+      catalog.calls[1].completeError(StateError('failed'));
 
+      expect(await refresh, MSXRwaFuturesRefreshResult.failure);
       expect(controller.loadFailed, isTrue);
       expect(controller.isWaiting, isFalse);
+    });
+
+    test('有旧列表时刷新失败：保留列表，返回 failure', () async {
+      stars.favorites = ['tsla_usdt'];
+      catalog.calls[0].complete(_spotCatalog());
+      await _flush();
+
+      final refresh = controller.refreshData();
+      await _flush();
+      catalog.calls[1].completeError(StateError('network down'));
+
+      expect(await refresh, MSXRwaFuturesRefreshResult.failure);
+      expect(controller.loadFailed, isFalse);
+      expect(controller.listData.map((e) => e.symbol), ['tsla_usdt']);
+    });
+
+    test('成功时返回 success', () async {
+      final refresh = controller.refreshData();
+      await _flush();
+      catalog.calls[1].complete(_spotCatalog());
+
+      expect(await refresh, MSXRwaFuturesRefreshResult.success);
+    });
+
+    test('失败后再次刷新成功，各次返回值互不影响', () async {
+      final first = controller.refreshData();
+      await _flush();
+      catalog.calls[1].completeError(StateError('failed'));
+      expect(await first, MSXRwaFuturesRefreshResult.failure);
+
+      final retry = controller.refreshData();
+      await _flush();
+      catalog.calls[2].complete(_spotCatalog());
+
+      expect(await retry, MSXRwaFuturesRefreshResult.success);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('被更新的刷新取代：旧请求无论成功或失败都返回 cancelled', () async {
+      stars.favorites = ['tsla_usdt'];
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+      // calls[0] 是 onInit 发起的，calls[1] 是 older，calls[2] 是 newer。
+      catalog.calls[2].complete(_spotCatalog());
+      expect(await newer, MSXRwaFuturesRefreshResult.success);
+
+      catalog.calls[1].completeError(StateError('old request failed'));
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('被更新的刷新取代：旧请求返回成功也是 cancelled，不写状态', () async {
+      stars.favorites = ['tsla_usdt'];
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+      catalog.calls[2].complete(_spotCatalog());
+      await newer;
+
+      stars.favorites = [];
+      catalog.calls[1].complete(_spotCatalog());
+
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
+      expect(controller.listData.map((e) => e.symbol), ['tsla_usdt']);
+    });
+
+    test('更新的刷新也失败时，旧请求仍返回 cancelled 而不是 failure', () async {
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+
+      catalog.calls[2].completeError(StateError('newer failed'));
+      expect(await newer, MSXRwaFuturesRefreshResult.failure);
+
+      catalog.calls[1].completeError(StateError('older failed'));
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
     });
 
     test('收藏事件会触发新的刷新，并以其结果为准', () async {
@@ -278,11 +362,94 @@ void main() {
     });
 
     test('最新请求失败且没有旧列表时，显示失败态', () async {
-      catalog.calls[0].completeError(StateError('failed'));
+      // setUp 里 onInit 发起的刷新拿不到返回值，这里另发一次来断言结果。
+      final refresh = controller.refreshData();
       await _flush();
+      catalog.calls[1].completeError(StateError('failed'));
 
+      expect(await refresh, MSXRwaFuturesRefreshResult.failure);
       expect(controller.loadFailed, isTrue);
       expect(controller.isWaiting, isFalse);
+    });
+
+    test('有旧列表时刷新失败：保留列表，返回 failure', () async {
+      stars.favorites = ['tsla_usdt'];
+      catalog.calls[0].complete(_futuresCatalog());
+      await _flush();
+
+      final refresh = controller.refreshData();
+      await _flush();
+      catalog.calls[1].completeError(StateError('network down'));
+
+      expect(await refresh, MSXRwaFuturesRefreshResult.failure);
+      expect(controller.loadFailed, isFalse);
+      expect(controller.listData.map((e) => e.symbol), ['tsla_usdt']);
+    });
+
+    test('成功时返回 success', () async {
+      final refresh = controller.refreshData();
+      await _flush();
+      catalog.calls[1].complete(_futuresCatalog());
+
+      expect(await refresh, MSXRwaFuturesRefreshResult.success);
+    });
+
+    test('失败后再次刷新成功，各次返回值互不影响', () async {
+      final first = controller.refreshData();
+      await _flush();
+      catalog.calls[1].completeError(StateError('failed'));
+      expect(await first, MSXRwaFuturesRefreshResult.failure);
+
+      final retry = controller.refreshData();
+      await _flush();
+      catalog.calls[2].complete(_futuresCatalog());
+
+      expect(await retry, MSXRwaFuturesRefreshResult.success);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('被更新的刷新取代：旧请求失败返回 cancelled', () async {
+      stars.favorites = ['tsla_usdt'];
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+      // calls[0] 是 onInit 发起的，calls[1] 是 older，calls[2] 是 newer。
+      catalog.calls[2].complete(_futuresCatalog());
+      expect(await newer, MSXRwaFuturesRefreshResult.success);
+
+      catalog.calls[1].completeError(StateError('old request failed'));
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('被更新的刷新取代：旧请求返回成功也是 cancelled，不写状态', () async {
+      stars.favorites = ['tsla_usdt'];
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+      catalog.calls[2].complete(_futuresCatalog());
+      await newer;
+
+      stars.favorites = [];
+      catalog.calls[1].complete(_futuresCatalog());
+
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
+      expect(controller.listData.map((e) => e.symbol), ['tsla_usdt']);
+    });
+
+    test('更新的刷新也失败时，旧请求仍返回 cancelled 而不是 failure', () async {
+      final older = controller.refreshData();
+      await _flush();
+      final newer = controller.refreshData();
+      await _flush();
+
+      catalog.calls[2].completeError(StateError('newer failed'));
+      expect(await newer, MSXRwaFuturesRefreshResult.failure);
+
+      catalog.calls[1].completeError(StateError('older failed'));
+      expect(await older, MSXRwaFuturesRefreshResult.cancelled);
     });
 
     test('控制器销毁后，在途请求返回不再写入状态', () async {

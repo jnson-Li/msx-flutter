@@ -9,6 +9,7 @@ import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_rw
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_rwa_spot_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_list_header.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_futures_list.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_rwa/msx_fav_rwa_spot_list.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -33,7 +34,8 @@ class _Spot extends MSXFavRwaSpotController {
   void stopWsFollow() {}
 
   @override
-  Future<void> refreshData() async {}
+  Future<MSXRwaFuturesRefreshResult> refreshData() async =>
+      MSXRwaFuturesRefreshResult.success;
 }
 
 class _Futures extends MSXFavRwaFuturesController {
@@ -56,7 +58,8 @@ class _Futures extends MSXFavRwaFuturesController {
   void stopWsFollow() {}
 
   @override
-  Future<void> refreshData() async {}
+  Future<MSXRwaFuturesRefreshResult> refreshData() async =>
+      MSXRwaFuturesRefreshResult.success;
 }
 
 Future<void> _pump(WidgetTester tester, Widget child) async {

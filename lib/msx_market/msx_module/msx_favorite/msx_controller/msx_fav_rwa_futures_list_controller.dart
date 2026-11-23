@@ -11,6 +11,7 @@ import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
+import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_refresh_result.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_quota_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_optional/msx_rwa_optional_list.dart';
@@ -162,7 +163,10 @@ class MSXFavRwaFuturesController extends GetxController
   /// 刷新来源有四个：初始化、收藏事件、登录事件和下拉刷新，可能并发。
   /// 每次刷新领一个序号，只有最新一次的结果能写入状态，旧请求晚返回时丢弃，
   /// 避免把刚添加的收藏盖回成旧的推荐空态。
-  Future<void> refreshData() async {
+  ///
+  /// 返回值只描述「本次调用」自己的结果，调用方不要再读控制器上的共享状态判断成败：
+  /// 被更新的刷新取代、或控制器已销毁时返回 cancelled，不能当成失败展示。
+  Future<MSXRwaFuturesRefreshResult> refreshData() async {
     final seq = ++_refreshSeq;
     try {
       final catalog = await _quotaRepository.getSymbols(
@@ -170,7 +174,7 @@ class MSXFavRwaFuturesController extends GetxController
       );
       final favorites = await _stars.symbols();
       if (seq != _refreshSeq) {
-        return;
+        return MSXRwaFuturesRefreshResult.cancelled;
       }
       // 没有收藏时只推荐默认美股，目录里不存在的合约不会出卡片。
       final view = resolveRwaFavoriteView(
@@ -197,12 +201,17 @@ class MSXFavRwaFuturesController extends GetxController
           item.isOptional = true;
         }
       }
+      return MSXRwaFuturesRefreshResult.success;
     } catch (e, s) {
       logger.e('RWA合约自选刷新失败', error: e, stackTrace: s);
       // 旧请求失败不能覆盖较新请求的结果，也不能把页面标成失败。
-      if (seq == _refreshSeq && listData.isEmpty) {
+      if (seq != _refreshSeq) {
+        return MSXRwaFuturesRefreshResult.cancelled;
+      }
+      if (listData.isEmpty) {
         loadFailed = true;
       }
+      return MSXRwaFuturesRefreshResult.failure;
     } finally {
       // 旧请求不结束等待态：最新一次请求完成时才收起骨架。
       if (seq == _refreshSeq) {
