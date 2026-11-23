@@ -13,6 +13,7 @@ import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_date_r
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_export_task.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_controllers.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_modal.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -371,9 +372,10 @@ class _MSXPerformanceExportPanelState extends State<MSXPerformanceExportPanel> {
     final l10n = context.l10n();
     final colors = context.cvColors();
     if (_loading && _tasks.isEmpty) {
+      // 导出任务首屏加载：与代理商中心统一使用 Logo loading
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: MSXUIConstants.spacing24),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        child: Center(child: MSXLogoLoadingIndicator()),
       );
     }
     if (_tasks.isEmpty) {

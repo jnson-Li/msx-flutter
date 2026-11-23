@@ -4,6 +4,7 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_state.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 非列表区块的加载中 / 空 / 失败状态占位；内容状态不展示任何东西。
 class MSXConsoleStateView extends StatelessWidget {
@@ -22,16 +23,11 @@ class MSXConsoleStateView extends StatelessWidget {
     final l10n = context.l10n();
     switch (status) {
       case MSXConsoleLoadStatus.loading:
+        // 与代理商中心下拉刷新同源的 Logo 描边 loading，避免 Material 蓝色转圈
         return const SizedBox(
           key: loadingKey,
           height: 200,
-          child: Center(
-            child: SizedBox(
-              width: MSXUIConstants.px_24,
-              height: MSXUIConstants.px_24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
+          child: Center(child: MSXLogoLoadingIndicator()),
         );
       case MSXConsoleLoadStatus.empty:
         return const MSXEmptyDataWidget(top: 80);

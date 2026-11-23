@@ -5,6 +5,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_state.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_tip.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 表格列定义。[text] 与 [builder] 二选一，[builder] 优先。
 class MSXConsoleTableColumn<T> {
@@ -197,16 +198,11 @@ class MSXConsoleScrollTable<T> extends StatelessWidget {
     final l10n = context.l10n();
     switch (status) {
       case MSXConsoleLoadStatus.loading:
+        // 表格首屏加载：使用与下拉刷新一致的 Logo loading
         return const SizedBox(
           key: loadingKey,
           height: 120,
-          child: Center(
-            child: SizedBox(
-              width: MSXUIConstants.px_24,
-              height: MSXUIConstants.px_24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
+          child: Center(child: MSXLogoLoadingIndicator()),
         );
       case MSXConsoleLoadStatus.empty:
         return const MSXEmptyDataWidget(
@@ -251,16 +247,11 @@ class MSXConsoleScrollTable<T> extends StatelessWidget {
     final colors = context.cvColors();
     final l10n = context.l10n();
     if (loadingMore) {
+      // 加载更多：缩小版 Logo loading，保持与首屏、下拉同源样式
       return const SizedBox(
         key: loadMoreKey,
         height: MSXUIConstants.px_40,
-        child: Center(
-          child: SizedBox(
-            width: MSXUIConstants.px_16,
-            height: MSXUIConstants.px_16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
+        child: Center(child: MSXLogoLoadingIndicator(size: 18)),
       );
     }
     return GestureDetector(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_state.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_scroll_table.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 import '../msx_console_test_app.dart';
 
@@ -107,6 +108,8 @@ void main() {
       _table(status: MSXConsoleLoadStatus.loading),
     );
     expect(find.byKey(MSXConsoleScrollTable.loadingKey), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('10000001'), findsNothing);
     expect(find.text('交易用户UID'), findsOneWidget);
 
@@ -149,10 +152,11 @@ void main() {
     expect(
       find.descendant(
         of: footer,
-        matching: find.byType(CircularProgressIndicator),
+        matching: find.byType(MSXLogoLoadingIndicator),
       ),
       findsOneWidget,
     );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.tap(footer, warnIfMissed: false);
     expect(loads, 0);
   });

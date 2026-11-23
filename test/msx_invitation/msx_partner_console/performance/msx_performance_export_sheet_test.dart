@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_date_range.dart';
@@ -5,6 +7,7 @@ import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_e
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_controllers.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/msx_console_performance_data_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/performance/widgets/msx_performance_export_sheet.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 import '../msx_console_test_app.dart';
 
@@ -16,6 +19,9 @@ class _FakeExportSource extends MSXConsolePerformanceMockDataSource {
   List<MSXConsoleExportTask> tasks = [];
   MSXConsoleExportCreateResult result = MSXConsoleExportCreateResult.created;
   int fetchCount = 0;
+
+  /// 非空时首屏查询挂起，便于断言加载态
+  Future<List<MSXConsoleExportTask>>? pendingFetch;
 
   @override
   Future<MSXConsoleExportCreateResult> createExportTask(
@@ -31,6 +37,9 @@ class _FakeExportSource extends MSXConsolePerformanceMockDataSource {
     MSXConsoleExportBiz biz,
   ) async {
     fetchCount++;
+    if (pendingFetch != null) {
+      return pendingFetch!;
+    }
     return tasks;
   }
 }
@@ -77,6 +86,30 @@ void main() {
   });
 
   tearDown(() => MSXPerformanceExportPanel.openUrl = original);
+
+  testWidgets('首屏加载中展示 Logo loading，不使用蓝色转圈', (tester) async {
+    await setUpConsoleTest(tester);
+    final pending = Completer<List<MSXConsoleExportTask>>();
+    final source = _FakeExportSource()..pendingFetch = pending.future;
+    await pumpConsoleFrames(
+      tester,
+      Scaffold(
+        body: MSXPerformanceExportPanel(
+          title: '合伙人数据',
+          tasks: MSXConsoleExportTasks(source, MSXConsoleExportBiz.partner),
+          now: () => _now,
+          onClose: () {},
+        ),
+      ),
+    );
+
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    pending.complete(const []);
+    await tester.pumpAndSettle();
+    await _unmount(tester);
+  });
 
   testWidgets('默认近 7 天：立即生成提交包含今天的 7 天范围，并刷新生成列表', (tester) async {
     await setUpConsoleTest(tester);
