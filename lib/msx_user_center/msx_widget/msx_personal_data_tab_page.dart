@@ -210,7 +210,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
   }
 
   Future<void> _performLogout() async {
-    MSXLoading.show();
+    MSXLoading.show(showBackground: true);
     try {
       final logoutToken = MSXUserInfoManager().getUserInfo()?.token ??
           MSXUserInfoManager().getUserInfoCache()?.token;

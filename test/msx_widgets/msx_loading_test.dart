@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
   for (final dismissOnTap in [false, true, null]) {
@@ -44,6 +45,36 @@ void main() {
       expect(EasyLoading.isShow, false);
     });
   }
+  testWidgets('showBackground renders loading box only when requested',
+      (tester) async {
+    MSXLoading.config(false);
+    final loading = EasyLoading.instance;
+    final oldAnimationDuration = loading.animationDuration;
+    loading.animationDuration = Duration.zero;
+    addTearDown(() async {
+      MSXLoading.dismiss();
+      await tester.pumpAndSettle();
+      loading.animationDuration = oldAnimationDuration;
+    });
+    await tester.pumpWidget(MaterialApp(
+      builder: EasyLoading.init(),
+      home: const Scaffold(body: SizedBox.expand()),
+    ));
+
+    // 默认保持全局无底框样式。
+    MSXLoading.show();
+    await tester.pump();
+    expect(find.byType(MSXLogoLoadingBox), findsNothing);
+    MSXLoading.dismiss();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // 显式要求时展示带底框的 loading。
+    MSXLoading.show(showBackground: true);
+    await tester.pump();
+    expect(find.byType(MSXLogoLoadingBox), findsOneWidget);
+  });
+
   testWidgets('blocking loading absorbs taps and normal loading passes them',
       (tester) async {
     MSXLoading.config(false);

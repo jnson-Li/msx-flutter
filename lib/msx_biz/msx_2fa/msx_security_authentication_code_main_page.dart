@@ -626,7 +626,7 @@ class MSX_SecurityAuthenticationCodeMainPage
 
   void inputCompleted(value) {
     setState(() {
-      MSXLoading.show();
+      MSXLoading.show(showBackground: true);
       _code = value;
       checkSendCode(_code ?? "");
     });
@@ -1115,7 +1115,7 @@ class MSX_SecurityAuthenticationCodeMainPage
   /// 下一步按钮点击
   void _onNextStepTap() {
     if (_code != null && _code!.length == 6) {
-      MSXLoading.show();
+      MSXLoading.show(showBackground: true);
       checkSendCode(_code!);
     }
   }

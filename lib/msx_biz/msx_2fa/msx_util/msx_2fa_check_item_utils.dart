@@ -112,7 +112,7 @@ void doFaResultFinish(
 ///登录逻辑
 void login(BuildContext context,
     {String? faResultId, bool isPasskeyLogin = false}) {
-  MSXLoading.show();
+  MSXLoading.show(showBackground: true);
   MSXLoginRepository()
       .loginBy2Fa(
           isSubAccountLogin: MSXLoginFaModel().isSubAccountLogin(),

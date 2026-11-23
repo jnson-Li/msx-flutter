@@ -53,7 +53,8 @@ class _MSXAuthCodeFormState extends State<MSXAuthCodeForm> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     // 登录、注册和找回密码共用原有 loading；覆盖整个验证码提交过程。
-    MSXLoading.show();
+    // 与后续 login() 的带底框 loading 保持一致，避免先出无底框再被覆盖。
+    MSXLoading.show(showBackground: true);
     try {
       await widget.onSubmit(_code);
     } finally {

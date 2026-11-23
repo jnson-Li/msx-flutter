@@ -8,10 +8,14 @@ class MSXLoading {
   static bool _canDismissByUser = true;
 
   /// 阻止触摸时使用透明遮罩，并保持 loading 到业务主动关闭。
+  ///
+  /// [showBackground] 为 true 时，在 Logo 动画下方叠加圆角底框（深浅色自适应），
+  /// 用于深色表单页等背景下，避免描边动画与页面内容混在一起难以辨认。
   static show({
     String text = "",
     bool? dismissOnTap,
     bool blockTouches = false,
+    bool showBackground = false,
   }) {
     final dismissOnTouch = blockTouches ? false : dismissOnTap;
     _canDismissByUser =
@@ -19,6 +23,8 @@ class MSXLoading {
     BackButtonInterceptor.add(interceptor);
     EasyLoading.show(
       status: text.isEmpty ? null : text,
+      // 默认沿用全局无底框动画；仅在显式要求时替换为带底框的版本。
+      indicator: showBackground ? const MSXLogoLoadingBox() : null,
       dismissOnTap: dismissOnTouch,
       maskType:
           blockTouches ? EasyLoadingMaskType.clear : EasyLoadingMaskType.none,

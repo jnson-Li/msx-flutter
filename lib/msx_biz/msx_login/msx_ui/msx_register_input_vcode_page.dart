@@ -358,7 +358,7 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
       bool allowCaptchaRetry = true}) async {
     MSXCaptchaCertificateTracker.instance
         .consumeOnSubmit(mPuzzleValidateString);
-    MSXLoading.show();
+    MSXLoading.show(showBackground: true);
     try {
       final value = await _loginRepository.reg(
         userName: userName,

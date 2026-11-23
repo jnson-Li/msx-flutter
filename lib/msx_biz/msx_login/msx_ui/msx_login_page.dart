@@ -49,7 +49,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
   late final _loginRepository = widget.loginRepository ?? MSXLoginRepository();
   late final _challenge = widget.challengeService ?? MSXLoginChallengeService(
       onLoadingChanged: (loading) {
-        if (loading && mounted) { MSXLoading.show(); } else { MSXLoading.dismiss(); }
+        if (loading && mounted) { MSXLoading.show(showBackground: true); } else { MSXLoading.dismiss(); }
       });
   late final MSXEmailLoginFlow _flow;
   bool _showSuggestions = false;
@@ -182,7 +182,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     if (_busy || !_flow.canSubmit) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _showSuggestions = false);
-    MSXLoading.show();
+    MSXLoading.show(showBackground: true);
     try {
       await _flow.submit();
       // 登录认证流程完成后，若本次登录已取得有效凭据，立即关闭登录页回到上层界面，防止停留在输入密码步骤
@@ -207,7 +207,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
 
   Future<void> _authenticate(
       String email, String? password, String? certificate) async {
-    MSXLoading.show();
+    MSXLoading.show(showBackground: true);
     MSXCaptchaCertificateTracker.instance.recordIssued(certificate);
     MSXCaptchaCertificateTracker.instance.consumeOnSubmit(certificate);
     late final MSXFaAuthItemsModel? result;
@@ -285,7 +285,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     final email = _flow.email;
     setState(() { _passkeyBusy = true; _showSuggestions = false; });
-    MSXLoading.show();
+    MSXLoading.show(showBackground: true);
     try {
       if (!await (widget.passkeySupported ?? msxLoginPasskeysSupported)()) {
         if (mounted) XCMToast.message(context.l10n().passkey_use_failed_reason);
