@@ -638,11 +638,8 @@ class MSXConsoleAssetView extends StatelessWidget {
               width: 132,
               text: (r) => usdt(r.futures),
             ),
-            MSXConsoleTableColumn(
-              title: l10n.partner_console_wealth_account,
-              width: 132,
-              text: (r) => usdt(r.wealth),
-            ),
+            // 理财账户列已下线：页面不再展示；导出 xlsx 列由后端
+            // /partner/asset/export 控制，需另行去掉
             MSXConsoleTableColumn(
               title: l10n.partner_console_user_type,
               width: 96,

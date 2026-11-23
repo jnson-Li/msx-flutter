@@ -121,11 +121,12 @@ void main() {
   });
 
   group('数据查询页面', () {
-    testWidgets('资产查询横滑后展示理财账户和金额', (tester) async {
+    testWidgets('资产查询不展示理财账户列', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(tester, const Scaffold(body: MSXConsoleAssetView()));
-      final header = find.text('理财账户').hitTestable();
-      expect(header, findsNothing);
+      final l10n = consoleL10n(tester);
+      expect(find.text('理财账户'), findsNothing);
+      expect(find.text('10.5'), findsNothing);
 
       final scrollArea = find.byKey(MSXConsoleScrollTable.scrollAreaKey);
       for (var i = 0; i < 2; i++) {
@@ -137,8 +138,13 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      expect(header, findsOneWidget);
-      expect(find.text('10.5').hitTestable(), findsOneWidget);
+      // 横滑后仍无理财账户；用户类型列仍可展示
+      expect(find.text('理财账户'), findsNothing);
+      expect(find.text('10.5'), findsNothing);
+      expect(
+        find.text(l10n.partner_console_user_type).hitTestable(),
+        findsOneWidget,
+      );
     });
 
     testWidgets('合约持仓：与 Web 一致展示持仓量/可平（原始张数），选择用户后搜索', (tester) async {
