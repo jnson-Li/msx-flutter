@@ -19,16 +19,23 @@ import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_funds_history/msx_model/msx_spot_funds_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import '../msx_common/msx_common_enum.dart';
 
 class MSXSpotFundsHistoryListChildView extends StatefulWidget {
-  const MSXSpotFundsHistoryListChildView({Key? key, required this.tag})
-      : super(key: key);
+  const MSXSpotFundsHistoryListChildView({
+    Key? key,
+    required this.tag,
+    this.product = MSXSpotProduct.spot,
+  }) : super(key: key);
 
   final MSXSpotFundsHistoryTag tag;
+
+  /// RWA 现货入口的充值列表需带 `bizType=16`；其它 Tab 暂不依赖该字段。
+  final MSXSpotProduct product;
 
   @override
   State<MSXSpotFundsHistoryListChildView> createState() =>
@@ -122,10 +129,18 @@ class MSX_SpotFundsHistoryListChildViewState
     switch (widget.tag) {
       case MSXSpotFundsHistoryTag.Deposit:
 
-        /// 请求充值数据
+        /// 请求充值数据；RWA 现货带 bizType=16，避免混入资金账户充值。
         MSXSpotFundsHistoryRepository()
             .getDepositHistoryList(
-                page, _currentSymbolCurrency, status, startTime, endTime)
+              page,
+              _currentSymbolCurrency,
+              status,
+              startTime,
+              endTime,
+              bizType: MSXSpotFundsHistoryRepository.depositHistoryBizType(
+                widget.product,
+              ),
+            )
             .then((value) {
           List<MSXFundingHistoryPagingItem> list = [];
           value?.items?.forEach((element) {

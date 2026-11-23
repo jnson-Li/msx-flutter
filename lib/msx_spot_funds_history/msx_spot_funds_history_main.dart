@@ -47,7 +47,7 @@ class MSXSpotFundsHistoryMainPage extends StatefulWidget {
   final MSXSpotFundsHistoryTag tag;
   final bool includeDepositWithdraw;
 
-  /// 只决定「交易记录」Tab 查询币币还是 RWA 现货成交，其他 Tab 不受影响。
+  /// 决定「交易记录」走币币/RWA 成交接口；充值 Tab 在 RWA 时附带 `bizType=16`。
   final MSXSpotProduct product;
 
   @override
@@ -113,7 +113,10 @@ class MSX_SpotFundsHistoryMainPageState extends State<MSXSpotFundsHistoryMainPag
       case MSXSpotFundsHistoryTag.Trade:
         return MSXSpotFundsHistoryListTradeView(product: widget.product);
       default:
-        return MSXSpotFundsHistoryListChildView(tag: tag);
+        return MSXSpotFundsHistoryListChildView(
+          tag: tag,
+          product: widget.product,
+        );
     }
   }
 }

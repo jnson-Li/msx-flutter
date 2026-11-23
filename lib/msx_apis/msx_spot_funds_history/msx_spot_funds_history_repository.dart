@@ -32,13 +32,21 @@ class MSXSpotFundsHistoryRepository {
   /// 获取用户ieo资产记录
   String get _financeIeoList => '$_balance/finance/ieo/bills';
 
+  /// 充提历史中 RWA 现货账户对应的数字 `bizType`（资金账户为 15）。
+  static const rwaSpotWalletBizType = 16;
+
+  /// RWA 现货资金历史的充值 Tab 需带 [rwaSpotWalletBizType]；币币入口已隐藏充提，不传。
+  static int? depositHistoryBizType(MSXSpotProduct product) =>
+      product == MSXSpotProduct.rwa ? rwaSpotWalletBizType : null;
+
   Future<MSXDepositHistoryModel?> getDepositHistoryList(
     int? page,
     String? currency,
     String? status,
     int? startTime,
-    int? endTime,
-  ) async {
+    int? endTime, {
+    int? bizType,
+  }) async {
     Map<String, dynamic> parameters = {
       "page": page,
       "size": "20",
@@ -48,8 +56,12 @@ class MSXSpotFundsHistoryRepository {
       "startTime": startTime == 0 ? "" : startTime,
       "endTime": endTime == 0 ? "" : endTime
     };
-    final result =
-        await MSXRequest().get(path: _depositHistory, queryParameters: parameters);
+    // RWA 现货资产历史需按账户过滤充值记录，缺省不传以保持旧入口兼容。
+    if (bizType != null) {
+      parameters['bizType'] = bizType;
+    }
+    final result = await (_request ?? MSXRequest())
+        .get(path: _depositHistory, queryParameters: parameters);
     return result == null ? null : MSXDepositHistoryModel.fromJson(result);
   }
 
