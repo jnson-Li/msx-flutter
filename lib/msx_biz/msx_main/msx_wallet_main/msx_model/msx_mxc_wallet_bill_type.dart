@@ -21,7 +21,6 @@ enum MSXWalletsBillType {
   finance_subscribe,
   finance_redeem,
   finance_interest,
-  finance,
   launchpad,
   ieoAdd,
   ieoSub,
@@ -68,8 +67,6 @@ extension MSXWalletsBillTypeExtension on MSXWalletsBillType {
         case MSXWalletsBillType.nft_add:
       case MSXWalletsBillType.nft_sub:
       case MSXWalletsBillType.nft_frozen_reduce:
-      case MSXWalletsBillType.finance:
-        return "FINANCE_SUBSCRIBE,FINANCE_REDEEM,FINANCE_INTEREST";
       case MSXWalletsBillType.fee:
         return "FEE";
       case MSXWalletsBillType.borrowing:
@@ -197,8 +194,6 @@ extension MSXWalletsBillTypeExtension on MSXWalletsBillType {
         return "NFT";
       case MSXWalletsBillType.nft_frozen_reduce:
         return "NFT";
-      case MSXWalletsBillType.finance:
-        return context.l10n().wallet_financial;
       case MSXWalletsBillType.finance_redeem:
         return context.l10n().finance_redeem;
       case MSXWalletsBillType.finance_interest:

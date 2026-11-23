@@ -89,7 +89,6 @@
         "description": "调整空仓杠杆"
     },
     "adjust_the_orientation": "방향 조정",
-    "adjust_the_staking_rate": "LTV 조정",
     "adjust_time": "시간 조정",
     "ads_up": "광고 발행 후 상장",
     "ads_up_content": "해당 광고에 대한 지불 방식을 더 이상 사용할 수 없습니다. 광고를 다시 수정하고 지불 방법을 선택하십시오.",
@@ -118,8 +117,6 @@
     "already_have_account": "이미 계정을 갖고 계신가요?",
     "always_responsible_introduce": "총 부채 = 남은 원금 + 남은 이자",
     "amount": "금액",
-    "amount_collateral_release": "담보 해제됨",
-    "amount_collateral_used": "사용된 담보",
     "amount_of_staked_tokens": "스테이킹 토큰 수",
     "amount_raised": "모금액",
     "analysis_accumulated_profit_loss": "누적 손익",
@@ -507,7 +504,6 @@
     "coin_name": "이름",
     "coin_name_address": "화폐명, 주소",
     "coin_symbol": "토큰 티커",
-    "collateral_repayment": "담보상환",
     "collect_fail": "수집에 실패했습니다",
     "collect_success": "즐겨찾기 추가에 성공",
     "color": "색상",
@@ -2355,7 +2351,6 @@
     "error_mnemonic": "귀하의 니모닉이 올바르지 않습니다. 확인 후 다시 입력해 주세요.",
     "error_old_psw": "이전 비밀번호가 올바르지 않습니다. 다시 입력해 주세요.",
     "error_psw": "잘못된 비밀번호",
-    "estimated_collateral_ratio": "상환 후 추정 LTV",
     "estimated_day_income": "예상 일일 수익",
     "@estimated_day_income": {
         "description": "预计日收益"
@@ -2519,10 +2514,6 @@
         "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
     },
     "finance_daoqipaixi": "만기에 배포",
-    "finance_demand_saving": "유연한",
-    "@finance_demand_saving": {
-        "description": "活期"
-    },
     "finance_ding_qi": "고정적인",
     "finance_enjoy": "독점",
     "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
     },
     "finance_futures_volume_tips": "선물 거래량은 특정 기간 동안 사용자가 거래한 선물의 누적 총 거래량입니다. 선물 거래량은 일 단위로 계산되며, 데이터는 매일 UTC 24:00에 업데이트됩니다.",
     "finance_got_time": "도착 시간",
-    "finance_hase_rate": "해시레이트 스토어",
-    "@finance_hase_rate": {
-        "description": "云算力"
-    },
     "finance_hash_rate": "해시율",
     "finance_hash_rate_kas": "KAS 해시레이트 마이닝",
     "finance_highRange": "고수율 구역",
@@ -2760,10 +2747,6 @@
     },
     "finance_po_s_title": "안전하고 안전하게 수익을 내기 위한 스테이크",
     "finance_pos": "PoS 스테이킹",
-    "finance_pos_stack": "PoS 스테이킹",
-    "@finance_pos_stack": {
-        "description": "POS 质押"
-    },
     "finance_priceRange": "가격 범위",
     "finance_product": "서비스",
     "@finance_product": {
@@ -2848,10 +2831,6 @@
     "finance_subscribed": "이미 청약된",
     "finance_tese": "제품 특징",
     "finance_thirty_days": "30 일",
-    "finance_time_saving": "고정",
-    "@finance_time_saving": {
-        "description": "定期"
-    },
     "finance_tlv_rate_title": "가치 대비 대출 (LTV)",
     "finance_totalAssetsShark": "Shark Fin의 전체 자산 (%1$s)",
     "finance_un_stake": "담보 해제",
@@ -2961,8 +2940,6 @@
     "flutter_wallets_margin_balance": "마진 잔액",
     "flutter_wallets_margin_balance_remind": "월렛 잔액 + 미실현 손익(시용금 포함)",
     "follow_trader_close": "트레이더 픽을 따라서 청산",
-    "force_close_staking_rate": "청산 LTV",
-    "force_close_staking_rate_desc": "LTV가 청산 LTV에 도달하면 시스템은 담보를 청산하여 총 부채를 상환합니다. 청산을 피하기 위해 즉시 담보를 추가하세요.",
     "forced_liquidation_return": "청산환급",
     "forced_liquidity": "청산 가격 (%1$s)",
     "forty_five_days_escort": "45일 에스코트 플랜",
@@ -3753,7 +3730,6 @@
     "have_know": "我已知晓",
     "have_select_coin": "%1$s개의 통화가 선택되었습니다.",
     "hidden_price": "숨김가격",
-    "high_risk": "위험",
     "high_slippage_warning_content": "이 거래는 슬리피지 허용 범위가 높습니다. 가격 변동성으로 인해 예상보다 적은 토큰을 받으실 수 있습니다.",
     "high_slippage_warning_title": "높은 미끄러짐 경고!",
     "highest_return_rate_in_history": "최고 수익률",
@@ -3932,8 +3908,6 @@
     "individuals_can_subscribe": "개별 구독 가능",
     "infinite": "무한",
     "info": "설명하다",
-    "init_staking_rate": "초기 LTV",
-    "init_staking_rate_desc": "초기 LTV는 처음에 빌릴 수 있는 최대 금액을 결정합니다. 대출 가능 가치 = 담보 가치 * 초기 LTV.",
     "initial_amount_borrowed": "초기 대출",
     "initial_amount_of_stake": "초기 담보",
     "initial_net_value": "초기 순가치",
@@ -5048,7 +5022,6 @@
     },
     "liquidated": "청산완료",
     "liquidation": "청산",
-    "liquidation_collateral": "담보 청산",
     "liquidation_history": "청산 내역",
     "liquidation_start_price": "청산 시작 가격 (%1$s)",
     "liquidation_time": "청산 시간",
@@ -5081,7 +5054,6 @@
     "look_order": "주문 보기",
     "lose_connected": "현재 설문지 시간이 초과되었습니다. 다시 제출하십시오.",
     "loss_greater_0": "SL 비율은 0보다 커야 합니다.",
-    "low_risk": "낮은 위험",
     "ma_moving_average": "MA 이동 평균선",
     "macd_title": "MACD 지수평활이동평균선",
     "main_image": "메인 이미지",
@@ -5152,7 +5124,6 @@
     "maximun_borrowing": "맥스 대출",
     "maximun_pledge": "최대 담보",
     "measuring_speed": "속도 테스트",
-    "medium_risk": "중간 위험",
     "message_center": "메시지 센터",
     "min_amount": "최소",
     "min_buy": "최소 금액 %1$s %2$s",
@@ -7525,7 +7496,6 @@
     "wallet_fiat_you_will_pay": "당신은 지불할 것입니다",
     "wallet_filte_all": "전체",
     "wallet_filte_title": "분류",
-    "wallet_financial": "재테크",
     "wallet_financial_account_f": "재테크",
     "wallet_fio_address": "FIO 주소",
     "wallet_fio_desc": "개인 FIO 입금 주소를 등록하면 다시는 잘못된 주소로 입금하지 않습니다",
@@ -7812,8 +7782,6 @@
     "wallets_withdraw_arrive_time": "입금 예정 시간",
     "wallets_withdrawal_limit": "출금 한도",
     "warehouse_order_sequence": "위치 및 주문 모듈 조정",
-    "warinng_staking_rate": "마진콜 LTV",
-    "warinng_staking_rate_desc": "LTV가 마진 콜 LTV에 도달하면, 시스템은 사용자에게 LTV를 낮추기 위해 담보를 추가하라고 알립니다.",
     "warming_up": "준비중",
     "wealth_management_service_agreement": "MSX 금융 서비스 계약",
     "web3_account_limit": "지갑 생성 개수 제한을 초과했습니다.",

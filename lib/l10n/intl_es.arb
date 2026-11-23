@@ -89,7 +89,6 @@
     "description": "调整空仓杠杆"
   },
   "adjust_the_orientation": "Ajustar dirección",
-  "adjust_the_staking_rate": "Ajustar LTV",
   "adjust_time": "Ajustar tiempo",
   "ads_up": "Se muestra automáticamente después de publicar el anuncio.",
   "ads_up_content": "El método de pago seleccionado para el anuncio ya no está disponible. Vuelva a editar el anuncio y seleccione un método de pago.",
@@ -118,8 +117,6 @@
   "already_have_account": "¿Ya tienes una cuenta?",
   "always_responsible_introduce": "Deuda Total = Capital Restante + Intereses Restantes",
   "amount": "Cantidad",
-  "amount_collateral_release": "Garantía liberada",
-  "amount_collateral_used": "Garantía utilizada",
   "amount_of_staked_tokens": "No. de tokens de apuesta",
   "amount_raised": "Monto recaudado",
   "analysis_accumulated_profit_loss": "Acumulación. PNL",
@@ -507,7 +504,6 @@
   "coin_name": "Nombre",
   "coin_name_address": "Nombre de la moneda, dirección",
   "coin_symbol": "Símbolo",
-  "collateral_repayment": "Pago de garantía",
   "collect_fail": "La colección falló",
   "collect_success": "Favorito agregado",
   "color": "Color",
@@ -2355,7 +2351,6 @@
   "error_mnemonic": "Su nemotécnico es incorrecto, compruébelo y vuelva a ingresarlo.",
   "error_old_psw": "Su antigua contraseña es incorrecta, vuelva a ingresarla",
   "error_psw": "Contraseña incorrecta",
-  "estimated_collateral_ratio": "Est. LTV después del reembolso",
   "estimated_day_income": "Est. Interés diario",
   "@estimated_day_income": {
     "description": "预计日收益"
@@ -2519,10 +2514,6 @@
     "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
   },
   "finance_daoqipaixi": "Desembolso al vencimiento",
-  "finance_demand_saving": "Flexible",
-  "@finance_demand_saving": {
-    "description": "活期"
-  },
   "finance_ding_qi": "Fijado",
   "finance_enjoy": "Exclusivo",
   "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
   },
   "finance_futures_volume_tips": "El volumen de negociación de futuros es el volumen total acumulado de negociación de futuros por parte de los usuarios dentro de un período específico. El volumen de negociación de futuros se calcula diariamente y los datos se actualizan diariamente a las 24:00 UTC.",
   "finance_got_time": "Hora de llegada",
-  "finance_hase_rate": "tasa de hash",
-  "@finance_hase_rate": {
-    "description": "云算力"
-  },
   "finance_hash_rate": "tasa de hash",
   "finance_hash_rate_kas": "Minería de hashrate de KAS",
   "finance_highRange": "Rango de alto retorno",
@@ -2760,10 +2747,6 @@
   },
   "finance_po_s_title": "Apuesta para ganar de forma segura",
   "finance_pos": "Replanteo de punto de venta",
-  "finance_pos_stack": "Replanteo de punto de venta",
-  "@finance_pos_stack": {
-    "description": "POS 质押"
-  },
   "finance_priceRange": "Gama de precios",
   "finance_product": "Producto",
   "@finance_product": {
@@ -2848,10 +2831,6 @@
   "finance_subscribed": "suscrito",
   "finance_tese": "Características del producto",
   "finance_thirty_days": "30 dias",
-  "finance_time_saving": "Fijado",
-  "@finance_time_saving": {
-    "description": "定期"
-  },
   "finance_tlv_rate_title": "Préstamo a valor (LTV)",
   "finance_totalAssetsShark": "Activos totales de aletas de tiburón (%1$s)",
   "finance_un_stake": "Desapuesta",
@@ -2961,8 +2940,6 @@
   "flutter_wallets_margin_balance": "Saldo de margen",
   "flutter_wallets_margin_balance_remind": "Saldo de billetera + PNL no realizado (incluido el fondo de prueba)",
   "follow_trader_close": "Siga al comerciante para cerrar una posición",
-  "force_close_staking_rate": "LTV de liquidación",
-  "force_close_staking_rate_desc": "Cuando el LTV alcance el LTV de liquidación, el sistema liquidará la garantía para pagar la deuda total. Agregue garantía con prontitud para evitar la liquidación.",
   "forced_liquidation_return": "Reembolso de liquidación",
   "forced_liquidity": "Precio de liquidación (%1$s)",
   "forty_five_days_escort": "Plan de acompañamiento de 45 días",
@@ -3753,7 +3730,6 @@
   "have_know": "我已知晓",
   "have_select_coin": "Token %1$s seleccionado",
   "hidden_price": "Precio oculto",
-  "high_risk": "Alto riesgo",
   "high_slippage_warning_content": "Esta transacción tiene una alta tolerancia al deslizamiento. Es posible que reciba menos tokens de los esperados debido al movimiento de precios.",
   "high_slippage_warning_title": "¡Advertencia de alto deslizamiento!",
   "highest_return_rate_in_history": "Mayor retorno",
@@ -3937,8 +3913,6 @@
   "individuals_can_subscribe": "Suscripción individual disponible",
   "infinite": "Infinito",
   "info": "Nota",
-  "init_staking_rate": "LTV inicial",
-  "init_staking_rate_desc": "El LTV inicial determina la cantidad máxima que se puede pedir prestado inicialmente. Valor prestable = Valor de garantía * LTV inicial.",
   "initial_amount_borrowed": "Préstamo inicial",
   "initial_amount_of_stake": "Garantía inicial",
   "initial_net_value": "Patrimonio inicial",
@@ -5053,7 +5027,6 @@
   },
   "liquidated": "Liquidado",
   "liquidation": "Liquidación",
-  "liquidation_collateral": "Garantía liquidada",
   "liquidation_history": "Historial de liquidación",
   "liquidation_start_price": "Precio inicial de liquidación (%1$s)",
   "liquidation_time": "Tiempo de liquidación",
@@ -5086,7 +5059,6 @@
   "look_order": "Ver pedidos",
   "lose_connected": "La red actual no funciona, inténtelo de nuevo",
   "loss_greater_0": "La relación SL debe ser mayor que 0.",
-  "low_risk": "Bajo riesgo",
   "ma_moving_average": "MAMÁ",
   "macd_title": "MACD",
   "main_image": "Gráfico principal",
@@ -5157,7 +5129,6 @@
   "maximun_borrowing": "Préstamo máximo",
   "maximun_pledge": "Garantía máxima",
   "measuring_speed": "Pruebas de velocidad",
-  "medium_risk": "Riesgo medio",
   "message_center": "Centro de mensajes",
   "min_amount": "Mínimo",
   "min_buy": "Importe mínimo %1$s%2$s",
@@ -7546,7 +7517,6 @@
   "wallet_fiat_you_will_pay": "Pagarás",
   "wallet_filte_all": "Todo",
   "wallet_filte_title": "Categoría",
-  "wallet_financial": "Ganar",
   "wallet_financial_account_f": "Ganar",
   "wallet_fio_address": "Dirección de la FIO",
   "wallet_fio_desc": "Registre su dirección FIO personalizada y no depositará en una dirección incorrecta",
@@ -7833,8 +7803,6 @@
   "wallets_withdraw_arrive_time": "Est. hora de llegada",
   "wallets_withdrawal_limit": "Límite de retiro",
   "warehouse_order_sequence": "Ajuste de posición y secuencia de pedidos.",
-  "warinng_staking_rate": "LTV de llamada de margen",
-  "warinng_staking_rate_desc": "Cuando el LTV alcanza el Margin Call LTV, el sistema notificará al usuario que agregue más garantía para reducir el LTV.",
   "warming_up": "Calentando",
   "wealth_management_service_agreement": "MSX Earn Services Agreement",
   "web3_account_limit": "Se superó el límite en la cantidad de billeteras creadas.",

@@ -89,7 +89,6 @@
     "description": "调整空仓杠杆"
   },
   "adjust_the_orientation": "Điều chỉnh hướng",
-  "adjust_the_staking_rate": "Điều chỉnh LTV",
   "adjust_time": "Điều chỉnh thời gian",
   "ads_up": "Tự động hiển thị sau khi quảng cáo được đăng.",
   "ads_up_content": "Phương thức thanh toán được chọn cho quảng cáo không còn nữa. \nVui lòng chỉnh sửa lại quảng cáo và chọn phương thức thanh toán",
@@ -118,8 +117,6 @@
   "already_have_account": "Bạn đã có tài khoản?",
   "always_responsible_introduce": "Tổng nợ = Tiền gốc còn lại + Lãi suất còn lại",
   "amount": "Số lượng",
-  "amount_collateral_release": "Tài sản thế chấp được giải phóng",
-  "amount_collateral_used": "Tài sản thế chấp đã sử dụng",
   "amount_of_staked_tokens": "Số lượng token đặt cược",
   "amount_raised": "Số tiền đã tăng",
   "analysis_accumulated_profit_loss": "Tích lũy. PnL",
@@ -507,7 +504,6 @@
   "coin_name": "Tên",
   "coin_name_address": "Tên tiền tệ, địa chỉ",
   "coin_symbol": "Mã Token",
-  "collateral_repayment": "Trả nợ thế chấp",
   "collect_fail": "Bộ sưu tập không thành công",
   "collect_success": "Được thêm vào yêu thích ",
   "color": "Màu",
@@ -2355,7 +2351,6 @@
   "error_mnemonic": "Ghi nhớ của bạn không đúng, vui lòng kiểm tra và nhập lại",
   "error_old_psw": "Mật khẩu cũ của bạn không đúng, vui lòng nhập lại",
   "error_psw": "Mật khẩu không đúng",
-  "estimated_collateral_ratio": "Ước tính LTV sau khi trả nợ",
   "estimated_day_income": "Est. Lãi suất hàng ngày",
   "@estimated_day_income": {
     "description": "预计日收益"
@@ -2519,10 +2514,6 @@
     "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
   },
   "finance_daoqipaixi": "Phân phối vào ngày đáo hạn",
-  "finance_demand_saving": "Linh hoạt",
-  "@finance_demand_saving": {
-    "description": "活期"
-  },
   "finance_ding_qi": "đã sửa",
   "finance_enjoy": "Loại trừ",
   "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
   },
   "finance_futures_volume_tips": "Khối lượng giao dịch hợp đồng tương lai là tổng khối lượng tích lũy của giao dịch hợp đồng tương lai của người dùng trong một khoảng thời gian xác định. Khối lượng giao dịch hợp đồng tương lai được tính toán hàng ngày, với dữ liệu được cập nhật hàng ngày vào lúc 24:00 UTC.",
   "finance_got_time": "Thời gian đến tài khoản",
-  "finance_hase_rate": "Hashrate",
-  "@finance_hase_rate": {
-    "description": "云算力"
-  },
   "finance_hash_rate": "Hashrate",
   "finance_hash_rate_kas": "Khai thác Hashrate KAS",
   "finance_highRange": "Vùng lãi suất cao",
@@ -2760,10 +2747,6 @@
   },
   "finance_po_s_title": "Đặt cược để kiếm tiền một cách an toàn và bảo mật",
   "finance_pos": "Đặt cược PoS",
-  "finance_pos_stack": "Đặt cược PoS",
-  "@finance_pos_stack": {
-    "description": "POS 质押"
-  },
   "finance_priceRange": "Phạm vi giá",
   "finance_product": "Sản phẩm",
   "@finance_product": {
@@ -2848,10 +2831,6 @@
   "finance_subscribed": "Đã đăng ký",
   "finance_tese": "Tính năng sản phẩm",
   "finance_thirty_days": "30 ngày",
-  "finance_time_saving": "Cố định",
-  "@finance_time_saving": {
-    "description": "定期"
-  },
   "finance_tlv_rate_title": "Cho vay theo giá trị (LTV)",
   "finance_totalAssetsShark": "Tổng tài sản Shark Fin (BTC) (%1$s)",
   "finance_un_stake": "Hủy đặt cược",
@@ -2961,8 +2940,6 @@
   "flutter_wallets_margin_balance": "Số dư ký quỹ",
   "flutter_wallets_margin_balance_remind": "Số dư trên Wallet + PNL chưa ghi nhận (bao gồm cả quỹ dùng thử)",
   "follow_trader_close": "Đóng vị thế theo nhà giao dịch ưu tú",
-  "force_close_staking_rate": "Thanh lý LTV",
-  "force_close_staking_rate_desc": "Khi LTV đạt đến LTV thanh lý, hệ thống sẽ thanh lý tài sản thế chấp để trả toàn bộ nợ. Vui lòng thêm tài sản thế chấp kịp thời để tránh thanh lý.",
   "forced_liquidation_return": "Hoàn tiền thanh lý",
   "forced_liquidity": "Giá thanh lý (%1$s)",
   "forty_five_days_escort": "Kế hoạch hộ tống 45 ngày",
@@ -3753,7 +3730,6 @@
   "have_know": "我已知晓",
   "have_select_coin": "%1$s tiền tệ được chọn",
   "hidden_price": "Giá ẩn",
-  "high_risk": "Rủi ro cao",
   "high_slippage_warning_content": "Giao dịch này có khả năng chịu trượt giá cao. Do biến động giá, bạn có thể nhận được ít token hơn dự kiến.",
   "high_slippage_warning_title": "Cảnh báo trượt giá cao!",
   "highest_return_rate_in_history": "Lợi nhuận cao nhất",
@@ -3937,8 +3913,6 @@
   "individuals_can_subscribe": "Có sẵn đăng ký cá nhân",
   "infinite": "vô hạn",
   "info": "Hướng dẫn",
-  "init_staking_rate": "LTV ban đầu",
-  "init_staking_rate_desc": "LTV ban đầu xác định số tiền tối đa có thể vay ban đầu. Giá trị cho vay = Giá trị tài sản thế chấp * LTV ban đầu.",
   "initial_amount_borrowed": "Khoản vay ban đầu",
   "initial_amount_of_stake": "Tài sản thế chấp ban đầu",
   "initial_net_value": "Vốn chủ sở hữu ban đầu",
@@ -5053,7 +5027,6 @@
   },
   "liquidated": "Đã thanh lý",
   "liquidation": "Thanh lý",
-  "liquidation_collateral": "Tài sản thế chấp đã thanh lý",
   "liquidation_history": "Lịch sử thanh lý",
   "liquidation_start_price": "Giá thanh lý khởi điểm (%1$s)",
   "liquidation_time": "Thời gian thanh lý",
@@ -5086,7 +5059,6 @@
   "look_order": "Xem đơn đặt hàng",
   "lose_connected": "Mạng hiện tại không hoạt động, vui lòng thử lại",
   "loss_greater_0": "Tỷ lệ SL cần phải lớn hơn 0",
-  "low_risk": "Rủi ro thấp",
   "ma_moving_average": "MA",
   "macd_title": "MACD",
   "main_image": "Biểu đồ chính",
@@ -5157,7 +5129,6 @@
   "maximun_borrowing": "Khoản vay tối đa",
   "maximun_pledge": "Thế chấp tối đa",
   "measuring_speed": "Kiểm tra tốc độ",
-  "medium_risk": "Rủi ro trung bình",
   "message_center": "Trung tâm tin nhắn",
   "min_amount": "Tối thiểu",
   "min_buy": "Số tiền tối thiểu %1$s %2$s",
@@ -7546,7 +7517,6 @@
   "wallet_fiat_you_will_pay": "Bạn sẽ thanh toán",
   "wallet_filte_all": "Tất cả",
   "wallet_filte_title": "Phân loại",
-  "wallet_financial": "Kiếm tiền",
   "wallet_financial_account_f": "Kiếm tiền",
   "wallet_fio_address": "Địa chỉ FIO",
   "wallet_fio_desc": "Đăng ký địa chỉ FIO được cá nhân hóa của bạn để không bao giờ gửi tiền vào sai địa chỉ nữa",
@@ -7833,8 +7803,6 @@
   "wallets_withdraw_arrive_time": "Thời gian ước tính tiền đến tài khoản",
   "wallets_withdrawal_limit": "Giới hạn rút tiền",
   "warehouse_order_sequence": "Điều chỉnh mô-đun vị trí và thứ tự",
-  "warinng_staking_rate": "Lệnh gọi ký quỹ LTV",
-  "warinng_staking_rate_desc": "Khi LTV đạt đến mức LTV của Margin Call, hệ thống sẽ thông báo cho người dùng thêm tài sản thế chấp để giảm LTV.",
   "warming_up": "Khởi động",
   "wealth_management_service_agreement": "MSX Earn Services Agreement",
   "web3_account_limit": "Vượt quá giới hạn về số lượng ví được tạo",

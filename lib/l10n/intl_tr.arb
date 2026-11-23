@@ -89,7 +89,6 @@
     "description": "调整空仓杠杆"
   },
   "adjust_the_orientation": "Yönü Ayarla",
-  "adjust_the_staking_rate": "YBD'yi ayarlayın",
   "adjust_time": "Zamanı Ayarla",
   "ads_up": "İlan yayınlandıktan sonra otomatik olarak görüntülenir.",
   "ads_up_content": "Reklam için seçilen ödeme yöntemi artık kullanılamıyor. Lütfen reklamı yeniden düzenleyin ve bir ödeme yöntemi seçin",
@@ -118,8 +117,6 @@
   "already_have_account": "Zaten bir hesabınız var mı?",
   "always_responsible_introduce": "Toplam Borç = Kalan Anapara + Kalan Faiz",
   "amount": "Miktar",
-  "amount_collateral_release": "Teminat Serbest bırakıldı",
-  "amount_collateral_used": "Kullanılan Teminat",
   "amount_of_staked_tokens": "Staking jetonlarının sayısı",
   "amount_raised": "Arttırılan Tutar",
   "analysis_accumulated_profit_loss": "Biriktir. PnL",
@@ -507,7 +504,6 @@
   "coin_name": "İsim",
   "coin_name_address": "Para birimi adı, adresi",
   "coin_symbol": "Sembol",
-  "collateral_repayment": "Teminat Geri Ödemesi",
   "collect_fail": "Toplama başarısız oldu",
   "collect_success": "Favori eklendi",
   "color": "Renk",
@@ -2355,7 +2351,6 @@
   "error_mnemonic": "Anımsatıcınız yanlış, lütfen kontrol edin ve yeniden girin",
   "error_old_psw": "Eski şifreniz yanlış, lütfen tekrar girin",
   "error_psw": "Yanlış şifre",
-  "estimated_collateral_ratio": "Avustralya, Brezilya ve Kuzey Amerika ülkelerinin kullandığı saat uygulaması. Geri Ödeme Sonrası LTV",
   "estimated_day_income": "Avustralya, Brezilya ve Kuzey Amerika ülkelerinin kullandığı saat uygulaması. Günlük Faiz",
   "@estimated_day_income": {
     "description": "预计日收益"
@@ -2519,10 +2514,6 @@
     "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
   },
   "finance_daoqipaixi": "Vadesinde Ödeme",
-  "finance_demand_saving": "Esnek",
-  "@finance_demand_saving": {
-    "description": "活期"
-  },
   "finance_ding_qi": "Sabit",
   "finance_enjoy": "Özel",
   "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
   },
   "finance_futures_volume_tips": "Vadeli işlem hacmi, belirli bir dönemde kullanıcıların gerçekleştirdiği vadeli işlem işlemlerinin kümülatif toplam hacmidir. Vadeli işlem hacmi günlük olarak hesaplanır ve veriler günlük olarak UTC 24:00'te güncellenir.",
   "finance_got_time": "Varış Zamanı",
-  "finance_hase_rate": "Hash oranı",
-  "@finance_hase_rate": {
-    "description": "云算力"
-  },
   "finance_hash_rate": "Hash oranı",
   "finance_hash_rate_kas": "KAS Hashrate Madenciliği",
   "finance_highRange": "Yüksek Geri Dönüş Aralığı",
@@ -2760,10 +2747,6 @@
   },
   "finance_po_s_title": "Güvenli ve emniyetli bir şekilde kazanmak için bahis yapın",
   "finance_pos": "PoS Staking",
-  "finance_pos_stack": "PoS Staking",
-  "@finance_pos_stack": {
-    "description": "POS 质押"
-  },
   "finance_priceRange": "Fiyat Aralığı",
   "finance_product": "Ürün",
   "@finance_product": {
@@ -2848,10 +2831,6 @@
   "finance_subscribed": "Abone olundu",
   "finance_tese": "Ürün Özellikleri",
   "finance_thirty_days": "30 Gün",
-  "finance_time_saving": "Sabit",
-  "@finance_time_saving": {
-    "description": "定期"
-  },
   "finance_tlv_rate_title": "Kredi/Değer Oranı (LTV)",
   "finance_totalAssetsShark": "Toplam Köpekbalığı Yüzgeci Varlıkları (%1$s)",
   "finance_un_stake": "Bahisleri kaldır",
@@ -2961,8 +2940,6 @@
   "flutter_wallets_margin_balance": "Marj Bakiyesi",
   "flutter_wallets_margin_balance_remind": "Cüzdan bakiyesi + gerçekleşmemiş PNL (deneme fonu dahil)",
   "follow_trader_close": "Bir pozisyonu kapatmak için yatırımcıyı takip edin",
-  "force_close_staking_rate": "Tasfiye LTV'si",
-  "force_close_staking_rate_desc": "LTV Tasfiye LTV'sine ulaştığında sistem, toplam borcu geri ödemek için teminatı tasfiye edecektir. Tasfiyeyi önlemek için lütfen derhal teminat ekleyin.",
   "forced_liquidation_return": "Tasfiye İadesi",
   "forced_liquidity": "Tasfiye Fiyatı (%1$s)",
   "forty_five_days_escort": "45 günlük eskort planı",
@@ -3753,7 +3730,6 @@
   "have_know": "我已知晓",
   "have_select_coin": "%1$s Tokenı Seçildi",
   "hidden_price": "Gizli Fiyat",
-  "high_risk": "Yüksek Risk",
   "high_slippage_warning_content": "Bu işlemin kayma toleransı yüksektir. Fiyat hareketleri nedeniyle beklenenden daha az jeton alabilirsiniz.",
   "high_slippage_warning_title": "Yüksek kayma uyarısı!",
   "highest_return_rate_in_history": "En Yüksek Getiri",
@@ -3937,8 +3913,6 @@
   "individuals_can_subscribe": "Bireysel Abonelik Mevcuttur",
   "infinite": "Sonsuz",
   "info": "Not",
-  "init_staking_rate": "İlk YBD",
-  "init_staking_rate_desc": "Başlangıç ​​LTV, başlangıçta ödünç alınabilecek maksimum tutarı belirler. Ödünç Verilebilir Değer = Teminat Değeri * Başlangıç ​​LTV.",
   "initial_amount_borrowed": "İlk Kredi",
   "initial_amount_of_stake": "İlk Teminat",
   "initial_net_value": "Başlangıç ​​Sermayesi",
@@ -5053,7 +5027,6 @@
   },
   "liquidated": "Tasfiye edildi",
   "liquidation": "Tasfiye",
-  "liquidation_collateral": "Teminat Tasfiye Edildi",
   "liquidation_history": "Tasfiye Geçmişi",
   "liquidation_start_price": "Tasfiye Başlangıç ​​Fiyatı (%1$s)",
   "liquidation_time": "Tasfiye Süresi",
@@ -5086,7 +5059,6 @@
   "look_order": "Siparişleri Görüntüle",
   "lose_connected": "Mevcut ağ kapalı, lütfen tekrar deneyin",
   "loss_greater_0": "SL oranının 0'dan büyük olması gerekir",
-  "low_risk": "Düşük Risk",
   "ma_moving_average": "yüksek lisans",
   "macd_title": "MACD",
   "main_image": "Ana Grafik",
@@ -5157,7 +5129,6 @@
   "maximun_borrowing": "Maksimum Kredi",
   "maximun_pledge": "Maksimum Teminat",
   "measuring_speed": "Hız testi",
-  "medium_risk": "Orta Risk",
   "message_center": "Mesaj Merkezi",
   "min_amount": "Asgari",
   "min_buy": "Min Tutar %1$s%2$s",
@@ -7546,7 +7517,6 @@
   "wallet_fiat_you_will_pay": "Ödeyeceksin",
   "wallet_filte_all": "Tüm",
   "wallet_filte_title": "Kategori",
-  "wallet_financial": "Para kazanmak",
   "wallet_financial_account_f": "Para kazanmak",
   "wallet_fio_address": "FIO Adresi",
   "wallet_fio_desc": "Kişiselleştirilmiş FIO adresinizi kaydedin ve yanlış adrese para yatırmayın",
@@ -7833,8 +7803,6 @@
   "wallets_withdraw_arrive_time": "Avustralya, Brezilya ve Kuzey Amerika ülkelerinin kullandığı saat uygulaması. varış zamanı",
   "wallets_withdrawal_limit": "Para çekme limiti",
   "warehouse_order_sequence": "Pozisyon ve sipariş sırasının ayarlanması",
-  "warinng_staking_rate": "Marj Çağrısı LTV",
-  "warinng_staking_rate_desc": "LTV, Marj Çağrısı LTV'ye ulaştığında, sistem kullanıcıya LTV'yi düşürmek için daha fazla teminat eklemesi konusunda bildirimde bulunacaktır.",
   "warming_up": "Isınma",
   "wealth_management_service_agreement": "MSX Earn Services Agreement",
   "web3_account_limit": "Oluşturulan cüzdan sayısı sınırı aşıldı",

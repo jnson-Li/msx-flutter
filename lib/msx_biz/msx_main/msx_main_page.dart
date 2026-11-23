@@ -330,9 +330,6 @@ class MSXHomeViewState extends State<MSXMainPage>
                       }).toList(),
                     ),
                   ),
-                  // 2号所暂时去掉未登录提示和充值任务逻辑
-                  // if (!MSXUserInfoManager().isLogin()) MSXNonLoginDialog(),
-                  // if (isLimitTimeTaskCard) MSXDepositBottomHint(limitTimeEndTime)
                 ],
               ),
             ),

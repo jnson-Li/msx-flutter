@@ -89,7 +89,6 @@
         "description": "调整空仓杠杆"
     },
     "adjust_the_orientation": "调整方向",
-    "adjust_the_staking_rate": "调整质押率",
     "adjust_time": "调整时间",
     "ads_up": "广告发布后上架",
     "ads_up_content": "当前广告所选支付方式已不可用，请重新编辑广告，选择支付方式",
@@ -118,8 +117,6 @@
     "already_have_account": "已有账号？",
     "always_responsible_introduce": "总负债 = 剩余本金 + 剩余利息",
     "amount": "金额",
-    "amount_collateral_release": "释放质押物",
-    "amount_collateral_used": "使用质押物",
     "amount_of_staked_tokens": "质押代币数量",
     "amount_raised": "募集金额",
     "analysis_accumulated_profit_loss": "累计盈亏",
@@ -507,7 +504,6 @@
     "coin_name": "名称",
     "coin_name_address": "币种名称、地址",
     "coin_symbol": "代币符号",
-    "collateral_repayment": "质押物还款",
     "collect_fail": "收藏失败",
     "collect_success": "收藏成功",
     "color": "颜色",
@@ -2355,7 +2351,6 @@
     "error_mnemonic": "您的助记词有误，请检查后重新输入",
     "error_old_psw": "您的旧密码输入错误，请重新输入",
     "error_psw": "密码错误",
-    "estimated_collateral_ratio": "预估还款后质押率",
     "estimated_day_income": "预计日收益",
     "@estimated_day_income": {
         "description": "预计日收益"
@@ -2519,10 +2514,6 @@
         "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
     },
     "finance_daoqipaixi": "到期派息",
-    "finance_demand_saving": "活期",
-    "@finance_demand_saving": {
-        "description": "活期"
-    },
     "finance_ding_qi": "定期",
     "finance_enjoy": "尊享",
     "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
     },
     "finance_futures_volume_tips": "合约交易量为指定期限内用户累计的合约交易总量。合约交易量按日统计，每日UTC 24:00更新当日数据",
     "finance_got_time": "到账时间",
-    "finance_hase_rate": "云算力",
-    "@finance_hase_rate": {
-        "description": "云算力"
-    },
     "finance_hash_rate": "云算力",
     "finance_hash_rate_kas": "KAS 算力挖矿",
     "finance_highRange": "高收益区间",
@@ -2760,10 +2747,6 @@
     },
     "finance_po_s_title": "质押赚币，安全可靠",
     "finance_pos": "PoS质押",
-    "finance_pos_stack": "PoS质押",
-    "@finance_pos_stack": {
-        "description": "POS 质押"
-    },
     "finance_priceRange": "价格区间",
     "finance_product": "产品",
     "@finance_product": {
@@ -2848,10 +2831,6 @@
     "finance_subscribed": "已申购",
     "finance_tese": "产品特色",
     "finance_thirty_days": "30天",
-    "finance_time_saving": "定期",
-    "@finance_time_saving": {
-        "description": "定期"
-    },
     "finance_tlv_rate_title": "质押率 (LTV)",
     "finance_totalAssetsShark": "鲨鱼鳍总资产 (%1$s)",
     "finance_un_stake": "解押",
@@ -2961,8 +2940,6 @@
     "flutter_wallets_margin_balance": "保证金余额",
     "flutter_wallets_margin_balance_remind": "钱包余额 + 未实现盈亏（包括体验金）",
     "follow_trader_close": "跟随交易员平仓",
-    "force_close_staking_rate": "强平质押率",
-    "force_close_staking_rate_desc": "当质押率到达强平质押率时，系统将对质押物进行强平以归还全部负债。请及时补充质押物，以避免强平。",
     "forced_liquidation_return": "强平返还",
     "forced_liquidity": "强平价 (%1$s)",
     "forty_five_days_escort": "45天护航计划",
@@ -3753,7 +3730,6 @@
     "have_know": "我已知晓",
     "have_select_coin": "已选择%1$s个币种",
     "hidden_price": "隐藏价格",
-    "high_risk": "高风险",
     "high_slippage_warning_content": "本次交易滑点容忍度较高。由于价格波动，您收到的代币数量可能少于预期。",
     "high_slippage_warning_title": "高滑点警告！",
     "highest_return_rate_in_history": "最高回报",
@@ -3937,8 +3913,6 @@
     "individuals_can_subscribe": "个人可认购",
     "infinite": "无限",
     "info": "说明",
-    "init_staking_rate": "初始质押率",
-    "init_staking_rate_desc": "初始质押率决定了最初可借的金额，可借款价值 = 质押物价值 * 初始质押率。",
     "initial_amount_borrowed": "初始借款",
     "initial_amount_of_stake": "初始质押",
     "initial_net_value": "初始净值",
@@ -5053,7 +5027,6 @@
     },
     "liquidated": "已强平",
     "liquidation": "强平清算",
-    "liquidation_collateral": "强平质押物",
     "liquidation_history": "强平历史",
     "liquidation_start_price": "强平开始价格 (%1$s)",
     "liquidation_time": "强平时间",
@@ -5086,7 +5059,6 @@
     "look_order": "查看订单",
     "lose_connected": "当前网络出现故障，请稍后再试",
     "loss_greater_0": "止损比例需要大于0",
-    "low_risk": "低风险",
     "ma_moving_average": "MA  移动平均线",
     "macd_title": "MACD  指数平滑异同移动平均线",
     "main_image": "主图",
@@ -5157,7 +5129,6 @@
     "maximun_borrowing": "最大借款",
     "maximun_pledge": "最大质押",
     "measuring_speed": "测速中",
-    "medium_risk": "中风险",
     "message_center": "消息中心",
     "min_amount": "最少",
     "min_buy": "最小金额 %1$s%2$s",
@@ -7530,7 +7501,6 @@
     "wallet_fiat_you_will_pay": "您将支付",
     "wallet_filte_all": "全部",
     "wallet_filte_title": "分类",
-    "wallet_financial": "理财",
     "wallet_financial_account_f": "理财",
     "wallet_fio_address": "FIO地址",
     "wallet_fio_desc": "注册您的个人FIO充值地址，这样再也不会充值到错误的地址上了",
@@ -7817,8 +7787,6 @@
     "wallets_withdraw_arrive_time": "预计到账时间",
     "wallets_withdrawal_limit": "提现额度",
     "warehouse_order_sequence": "仓位和订单模块顺序调整",
-    "warinng_staking_rate": "预警质押率",
-    "warinng_staking_rate_desc": "当质押率到达预警质押率时，系统将通知用户补充质押物以降低质押率。",
     "warming_up": "预热中",
     "wealth_management_service_agreement": "MSX 理财服务协议",
     "web3_account_limit": "超过钱包创建数量限制",

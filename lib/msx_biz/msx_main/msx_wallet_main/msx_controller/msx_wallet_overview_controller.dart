@@ -103,7 +103,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxBool uFutureShow = true.obs;
   RxBool onChainShow = false.obs;
 
-  ///理财账户
   final repository = MSXWalletRepository().obs;
   MSXRefreshListener? refreshListener;
   final profitLossRepository =

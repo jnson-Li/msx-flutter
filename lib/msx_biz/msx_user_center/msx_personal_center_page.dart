@@ -561,23 +561,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                                         state: _securityState),
                                   ),
                                 ),
-                                // const SizedBox(width: 8),
-                                // VIP 图标（已隐藏）
-                                // InkWell(
-                                //     onTap: () {
-                                //       MSXEventsTrackUtil.track(
-                                //           MSXCommonEvent.clkEvent.name,
-                                //           properties: {
-                                //             MSXCommonEvent.pageId.name:
-                                //                 'my_account',
-                                //             MSXCommonEvent.objId.name:
-                                //                 'vip_entrance',
-                                //           });
-                                //     },
-                                //     child: MSXVipIconWidget(MSXUserInfoManager()
-                                //             .getUserInfo()
-                                //             ?.realUserVipLevel ??
-                                //         0))
                               ],
                             ),
                           ))

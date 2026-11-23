@@ -73,7 +73,6 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
   }
 
   Widget _buildPersonalInfoList() {
-    // final vipLevel = widget.userInfoModel?.realUserVipLevel ?? 0;
     String userName = MSXUserCenterUtil.getHideVisibleName(
         widget.userInfoModel?.userName,
         countryCode: widget.userInfoModel?.countryCode,
@@ -93,12 +92,6 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
             rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
             itemClickCallBack: _goToVerification,
           ),
-        // VIP等级（已隐藏）
-        // _itemLayout(
-        //   title: context.l10n().user_center_vip,
-        //   valueWidget: MSXVipIconWidget(vipLevel),
-        //   rightIcon: MsximageAsset.assetSvgMsxUserArrowRight,
-        // ),
         // UID布局（可复制）
         _itemLayout(
           title: "UID",

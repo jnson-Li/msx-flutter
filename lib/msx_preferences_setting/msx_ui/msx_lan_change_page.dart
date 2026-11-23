@@ -104,35 +104,6 @@ class MSXLanChangePageState extends State<MSXLanChangePage> {
               },
             ),
           ),
-          // Container(
-          //   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          //   decoration: BoxDecoration(
-          //     color: context.cvColors().bgSecond,
-          //     borderRadius: BorderRadius.circular(6),
-          //   ),
-          //   child: Row(
-          //     crossAxisAlignment: CrossAxisAlignment.start,
-          //     children: [
-          //       Padding(
-          //         padding: const EdgeInsets.only(right: 8),
-          //         child: SvgPicture.asset(
-          //           context.assetNoDark(MsximageAsset.assetSvgMsxIconsTipsDark),
-          //           width: 16,
-          //           height: 16,
-          //           colorFilter:
-          //               ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop),
-          //         ),
-          //       ),
-          //       Expanded(
-          //         child: Text(
-          //           context.l10n().mine_language_setting_tip,
-          //           style: context.cvColors().textFirst.s12W400,
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
           Expanded(
             child: filteredList.isEmpty
                 ? const MSXEmptyDataWidget()

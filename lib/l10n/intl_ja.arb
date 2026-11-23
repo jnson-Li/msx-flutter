@@ -89,7 +89,6 @@
         "description": "调整空仓杠杆"
     },
     "adjust_the_orientation": "方向を調整する",
-    "adjust_the_staking_rate": "LTVの調整",
     "adjust_time": "時間を調整する",
     "ads_up": "広告の公開後にリスティングする",
     "ads_up_content": "この広告で選択したお支払い方法はご利用いただけなくなりました。もう一度広告を編集してお支払い方法を選択してください",
@@ -118,8 +117,6 @@
     "already_have_account": "すでにアカウントをお持ちですか？",
     "always_responsible_introduce": "総負債 = 残存元金 + 残存利息",
     "amount": "償還金額",
-    "amount_collateral_release": "担保の解除",
-    "amount_collateral_used": "使用担保",
     "amount_of_staked_tokens": "ステーク・トークンの数",
     "amount_raised": "調達額",
     "analysis_accumulated_profit_loss": "累積損益",
@@ -507,7 +504,6 @@
     "coin_name": "名前",
     "coin_name_address": "通貨名、住所",
     "coin_symbol": "トークンティッカー",
-    "collateral_repayment": "担保返済",
     "collect_fail": "収集に失敗しました",
     "collect_success": "お気に入りに登録しました",
     "color": "色",
@@ -2355,7 +2351,6 @@
     "error_mnemonic": "ニーモニックが正しくありません。確認して再入力してください。",
     "error_old_psw": "古いパスワードが間違っています。再入力してください。",
     "error_psw": "パスワードが正しくありません",
-    "estimated_collateral_ratio": "返済後の推定LTV",
     "estimated_day_income": "推定日収",
     "@estimated_day_income": {
         "description": "预计日收益"
@@ -2519,10 +2514,6 @@
         "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
     },
     "finance_daoqipaixi": "満期時に分配",
-    "finance_demand_saving": "フレキシブル",
-    "@finance_demand_saving": {
-        "description": "活期"
-    },
     "finance_ding_qi": "定期",
     "finance_enjoy": "独占",
     "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
     },
     "finance_futures_volume_tips": "先物取引高は、指定された期間内のユーザーによる先物取引の累積総取引高です。先物取引高は日次ベースで計算され、データは毎日UTC 24:00に更新される。",
     "finance_got_time": "到着時刻",
-    "finance_hase_rate": "ハッシュレート",
-    "@finance_hase_rate": {
-        "description": "云算力"
-    },
     "finance_hash_rate": "ハッシュレート",
     "finance_hash_rate_kas": "KAS ハッシュレート マイニング",
     "finance_highRange": "高収量ゾーン",
@@ -2760,10 +2747,6 @@
     },
     "finance_po_s_title": "安全かつ確実に稼ぐためにステークする",
     "finance_pos": "PoSステーキング",
-    "finance_pos_stack": "PoSステーキング",
-    "@finance_pos_stack": {
-        "description": "POS 质押"
-    },
     "finance_priceRange": "価格帯",
     "finance_product": "プロダクト",
     "@finance_product": {
@@ -2848,10 +2831,6 @@
     "finance_subscribed": "購入申請済数量",
     "finance_tese": "製品の特徴",
     "finance_thirty_days": "30日",
-    "finance_time_saving": "定期",
-    "@finance_time_saving": {
-        "description": "定期"
-    },
     "finance_tlv_rate_title": "ローン対価値比率 (LTV)",
     "finance_totalAssetsShark": "フカヒレの総資産 (%1$s)",
     "finance_un_stake": "ステーク解除",
@@ -2961,8 +2940,6 @@
     "flutter_wallets_margin_balance": "証拠金残額",
     "flutter_wallets_margin_balance_remind": "ウォレットの残高+未実現の損益（体験金を含む）",
     "follow_trader_close": "トレーダーに従ってポジションを決済する",
-    "force_close_staking_rate": "清算LTV",
-    "force_close_staking_rate_desc": "LTV が清算 LTV に達すると、システムは担保を清算して負債総額を返済します。清算を回避するには、速やかに担保を追加してください。",
     "forced_liquidation_return": "清算払い戻し",
     "forced_liquidity": "清算価格 (%1$s)",
     "forty_five_days_escort": "45日間のエスコートプラン",
@@ -3753,7 +3730,6 @@
     "have_know": "我已知晓",
     "have_select_coin": "%1$sの通貨を選択しました",
     "hidden_price": "非表示価格",
-    "high_risk": "ハイリスク",
     "high_slippage_warning_content": "この取引はスリッページに対する許容度が高く、価格変動により予想よりも少ないトークンを受け取る可能性があります。",
     "high_slippage_warning_title": "スリップ大注意！",
     "highest_return_rate_in_history": "最高リターン",
@@ -3932,8 +3908,6 @@
     "individuals_can_subscribe": "個人購読可能",
     "infinite": "無限",
     "info": "お知らせ",
-    "init_staking_rate": "初期LTV",
-    "init_staking_rate_desc": "初期 LTV によって、最初に借り入れ可能な最大金額が決まります。融資可能額 = 担保価値 * 初期 LTV。",
     "initial_amount_borrowed": "初期ローン",
     "initial_amount_of_stake": "初期担保",
     "initial_net_value": "初期純資産",
@@ -5048,7 +5022,6 @@
     },
     "liquidated": "清算済み",
     "liquidation": "強制清算",
-    "liquidation_collateral": "担保清算",
     "liquidation_history": "清算履歴",
     "liquidation_start_price": "清算開始価格 (%1$s)",
     "liquidation_time": "清算時間",
@@ -5081,7 +5054,6 @@
     "look_order": "注文を見る",
     "lose_connected": "現在のアンケートがタイムアウトしました。再送信してください。",
     "loss_greater_0": "SL比は0より大きくなければならない",
-    "low_risk": "低リスク",
     "ma_moving_average": "MA",
     "macd_title": "MACD",
     "main_image": "メインチャート",
@@ -5152,7 +5124,6 @@
     "maximun_borrowing": "最大ローン",
     "maximun_pledge": "最大担保",
     "measuring_speed": "スピードテスト",
-    "medium_risk": "中リスク",
     "message_center": "メッセージセンター",
     "min_amount": "最小",
     "min_buy": "最小金額 %1$s %2$s",
@@ -7525,7 +7496,6 @@
     "wallet_fiat_you_will_pay": "あなたが支払う",
     "wallet_filte_all": "全て",
     "wallet_filte_title": "カテゴリー",
-    "wallet_financial": "資産運用",
     "wallet_financial_account_f": "資産運用",
     "wallet_fio_address": "FIO アドレス",
     "wallet_fio_desc": "間違ったアドレスに入金しないよう、個人のFIO入金アドレスを登録してください",
@@ -7812,8 +7782,6 @@
     "wallets_withdraw_arrive_time": "到着予定時刻",
     "wallets_withdrawal_limit": "出金限度額",
     "warehouse_order_sequence": "位置と順序モジュールの調整",
-    "warinng_staking_rate": "マージンコールLTV",
-    "warinng_staking_rate_desc": "LTV がマージンコール LTV に達すると、システムは LTV を下げるためにさらに担保を追加するようにユーザーに通知します。",
     "warming_up": "ウォーミングアップ",
     "wealth_management_service_agreement": "MSX Earnサービス契約",
     "web3_account_limit": "作成できるウォレット数の制限を超えました",

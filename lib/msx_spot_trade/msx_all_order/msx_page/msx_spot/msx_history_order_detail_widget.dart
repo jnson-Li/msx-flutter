@@ -259,11 +259,6 @@ class MSXHistoryOrderDetailWidgetState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Image.asset(
-                  //   context.asset(MsximageAsset.assetWebpMsxSpotCopyIcon),
-                  //   width: 18,
-                  //   height: 18,
-                  // ),
                   SvgPicture.asset(
                       context.assetNoDark(MsximageAsset.assetSvgMsxUserCopyIcon),
                       width: 16,

@@ -69,14 +69,10 @@ class MSX_SpotFundsHistoryListChildViewState
   late String statusName = context.l10n().status;
   late List<Pair<String, String>> statusList = [];
 
-  //理财类型
+  // Launchpad 流水类型
   late String type = "";
   late String typeName = context.l10n().all_type;
   late List<String> typeList = [];
-
-  //理财产品
-
-  //借贷类型
 
   //分页页数
   int page = 1;
@@ -520,7 +516,7 @@ class MSX_SpotFundsHistoryListChildViewState
     );
   }
 
-  /// 理财状态筛选弹框
+  /// 充值、提现状态筛选弹框
   void getStatusWidget() {
     if (statusList.isEmpty) {
       if (widget.tag == MSXSpotFundsHistoryTag.Deposit) {

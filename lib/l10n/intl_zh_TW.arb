@@ -89,7 +89,6 @@
         "description": "调整空仓杠杆"
     },
     "adjust_the_orientation": "調整方向",
-    "adjust_the_staking_rate": "調整質押率",
     "adjust_time": "調整時間",
     "ads_up": "廣告發布後上架",
     "ads_up_content": "當前廣告所選支付方式已不可用，請重新編輯廣告，選擇支付方式",
@@ -118,8 +117,6 @@
     "already_have_account": "已有帳號？",
     "always_responsible_introduce": "總負債 = 剩餘本金 + 剩餘利息",
     "amount": "金額",
-    "amount_collateral_release": "釋放質押物",
-    "amount_collateral_used": "使用質押物",
     "amount_of_staked_tokens": "質押代幣數量",
     "amount_raised": "募集金額",
     "analysis_accumulated_profit_loss": "累計盈虧",
@@ -507,7 +504,6 @@
     "coin_name": "名稱",
     "coin_name_address": "幣種名稱、地址",
     "coin_symbol": "代幣符號",
-    "collateral_repayment": "質押物還款",
     "collect_fail": "收藏失敗",
     "collect_success": "收藏成功",
     "color": "顏色",
@@ -2355,7 +2351,6 @@
     "error_mnemonic": "您的助記詞有誤，請檢查後重新輸入",
     "error_old_psw": "您的舊密碼輸入錯誤，請重新輸入",
     "error_psw": "密碼錯誤",
-    "estimated_collateral_ratio": "預估還款後質押率",
     "estimated_day_income": "預計每日收益",
     "@estimated_day_income": {
         "description": "预计日收益"
@@ -2519,10 +2514,6 @@
         "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
     },
     "finance_daoqipaixi": "到期派息",
-    "finance_demand_saving": "活期",
-    "@finance_demand_saving": {
-        "description": "活期"
-    },
     "finance_ding_qi": "定期",
     "finance_enjoy": "尊享",
     "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
     },
     "finance_futures_volume_tips": "合約交易量為指定期限內用戶累計的合約交易總量。合約交易量按日統計，每日UTC 24:00更新當日數據",
     "finance_got_time": "到帳時間",
-    "finance_hase_rate": "雲算力",
-    "@finance_hase_rate": {
-        "description": "云算力"
-    },
     "finance_hash_rate": "雲算力",
     "finance_hash_rate_kas": "KAS 算力挖礦",
     "finance_highRange": "高收益區間",
@@ -2760,10 +2747,6 @@
     },
     "finance_po_s_title": "質押賺幣，安全可靠",
     "finance_pos": "PoS質押",
-    "finance_pos_stack": "PoS質押",
-    "@finance_pos_stack": {
-        "description": "POS 质押"
-    },
     "finance_priceRange": "價格區間",
     "finance_product": "產品",
     "@finance_product": {
@@ -2848,10 +2831,6 @@
     "finance_subscribed": "已申購",
     "finance_tese": "產品特色",
     "finance_thirty_days": "30天",
-    "finance_time_saving": "定期",
-    "@finance_time_saving": {
-        "description": "定期"
-    },
     "finance_tlv_rate_title": "質押率 (LTV)",
     "finance_totalAssetsShark": "鯊魚鰭總資產 (%1$s)",
     "finance_un_stake": "解押",
@@ -2961,8 +2940,6 @@
     "flutter_wallets_margin_balance": "保證金餘額",
     "flutter_wallets_margin_balance_remind": "錢包餘額+ 未實現盈虧（包括體驗金）",
     "follow_trader_close": "跟隨交易者平倉",
-    "force_close_staking_rate": "強平質押率",
-    "force_close_staking_rate_desc": "當質押率達到強平質押率時，系統將對質押物進行強平以歸還全部負債。請及時補充質押物，以避免強平。",
     "forced_liquidation_return": "強平返還",
     "forced_liquidity": "強平價 (%1$s)",
     "forty_five_days_escort": "45天護航計劃",
@@ -3753,7 +3730,6 @@
     "have_know": "我已知晓",
     "have_select_coin": "已選擇%1$s個幣種",
     "hidden_price": "隱藏價格",
-    "high_risk": "高風險",
     "high_slippage_warning_content": "本次交易滑點容忍度較高。由於價格波動，您收到的代幣數量可能會少於預期。",
     "high_slippage_warning_title": "高滑點警告！",
     "highest_return_rate_in_history": "最高回報",
@@ -3932,8 +3908,6 @@
     "individuals_can_subscribe": "個人可認購",
     "infinite": "無限",
     "info": "說明",
-    "init_staking_rate": "初始質押率",
-    "init_staking_rate_desc": "初始質押率決定了最初可借的金額，可借款價值 = 質押物價值 * 初始質押率。",
     "initial_amount_borrowed": "初始借款",
     "initial_amount_of_stake": "初始質押",
     "initial_net_value": "初始凈值",
@@ -5048,7 +5022,6 @@
     },
     "liquidated": "已強平",
     "liquidation": "強平清算",
-    "liquidation_collateral": "強平質押物",
     "liquidation_history": "強平歷史",
     "liquidation_start_price": "強平開始價格 (%1$s)",
     "liquidation_time": "強平時間",
@@ -5081,7 +5054,6 @@
     "look_order": "查看訂單",
     "lose_connected": "當前網絡出現故障，請稍後再試",
     "loss_greater_0": "止損比例需要大於0",
-    "low_risk": "低風險",
     "ma_moving_average": "MA 移動平均線",
     "macd_title": "MACD 指數平滑異同移動平均線",
     "main_image": "主圖",
@@ -5152,7 +5124,6 @@
     "maximun_borrowing": "最大借款",
     "maximun_pledge": "最大質押",
     "measuring_speed": "測速中",
-    "medium_risk": "中風險",
     "message_center": "訊息中心",
     "min_amount": "最少",
     "min_buy": "最小金額 %1$s %2$s",
@@ -7525,7 +7496,6 @@
     "wallet_fiat_you_will_pay": "您将支付",
     "wallet_filte_all": "全部",
     "wallet_filte_title": "分類",
-    "wallet_financial": "理財",
     "wallet_financial_account_f": "理財",
     "wallet_fio_address": "FIO地址",
     "wallet_fio_desc": "注册您的個人FIO充值地址，這樣再也不會充值到錯誤的地址上了",
@@ -7812,8 +7782,6 @@
     "wallets_withdraw_arrive_time": "预计到账时间",
     "wallets_withdrawal_limit": "提现额度",
     "warehouse_order_sequence": "倉位和訂單模塊順序調整",
-    "warinng_staking_rate": "預警質押率",
-    "warinng_staking_rate_desc": "當質押率到達預警質押率時，系統將通知用戶補充質押物以降低質押率。",
     "warming_up": "預熱中",
     "wealth_management_service_agreement": "MSX理財服務協議",
     "web3_account_limit": "超過錢包創建數量限制",

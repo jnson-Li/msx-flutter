@@ -2,21 +2,6 @@ import 'package:dartx/dartx.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
-///理财相关数据
-const String FINANCE_SUBSCRIBE = "FINANCE_SUBSCRIBE";
-const String FINANCE_REDEEM = "FINANCE_REDEEM";
-const String FINANCE_INTEREST = "FINANCE_INTEREST";
-const String DEMAND_SAVING = "DEMAND_SAVING";
-const String HASH_RATE = "HASH_RATE";
-const String LAUNCH_POOL = "LAUNCH_POOL";
-const String POS_STAKING = "POS_STAKING";
-const String RUSH = "RUSH";
-const String TIME_SAVING = "TIME_SAVING";
-const String SHARK_FIN = "SHARK_FIN";
-const String IDO = 'IDO';
-const String DISCOUNT = 'DISCOUNT';
-const String AIR_DROP = 'AIR_DROP';
-
 enum MSXSpotFundsHistoryTag {
   Deposit("Deposit"), //充值
   Withdraw("Withdraw"), //提现
@@ -221,42 +206,6 @@ String getTransferAccount(BuildContext context, String? type) {
       return '--';
     case MSXTransferDirectionAccount.spot:
       return context.l10n().wallet_crypto_spot_account;
-  }
-}
-
-String getFinancialOrderType(BuildContext context, String? type) {
-  switch (type?.toUpperCase()) {
-    case "FINANCE_REDEEM":
-      return context.l10n().redemption;
-    case "FINANCE_SUBSCRIBE":
-      return context.l10n().finance_subscribe;
-    case "FINANCE_INTEREST":
-      return context.l10n().finance_interest;
-    default:
-      return context.l10n().redemption;
-  }
-}
-
-String getFinancialProductType(BuildContext context, String? type) {
-  switch (type?.toUpperCase()) {
-    case "DEMAND_SAVING":
-      return context.l10n().finance_demand_saving;
-    case "HASH_RATE":
-    case "RATE_CYCLICAL":
-    case "RATE_PERSISTENT":
-      return context.l10n().finance_hase_rate;
-    case "LAUNCH_POOL":
-      return context.l10n().finance_launch_pool;
-    case "POS_STAKING":
-      return context.l10n().finance_pos_stack;
-    case "RUSH":
-      return context.l10n().finance_rush;
-    case "TIME_SAVING":
-      return context.l10n().finance_time_saving;
-    case "SHARK_FIN":
-      return context.l10n().finance_sharkfin;
-    default:
-      return context.l10n().finance_demand_saving;
   }
 }
 

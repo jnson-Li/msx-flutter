@@ -55,12 +55,6 @@ class MSXWalletSpotBillItemWidget extends StatelessWidget {
             getTransferAccount(context, item.to);
         remark = '$from>$to';
         break;
-      case MSXWalletsBillType.finance:
-        haveDetail = false;
-        final fType = item.remark?.replaceAll("Finance_", "");
-        remark =
-            _HistoricalFinanceProductType.fromValue(fType)?.remarkText(context) ?? "";
-        break;
       case MSXWalletsBillType.finance_interest:
         haveDetail = false;
         final fType = item.remark?.replaceAll("Finance_", "");

@@ -43,9 +43,7 @@ class MSXWalletSpotBillController extends GetxController
     // MSXWalletsBillType.otc,
     // MSXWalletsBillType.nft,
     MSXWalletsBillType.system,
-    // MSXWalletsBillType.finance,
     MSXWalletsBillType.launchpad,
-    // MSXWalletsBillType.borrowing,
   ].obs;
   final total = Rxn<MSXWalletBillListTotal>(MSXWalletBillListTotal());
 

@@ -14,18 +14,12 @@ void main() {
         bundled.where((path) => path.contains('/msx_card_jc_card_')), isEmpty);
     // 逐一验证迁移资源的打包入口，避免仅修改生成常量而遗漏真实文件。
     const paths = <String, String>{
-      'assets/msxImage/msx_jupay_transfer_dark.svg':
-          'assets/msxImage/msx_pay_transfer_dark.svg',
       'assets/msxImage/msx_jupay_currency_selected_circle.svg':
           'assets/msxImage/msx_pay_currency_selected_circle.svg',
-      'assets/msxImage/msx_jucard_jc_right_arrow_icon.svg':
-          'assets/msxImage/msx_card_jc_right_arrow_icon.svg',
       'assets/msxImage/msx_jupay_slider_button_success.json':
           'assets/msxImage/msx_pay_slider_button_success.json',
       'assets/msxImage/msx_jupay_transfer.svg':
           'assets/msxImage/msx_pay_transfer.svg',
-      'assets/msxImage/msx_jucard_jc_recharge_dark.svg':
-          'assets/msxImage/msx_card_jc_recharge_dark.svg',
       'assets/msxImage/msx_jucard_jc_recharge.svg':
           'assets/msxImage/msx_card_jc_recharge.svg',
       'assets/msxImage/msx_jupay_slider_arrow.json':
@@ -91,6 +85,12 @@ void main() {
     final bundled = manifest.listAssets().toSet();
     expect(bundled, isNot(contains('assets/images/currency/INR.svg')));
     const retired = <String, String>{
+      'assets/msxImage/msx_jucard_jc_right_arrow_icon.svg':
+          'assets/msxImage/msx_card_jc_right_arrow_icon.svg',
+      'assets/msxImage/msx_jupay_transfer_dark.svg':
+          'assets/msxImage/msx_pay_transfer_dark.svg',
+      'assets/msxImage/msx_jucard_jc_recharge_dark.svg':
+          'assets/msxImage/msx_card_jc_recharge_dark.svg',
       'assets/imageRes/coinvex_icons_inr_icon.svg':
           'assets/msxImage/msx_icons_inr_icon.svg',
       'assets/imageRes/coinvex_home_red_packet_empty_error.webp':
@@ -458,6 +458,7 @@ void main() {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final bundled = manifest.listAssets().toSet();
     const retired = <String>[
+      'assets/images/icon/earn.svg',
       'assets/msxImage/msx_finance_filter.svg',
       'assets/msxImage/msx_home_arrow_right.svg',
       'assets/msxImage/msx_home_exchange_mode_close.svg',
@@ -482,6 +483,52 @@ void main() {
       'assets/msxImage/msx_logo_and_appname_dark.png',
       'assets/msxImage/msx_wallets_wallet_account_earn_dark.svg',
       'assets/msxImage/msx_wallets_wallet_account_onchain_dark.svg',
+      'assets/msxImage/msx_finance_jc_rule_dark.svg',
+      'assets/msxImage/msx_home_babble_arrow.svg',
+      'assets/msxImage/msx_icons_common_arrow_up.svg',
+      'assets/msxImage/msx_icons_tips_dark.svg',
+      'assets/msxImage/msx_launchpad_close_status.svg',
+      'assets/msxImage/msx_launchpad_mining_status.svg',
+      'assets/msxImage/msx_launchpad_pending_status.svg',
+      'assets/msxImage/msx_launchpad_preheating_status.svg',
+      'assets/msxImage/msx_launchpad_subscribing_status.svg',
+      'assets/msxImage/msx_login_user.svg',
+      'assets/msxImage/msx_spot_buying_coins_icon_dark.svg',
+      'assets/msxImage/msx_spot_copy_icon.webp',
+      'assets/msxImage/msx_user_arrow_right_dark.svg',
+      'assets/msxImage/msx_wallets_one_click_icon.svg',
+      'assets/msxImage/msx_wallets_save_address_uncheck_dark.svg',
+      'assets/msxImage/msx_wallets_wallet_account_earn.svg',
+      'assets/msxImage/msx_wallets_wallet_convert_dark.svg',
+      'assets/msxImage/msx_wallets_wallet_order.svg',
+      'assets/msxImage/msx_wallets_wallet_order_dark.svg',
+      'assets/msxImage/msx_welfare_tab_bubble_available_trial.png',
+      'assets/msxImage/msx_welfare_tab_bubble_zero_fee.png',
+      'assets/msxImage/msx_finance_arrow_down.svg',
+      'assets/msxImage/msx_futures_jc_share_new2_bg1.svg',
+      'assets/msxImage/msx_futures_share_poster_bg_2.webp',
+      'assets/msxImage/msx_home_deposit_award.svg',
+      'assets/msxImage/msx_home_deposit_award_dark.svg',
+      'assets/msxImage/msx_home_deposit_bottom_icon.png',
+      'assets/msxImage/msx_home_non_login_icon.png',
+      'assets/msxImage/msx_icons_checked_trade_long.png',
+      'assets/msxImage/msx_icons_checked_trade_short.png',
+      'assets/msxImage/msx_icons_switch_icon.svg',
+      'assets/msxImage/msx_icons_trade_transfer.png',
+      'assets/msxImage/msx_icons_unchecked_trade_long.png',
+      'assets/msxImage/msx_icons_unchecked_trade_short.png',
+      'assets/msxImage/msx_login_register_back_icon.svg',
+      'assets/msxImage/msx_login_register_back_icon_dark.svg',
+      'assets/msxImage/msx_quota_widget_tip_ico.svg',
+      'assets/msxImage/msx_spot_alert_icon.png',
+      'assets/msxImage/msx_user_vip_level_0.png',
+      'assets/msxImage/msx_user_vip_level_1.png',
+      'assets/msxImage/msx_user_vip_level_2.png',
+      'assets/msxImage/msx_user_vip_level_3.png',
+      'assets/msxImage/msx_user_vip_level_4.png',
+      'assets/msxImage/msx_user_vip_level_5.png',
+      'assets/msxImage/msx_user_vip_level_6.png',
+      'assets/msxImage/msx_user_vip_level_7.png',
     ];
     for (final path in retired) {
       expect(bundled, isNot(contains(path)), reason: path);
@@ -491,10 +538,22 @@ void main() {
     addTearDown(MSXAssetCache.reset);
     const retained = <String>[
       'assets/msxImage/msx_futures_open_bg.svg',
-      'assets/msxImage/msx_home_deposit_bottom_icon.png',
       'assets/msxImage/msx_logo_and_appname.png',
-      'assets/msxImage/msx_wallets_wallet_account_earn.svg',
       'assets/msxImage/msx_wallets_wallet_account_onchain.svg',
+      'assets/msxImage/msx_card_jc_recharge.svg',
+      'assets/msxImage/msx_finance_back_to_top.svg',
+      'assets/msxImage/msx_finance_buy_success.svg',
+      'assets/msxImage/msx_finance_info.svg',
+      'assets/msxImage/msx_finance_jc_rule.svg',
+      'assets/msxImage/msx_finance_new_record.svg',
+      'assets/msxImage/msx_icons_tips.svg',
+      'assets/msxImage/msx_pay_transfer.svg',
+      'assets/msxImage/msx_spot_buying_coins_icon.svg',
+      'assets/msxImage/msx_spot_copy_icon.svg',
+      'assets/msxImage/msx_staking_right_next.svg',
+      'assets/msxImage/msx_user_arrow_right.svg',
+      'assets/msxImage/msx_wallets_save_address_uncheck.svg',
+      'assets/msxImage/msx_wallets_wallet_convert.svg',
     ];
     for (final path in retained) {
       expect(bundled, contains(path), reason: path);

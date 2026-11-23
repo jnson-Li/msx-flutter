@@ -13,7 +13,6 @@ const spotFundsHistoryDepositWithdrawQuery = 'depositWithdraw';
 
 bool spotFundsHistoryIncludeDepositWithdraw(String? queryValue) => queryValue != '0';
 
-/// 资金历史记录页展示的 Tab；分发暂不展示，理财由渠道配置决定是否展示。
 /// 币币现货已不承接充提，从币币现货进入时不展示充值、提现。
 @visibleForTesting
 List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
@@ -30,7 +29,7 @@ List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
       // MSXSpotFundsHistoryTag.Event,
     ];
 
-/// 路由可能带入未展示的 Tab（如分发、被渠道隐藏的理财），此时回退到第一个 Tab。
+/// 路由带入未展示的 Tab 时回到第一个 Tab。
 @visibleForTesting
 int spotFundsHistoryInitialIndex(List<MSXSpotFundsHistoryTag> tabs, MSXSpotFundsHistoryTag tag) {
   final index = tabs.indexOf(tag);

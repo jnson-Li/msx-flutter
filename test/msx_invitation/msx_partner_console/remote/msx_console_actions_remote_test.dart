@@ -285,22 +285,30 @@ void main() {
       expect(rows.first.userType, '直客');
     });
 
-    test('资产理财账户、用户类型描述；订单手续费、返佣和风控标记', () async {
+    test('资产估值、理财账户和用户类型描述；订单手续费、返佣和风控标记', () async {
       request.responses['$_base/partner/asset/page'] = {
         'hasNext': false,
         'items': [
           {
             'id': 1,
-            'wealthManagementAccountU': '10.5',
+            'wealthManagementAccountU': '10.50001',
+            'totalAssetsU': '37.025',
+            'spotAccountU': '12.125',
+            'contractAccountU': '14.4',
             'roleLevelDesc': '一级合伙人',
           },
+          {'id': 2},
         ],
       };
-      final asset = (await source.fetchAssets(const MSXAssetFilter(), _first))
-          .items
-          .single;
-      expect(asset.wealth, '10.5');
+      final assets = (await source.fetchAssets(const MSXAssetFilter(), _first))
+          .items;
+      final asset = assets.first;
+      expect(asset.total, '37.025');
+      expect(asset.spot, '12.125');
+      expect(asset.futures, '14.4');
+      expect(asset.wealth, '10.50001');
       expect(asset.userTypeLabel, '一级合伙人');
+      expect(assets[1].wealth, '0');
 
       request.responses['$_base/partner/user/trade/future'] = {
         'hasNext': false,

@@ -105,9 +105,6 @@ class MSXHomeElementIds {
   /// 探索即将上线
   static const String exploreUpcoming = 'explore_upcoming';
   
-  /// 探索理财
-  static const String exploreSavings = 'explore_savings';
-  
   /// 探索恐惧贪婪
   static const String exploreFearGreed = 'explore_fear_greed';
   

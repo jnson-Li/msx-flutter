@@ -89,7 +89,6 @@
         "description": "调整空仓杠杆"
     },
     "adjust_the_orientation": "Adjust Direction",
-    "adjust_the_staking_rate": "Adjust LTV",
     "adjust_time": "Adjust Time",
     "ads_up": "Automatically displayed after the ad is posted.",
     "ads_up_content": "The payment method selected for the ad is no longer available. Please re-edit the ad and select a payment method",
@@ -118,8 +117,6 @@
     "already_have_account": "Already have an account?",
     "always_responsible_introduce": "Total Debt = Remaining Principal + Remaining Interest",
     "amount": "Amount",
-    "amount_collateral_release": "Collateral Released",
-    "amount_collateral_used": "Collateral Used",
     "amount_of_staked_tokens": "No. of staking tokens",
     "amount_raised": "Raised Amount",
     "analysis_accumulated_profit_loss": "Accum. PnL",
@@ -507,7 +504,6 @@
     "coin_name": "Name",
     "coin_name_address": "Currency name, address",
     "coin_symbol": "Symbol",
-    "collateral_repayment": "Collateral Repayment",
     "collect_fail": "Collection failed",
     "collect_success": "Favourite added",
     "color": "Color",
@@ -2355,7 +2351,6 @@
     "error_mnemonic": "Your mnemonic is incorrect, please check and re-enter",
     "error_old_psw": "Your old password is incorrect, please re-enter",
     "error_psw": "Incorrect password",
-    "estimated_collateral_ratio": "Est. LTV After Repayment",
     "estimated_day_income": "Est. Daily Interest",
     "@estimated_day_income": {
         "description": "预计日收益"
@@ -2519,10 +2514,6 @@
         "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
     },
     "finance_daoqipaixi": "Disbursement at Maturity",
-    "finance_demand_saving": "Flexible",
-    "@finance_demand_saving": {
-        "description": "活期"
-    },
     "finance_ding_qi": "Fixed",
     "finance_enjoy": "Exclusive",
     "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
     },
     "finance_futures_volume_tips": "Futures trading volume is the cumulative total volume of futures trading by users within a specified period. Futures trading volume is calculated on a daily basis, with data updated daily at UTC 24:00.",
     "finance_got_time": "Arrival Time",
-    "finance_hase_rate": "Hashrate",
-    "@finance_hase_rate": {
-        "description": "云算力"
-    },
     "finance_hash_rate": "Hashrate",
     "finance_hash_rate_kas": "KAS Hashrate Mining",
     "finance_highRange": "High Return Range",
@@ -2760,10 +2747,6 @@
     },
     "finance_po_s_title": "Stake to earn safely and securely",
     "finance_pos": "PoS Staking",
-    "finance_pos_stack": "PoS Staking",
-    "@finance_pos_stack": {
-        "description": "POS 质押"
-    },
     "finance_priceRange": "Price Range",
     "finance_product": "Product",
     "@finance_product": {
@@ -2848,10 +2831,6 @@
     "finance_subscribed": "Subscribed",
     "finance_tese": "Product Features",
     "finance_thirty_days": "30 Days",
-    "finance_time_saving": "Fixed",
-    "@finance_time_saving": {
-        "description": "定期"
-    },
     "finance_tlv_rate_title": "Loan-to-Value (LTV)",
     "finance_totalAssetsShark": "Total Shark Fin Assets (%1$s)",
     "finance_un_stake": "Unstake",
@@ -2961,8 +2940,6 @@
     "flutter_wallets_margin_balance": "Margin Balance",
     "flutter_wallets_margin_balance_remind": "Wallet balance + unrealized PNL (including trial fund)",
     "follow_trader_close": "Follow the trader to close a position",
-    "force_close_staking_rate": "Liquidation LTV",
-    "force_close_staking_rate_desc": "When LTV reaches Liquidation LTV, the system will liquidate the collateral to repay the total debt. Please add collateral promptly to avoid liquidation.",
     "forced_liquidation_return": "Liquidation Refund",
     "forced_liquidity": "Liquidation Price (%1$s)",
     "forty_five_days_escort": "45-day escort plan",
@@ -3753,7 +3730,6 @@
     "have_know": "我已知晓",
     "have_select_coin": "%1$s Token Selected",
     "hidden_price": "Hidden Price",
-    "high_risk": "High Risk",
     "high_slippage_warning_content": "This transaction has a high slippage tolerance. You may receive fewer tokens than expected due to price movement.",
     "high_slippage_warning_title": "High slippage warning!",
     "highest_return_rate_in_history": "Highest Return",
@@ -3937,8 +3913,6 @@
     "individuals_can_subscribe": "Individual Subscription Available",
     "infinite": "Infinite",
     "info": "Note",
-    "init_staking_rate": "Initial LTV",
-    "init_staking_rate_desc": "Initial LTV determines the maximum amount that can be borrowed initially. Loanable Value = Collateral Value * Initial LTV.",
     "initial_amount_borrowed": "Initial Loan",
     "initial_amount_of_stake": "Initial Collateral",
     "initial_net_value": "Initial Equity",
@@ -5053,7 +5027,6 @@
     },
     "liquidated": "Liquidated",
     "liquidation": "Liquidation",
-    "liquidation_collateral": "Collateral Liquidated",
     "liquidation_history": "Liquidation History",
     "liquidation_start_price": "Liquidation Start Price (%1$s)",
     "liquidation_time": "Liquidation Time",
@@ -5086,7 +5059,6 @@
     "look_order": "View Orders",
     "lose_connected": "The current network is down, please try again",
     "loss_greater_0": "The SL ratio needs to be greater than 0",
-    "low_risk": "Low Risk",
     "ma_moving_average": "MA",
     "macd_title": "MACD",
     "main_image": "Main Chart",
@@ -5157,7 +5129,6 @@
     "maximun_borrowing": "Max Loan",
     "maximun_pledge": "Max Collateral",
     "measuring_speed": "Speed testing",
-    "medium_risk": "Medium Risk",
     "message_center": "Message Center",
     "min_amount": "Minimum",
     "min_buy": "Min Amount %1$s%2$s",
@@ -7530,7 +7501,6 @@
     "wallet_fiat_you_will_pay": "You Will Pay",
     "wallet_filte_all": "All",
     "wallet_filte_title": "Category",
-    "wallet_financial": "Earn",
     "wallet_financial_account_f": "Earn",
     "wallet_fio_address": "FIO Address",
     "wallet_fio_desc": "Register your personalized FIO address and won't deposit into wrong address",
@@ -7817,8 +7787,6 @@
     "wallets_withdraw_arrive_time": "Est. arrival time",
     "wallets_withdrawal_limit": "Withdrawal limit",
     "warehouse_order_sequence": "Adjustment of position and order sequence",
-    "warinng_staking_rate": "Margin Call LTV",
-    "warinng_staking_rate_desc": "When LTV reaches Margin Call LTV, the system will notify the user to add more collateral to lower the LTV.",
     "warming_up": "Warming up",
     "wealth_management_service_agreement": "MSX Earn Services Agreement",
     "web3_account_limit": "Exceeded the limit on the number of wallets created",

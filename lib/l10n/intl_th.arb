@@ -89,7 +89,6 @@
     "description": "调整空仓杠杆"
   },
   "adjust_the_orientation": "ปรับทิศทาง",
-  "adjust_the_staking_rate": "ปรับ LTV",
   "adjust_time": "ปรับเวลา",
   "ads_up": "แสดงโดยอัตโนมัติหลังจากโพสต์โฆษณา",
   "ads_up_content": "วิธีการชำระเงินที่เลือกสำหรับโฆษณาไม่สามารถใช้ได้อีกต่อไป โปรดแก้ไขโฆษณาอีกครั้งและเลือกวิธีการชำระเงิน",
@@ -118,8 +117,6 @@
   "already_have_account": "มีบัญชีอยู่แล้ว?",
   "always_responsible_introduce": "หนี้รวม = เงินต้นคงเหลือ + ดอกเบี้ยคงเหลือ",
   "amount": "จำนวน",
-  "amount_collateral_release": "หลักประกันที่ถูกปล่อยออก",
-  "amount_collateral_used": "หลักประกันที่ใช้",
   "amount_of_staked_tokens": "จำนวนโทเค็นการปักหลัก",
   "amount_raised": "จำนวนเงินที่ระดมได้",
   "analysis_accumulated_profit_loss": "แอคคัม. พีแอนด์แอล",
@@ -507,7 +504,6 @@
   "coin_name": "ชื่อ",
   "coin_name_address": "ชื่อสกุลเงิน ที่อยู่",
   "coin_symbol": "สัญลักษณ์โทเค็น",
-  "collateral_repayment": "การชำระคืนหลักประกัน",
   "collect_fail": "การรวบรวมล้มเหลว",
   "collect_success": "รายการโปรดที่เพิ่ม",
   "color": "สี",
@@ -2355,7 +2351,6 @@
   "error_mnemonic": "คำช่วยจำของคุณไม่ถูกต้อง กรุณาตรวจสอบและป้อนใหม่อีกครั้ง",
   "error_old_psw": "รหัสผ่านเก่าของคุณไม่ถูกต้อง กรุณากรอกใหม่อีกครั้ง",
   "error_psw": "รหัสผ่านไม่ถูกต้อง",
-  "estimated_collateral_ratio": "LTV โดยประมาณหลังชําระคืน",
   "estimated_day_income": "ประมาณ ดอกเบี้ยรายวัน",
   "@estimated_day_income": {
     "description": "预计日收益"
@@ -2519,10 +2514,6 @@
     "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
   },
   "finance_daoqipaixi": "แจกจ่ายเมื่อครบกำหนด",
-  "finance_demand_saving": "ยืดหยุ่นได้",
-  "@finance_demand_saving": {
-    "description": "活期"
-  },
   "finance_ding_qi": "ที่ตายตัว",
   "finance_enjoy": "พิเศษ",
   "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
   },
   "finance_futures_volume_tips": "ปริมาณการซื้อขายล่วงหน้าคือปริมาณรวมการซื้อขายล่วงหน้าโดยผู้ใช้ภายในระยะเวลาที่กำหนด ปริมาณการซื้อขายฟิวเจอร์สจะคำนวณทุกวัน โดยข้อมูลจะอัปเดตทุกวันเวลา UTC 24:00",
   "finance_got_time": "เวลาถึง",
-  "finance_hase_rate": "แฮชเรต",
-  "@finance_hase_rate": {
-    "description": "云算力"
-  },
   "finance_hash_rate": "แฮชเรต",
   "finance_hash_rate_kas": "การขุด KAS Hashrate",
   "finance_highRange": "โซนผลผลิตสูง",
@@ -2760,10 +2747,6 @@
   },
   "finance_po_s_title": "เดิมพันเพื่อรับรายได้อย่างปลอดภัย",
   "finance_pos": "การปักหลัก PoS",
-  "finance_pos_stack": "การปักหลัก PoS",
-  "@finance_pos_stack": {
-    "description": "POS 质押"
-  },
   "finance_priceRange": "ช่วงราคา",
   "finance_product": "ผลิตภัณฑ์",
   "@finance_product": {
@@ -2848,10 +2831,6 @@
   "finance_subscribed": "สมัครแล้ว",
   "finance_tese": "คุณสมบัติของสินค้า",
   "finance_thirty_days": "30 วัน",
-  "finance_time_saving": "ที่ตายตัว",
-  "@finance_time_saving": {
-    "description": "定期"
-  },
   "finance_tlv_rate_title": "สินเชื่อต่อมูลค่า (LTV)",
   "finance_totalAssetsShark": "ทรัพย์สินโดยรวมของ Shark Fin (%1$s)",
   "finance_un_stake": "ถอนเดิมพัน",
@@ -2961,8 +2940,6 @@
   "flutter_wallets_margin_balance": "มาร์จิ้นบาลานซ์",
   "flutter_wallets_margin_balance_remind": "ยอดคงเหลือใน Wallet + PNL ที่ยังไม่รับรู้ (รวมกองทุนทดลอง)",
   "follow_trader_close": "ติดตามเทรดเดอร์เพื่อปิดสถานะ",
-  "force_close_staking_rate": "การชําระบัญชี LTV",
-  "force_close_staking_rate_desc": "เมื่อ LTV ถึงระดับการชำระบัญชี LTV ระบบจะชำระบัญชีหลักประกันเพื่อชำระหนี้ทั้งหมด โปรดเพิ่มหลักประกันทันทีเพื่อหลีกเลี่ยงการชำระบัญชี",
   "forced_liquidation_return": "การชำระบัญชี การคืนเงิน",
   "forced_liquidity": "ราคาชําระบัญชี (%1$s)",
   "forty_five_days_escort": "แผนบริการคุ้มกัน 45 วัน",
@@ -3753,7 +3730,6 @@
   "have_know": "我已知晓",
   "have_select_coin": "%1$s สกุลเงินที่เลือก",
   "hidden_price": "ราคาที่ซ่อนอยู่",
-  "high_risk": "มีความเสี่ยงสูง",
   "high_slippage_warning_content": "ธุรกรรมนี้มีความเสี่ยงสูงที่จะเกิดการลื่นไถล เนื่องจากความผันผวนของราคา คุณอาจได้รับโทเค็นน้อยกว่าที่คาดไว้",
   "high_slippage_warning_title": "คำเตือนการลื่นไถลสูง!",
   "highest_return_rate_in_history": "ผลตอบแทนสูงสุด",
@@ -3937,8 +3913,6 @@
   "individuals_can_subscribe": "สมัครสมาชิกรายบุคคลได้",
   "infinite": "อนันต์",
   "info": "บันทึก",
-  "init_staking_rate": "LTV เริ่มต้น",
-  "init_staking_rate_desc": "LTV เริ่มต้นจะกำหนดจำนวนเงินสูงสุดที่สามารถกู้ยืมได้ในช่วงแรก มูลค่าที่สามารถกู้ยืมได้ = มูลค่าหลักประกัน * LTV เริ่มต้น",
   "initial_amount_borrowed": "สินเชื่อเบื้องต้น",
   "initial_amount_of_stake": "หลักประกันเบื้องต้น",
   "initial_net_value": "ทุนเริ่มต้น",
@@ -5053,7 +5027,6 @@
   },
   "liquidated": "ชำระบัญชี",
   "liquidation": "การชำระบัญชี",
-  "liquidation_collateral": "หลักประกันที่ถูกชำระบัญชี",
   "liquidation_history": "ประวัติการชำระบัญชี",
   "liquidation_start_price": "ราคาเริ่มต้นการชําระบัญชี (%1$s)",
   "liquidation_time": "เวลาชำระบัญชี",
@@ -5086,7 +5059,6 @@
   "look_order": "ดูคำสั่งซื้อ",
   "lose_connected": "เครือข่ายปัจจุบันล่ม โปรดลองอีกครั้ง",
   "loss_greater_0": "อัตราส่วน SL ต้องมากกว่า 0",
-  "low_risk": "ความเสี่ยงต่ำ",
   "ma_moving_average": "MA",
   "macd_title": "MACD",
   "main_image": "แผนภูมิหลัก",
@@ -5157,7 +5129,6 @@
   "maximun_borrowing": "สินเชื่อแม็กซ์",
   "maximun_pledge": "แม็กซ์ คอลเลทเทอรัล",
   "measuring_speed": "กำลังทดสอบความเร็ว",
-  "medium_risk": "ความเสี่ยงปานกลาง",
   "message_center": "ศูนย์ข้อความ",
   "min_amount": "ขั้นต่ำ",
   "min_buy": "จำนวนขั้นต่ำ %1$s %2$s",
@@ -7546,7 +7517,6 @@
   "wallet_fiat_you_will_pay": "คุณจะจ่าย",
   "wallet_filte_all": "ทั้งหมด",
   "wallet_filte_title": "หมวดหมู่",
-  "wallet_financial": "สร้างรายได้",
   "wallet_financial_account_f": "สร้างรายได้",
   "wallet_fio_address": "FIO Address",
   "wallet_fio_desc": "ลงทะเบียนที่อยู่ FIO ส่วนบุคคลของคุณและจะไม่ฝากที่อยู่ผิดอีก",
@@ -7833,8 +7803,6 @@
   "wallets_withdraw_arrive_time": "ประมาณ เวลาถึง",
   "wallets_withdrawal_limit": "วงเงินถอน",
   "warehouse_order_sequence": "การปรับตำแหน่งและโมดูลคำสั่งซื้อ",
-  "warinng_staking_rate": "มาร์จิ้นคอล LTV",
-  "warinng_staking_rate_desc": "เมื่อ LTV ถึงระดับ Margin Call LTV ระบบจะแจ้งให้ผู้ใช้เพิ่มหลักประกันเพื่อลด LTV",
   "warming_up": "อุ่นเครื่อง",
   "wealth_management_service_agreement": "MSX Earn Services Agreement",
   "web3_account_limit": "เกินขีดจำกัดจำนวนกระเป๋าเงินที่สร้าง",

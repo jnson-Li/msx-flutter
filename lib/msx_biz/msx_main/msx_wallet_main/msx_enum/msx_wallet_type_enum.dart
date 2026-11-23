@@ -41,24 +41,6 @@ enum MSXWalletContractType {
           .firstOrNullWhere((element) => element.value == value);
 }
 
-enum MSXFinanialProductEnum {
-  //1-抢购活动/2-新币staking/3-POS锁仓/4-定期宝/5-活期宝/6-云算力
-  ALL(-1),
-  SNAPUP(1),
-  AUDITED(2),
-  COINSTAKING(3),
-  REGULARTREASURE(4),
-  DEMANDTREASURE(5),
-  COMPUTINGPOWER(6);
-
-  const MSXFinanialProductEnum(this.value);
-
-  final int value;
-
-  static MSXFinanialProductEnum? fromString(dynamic value) =>
-      MSXFinanialProductEnum.values
-          .firstOrNullWhere((element) => element.value == value);
-}
 enum MSXDepositStatus {
    pending, //进行中
    success, //成功

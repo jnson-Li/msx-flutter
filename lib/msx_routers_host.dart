@@ -175,7 +175,6 @@ void pushCoinDetail({String? coin}) {
 //   "trade"  //成交历史
 //   "etf"//etf 记录
 //    "distribute" //分发
-// "finance" 理财
 void pushFundingRecords(BuildContext context, {MSXSpotFundsHistoryTag? index}) {
   final type = index ?? MSXSpotFundsHistoryTag.Deposit;
   context.push(MSXRouterManifest.spotFundsHistoryMain(type));
@@ -382,11 +381,6 @@ void pushDepositDialog(BuildContext context, {String? coin, String? type}) {
 /// 小額資產兌換JC
 void pushToExChangeXT() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/exchange-jc');
-}
-
-/// 钱包 spot margin futures savings
-void pushToFinance({String? index}) {
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
 }
 
 /// 跳转币本位交易
@@ -635,12 +629,4 @@ void pushToWithDraw({String? coin, String? index}) {
   } else {
     MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/withdraw?currency=$coin&type=$index');
   }
-}
-
-void pushWalletsPage({String? index}) {
-  if (index.isNullOrBlank) {
-    MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}//finance');
-    return;
-  }
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/finance?index=$index');
 }

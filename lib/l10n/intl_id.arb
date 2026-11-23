@@ -89,7 +89,6 @@
     "description": "调整空仓杠杆"
   },
   "adjust_the_orientation": "Sesuaikan Arah",
-  "adjust_the_staking_rate": "Sesuaikan LTV",
   "adjust_time": "Sesuaikan Waktu",
   "ads_up": "Otomatis ditampilkan setelah iklan dipasang.",
   "ads_up_content": "Metode pembayaran yang dipilih untuk iklan tidak lagi tersedia. Harap edit ulang iklan dan pilih metode pembayaran",
@@ -118,8 +117,6 @@
   "already_have_account": "Sudah punya akun?",
   "always_responsible_introduce": "Jumlah Hutang = Sisa Pokok + Sisa Bunga",
   "amount": "Jumlah",
-  "amount_collateral_release": "Jaminan Dilepaskan",
-  "amount_collateral_used": "Agunan Digunakan",
   "amount_of_staked_tokens": "Jumlah token yang dipertaruhkan",
   "amount_raised": "Jumlah yang Dikumpulkan",
   "analysis_accumulated_profit_loss": "Akum. PnL",
@@ -507,7 +504,6 @@
   "coin_name": "Nama",
   "coin_name_address": "Nama mata uang, alamat",
   "coin_symbol": "Simbol",
-  "collateral_repayment": "Pelunasan Agunan",
   "collect_fail": "Pengumpulan gagal",
   "collect_success": "Favorit ditambahkan",
   "color": "Warna",
@@ -2355,7 +2351,6 @@
   "error_mnemonic": "Mnemonik Anda salah, harap periksa dan masukkan kembali",
   "error_old_psw": "Kata sandi lama Anda salah, silakan masukkan kembali",
   "error_psw": "Kata sandi salah",
-  "estimated_collateral_ratio": "Perkiraan. LTV Setelah Pelunasan",
   "estimated_day_income": "Perkiraan. Bunga Harian",
   "@estimated_day_income": {
     "description": "预计日收益"
@@ -2519,10 +2514,6 @@
     "description": "每份日收益，仅供参考，实际以每日挖矿产出收益为准"
   },
   "finance_daoqipaixi": "Pencairan pada Saat Jatuh Tempo",
-  "finance_demand_saving": "Fleksibel",
-  "@finance_demand_saving": {
-    "description": "活期"
-  },
   "finance_ding_qi": "Tetap",
   "finance_enjoy": "Eksklusif",
   "@finance_enjoy": {
@@ -2649,10 +2640,6 @@
   },
   "finance_futures_volume_tips": "Volume perdagangan berjangka adalah total kumulatif volume perdagangan berjangka oleh pengguna dalam jangka waktu tertentu. Volume perdagangan berjangka dihitung setiap hari, dengan data diperbarui setiap hari pada pukul 24:00 UTC.",
   "finance_got_time": "Waktu Kedatangan",
-  "finance_hase_rate": "hashrate",
-  "@finance_hase_rate": {
-    "description": "云算力"
-  },
   "finance_hash_rate": "hashrate",
   "finance_hash_rate_kas": "Penambangan Hashrate KAS",
   "finance_highRange": "Kisaran Pengembalian Tinggi",
@@ -2760,10 +2747,6 @@
   },
   "finance_po_s_title": "Taruhan untuk menghasilkan uang dengan aman dan terjamin",
   "finance_pos": "Taruhan PoS",
-  "finance_pos_stack": "Taruhan PoS",
-  "@finance_pos_stack": {
-    "description": "POS 质押"
-  },
   "finance_priceRange": "Kisaran Harga",
   "finance_product": "Produk",
   "@finance_product": {
@@ -2848,10 +2831,6 @@
   "finance_subscribed": "Berlangganan",
   "finance_tese": "Fitur Produk",
   "finance_thirty_days": "30 Hari",
-  "finance_time_saving": "Tetap",
-  "@finance_time_saving": {
-    "description": "定期"
-  },
   "finance_tlv_rate_title": "Pinjaman-untuk-Nilai (LTV)",
   "finance_totalAssetsShark": "Total Aset Sirip Hiu (%1$s)",
   "finance_un_stake": "Lepaskan taruhannya",
@@ -2961,8 +2940,6 @@
   "flutter_wallets_margin_balance": "Saldo Margin",
   "flutter_wallets_margin_balance_remind": "Saldo dompet + PNL yang belum direalisasi (termasuk dana percobaan)",
   "follow_trader_close": "Ikuti pedagang untuk menutup posisi",
-  "force_close_staking_rate": "LTV likuidasi",
-  "force_close_staking_rate_desc": "Ketika LTV mencapai LTV Likuidasi, sistem akan melikuidasi agunan untuk melunasi total utang. Harap segera menambahkan jaminan untuk menghindari likuidasi.",
   "forced_liquidation_return": "Pengembalian Dana Likuidasi",
   "forced_liquidity": "Harga Likuidasi (%1$s)",
   "forty_five_days_escort": "Paket pengawalan 45 hari",
@@ -3753,7 +3730,6 @@
   "have_know": "我已知晓",
   "have_select_coin": "%1$s Token Dipilih",
   "hidden_price": "Harga Tersembunyi",
-  "high_risk": "Resiko Tinggi",
   "high_slippage_warning_content": "Transaksi ini memiliki toleransi slippage yang tinggi. Anda mungkin menerima token lebih sedikit dari yang diharapkan karena pergerakan harga.",
   "high_slippage_warning_title": "Peringatan selip tinggi!",
   "highest_return_rate_in_history": "Pengembalian Tertinggi",
@@ -3937,8 +3913,6 @@
   "individuals_can_subscribe": "Langganan Individu Tersedia",
   "infinite": "Tak terbatas",
   "info": "Catatan",
-  "init_staking_rate": "LTV awal",
-  "init_staking_rate_desc": "LTV awal menentukan jumlah maksimum yang dapat dipinjam pada awalnya. Nilai Pinjaman = Nilai Agunan * LTV Awal.",
   "initial_amount_borrowed": "Pinjaman Awal",
   "initial_amount_of_stake": "Jaminan Awal",
   "initial_net_value": "Ekuitas Awal",
@@ -5053,7 +5027,6 @@
   },
   "liquidated": "Dilikuidasi",
   "liquidation": "Likuidasi",
-  "liquidation_collateral": "Agunan Dilikuidasi",
   "liquidation_history": "Sejarah Likuidasi",
   "liquidation_start_price": "Harga Awal Likuidasi (%1$s)",
   "liquidation_time": "Waktu Likuidasi",
@@ -5086,7 +5059,6 @@
   "look_order": "Lihat Pesanan",
   "lose_connected": "Jaringan saat ini sedang down, silakan coba lagi",
   "loss_greater_0": "Rasio SL harus lebih besar dari 0",
-  "low_risk": "Risiko Rendah",
   "ma_moving_average": "MA",
   "macd_title": "MACD",
   "main_image": "Bagan Utama",
@@ -5157,7 +5129,6 @@
   "maximun_borrowing": "Pinjaman Maks",
   "maximun_pledge": "Jaminan Maks",
   "measuring_speed": "Pengujian kecepatan",
-  "medium_risk": "Risiko Sedang",
   "message_center": "Pusat Pesan",
   "min_amount": "Minimum",
   "min_buy": "Jumlah Minimal %1$s%2$s",
@@ -7546,7 +7517,6 @@
   "wallet_fiat_you_will_pay": "Anda Akan Membayar",
   "wallet_filte_all": "Semua",
   "wallet_filte_title": "Kategori",
-  "wallet_financial": "Menghasilkan",
   "wallet_financial_account_f": "Menghasilkan",
   "wallet_fio_address": "Alamat FIO",
   "wallet_fio_desc": "Daftarkan alamat FIO pribadi Anda dan tidak akan menyetor ke alamat yang salah",
@@ -7833,8 +7803,6 @@
   "wallets_withdraw_arrive_time": "Perkiraan. waktu kedatangan",
   "wallets_withdrawal_limit": "Batas penarikan",
   "warehouse_order_sequence": "Penyesuaian posisi dan urutan pesanan",
-  "warinng_staking_rate": "Margin Panggilan LTV",
-  "warinng_staking_rate_desc": "Ketika LTV mencapai Margin Call LTV, sistem akan memberitahukan pengguna untuk menambah agunan untuk menurunkan LTV.",
   "warming_up": "Pemanasan",
   "wealth_management_service_agreement": "MSX Earn Services Agreement",
   "web3_account_limit": "Melebihi batas jumlah dompet yang dibuat",

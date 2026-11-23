@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_filter_bar.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_keyword_source.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_mock.dart';
+import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_scroll_table.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_select_sheet.dart';
 import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_menu.dart';
 import 'package:msx/msx_invitation/msx_partner_console/msx_partner_console_page.dart';
@@ -120,6 +121,26 @@ void main() {
   });
 
   group('数据查询页面', () {
+    testWidgets('资产查询横滑后展示理财账户和金额', (tester) async {
+      await setUpConsoleTest(tester);
+      await pumpConsoleApp(tester, const Scaffold(body: MSXConsoleAssetView()));
+      final header = find.text('理财账户').hitTestable();
+      expect(header, findsNothing);
+
+      final scrollArea = find.byKey(MSXConsoleScrollTable.scrollAreaKey);
+      for (var i = 0; i < 2; i++) {
+        await tester.timedDrag(
+          scrollArea,
+          const Offset(-220, 0),
+          const Duration(milliseconds: 600),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      expect(header, findsOneWidget);
+      expect(find.text('10.5').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('合约持仓：与 Web 一致展示持仓量/可平（原始张数），选择用户后搜索', (tester) async {
       await setUpConsoleTest(tester);
       await pumpConsoleApp(
