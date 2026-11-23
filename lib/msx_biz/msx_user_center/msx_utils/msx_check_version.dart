@@ -13,6 +13,7 @@ class MSXCheckVersionUtils {
   Future<String?> checkVersion(
       BuildContext context, MSXCheckVersionType type) async {
     final versionInfo = await MSXUserCenterRepository().getAppVersion();
+    if (!context.mounted) return null;
 
     /// 判断是否是最新版本
     final int versionCode =

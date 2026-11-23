@@ -3,6 +3,7 @@ import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_user_ip_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -217,6 +218,7 @@ class MSXSpotMarketConfigRepository {
       }
       return;
     }
+    if (MSXEnvironmentSwitchGate.blocked) return;
     await _loadGate.run(() => _loadMarketConfigWithFilter(useCache: useCache));
   }
 
@@ -255,7 +257,10 @@ class MSXSpotMarketConfigRepository {
     // 再次切换范围也能被处理。门只合并同一时刻的在途请求，丢弃后在门外重试，
     // 不会拿到刚被丢弃的那次在途结果，也不会等待自己。
     var forceFull = refresh;
-    for (var attempt = 0; attempt < _maxScopeRetries; attempt++) {
+    // 环境切换已关闭本进程的连接。主动刷新和在途请求后的重试都只使用缓存。
+    for (var attempt = 0;
+        attempt < _maxScopeRetries && !MSXEnvironmentSwitchGate.blocked;
+        attempt++) {
       var discarded = false;
       var baselineLost = false;
       var ran = false;
@@ -558,6 +563,8 @@ class MSXSpotMarketConfigRepository {
   }
 
   bool _detectCacheDataIsAvailable() {
+    // 停用后读取只检查已有缓存，避免为惰性刷新调度任务。
+    if (MSXEnvironmentSwitchGate.blocked) return _cacheSymbolDatas.isNotEmpty;
     if (_cacheSymbolDatas.isEmpty) {
       if (_isLoading == false) {
         updateMarketConfig(); // 使用筛选后的

@@ -621,6 +621,7 @@ lane :ios_store do |options|
 
   ipa = latest_artifact(File.join(PROJECT_ROOT, "build/ios/ipa/*.ipa"))
   UI.user_error!("❌ 未找到 ipa 产物（build/ios/ipa/）") if ipa.nil?
+  sh "python3", File.join(PROJECT_ROOT, "scripts/check_store_ipa_privacy.py"), ipa
 
   if ci_upload_testflight
     upload_to_testflight(

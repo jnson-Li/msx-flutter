@@ -32,6 +32,7 @@ def fvm_flutter(*); $events << 'dependencies'; end
 def ensure_l10n_generated; end
 def fvm_flutter_build(*); $events << 'build'; end
 def latest_artifact(*); '/fixture/store.ipa'; end
+def sh(*); $events << 'verify privacy'; end
 def upload_to_testflight(**); $events << 'upload'; end
 def system(*); true; end
 class << Dir
@@ -83,7 +84,7 @@ puts JSON.generate(error: error, query: $query, events: $events)
         'platform': 'ios',
         'initial_build_number': 0,
       });
-      expect(data['events'], contains('build'));
+      expect(data['events'], containsAllInOrder(['build', 'verify privacy']));
       expect(data['events'], isNot(contains('upload')));
     });
   }
@@ -123,7 +124,8 @@ puts JSON.generate(error: error, query: $query, events: $events)
       final data = await run(1800000001, ciKey: ciKey);
       expect(data['error'], isNull);
       expect(data['query'], isNull);
-      expect(data['events'], containsAllInOrder(['build', 'upload']));
+      expect(data['events'],
+          containsAllInOrder(['build', 'verify privacy', 'upload']));
     });
   }
 }

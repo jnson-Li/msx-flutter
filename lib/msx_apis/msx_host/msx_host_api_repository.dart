@@ -109,10 +109,13 @@ class MSXHostAppRepository {
 
   AppHostApiImpl hostAppInfoApi = AppHostApiImpl();
 
+  static const googlePlayUrl =
+      'https://play.google.com/store/apps/details?id=com.msx.exapp';
+
   /// 应用商店下载地址：Telegram 分享附带的落地链接，与 RN 侧保持一致
   static String appStoreUrl() {
     return Platform.isAndroid
-        ? 'https://play.google.com/store/apps/details?id=com.msx.exapp'
+        ? googlePlayUrl
         : 'https://apps.apple.com/us/app/msx-buy-bitcoin-crypto/id6759999989';
   }
 

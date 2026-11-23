@@ -39,6 +39,10 @@ def fvm_flutter(*); end
 def ensure_l10n_generated; end
 def fvm_flutter_build(args, **options); $signing_mode = options[:signing_mode]; $build_args = args; end
 def latest_artifact(*); '/tmp/mock-store.ipa'; end
+def sh(*args)
+  $privacy_checks << args
+  raise 'fixture privacy check failure' if ENV['FIXTURE_PRIVACY_FAILURE'] == 'true'
+end
 def upload_to_testflight(**); $uploads += 1; end
 def notify_local_build(**); $notifications += 1; end
 def system(*args); $opened << args; true; end
@@ -50,6 +54,7 @@ $notifications = 0
 $sync_calls = 0
 $sequence_calls = 0
 $opened = []
+$privacy_checks = []
 options = JSON.parse(ARGV[1], symbolize_names: true)
 error = nil
 begin
@@ -62,11 +67,12 @@ puts JSON.generate(error: error, uploads: $uploads,
                    sync_calls: $sync_calls, sequence_calls: $sequence_calls,
                    restore_project: $restore_project,
                    build_number_options: $build_number_options,
-                   opened: $opened, signing_mode: $signing_mode, build_args: $build_args)
+                   opened: $opened, signing_mode: $signing_mode,
+                   build_args: $build_args, privacy_checks: $privacy_checks)
 ''';
 
   for (final scenario in ['local', 'ci', 'local devtool', 'ci devtool', 'development', 'ci development',
-    'invalid', 'sync failure']) {
+    'invalid', 'sync failure', 'ci privacy failure']) {
     test('ios_store lane $scenario behavior', () async {
       final isCi = scenario == 'ci' || scenario.startsWith('ci ');
       final development = scenario.contains('development');
@@ -90,6 +96,7 @@ puts JSON.generate(error: error, uploads: $uploads,
           'CI_COMMIT_REF_PROTECTED': 'true',
           'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
           'FIXTURE_SYNC_FAILURE': scenario == 'sync failure' ? 'true' : '',
+          'FIXTURE_PRIVACY_FAILURE': scenario == 'ci privacy failure' ? 'true' : '',
           ...{
             'APP_STORE_CONNECT_KEY_ID': 'fixture',
             'APP_STORE_CONNECT_ISSUER_ID': 'fixture',
@@ -116,6 +123,17 @@ puts JSON.generate(error: error, uploads: $uploads,
         expect(data['build_args'], isNull);
         expect(data['sequence_calls'], 0);
         expect(data['sync_calls'], 0);
+        return;
+      }
+      final privacyCheck = (data['privacy_checks'] as List).single as List;
+      expect(privacyCheck, [
+        'python3',
+        File('scripts/check_store_ipa_privacy.py').absolute.path,
+        '/tmp/mock-store.ipa',
+      ]);
+      if (scenario == 'ci privacy failure') {
+        expect(data['error'], 'fixture privacy check failure');
+        expect(data['uploads'], 0);
         return;
       }
       expect(data['error'], isNull);

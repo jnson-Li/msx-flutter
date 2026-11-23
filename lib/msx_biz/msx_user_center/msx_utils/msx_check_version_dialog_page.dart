@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
+import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -194,8 +195,8 @@ class MSXCheckVersionDialogPageState
   /// 判断是否可以下载APK
   bool _canDownloadApk() {
     String downloadUrl = widget.appVersionModel.url ?? "";
-    if (Platform.isAndroid &&
-        MSXAppInfoManager().appInfo?.appChannel != "google-play" &&
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        !MSXUserCenterRepository.usesGooglePlayVersionUpdates &&
         downloadUrl.isNotEmpty) {
       return true;
     }
@@ -203,17 +204,18 @@ class MSXCheckVersionDialogPageState
   }
 
   Future<void> _launchUpdateLink() async {
-    const isStorePackage =
-        String.fromEnvironment('MSX_PACKAGE_PURPOSE') == 'store';
-    if (defaultTargetPlatform == TargetPlatform.iOS && isStorePackage) {
-      // 商店包只打开本应用的正式商店页，强更也不使用服务端地址或官网兜底。
-      final storeUri = Uri.parse(MSXHostAppRepository.appStoreUrl());
+    final usesGooglePlay = MSXUserCenterRepository.usesGooglePlayVersionUpdates;
+    if (usesGooglePlay || MSXUserCenterRepository.usesAppStoreVersionUpdates) {
+      final storeUri = usesGooglePlay
+          ? Uri.parse(MSXHostAppRepository.googlePlayUrl)
+          : widget.appVersionModel.appStoreUpdateUri;
+      if (storeUri == null) return;
       try {
         if (await launchUrl(storeUri, mode: LaunchMode.externalApplication)) {
           return;
         }
       } on PlatformException catch (error) {
-        logger.w('打开 iOS App Store 更新页失败: ${error.code}');
+        logger.w('打开应用商店更新页失败: ${error.code}');
       }
       if (mounted) {
         XCMToast.warning(context.l10n().xcard_application_open_failed);

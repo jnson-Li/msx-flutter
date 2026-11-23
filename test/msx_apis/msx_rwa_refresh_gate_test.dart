@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_config/msx_rwa_directory_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 
 class _MemoryStorage implements MSXRwaDirectoryStorage {
@@ -46,6 +49,7 @@ Future<void> _tick() async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _MemoryStorage storage;
   late String scope;
   late MSXRwaDirectoryStore store;
@@ -64,6 +68,89 @@ void main() {
         store: store,
         scope: () => scope,
       );
+
+  test('停用连接时读取现货市场配置不触发后台刷新', () async {
+    final requests = _Requests();
+    final directory = build(requests);
+    final previousBlocked = MSXEnvironmentSwitchGate.blocked;
+    addTearDown(() => MSXEnvironmentSwitchGate.blocked = previousBlocked);
+    MSXEnvironmentSwitchGate.blocked = true;
+
+    expect(directory.getSpotMarketConfig(symbol: 'nvda_usdt'), isNull);
+    await _tick();
+    expect(requests.versions, isEmpty);
+
+    // 模拟新进程的门禁初始状态，当前生产进程不会恢复连接。
+    MSXEnvironmentSwitchGate.blocked = false;
+    directory.getSpotMarketConfig(symbol: 'nvda_usdt');
+    await _tick();
+    expect(requests.versions, hasLength(1));
+    requests.pending.single.complete(
+      MSXSpotMarketConfigVersion(version: 'v2', symbols: [_market('nvda')]),
+    );
+    await _tick();
+    expect(directory.getSpotMarketConfig(symbol: 'nvda_usdt')?.baseCurrency,
+        'nvda');
+  });
+
+  test('停用连接时主动刷新现货目录不发请求，RWA 可以读取本地快照', () async {
+    var calls = 0;
+    final directory = MSXSpotMarketConfigRepository.rwa(
+      loader: (_) async {
+        calls++;
+        return MSXSpotMarketConfigVersion(
+            version: 'v2', symbols: [_market('nvda')]);
+      },
+      store: store,
+      scope: () => scope,
+    );
+    final previousBlocked = MSXEnvironmentSwitchGate.blocked;
+    addTearDown(() => MSXEnvironmentSwitchGate.blocked = previousBlocked);
+    MSXEnvironmentSwitchGate.blocked = true;
+
+    directory.updateMarketConfig();
+    await directory.updateMarketConfigFuture(useCache: false);
+    final cached = await directory.loadRwaDirectory(refresh: true);
+    expect(cached.map((item) => item.symbol), ['aapl_usdt']);
+    expect(calls, 0);
+  });
+
+  test('停用连接后普通现货的显式刷新不进入 Dio', () async {
+    var requests = 0;
+    final interceptors = MSXRequest().dioForTesting.interceptors;
+    final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+      requests++;
+      handler.resolve(Response(requestOptions: options, statusCode: 200));
+    });
+    interceptors.insert(0, interceptor);
+    addTearDown(() => interceptors.remove(interceptor));
+    final previousBlocked = MSXEnvironmentSwitchGate.blocked;
+    addTearDown(() => MSXEnvironmentSwitchGate.blocked = previousBlocked);
+    MSXEnvironmentSwitchGate.blocked = true;
+
+    expect(await MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi(),
+        isEmpty);
+    expect(requests, 0);
+  });
+
+  test('停用连接后 RWA 旧范围响应不会为新范围重试', () async {
+    final requests = _Requests();
+    final directory = build(requests);
+    final previousBlocked = MSXEnvironmentSwitchGate.blocked;
+    addTearDown(() => MSXEnvironmentSwitchGate.blocked = previousBlocked);
+
+    final pending = directory.loadRwaDirectory(refresh: true);
+    expect(requests.versions, [null]);
+    MSXEnvironmentSwitchGate.blocked = true;
+    scope = 'h|zh';
+    requests.pending.single.complete(
+      MSXSpotMarketConfigVersion(version: 'v2', symbols: [_market('nvda')]),
+    );
+
+    await _tick();
+    expect(requests.versions, [null]);
+    expect(await pending, isEmpty);
+  });
 
   group('强制刷新必须发出不带版本的全量请求', () {
     test('后台带版本校验在途时强刷：至少再发出一次不带版本的请求', () async {

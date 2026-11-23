@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_config_prefs.dart';
@@ -81,12 +82,15 @@ class MSXCurrencyConfigRepository {
   }
 
   void cleanUpdateCurrencyConfig() {
+    if (MSXEnvironmentSwitchGate.blocked) return;
     _lastVersion = null;
     updateCurrencyConfig();
   }
 
   /// 更新市场配置
   Future<void> updateCurrencyConfig() {
+    // 环境切换已关闭本进程的连接，保留当前缓存和版本。
+    if (MSXEnvironmentSwitchGate.blocked) return Future<void>.value();
     _isLoading = true;
     return _fetch(version: _lastVersion).then((value) {
       _isLoading = false;
@@ -109,6 +113,9 @@ class MSXCurrencyConfigRepository {
 
   ///强制接口请求
   Future<List<MSXCurrencyConfig>> getCurrencyConfigFromApi() async {
+    if (MSXEnvironmentSwitchGate.blocked) {
+      return _cacheCurrencyDatas.values.toList();
+    }
     final result = await _fetch();
     _isLoading = false;
 
@@ -142,6 +149,8 @@ class MSXCurrencyConfigRepository {
   }
 
   bool _detectCacheDataIsAvailable() {
+    // 停用后读取只检查已有缓存，避免为惰性刷新调度任务。
+    if (MSXEnvironmentSwitchGate.blocked) return _cacheCurrencyDatas.isNotEmpty;
     if (_cacheCurrencyDatas.isEmpty) {
       if (_isLoading == false) {
         updateCurrencyConfig();

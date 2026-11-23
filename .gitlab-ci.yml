@@ -605,9 +605,9 @@ ios_pre_adhoc_fir:
     FIR_NETENV: "pre"
     FIR_ARTIFACT_NAME: "pre-fir"
 
-# 生产环境内测包使用内测团队上传 TestFlight；本地 Release-Store 独立用于商店提审。
-# 任务位于最后一个 stage；使用 Release-Store 和 App Store 专用签名配置。
-# Store 构建及 TestFlight 上传均不发送 Lark 通知。
+# 生产环境内测包使用内测团队的 Release 配置（com.dac.msx）上传 TestFlight。
+# 正式提审在本地执行 bundle exec fastlane ios_store netenv:prd，使用 Release-Store（com.msxfintech.msxex）。
+# 本任务的 TestFlight 上传不发送 Lark 通知。
 ios_store_testflight:
   stage: ios_store_testflight
   extends: .ios_job

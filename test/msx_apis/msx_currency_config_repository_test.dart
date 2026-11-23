@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
+import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 
 /// 一次请求的参数快照。
@@ -70,6 +71,36 @@ void main() {
         saveCache: saved.add,
         readCache: readCache,
       );
+
+  test('停用连接时读取和主动刷新币种配置只使用缓存', () async {
+    final loader = _FakeLoader([
+      _response(version: 'v1', currencies: [_coin(1, 'BTC')]),
+    ]);
+    final emptyRepo = build(loader);
+    final cachedRepo = build(
+      loader,
+      readCache: () => [MSXCurrencyConfig(id: 2, currency: 'ETH')],
+    )..getSPCurrencyConfig();
+    final previousBlocked = MSXEnvironmentSwitchGate.blocked;
+    addTearDown(() => MSXEnvironmentSwitchGate.blocked = previousBlocked);
+    MSXEnvironmentSwitchGate.blocked = true;
+
+    expect(emptyRepo.getCurrencyConfig(currency: 'BTC'), isNull);
+    expect(cachedRepo.getCurrencyConfig(currency: 'ETH')?.id, 2);
+    await emptyRepo.updateCurrencyConfig();
+    cachedRepo.cleanUpdateCurrencyConfig();
+    expect(await emptyRepo.getCurrencyConfigFromApi(), isEmpty);
+    expect((await cachedRepo.getCurrencyConfigFromApi()).single.id, 2);
+    expect(loader.calls, isEmpty);
+    expect(saved, isEmpty);
+
+    // 模拟新进程的门禁初始状态，当前生产进程不会恢复连接。
+    MSXEnvironmentSwitchGate.blocked = false;
+    expect(emptyRepo.getCurrencyConfig(currency: 'BTC'), isNull);
+    expect(loader.calls, [const _Call(null, true)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(emptyRepo.getCurrencyConfig(currency: 'BTC')?.id, 1);
+  });
 
   group('updateCurrencyConfig', () {
     test('请求带 includeHidden=true，隐藏币种与上架状态原样进入缓存', () async {

@@ -9,7 +9,9 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_dialog_page.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -24,26 +26,253 @@ void main() {
 
   setUp(() async {
     await Lokalise.initMock();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
+      (_) async => null,
+    );
   });
 
-  Widget buildTestDialog(MSXAppVersionModel model,
-      {Locale locale = const Locale('zh', 'CN')}) {
+  Widget buildTestApp(Widget body) {
     return ProviderScope(
       child: MSXAppTheme(
         theme: MSXAppThemeData.light(),
         child: MaterialApp(
-          locale: locale,
+          locale: const Locale('zh', 'CN'),
           localizationsDelegates: Lt.localizationsDelegates,
           supportedLocales: Lt.supportedLocales,
           home: Scaffold(
-            body: MSXCheckVersionDialogPage(model),
+            body: body,
           ),
         ),
       ),
     );
   }
 
+  Widget buildTestDialog(MSXAppVersionModel model) =>
+      buildTestApp(MSXCheckVersionDialogPage(model));
+
+  group('Android 更新渠道', () {
+    final channels = ['google-play', if (appFlavor == 'MSXProPlay') null];
+    for (final channel in channels) {
+      testWidgets('Play 更新忽略后台地址及官网兜底，安装来源为 $channel',
+          (tester) async {
+        final manager = MSXAppInfoManager();
+        final previousAppInfo = manager.appInfo;
+        manager.appInfo = MSXAppInfo(appChannel: channel, versionCode: '100');
+        addTearDown(() => manager.appInfo = previousAppInfo);
+
+        RequestOptions? request;
+        final interceptors = MSXRequest().dioForTesting.interceptors;
+        final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+          request = options;
+          handler.resolve(Response<Object>(
+            requestOptions: options,
+            statusCode: 200,
+            data: {
+              'code': 200,
+              'data': {
+                'build': 101,
+                'version': '3.2.5',
+                'url': 'https://example.com/updates/latest.apk',
+              },
+            },
+          ));
+        });
+        interceptors.insert(0, interceptor);
+        addTearDown(() => interceptors.remove(interceptor));
+        final version = await tester.runAsync(
+          () => MSXUserCenterRepository().getAppVersion(),
+        );
+        expect(request?.queryParameters['client'], 'android-google-play');
+
+        final messenger = tester.binding.defaultBinaryMessenger;
+        final launchedUrls = <String>[];
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/url_launcher'),
+          (call) async {
+            if (call.method == 'launch') {
+              launchedUrls.add((call.arguments as Map)['url'] as String);
+              return channel != null;
+            }
+            return true;
+          },
+        );
+        var downloadAttempts = 0;
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+          (_) async {
+            downloadAttempts++;
+            return ['none'];
+          },
+        );
+
+        await tester.pumpWidget(buildTestDialog(version!));
+        await tester.pumpAndSettle();
+        await tester.drag(
+            find.byType(MSXSlideToUpdateButton), const Offset(750, 0));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(downloadAttempts, 0);
+        expect(launchedUrls, [
+          'https://play.google.com/store/apps/details?id=com.msx.exapp',
+        ]);
+      }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+    }
+
+    if (appFlavor != 'MSXProPlay') {
+      testWidgets('普通 Android 渠道仍可从后台地址进入 APK 下载',
+          (tester) async {
+        final manager = MSXAppInfoManager();
+        final previousAppInfo = manager.appInfo;
+        manager.appInfo = MSXAppInfo(appChannel: 'exApk');
+        addTearDown(() => manager.appInfo = previousAppInfo);
+
+        final messenger = tester.binding.defaultBinaryMessenger;
+        var connectivityChecks = 0;
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+          (_) async {
+            connectivityChecks++;
+            // 进入下载入口后用离线结果结束，避免启动下载或安装插件。
+            return ['none'];
+          },
+        );
+
+        await tester.pumpWidget(buildTestDialog(MSXAppVersionModel(
+          version: '3.2.5',
+          url: 'https://example.com/updates/latest.apk',
+        )));
+        await tester.pumpAndSettle();
+        await tester.drag(
+            find.byType(MSXSlideToUpdateButton), const Offset(750, 0));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(connectivityChecks, 1);
+      }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+    }
+  });
+
   group('iOS 更新渠道', () {
+    test('正式包只有在配置有效商店产品页时才返回更新', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final diagnostics = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null && message.startsWith('iOS Store 强更已跳过')) {
+          diagnostics.add(message);
+        }
+      };
+      addTearDown(() => debugPrint = originalDebugPrint);
+
+      const liveUrl = 'https://apps.apple.com/app/id1234567890';
+      final response = <String, Object?>{
+        'build': 101,
+        'alertType': 0,
+        'url': 'https://apps.apple.com/us/app/id1234567890',
+      };
+      final interceptors = MSXRequest().dioForTesting.interceptors;
+      final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+        handler.resolve(Response<Object>(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'code': 200, 'data': response},
+        ));
+      });
+      interceptors.insert(0, interceptor);
+      addTearDown(() => interceptors.remove(interceptor));
+
+      for (final invalid in [
+        null,
+        '',
+        false,
+        'https://apps.apple.com.evil.example/app/id1234567890',
+        'https://apps.apple.com@evil.example/app/id1234567890',
+        'http://apps.apple.com/app/id1234567890',
+        'https://apps.apple.com/search',
+      ]) {
+        response['appStoreUrl'] = invalid;
+        final version = await MSXUserCenterRepository().getAppVersion();
+        expect(version?.build, isStorePackage ? isNull : 101, reason: '$invalid');
+        if (isStorePackage) {
+          expect(diagnostics.removeLast(),
+              'iOS Store 强更已跳过：商店产品页缺失或无效（目标 build 101）');
+        }
+      }
+
+      response['appStoreUrl'] = liveUrl;
+      final available = await MSXUserCenterRepository().getAppVersion();
+      expect(available?.build, 101);
+      expect(available?.alertType, 0);
+      expect(diagnostics, isEmpty);
+    });
+
+    if (isStorePackage) {
+      testWidgets('首发前首页不弹强更，后台配置产品页后同一安装包恢复强更',
+          (tester) async {
+        final appInfoManager = MSXAppInfoManager();
+        final previousAppInfo = appInfoManager.appInfo;
+        appInfoManager.appInfo = MSXAppInfo(versionCode: '100');
+        addTearDown(() => appInfoManager.appInfo = previousAppInfo);
+
+        final response = <String, Object?>{
+          'build': 101,
+          'version': '3.2.5',
+          'alertType': 0,
+          'url': 'https://apps.apple.com/us/app/id1234567890',
+        };
+        final interceptors = MSXRequest().dioForTesting.interceptors;
+        final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+          handler.resolve(Response<Object>(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'code': 200, 'data': response},
+          ));
+        });
+        interceptors.insert(0, interceptor);
+        addTearDown(() => interceptors.remove(interceptor));
+
+        late BuildContext pageContext;
+        await tester.pumpWidget(buildTestApp(Builder(
+          builder: (context) {
+            pageContext = context;
+            return const Text('首页');
+          },
+        )));
+        await tester.pumpAndSettle();
+
+        Future<void> checkFromHome() async {
+          await tester.runAsync(() => MSXCheckVersionUtils()
+              .checkVersion(pageContext, MSXCheckVersionType.home));
+          await tester.pumpAndSettle();
+        }
+
+        await checkFromHome();
+        expect(find.text('首页').hitTestable(), findsOneWidget);
+        expect(find.byType(MSXCheckVersionDialogPage), findsNothing);
+        expect(isCheckVersionDialogShowing, isFalse);
+
+        response['appStoreUrl'] = 'https://apps.apple.com/app/id1234567890';
+        await checkFromHome();
+        expect(find.byType(MSXCheckVersionDialogPage), findsOneWidget);
+        expect(find.text('V3.2.5'), findsOneWidget);
+        expect(isCheckVersionDialogShowing, isTrue);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(MSXCheckVersionDialogPage), findsOneWidget);
+        Navigator.of(pageContext).pop();
+        await tester.pumpAndSettle();
+        // 弹窗 Future 由 runAsync 创建，其完成回调在真实事件循环中执行。
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        expect(find.byType(MSXCheckVersionDialogPage), findsNothing);
+        expect(isCheckVersionDialogShowing, isFalse);
+      }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+    }
+
     test('iOS 各分发渠道都发送 client=ios，并保留 build 参数', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -64,7 +293,13 @@ void main() {
         handler.resolve(Response<Object>(
           requestOptions: options,
           statusCode: 200,
-          data: {'code': 200, 'data': {'build': 101}},
+          data: {
+            'code': 200,
+            'data': {
+              'build': 101,
+              'appStoreUrl': 'https://apps.apple.com/app/id1234567890',
+            },
+          },
         ));
       });
       interceptors.insert(0, interceptor);
@@ -110,6 +345,7 @@ void main() {
           version: '3.2.5',
           alertType: 0,
           url: url,
+          appStoreUrl: 'https://apps.apple.com/sg/app/update/id1234567890',
         )));
         await tester.pumpAndSettle();
         await tester.drag(
@@ -119,7 +355,7 @@ void main() {
 
         if (isStorePackage) {
           expect(launchedUrls, [
-            'https://apps.apple.com/us/app/msx-buy-bitcoin-crypto/id6759999989',
+            'https://apps.apple.com/app/id1234567890',
           ]);
         } else if (url == null) {
           expect(Uri.parse(launchedUrls.single).path, endsWith('/app'));

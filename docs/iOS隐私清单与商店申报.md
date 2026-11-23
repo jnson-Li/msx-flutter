@@ -100,6 +100,14 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 在 FirebaseAnalytics、FirebaseCrashlytics、GoogleAppMeasurement、MMKV、MMKVCore 各自目录未找到 `.xcprivacy`；当前锁定版本包括 Firebase 10.9.0、MMKV 1.3.17。需要检查最终归档及供应商要求，必要时升级相应 Flutter 插件与原生 SDK，不能伪造第三方声明或直接修改 Pods。此次未升级依赖。
 
+### MMKV 锁定版本的打包清单
+
+当前项目为 `MMKV 1.3.17`、`MMKVCore 1.3.17` 和 `mmkv_ios 1.0.10` 维护一份客户端集成清单。CocoaPods 安装时将清单加入这三个 framework 的资源阶段。更换 MMKV 版本时，按新版本的实现和随包清单重新核对。
+
+这三个组件负责本地存储和 Flutter 桥接。锁定版本的 `stat` 和 `fstat` 调用位于 `#ifndef MMKV_APPLE`。Apple 分支使用 `NSFileManager` 创建目录、通过 `lseek` 获取文件大小，文件属性读取用于 `NSFileProtectionKey`。已对照 Apple 的必需理由 API 列表与腾讯 MMKV 2.4.3 的官方清单，当前组件保留空的必需理由 API 数组。应用存入或读取 MMKV 的业务数据按实际业务用途申报。[MMKV 1.3.17 源码](https://github.com/Tencent/MMKV/blob/v1.3.17/Core/MemoryFile.cpp) · [MMKV 2.4.3 官方清单](https://github.com/Tencent/MMKV/blob/v2.4.3/iOS/MMKV/MMKV/Resources/PrivacyInfo.xcprivacy) · [Apple 必需理由 API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+
+`ios_store` 在导出后、打开产物或上传 TestFlight 前自动核验这三个 framework 根目录的 `PrivacyInfo.xcprivacy`。也可用 `python3 scripts/check_store_ipa_privacy.py <IPA路径>` 复查已有文件。正式提审前仍需生成 Xcode Privacy Report 核对主应用和第三方 SDK 的汇总结果。
+
 ## 验证与发布边界
 
 - 已执行主应用清单及 Xcode 工程 `plutil -lint`、工程资源引用检查、受影响 Dart 文件静态分析和 Swift 语法解析；实际结果见下方记录。

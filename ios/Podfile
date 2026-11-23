@@ -110,6 +110,28 @@ end
 post_install do |installer|
   patch_firebase_app_start_trace(installer.sandbox)
 
+  # 为已核对的旧版本补齐 framework 资源，Pod 升级后由新版 SDK 提供自己的清单。
+  mmkv_versions = { 'MMKV' => '1.3.17', 'MMKVCore' => '1.3.17', 'mmkv_ios' => '1.0.10' }
+  mmkv_labels = installer.pod_targets.filter_map do |pod|
+    name = pod.root_spec.name
+    expected_version = mmkv_versions[name]
+    next unless expected_version
+    next pod.label if expected_version == pod.version.to_s
+
+    Pod::UI.warn "#{name} #{pod.version} differs from audited #{expected_version}; verify its bundled privacy manifest."
+    nil
+  end
+  if mmkv_labels.empty?
+    Pod::UI.warn 'No audited MMKV pod targets found; verify the Store IPA privacy manifests.'
+  else
+    project = installer.pods_project
+    manifest = project.main_group.new_file(File.join(__dir__, 'PrivacyManifests/MMKV/PrivacyInfo.xcprivacy'))
+    manifest.last_known_file_type = 'text.xml'
+    project.targets.each do |target|
+      target.resources_build_phase.add_file_reference(manifest, true) if mmkv_labels.include?(target.name)
+    end
+  end
+
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end

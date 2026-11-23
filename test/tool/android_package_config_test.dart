@@ -62,6 +62,33 @@ void main() {
         contains(r'android:authorities="${applicationId}.fileProvider"'));
   });
 
+  test('Google Play flavor explicitly removes the audited permissions', () {
+    final manifest =
+        File('android/app/src/MSXProPlay/AndroidManifest.xml').readAsStringSync();
+    for (final permission in [
+      'GET_ACCOUNTS',
+      'READ_PROFILE',
+      'READ_CONTACTS',
+      'READ_PHONE_STATE',
+      'READ_MEDIA_AUDIO',
+      'SYSTEM_ALERT_WINDOW',
+      'QUERY_ALL_PACKAGES',
+      'REQUEST_INSTALL_PACKAGES',
+    ]) {
+      expect(
+        manifest,
+        matches('<uses-permission\\s+android:name="android.permission.$permission"'
+            '\\s+tools:node="remove"\\s*/>'),
+        reason: permission,
+      );
+    }
+    expect(
+      manifest,
+      matches(r'<uses-permission-sdk-23\s+android:name="android.permission.'
+          r'REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"\s*/>'),
+    );
+  });
+
   test('Android flavor 源集和启动参数统一为 MSX 前缀', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     final launch = File('.vscode/launch.json').readAsStringSync();
