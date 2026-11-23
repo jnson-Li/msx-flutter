@@ -311,10 +311,12 @@ class _MSXWebGamePageState extends State<MSXWebGamePage> {
   ) {
     final userAgent = MSXAppInfoManager().appInfo?.userAgent;
     final reloadSeq = _reloadSeq;
+    // 插件交给 onWebViewCreated 与其他回调的是两个不同的包装对象，只是共用同一个底层
+    // 平台控制器，所以不能用 identical 比较包装对象，否则所有加载回调都会被丢弃。
     bool isCurrentView(InAppWebViewController webView) =>
         mounted &&
         reloadSeq == _reloadSeq &&
-        identical(_webViewController, webView);
+        identical(_webViewController?.platform, webView.platform);
 
     void handleLoadFailure(WebResourceRequest request) {
       final mainFrame = request.isForMainFrame == true;

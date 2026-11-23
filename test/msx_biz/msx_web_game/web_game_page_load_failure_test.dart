@@ -163,6 +163,9 @@ class _FixtureWebView extends PlatformInAppWebViewWidget {
 
   final void Function(_FixtureWebView) onMounted;
   final _platformController = _FixtureController();
+
+  /// 与真实插件一致：回调用的控制器与 `onWebViewCreated` 交付的是两个不同的包装对象，
+  /// 但共用同一个底层平台控制器。
   late final controller = controllerFromPlatform<InAppWebViewController>(
     _platformController,
   );
@@ -190,7 +193,10 @@ class _FixtureWebView extends PlatformInAppWebViewWidget {
   @override
   Widget build(BuildContext context) => _FixturePlatformView(onCreated: () {
         onMounted(this);
-        params.onWebViewCreated!(controller);
+        // 真实插件每次创建视图都会重新包装一个控制器交给 onWebViewCreated。
+        params.onWebViewCreated!(
+          controllerFromPlatform<InAppWebViewController>(_platformController),
+        );
       });
 
   @override
