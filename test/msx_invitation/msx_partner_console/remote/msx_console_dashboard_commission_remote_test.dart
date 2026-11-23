@@ -168,6 +168,71 @@ void main() {
       expect(fee.totals, ['30', '20', '10']);
       expect(fee.values[2], ['0', '4']);
     });
+
+    test('CHANNEL 归为合伙人；缺 registerTime 丢弃；空邀请码链接为空', () async {
+      request.responses['$_base/partner/common/inviteCode'] = {
+        'inviteCode': '',
+      };
+      request.responses['$_base/partner/data-board/recent-register'] = {
+        'hasNext': false,
+        'items': [
+          {
+            'userId': 1001,
+            'role': 'CHANNEL',
+            'registerTime': '1761443520000',
+            'isFutureTrade': 1,
+            'isSpotTrade': 0,
+          },
+          {
+            'userId': 1002,
+            'role': 'DIRECTOR',
+            'isFutureTrade': 0,
+            'isSpotTrade': 0,
+          },
+        ],
+      };
+
+      final summary =
+          await source.fetchSummary(const MSXConsoleDateRange.all());
+      expect(summary.invite.code, '');
+      expect(summary.invite.link, '');
+      expect(summary.registrations, hasLength(1));
+      expect(summary.registrations.single.uid, '1001');
+      expect(
+        summary.registrations.single.role,
+        MSXDashboardInviteeRole.partner,
+      );
+    });
+
+    test('趋势日期支持毫秒时间戳与跨年 MM-dd', () async {
+      final localDay = DateTime(2025, 6, 15);
+      final millis = localDay.millisecondsSinceEpoch.toString();
+      request.responses['$_base/partner/data-board/daily-data'] = {
+        'tradeFeeData': {
+          'firstSum': '1',
+          'secondSum': '0',
+          'thirdSum': '0',
+          'dateInfos': [
+            {'date': millis, 'firstValue': '1'},
+            {'date': '12-31', 'firstValue': '2'},
+            {'date': '', 'firstValue': '3'},
+          ],
+        },
+      };
+
+      final trend = await source.fetchTrend(
+        MSXDashboardTrendKind.fee,
+        7,
+        now: DateTime(2026, 1, 5, 9),
+      );
+      expect(trend.dates, [
+        DateTime(2025, 6, 15),
+        DateTime(2025, 12, 31),
+        // 非法日期按点位回退到 today - (len-1-i)
+        DateTime(2026, 1, 5),
+      ]);
+      expect(trend.values.first, ['1', '2', '3']);
+    });
   });
 
   test('风控规则直接使用接口返回的 HTML', () async {

@@ -58,9 +58,15 @@ void main() {
     expect(find.text('33.50%'), findsOneWidget);
     expect(find.text('10.00%'), findsOneWidget);
     expect(find.text('30.00%'), findsOneWidget);
-    // 与 Web bigFormat(x, 2) 一致：整数不补小数位
-    expect(find.text('1,248,632'), findsOneWidget);
+    // 数据总览八项：金额 truncate 两位不补零，人数 plain
+    expect(find.text('12,486.32'), findsOneWidget);
+    expect(find.text('986.54'), findsOneWidget);
+    expect(find.text('27,747.38'), findsOneWidget);
     expect(find.text('548'), findsOneWidget);
+    expect(find.text('1,248,632'), findsOneWidget);
+    expect(find.text('482,150'), findsOneWidget);
+    expect(find.text('486'), findsOneWidget);
+    expect(find.text('62'), findsOneWidget);
     expect(
         find.text(l10n.partner_console_uid_value('10023861')), findsOneWidget);
     expect(
@@ -221,5 +227,44 @@ void main() {
     await pumpConsoleApp(tester, _view(scenario: MSXConsoleMockScenario.error));
     expect(find.byKey(MSXConsoleStateView.errorKey), findsOneWidget);
     expect(find.byKey(MSXConsoleStateView.retryKey), findsOneWidget);
+  });
+
+  testWidgets('toTrendData：人数 plain，金额 separated，曲线数按最短裁剪', (tester) async {
+    await setUpConsoleTest(tester);
+    await pumpConsoleApp(tester, _view());
+    final l10n = consoleL10n(tester);
+
+    final users = MSXDashboardTrendSection.toTrendData(
+      l10n,
+      MSXDashboardTrendKind.newUsers,
+      const MSXDashboardTrend(
+        dates: [],
+        totals: ['548.9', '100'],
+        values: [
+          ['1'],
+          ['2'],
+        ],
+      ),
+    );
+    expect(users.series, hasLength(2));
+    expect(users.series[0].total, MSXConsoleFormat.plain('548.9'));
+    expect(users.series[1].total, MSXConsoleFormat.plain('100'));
+
+    final volume = MSXDashboardTrendSection.toTrendData(
+      l10n,
+      MSXDashboardTrendKind.volume,
+      const MSXDashboardTrend(
+        dates: [],
+        totals: ['82055.005', '0', '0', 'extra'],
+        values: [
+          ['1'],
+          ['2'],
+          ['3'],
+        ],
+      ),
+    );
+    // totals 多一条时按 names/values 最短裁到 3
+    expect(volume.series, hasLength(3));
+    expect(volume.series.first.total, '82,055.01');
   });
 }

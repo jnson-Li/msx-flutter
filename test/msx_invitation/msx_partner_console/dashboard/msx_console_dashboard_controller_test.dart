@@ -10,11 +10,13 @@ import 'package:msx/msx_invitation/msx_partner_console/dashboard/msx_console_das
 
 final _now = DateTime(2026, 10, 26, 10);
 
-/// 汇总请求由测试手动完成，便于模拟乱序返回；趋势请求直接走 Mock。
+/// 汇总默认由测试手动完成；趋势默认走 Mock，设 [manualTrend] 后也可手动完成或失败。
 class _ManualDataSource implements MSXConsoleDashboardDataSource {
   final summaryRequests = <MSXConsoleDateRange>[];
   final summaryCompleters = <Completer<MSXDashboardSummary>>[];
   final trendRequests = <String>[];
+  final trendCompleters = <Completer<MSXDashboardTrend>>[];
+  bool manualTrend = false;
   final _mock = MSXConsoleDashboardMockDataSource();
 
   @override
@@ -32,7 +34,12 @@ class _ManualDataSource implements MSXConsoleDashboardDataSource {
     required DateTime now,
   }) {
     trendRequests.add('${kind.name}:$days');
-    return _mock.fetchTrend(kind, days, now: now);
+    if (!manualTrend) {
+      return _mock.fetchTrend(kind, days, now: now);
+    }
+    final completer = Completer<MSXDashboardTrend>();
+    trendCompleters.add(completer);
+    return completer.future;
   }
 }
 
@@ -57,6 +64,19 @@ MSXDashboardSummary _summary(String commission) => MSXDashboardSummary(
       registrations: const [],
     );
 
+/// 构造可区分天数的费用趋势，便于乱序与失败保留断言。
+MSXDashboardTrend _feeTrend(int days) => MSXDashboardTrend(
+      dates: [
+        for (var i = 0; i < days; i++) DateTime(2026, 10, 26 - (days - 1 - i)),
+      ],
+      totals: ['$days', '0', '0'],
+      values: [
+        List.filled(days, '1'),
+        List.filled(days, '0'),
+        List.filled(days, '0'),
+      ],
+    );
+
 void main() {
   setUp(() => MSXConsoleMock.latency = Duration.zero);
 
@@ -72,9 +92,26 @@ void main() {
         DateTime(2026, 10, 20),
       );
       expect(
+        MSXDashboardPeriod.last30Days.rangeAt(_now),
+        MSXConsoleDateRange.custom(
+            DateTime(2026, 9, 27), DateTime(2026, 10, 26)),
+      );
+      expect(
         MSXDashboardPeriod.last3Months.rangeAt(_now),
         MSXConsoleDateRange.custom(
             DateTime(2026, 7, 27), DateTime(2026, 10, 26)),
+      );
+    });
+
+    test('近 30 天跨月按日回退；自定义无范围时与近 30 天相同', () {
+      final marchFirst = DateTime(2026, 3, 1, 12);
+      expect(
+        MSXDashboardPeriod.last30Days.rangeAt(marchFirst),
+        MSXConsoleDateRange.custom(DateTime(2026, 1, 31), DateTime(2026, 3, 1)),
+      );
+      expect(
+        MSXDashboardPeriod.custom.rangeAt(_now),
+        MSXDashboardPeriod.last30Days.rangeAt(_now),
       );
     });
   });
@@ -132,6 +169,23 @@ void main() {
       expect(controller.range.value, custom);
     });
 
+    test('自定义未传范围时退化为近 30 天', () async {
+      final source = _ManualDataSource();
+      final controller =
+          MSXConsoleDashboardController(dataSource: source, now: () => _now);
+      // 不 await：只断言周期与请求范围，汇总结果由手动 Completer 控制
+      controller.selectPeriod(MSXDashboardPeriod.custom);
+      expect(controller.period.value, MSXDashboardPeriod.custom);
+      expect(
+        controller.range.value,
+        MSXConsoleDateRange.custom(
+            DateTime(2026, 9, 27), DateTime(2026, 10, 26)),
+      );
+      expect(source.summaryRequests.single, controller.range.value);
+      source.summaryCompleters.single.complete(_summary('30d'));
+      await pumpEventQueue();
+    });
+
     test('首次加载失败展示错误；已有数据时刷新失败保留原数据', () async {
       final failing = MSXConsoleDashboardController(
         dataSource: MSXConsoleDashboardMockDataSource(
@@ -165,6 +219,51 @@ void main() {
       expect(source.trendRequests, ['fee:7']);
       expect(controller.trendDays[MSXDashboardTrendKind.fee], 7);
       expect(controller.trends[MSXDashboardTrendKind.fee]!.dates.length, 7);
+    });
+
+    test('趋势加载失败时保留上一份曲线', () async {
+      final source = _ManualDataSource()..manualTrend = true;
+      final controller =
+          MSXConsoleDashboardController(dataSource: source, now: () => _now);
+      final first = controller.changeTrendDays(MSXDashboardTrendKind.fee, 7);
+      source.trendCompleters.single.complete(_feeTrend(7));
+      await first;
+      final kept = controller.trends[MSXDashboardTrendKind.fee]!;
+
+      final second = controller.loadTrend(MSXDashboardTrendKind.fee);
+      source.trendCompleters[1].completeError(StateError('network'));
+      await second;
+
+      expect(controller.trends[MSXDashboardTrendKind.fee], same(kept));
+      expect(kept.dates.length, 7);
+    });
+
+    test('快速切换趋势天数时只保留最后一次曲线', () async {
+      final source = _ManualDataSource()..manualTrend = true;
+      final controller =
+          MSXConsoleDashboardController(dataSource: source, now: () => _now);
+      controller.changeTrendDays(MSXDashboardTrendKind.fee, 7);
+      controller.changeTrendDays(MSXDashboardTrendKind.fee, 30);
+      source.trendCompleters[1].complete(_feeTrend(30));
+      source.trendCompleters[0].complete(_feeTrend(7));
+      await pumpEventQueue();
+
+      expect(controller.trendDays[MSXDashboardTrendKind.fee], 30);
+      expect(controller.trends[MSXDashboardTrendKind.fee]!.dates.length, 30);
+      expect(controller.trends[MSXDashboardTrendKind.fee]!.totals.first, '30');
+    });
+
+    test('onClose 后迟到的汇总结果不写入', () async {
+      final source = _ManualDataSource();
+      final controller =
+          MSXConsoleDashboardController(dataSource: source, now: () => _now);
+      final pending = controller.loadSummary();
+      controller.onClose();
+      source.summaryCompleters.single.complete(_summary('late'));
+      await pending;
+
+      expect(controller.summary.value, isNull);
+      expect(controller.status.value, MSXConsoleLoadStatus.loading);
     });
   });
 }
