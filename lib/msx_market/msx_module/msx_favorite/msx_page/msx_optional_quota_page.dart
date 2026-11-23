@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:extended_tabs/extended_tabs.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -40,6 +42,7 @@ class MSXOptionalQuotaPageState extends State<MSXOptionalQuotaPage>
   late List<MSXQuotaItemModel> _tabs;
 
   late TabController _tabController;
+  StreamSubscription<MSXMarketTabSelectEvent>? _marketSubscription;
 
   @override
   void initState() {
@@ -64,7 +67,14 @@ class MSXOptionalQuotaPageState extends State<MSXOptionalQuotaPage>
   }
 
   void _onListen() {
-    eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+    // 订阅需要在 dispose 中取消：粘性事件会向每个新订阅者回放，
+    // 语言切换会重建本页，旧实例若不取消，会对已释放的 TabController 调 animateTo。
+    _marketSubscription =
+        eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
+      // 事件异步送达，页面可能已经销毁。
+      if (!mounted) {
+        return;
+      }
       logger.d("MSXMarketTabSelectEvent 路由通知 ${event.secondTab}");
       if (event.firstTab != "quota") {
         return;
@@ -74,6 +84,13 @@ class MSXOptionalQuotaPageState extends State<MSXOptionalQuotaPage>
         _tabController.animateTo(targetIndex);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _marketSubscription?.cancel();
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override

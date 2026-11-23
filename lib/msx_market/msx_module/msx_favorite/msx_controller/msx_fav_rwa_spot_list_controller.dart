@@ -37,6 +37,7 @@ class MSXFavRwaSpotController extends GetxController
     scope: msxRwaSpotTickersScope,
   );
   int _wsRequestSeq = 0;
+  int _refreshSeq = 0;
   Future<void> _wsOpChain = Future.value();
   bool _wsDesired = false;
   bool _wsSubscribed = false;
@@ -70,6 +71,8 @@ class MSXFavRwaSpotController extends GetxController
 
   @override
   void onClose() {
+    // 作废仍在途中的刷新，销毁后不再写入状态。
+    _refreshSeq++;
     stopWsFollow();
     _collectSubscription?.cancel();
     _loginSubscription?.cancel();
@@ -154,14 +157,22 @@ class MSXFavRwaSpotController extends GetxController
     MSXKlineMarketType type,
   ) {}
 
+  /// 刷新来源有四个：初始化、收藏事件、登录事件和下拉刷新，可能并发。
+  /// 每次刷新领一个序号，只有最新一次的结果能写入状态，旧请求晚返回时丢弃，
+  /// 避免把刚添加的收藏盖回成旧的推荐空态。
   Future<void> refreshData() async {
+    final seq = ++_refreshSeq;
     try {
       final catalog = await _quotaRepository.getSymbols(
         plateId: MSXRwaSpotPlateId.all,
       );
+      final favorites = await _stars.symbols();
+      if (seq != _refreshSeq) {
+        return;
+      }
       // 没有收藏时只推荐默认美股，目录里不存在的交易对不会出卡片。
       final view = resolveRwaFavoriteView(
-        favoriteSymbols: await _stars.symbols(),
+        favoriteSymbols: favorites,
         catalog: catalog,
         symbolOf: (item) => msxRwaSpotSymbolKey(item.symbol),
         sortType: sortType,
@@ -186,13 +197,17 @@ class MSXFavRwaSpotController extends GetxController
       }
     } catch (e, s) {
       logger.e('RWA现货自选刷新失败', error: e, stackTrace: s);
-      if (listData.isEmpty) {
+      // 旧请求失败不能覆盖较新请求的结果，也不能把页面标成失败。
+      if (seq == _refreshSeq && listData.isEmpty) {
         loadFailed = true;
       }
     } finally {
-      isWaiting = false;
-      if (!isClosed) {
-        update([listUpdate]);
+      // 旧请求不结束等待态：最新一次请求完成时才收起骨架。
+      if (seq == _refreshSeq) {
+        isWaiting = false;
+        if (!isClosed) {
+          update([listUpdate]);
+        }
       }
     }
   }
