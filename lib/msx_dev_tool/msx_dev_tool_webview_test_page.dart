@@ -1,9 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
@@ -37,17 +43,41 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
   String? _title;
   int _progress = 0;
   int _navigation = 0;
+  int _loadVersion = 0;
   bool _loadFailed = false;
+  bool _loggedOut = false;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+
+  bool get _syncDebugSession =>
+      MSXDevToolConfig.isEnabled &&
+      MSXWebViewController.sessionCookieHost(widget.uri) != null;
+
+  String? get _sessionToken =>
+      _loggedOut ? null : MSXUserInfoCase().getUserInfoCase?.token;
 
   @override
   void initState() {
     super.initState();
     _controller = WebViewController();
+    if (_syncDebugSession) {
+      _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+        _loggedOut = !event.isLogin;
+        if (mounted && _syncDebugSession) unawaited(_load());
+      });
+    }
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _loginSubscription?.cancel();
+    super.dispose();
   }
 
   // 先安装调试页自己的导航回调，再加载输入的网址。
   Future<void> _load() async {
+    final loadVersion = ++_loadVersion;
+    bool isCurrent() => mounted && loadVersion == _loadVersion;
     setState(() {
       _navigation++;
       _progress = 0;
@@ -56,7 +86,7 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
     });
     try {
       await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
-      if (!mounted) return;
+      if (!isCurrent()) return;
       await _controller.setNavigationDelegate(NavigationDelegate(
         onPageStarted: (url) {
           if (!mounted) return;
@@ -75,13 +105,51 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
           if (error.isForMainFrame == true) _showLoadFailure();
         },
       ));
-      if (!mounted) return;
+      if (!isCurrent()) return;
       await _controller.setUserAgent(MSXAppInfoManager().appInfo?.userAgent);
-      if (!mounted) return;
+      if (!isCurrent()) return;
+      if (_syncDebugSession) {
+        await _controller.setOnJavaScriptTextInputDialog(_handleDebugPrompt);
+        if (!isCurrent() || !await _syncSessionCookie(isCurrent)) return;
+      }
       await _controller.loadRequest(widget.uri);
-    } on Exception {
-      _showLoadFailure();
+    } catch (_) {
+      if (isCurrent()) _showLoadFailure();
     }
+  }
+
+  Future<bool> _syncSessionCookie(bool Function() isCurrent) async {
+    final session = MSXUserInfoCase().sessionGeneration;
+    bool canWrite() =>
+        isCurrent() &&
+        _syncDebugSession &&
+        session == MSXUserInfoCase().sessionGeneration;
+    await MSXUserInfoManager.webViewSessionCleanup;
+    if (!canWrite()) return false;
+    final token = _sessionToken;
+    if (token != null && token.isNotEmpty) {
+      await MSXUserInfoManager.queueWebViewSessionCookie(() async {
+        if (!canWrite() || token != _sessionToken) return;
+        await WebViewCookieManager().setCookie(
+            WebViewCookie(name: 'token', value: token, domain: widget.uri.host));
+      });
+    }
+    return canWrite() && token == _sessionToken;
+  }
+
+  Future<String> _handleDebugPrompt(
+      JavaScriptTextInputDialogRequest request) async {
+    if (request.message != '_dsbridge=userToken' &&
+        request.message != '_dsbridge=appToken') {
+      return '';
+    }
+    final source = Uri.tryParse(request.url);
+    final token = mounted && _syncDebugSession && source != null &&
+            MSXWebViewController.sessionCookieHost(source) != null &&
+            source.origin == widget.uri.origin
+        ? _sessionToken
+        : null;
+    return jsonEncode({'code': 0, 'data': token ?? ''});
   }
 
   void _close() => Navigator.of(context).pop();
@@ -168,7 +236,7 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
           child: MSXWebViewCloseButton(
             key: const Key('msx-dev-tool-webview-close'),
             useBackIcon: true,
-            matchH5BackIcon: matchH5Back,
+            useCompactBackLayout: matchH5Back,
             color: colors.textFirst,
             onPressed: _close,
           ),

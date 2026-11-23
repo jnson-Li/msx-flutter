@@ -329,7 +329,8 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
         _showErrorSnackBar(context.l10n().web_game_invalid_url);
         return;
       }
-      pushToWebView(url: url);
+      // 调试会话通过 Cookie 或桥获取，输入框里的凭据占位符不能进入导航 URL。
+      pushToWebView(url: url, isDevToolPreview: true);
       return;
     }
 

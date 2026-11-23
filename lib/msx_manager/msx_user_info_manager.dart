@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_dev_tool/msx_business_web_host.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
@@ -107,11 +108,14 @@ class MSXUserInfoManager extends MSXIUserInfoService {
       ...activeHosts.where((host) => !isBusinessWebStorageHost(host)),
     };
     final storage = WebStorageManager.instance();
+    final debugHosts = MSXDevToolConfig.isAvailable
+        ? devToolWebSessionHosts
+        : const <String>{};
     if (Platform.isAndroid) {
       const channel = MethodChannel('msx/webview_session');
       final cleared = await channel.invokeMethod<bool>(
         'clearBusinessSiteData',
-        domains.toList(),
+        {...domains, ...debugHosts}.toList(),
       );
       if (cleared != true) await storage.deleteAllData();
     } else {
@@ -124,7 +128,8 @@ class MSXUserInfoManager extends MSXIUserInfoService {
       final records = await storage.fetchDataRecords(dataTypes: dataTypes);
       final businessRecords = records.where((record) {
         final host = record.displayName?.toLowerCase() ?? '';
-        return isBusinessWebStorageHost(host) ||
+        return debugHosts.contains(host) ||
+            isBusinessWebStorageHost(host) ||
             (host.contains('.') &&
                 domains.any((domain) =>
                     domain == host || domain.endsWith('.$host')));

@@ -1,18 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/main.dart' show kIsStorePackage;
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 
 class _WebView extends MSXWebViewController {
-  _WebView({bool injectPlatformCredential = true})
+  _WebView({String? sourceUrl, bool injectPlatformCredential = true,
+      bool isDevToolPreview = false})
       : super.withoutPlatformView(
+            sourceUrl: sourceUrl,
+            isDevToolPreview: isDevToolPreview,
             injectPlatformCredential: injectPlatformCredential);
 
   final tokenDomains = <String>[];
@@ -109,6 +114,67 @@ void main() {
 
     expect(controller.tokenDomains, isEmpty);
     expect(controller.requests, [Uri.parse('https://h5.example.com/page')]);
+  });
+
+  test('DevTool 开启时只向指定调试地址同步会话 Cookie', () async {
+    final previous = MSXDevToolConfig.devOpen;
+    addTearDown(() => MSXDevToolConfig.setDevOpenForCurrentRun(previous));
+    MSXDevToolConfig.setDevOpenForCurrentRun(true);
+    final controller = _WebView();
+    addTearDown(controller.onClose);
+
+    for (final url in [
+      'http://localhost:3000/page',
+      'http://127.0.0.1:8080/page',
+      'https://localhost:4443/page',
+      'http://localhost.example.org/page',
+      'http://127.0.0.2:8080/page',
+      'http://name@localhost:3000/page',
+      'http://192.168.1.4:3000/page',
+    ]) {
+      controller.loadUrl(url);
+      await _flush();
+    }
+    expect(controller.tokenDomains,
+        kIsStorePackage ? isEmpty : ['localhost', '127.0.0.1', 'localhost']);
+    expect(controller.requests, hasLength(7));
+
+    MSXDevToolConfig.setDevOpenForCurrentRun(false);
+    controller.tokenDomains.clear();
+    controller.loadUrl('http://localhost:3000/next');
+    await _flush();
+    expect(controller.tokenDomains, isEmpty);
+  });
+
+  test('通用调试页只向入口 origin 暴露桥 token，退出后恢复匿名', () async {
+    final previous = MSXDevToolConfig.devOpen;
+    addTearDown(() => MSXDevToolConfig.setDevOpenForCurrentRun(previous));
+    MSXDevToolConfig.setDevOpenForCurrentRun(true);
+    const url = 'http://localhost:3000/page';
+    final controller = _WebView(sourceUrl: url, isDevToolPreview: true)..onInit();
+    addTearDown(controller.onClose);
+
+    controller.loadUrl(url);
+    await _flush();
+    expect(controller.bridgeSessionToken,
+        kIsStorePackage ? isNull : 'fixture-token');
+
+    controller.loadUrl('http://localhost:3001/other');
+    await _flush();
+    expect(controller.bridgeSessionToken, isNull);
+    controller.loadUrl('https://external.example.org/other');
+    await _flush();
+    expect(controller.bridgeSessionToken, isNull);
+    expect(controller.tokenDomains, kIsStorePackage ? isEmpty : ['localhost']);
+
+    controller.loadUrl(url);
+    await _flush();
+    MSXDevToolConfig.setDevOpenForCurrentRun(false);
+    expect(controller.bridgeSessionToken, isNull);
+    MSXDevToolConfig.setDevOpenForCurrentRun(true);
+    _logout();
+    await _flush();
+    expect(controller.bridgeSessionToken, isNull);
   });
 
   test('控制器关闭后，迟到的 Cookie 初始化不会发起加载', () async {

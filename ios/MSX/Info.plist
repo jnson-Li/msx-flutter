@@ -84,22 +84,20 @@
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
-		<!--
-		HTTP 域名例外参考：确需启用时移除此段注释，并将 legacy.example.com 替换为真实域名。
-		域名须小写，不带协议、端口或路径；NSIncludesSubdomains=false 仅放行该域名。
-		若已有 NSExceptionDomains，请将域名条目合入已有字典，避免重复配置键。
-		启用后需重新构建安装，并在 App Store 审核时说明例外原因。
+		<!-- 仅允许两种本机地址的 HTTP 连接；登录凭据仍由 DevTool 会话开关控制。 -->
 		<key>NSExceptionDomains</key>
 		<dict>
-			<key>legacy.example.com</key>
+			<key>localhost</key>
 			<dict>
 				<key>NSExceptionAllowsInsecureHTTPLoads</key>
 				<true/>
-				<key>NSIncludesSubdomains</key>
-				<false/>
+			</dict>
+			<key>127.0.0.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
 			</dict>
 		</dict>
-		-->
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>

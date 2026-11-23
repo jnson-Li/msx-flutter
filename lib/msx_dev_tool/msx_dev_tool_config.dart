@@ -11,12 +11,14 @@ class MSXDevToolConfig {
   static bool get devOpen => _devOpen.value;
 
   /// 工具入口和诊断能力共用包类型、构建参数及本次运行的开关。
-  static bool get isEnabled => MSXLineConfigConsole.shouldEnable(
+  static bool get isAvailable => MSXLineConfigConsole.shouldEnable(
         isDebug: kDebugMode,
         devToolEnabled: kEnableDevTool,
         isStorePackage: kIsStorePackage,
-        devToolOpen: devOpen,
+        devToolOpen: true,
       );
+
+  static bool get isEnabled => isAvailable && devOpen;
 
   static ValueListenable<bool> get devOpenListenable => _devOpen;
 

@@ -13,10 +13,16 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_webview_test_page.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
@@ -24,6 +30,7 @@ import 'package:msx/msx_router/msx_generated_route_test_page.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview_fail.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -338,6 +345,9 @@ void main() {
       expect(platform.controller.requestUserAgents, [null]);
       final close = find.byKey(const Key('msx-dev-tool-webview-close'));
       final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+      expect(tester.widget<SvgPicture>(icon).bytesLoader,
+          isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
+              MsximageAsset.assetSvgMsxIconsIconBack));
       expectWebViewBounds(tester, close, const Rect.fromLTWH(10, 1.5, 44, 44));
       expectWebViewBounds(tester, icon, const Rect.fromLTWH(22, 13.5, 20, 20));
       expect(tester.getTopLeft(close).dy,
@@ -436,6 +446,103 @@ void main() {
       expect(find.byType(MSXGeneratedRouteTestPage), findsOneWidget);
       expect(find.byType(MSXDevToolWebViewTestPage), findsNothing);
     });
+
+    testWidgets('固定样式本机预览随登录状态同步 Cookie，桥只响应原始 origin',
+        (tester) async {
+      final previousDevTool = MSXDevToolConfig.devOpen;
+      final user = MSXUserInfoCase();
+      final previousUser = user.getUserInfoCase;
+      addTearDown(() {
+        MSXDevToolConfig.setDevOpenForCurrentRun(previousDevTool);
+        user.setUserInfoCase = previousUser;
+      });
+      MSXDevToolConfig.setDevOpenForCurrentRun(true);
+      user.setUserInfoCase = null;
+      const url = 'http://127.0.0.1:3000/page';
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, url,
+          actionLabel: (l10n) => l10n.dev_tool_test_fixed_close_url);
+      await tester.pumpAndSettle();
+      expect(platform.controller.requests, [Uri.parse(url)]);
+      expect(platform.cookies.values, isEmpty);
+
+      user.setUserInfoCase = MSXUserInfoModel(token: 'fixture-token');
+      eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
+      await tester.pumpAndSettle();
+      if (kIsStorePackage) {
+        expect(platform.controller.requests, [Uri.parse(url)]);
+        expect(platform.cookies.values, isEmpty);
+        expect(platform.controller.prompt, isNull);
+        return;
+      }
+      expect(platform.controller.requests, [Uri.parse(url), Uri.parse(url)]);
+      final cookie = platform.cookies.values.single;
+      expect(cookie.name, 'token');
+      expect(cookie.domain, '127.0.0.1');
+      expect(cookie.value, 'fixture-token');
+
+      Future<String> callToken(String source, String method) =>
+          platform.controller.prompt!(JavaScriptTextInputDialogRequest(
+            url: source,
+            message: '_dsbridge=$method',
+            defaultText: null,
+          ));
+      expect(await callToken(url, 'appToken'), contains('fixture-token'));
+      expect(await callToken(url, 'userToken'), contains('fixture-token'));
+      expect(await callToken('http://127.0.0.1:3001/page', 'appToken'),
+          '{"code":0,"data":""}');
+      expect(await callToken('https://example.org/page', 'userToken'),
+          '{"code":0,"data":""}');
+
+      user.setUserInfoCase = null;
+      eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+      await tester.pumpAndSettle();
+      expect(platform.controller.requests, hasLength(3));
+      expect(platform.cookies.values, hasLength(1));
+      expect(await callToken(url, 'appToken'), '{"code":0,"data":""}');
+
+      final manager = MSXLineSwitchManager();
+      final previousLine = manager.currentLine;
+      addTearDown(() => manager.currentLine = previousLine);
+      const qaUrl = 'https://qa.example.net/page';
+      manager.currentLine = MSXNetworkLine(h5BaseUrl: 'https://qa.example.net');
+      await tester.tap(find.byKey(const Key('msx-dev-tool-webview-close')));
+      await tester.pumpAndSettle();
+      user.setUserInfoCase = MSXUserInfoModel(token: 'fixture-token');
+      await submitTestUrl(tester, qaUrl,
+          actionLabel: (l10n) => l10n.dev_tool_open_fixed_app_bar_url);
+      await tester.pumpAndSettle();
+      expect(platform.controller.requests, [Uri.parse(qaUrl)]);
+      expect(platform.cookies.values.map((cookie) => cookie.domain),
+          ['127.0.0.1', 'qa.example.net']);
+      expect(await callToken(qaUrl, 'appToken'), contains('fixture-token'));
+    });
+
+    testWidgets('调试入口不把 token 和用户 ID 占位符写入 URL', (tester) async {
+      final user = MSXUserInfoCase();
+      final previousUser = user.getUserInfoCase;
+      addTearDown(() => user.setUserInfoCase = previousUser);
+      user.setUserInfoCase = MSXUserInfoModel(token: 'fixture-token', userId: 42);
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester,
+          'http://localhost:3000/?token=__token__&user=__userId__');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(platform.controller.requests.single.queryParameters,
+          {'token': '', 'user': ''});
+      final page = tester.widget<MSXWebViewPage>(find.byType(_TestWebViewPage));
+      expect(page.initRequest.injectPlatformCredential, !kIsStorePackage);
+    });
+
+    testWidgets('默认预览对相似主机关闭凭据注入', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, 'http://localhost.example.org:3000/page');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final page = tester.widget<MSXWebViewPage>(find.byType(_TestWebViewPage));
+      expect(page.initRequest.injectPlatformCredential, isFalse);
+    });
+
   });
 
   testWidgets('等待 H5 首屏期间可以立即通过左上角退出', (tester) async {
@@ -472,17 +579,24 @@ void main() {
     addTearDown(() => MSXDevToolConfig.setShowWebViewArea(false));
     MSXDevToolConfig.setShowWebViewArea(true);
     await tester.pump();
-    expect(MSXDevToolConfig.showWebViewAreaListenable.value, isTrue);
-    expect(sizeLabel, findsOneWidget);
-    expect(overlayLabel, findsOneWidget);
-    expect(overlayLabel.hitTestable(), findsNothing);
-    expect(tester.getTopLeft(overlayLabel).dx, greaterThan(closeBounds.right));
+    expect(MSXDevToolConfig.showWebViewAreaListenable.value, !kIsStorePackage);
+    if (kIsStorePackage) {
+      expect(sizeLabel, findsNothing);
+      expect(overlayLabel, findsNothing);
+      expect(tester.widget<ColoredBox>(loadingBackground.first).color,
+          isNot(const Color(0xFFE2F7F4)));
+    } else {
+      expect(sizeLabel, findsOneWidget);
+      expect(overlayLabel, findsOneWidget);
+      expect(overlayLabel.hitTestable(), findsNothing);
+      expect(tester.getTopLeft(overlayLabel).dx, greaterThan(closeBounds.right));
+      expect(webBounds.contains(tester.getCenter(overlayLabel)), isTrue);
+      expect(tester.widget<ColoredBox>(loadingBackground.first).color,
+          const Color(0xFFE2F7F4));
+    }
     expect(webBounds.contains(closeBounds.center), isTrue);
-    expect(webBounds.contains(tester.getCenter(overlayLabel)), isTrue);
     expect(tester.getRect(find.byType(MSXWebView)), webBounds);
     expect(tester.getRect(find.byKey(_closeKey)), closeBounds);
-    expect(tester.widget<ColoredBox>(loadingBackground.first).color,
-        const Color(0xFFE2F7F4));
     expect(tester.getTopLeft(progressBar).dy, closeTo(safeTop + 44, 0.01));
     final closeIcon = find.descendant(
       of: find.byKey(_closeKey),
@@ -509,6 +623,9 @@ void main() {
     await open(tester, url: url);
     final close = find.byKey(_closeKey);
     final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    expect(tester.widget<SvgPicture>(icon).bytesLoader,
+        isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
+            MsximageAsset.assetSvgMsxIconsIconBack));
     expect(tester.widget<SvgPicture>(icon).colorFilter,
         const ColorFilter.mode(Color(0xFF0D0E0F), BlendMode.srcATop));
     final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
@@ -695,6 +812,10 @@ void main() {
     final close = find.byKey(_closeKey).hitTestable();
     expect(close, findsOneWidget);
     expect(tester.getRect(close), loadingCloseBounds);
+    final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+    expect(tester.widget<SvgPicture>(icon).bytesLoader,
+        isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
+            MsximageAsset.assetSvgMsxIconsIconBack));
     final strings = Lt.of(tester.element(close));
     expect(find.text(strings.webview_load_fail), findsOneWidget);
     expect(find.byKey(_progressKey), findsNothing);
@@ -707,6 +828,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(close, findsNothing);
     expect(find.text(strings.webview_load_fail), findsNothing);
+  });
+
+  testWidgets('保留原生导航时，失败页的返回按钮使用 App 箭头', (tester) async {
+    const url = 'https://fixture.example/preipo?hidNav=false';
+    await open(tester, url: url);
+    platform.navigation.started(url);
+    platform.navigation.error(const WebResourceError(
+      errorCode: -1009,
+      description: 'fixture',
+      isForMainFrame: true,
+    ));
+    await tester.pump();
+
+    final back = find.descendant(
+        of: find.byType(MSXWebViewFail), matching: find.byType(IconButton));
+    expect(back, findsOneWidget);
+    final icon = tester.widget<IconButton>(back).icon;
+    expect(icon, isA<SvgPicture>());
+    expect((icon as SvgPicture).bytesLoader,
+        isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
+            MsximageAsset.assetSvgMsxIconsIconBack));
   });
 
   testWidgets('新文档成功交接后忽略无 URL 的迟到 HTTP 错误', (tester) async {
@@ -857,6 +999,11 @@ class _TestController extends MSXWebViewController {
 class _WebViewPlatform extends WebViewPlatform {
   late _Navigation navigation;
   late _PlatformController controller;
+  final cookies = _CookieManager();
+
+  @override
+  PlatformWebViewCookieManager createPlatformCookieManager(
+      PlatformWebViewCookieManagerCreationParams params) => cookies;
 
   @override
   PlatformWebViewController createPlatformWebViewController(
@@ -875,6 +1022,18 @@ class _WebViewPlatform extends WebViewPlatform {
     PlatformWebViewWidgetCreationParams params,
   ) =>
       _PlatformWidget(params);
+}
+
+class _CookieManager extends PlatformWebViewCookieManager {
+  _CookieManager()
+      : super.implementation(const PlatformWebViewCookieManagerCreationParams());
+
+  final values = <WebViewCookie>[];
+
+  @override
+  Future<void> setCookie(WebViewCookie cookie) async {
+    values.add(cookie);
+  }
 }
 
 class _PlatformWidget extends PlatformWebViewWidget {
@@ -921,6 +1080,7 @@ class _PlatformController extends PlatformWebViewController {
   int goBackCalls = 0;
   String visibleUrl = _url;
   Future<String?> Function() lookupTitle = () async => 'fixture';
+  Future<String> Function(JavaScriptTextInputDialogRequest)? prompt;
 
   bool hasChannel(String channel) => _channels.containsKey(channel);
 
@@ -974,5 +1134,5 @@ class _PlatformController extends PlatformWebViewController {
   @override
   Future<void> setOnJavaScriptTextInputDialog(
     Future<String> Function(JavaScriptTextInputDialogRequest) callback,
-  ) async {}
+  ) async => prompt = callback;
 }

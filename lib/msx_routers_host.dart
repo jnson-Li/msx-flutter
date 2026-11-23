@@ -10,10 +10,12 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_hist
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_navigator.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -34,7 +36,7 @@ import 'package:msx/msx_home/msx_new/msx_dialog/msx_add_founds_dialog.dart';
 import 'package:msx/msx_single_webview/msx_pdf_screen.dart';
 import 'package:msx/main.dart';
 
-String? handleWebViewUrl(String? url) {
+String? handleWebViewUrl(String? url, {bool expandSessionPlaceholders = true}) {
   // 兼容链接首尾及查询分隔符前误加的空白，避免空白成为路径的一部分。
   // 仅处理第一个 ? 之前的末尾空白，保留参数值和 %20 等已有编码。
   String res = (url ?? "").trim();
@@ -55,10 +57,15 @@ String? handleWebViewUrl(String? url) {
   }
   if (res.contains("__token__")) {
     res = res.replaceAll(
-        "__token__", MSXUserInfoManager().getUserInfo()?.token ?? "");
+        "__token__",
+        expandSessionPlaceholders
+            ? MSXUserInfoManager().getUserInfo()?.token ?? ""
+            : "");
   }
   if (res.contains("__userId__")) {
-    res = res.replaceAll("__userId__", MSXUserInfoManager().userId ?? "");
+    res = res.replaceAll(
+        "__userId__",
+        expandSessionPlaceholders ? MSXUserInfoManager().userId ?? "" : "");
   }
   if (res.contains("__lang__")) {
     final lang = MSXAppInfoManager().getJCLang();
@@ -574,9 +581,14 @@ void pushToAddressVerification(BuildContext context) {
 ///
 /// [injectPlatformCredential] 为 false 时不向页面写入平台 token Cookie，
 /// 也不在 JS Bridge 暴露 token 方法；打开第三方页面时必须传 false。
-void pushToWebView(
-    {String? url, String? title, bool injectPlatformCredential = true}) {
-  final resolvedUrl = handleWebViewUrl(url);
+void pushToWebView({
+  String? url,
+  String? title,
+  bool injectPlatformCredential = true,
+  bool isDevToolPreview = false,
+}) {
+  final resolvedUrl = handleWebViewUrl(url,
+      expandSessionPlaceholders: !isDevToolPreview);
   if (resolvedUrl == null || resolvedUrl.isEmpty) return;
   if (resolvedUrl.toLowerCase().endsWith('.pdf')) {
     if (Platform.isAndroid) {
@@ -595,11 +607,19 @@ void pushToWebView(
       return;
     }
   }
+  final target = isDevToolPreview ? Uri.tryParse(resolvedUrl) : null;
+  final allowSession = injectPlatformCredential &&
+      (!isDevToolPreview ||
+          (MSXDevToolConfig.isEnabled &&
+              target != null &&
+              MSXWebViewController.sessionCookieHost(target) != null));
   BuildContext? context = Global.navigatorKey.currentState?.context;
   context?.let((self) {
     context.push(MSXRouterManifest.webViewPage,
         extra: MSXInitRequest(resolvedUrl,
-            title: title, injectPlatformCredential: injectPlatformCredential));
+            title: title,
+            injectPlatformCredential: allowSession,
+            isDevToolPreview: isDevToolPreview));
   });
 }
 

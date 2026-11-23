@@ -16,6 +16,7 @@ import 'package:msx/msx_untils/msx_image_picker_util.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_dev_tool/msx_business_web_host.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
@@ -345,6 +346,7 @@ class MSXWebViewController extends MSXBaseController {
 
   /// 是否向页面注入平台登录凭据，页面生命周期内固定；false 时不写 token Cookie。
   final bool injectPlatformCredential;
+  final bool isDevToolPreview;
 
   RxBool canBack = true.obs;
   RxBool isEnableShare = false.obs;
@@ -358,6 +360,7 @@ class MSXWebViewController extends MSXBaseController {
 
   MSXWebViewController(
       {this.title, this.sourceUrl, this.injectPlatformCredential = true,
+      this.isDevToolPreview = false,
       MSXWebLoadTracker? pageLoadTracker,
       PlatformWebViewControllerCreationParams? platformCreationParams})
       : _hasPlatformView = true,
@@ -532,6 +535,7 @@ class MSXWebViewController extends MSXBaseController {
   @visibleForTesting
   MSXWebViewController.withoutPlatformView(
       {this.sourceUrl, this.injectPlatformCredential = true,
+      this.isDevToolPreview = false,
       MSXWebLoadTracker? pageLoadTracker})
       : _hasPlatformView = false,
         pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
@@ -921,6 +925,7 @@ class MSXWebViewController extends MSXBaseController {
     if (url != null) {
       var uri = Uri.parse(url);
       var hostName = uri.host;
+      if (isDevToolWebSessionUri(uri)) return hostName;
       if (hostName.isNotEmpty) {
         var subStrings = hostName.split(".");
         var count = subStrings.length;
@@ -944,17 +949,45 @@ class MSXWebViewController extends MSXBaseController {
   String? get _sessionToken =>
       _sessionLoggedOut ? null : MSXUserInfoManager().getUserInfo()?.token;
 
+  String? get bridgeSessionToken {
+    if (!injectPlatformCredential || _navigationClosed) return null;
+    final entry = Uri.tryParse(sourceUrl ?? '');
+    final current = Uri.tryParse(currentProcessUri.value ?? sourceUrl ?? '');
+    if (isDevToolPreview ||
+        (entry != null && devToolWebSessionHosts.contains(entry.host))) {
+      if (!MSXDevToolConfig.isEnabled ||
+          entry == null ||
+          sessionCookieHost(entry) == null ||
+          current == null ||
+          sessionCookieHost(current) == null ||
+          current.origin != entry.origin) {
+        return null;
+      }
+    } else if (current != null &&
+        devToolWebSessionHosts.contains(current.host) &&
+        (!MSXDevToolConfig.isEnabled || !isDevToolWebSessionUri(current))) {
+      return null;
+    }
+    return _sessionToken;
+  }
+
   bool _usesBusinessSession(Uri target) {
+    if (_sessionCookieHost(target) != null) return true;
     if (target.scheme != 'https' || target.host.isEmpty) return false;
     final wallet = Uri.tryParse(MSXLineSwitchManager().webWalletBaseUrl);
     return isBusinessWebStorageHost(target.host) ||
-        _sessionCookieHost(target) != null ||
         (wallet?.scheme == 'https' &&
             wallet?.host == target.host &&
             wallet?.port == target.port);
   }
 
-  String? _sessionCookieHost(Uri target) {
+  static String? sessionCookieHost(Uri target) {
+    if (target.authority.contains('@')) return null;
+    if (devToolWebSessionHosts.contains(target.host)) {
+      return MSXDevToolConfig.isEnabled && isDevToolWebSessionUri(target)
+          ? target.host
+          : null;
+    }
     if (target.scheme != 'https' || target.host.isEmpty) return null;
     final line = MSXLineSwitchManager();
     for (final address in [line.h5BaseUrl, line.appBaseUrl]) {
@@ -967,6 +1000,18 @@ class MSXWebViewController extends MSXBaseController {
       }
     }
     return null;
+  }
+
+  String? _sessionCookieHost(Uri target) {
+    final host = sessionCookieHost(target);
+    if (host == null || !isDevToolPreview) return host;
+    final entry = Uri.tryParse(sourceUrl ?? '');
+    return MSXDevToolConfig.isEnabled &&
+            entry != null &&
+            sessionCookieHost(entry) != null &&
+            entry.origin == target.origin
+        ? host
+        : null;
   }
 
   Future<void> initCookie(String? url) async {

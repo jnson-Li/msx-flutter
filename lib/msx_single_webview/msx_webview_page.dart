@@ -19,8 +19,13 @@ class MSXInitRequest {
   /// 是否向页面注入平台登录凭据（token Cookie 与 JS Bridge 的 token 方法）。
   /// 默认 true 保持原有行为；第三方页面必须传 false，避免平台 JWT 外泄。
   final bool injectPlatformCredential;
+  final bool isDevToolPreview;
 
-  MSXInitRequest(this.url, {this.title, this.injectPlatformCredential = true});
+  MSXInitRequest(this.url, {
+    this.title,
+    this.injectPlatformCredential = true,
+    this.isDevToolPreview = false,
+  });
 }
 
 class MSXWebViewPage extends StatefulWidget {
@@ -55,7 +60,8 @@ class MSX_DappPageState
   MSXWebViewController? createController() => MSXWebViewController(
       title: widget.initRequest.title,
       sourceUrl: widget.initRequest.url,
-      injectPlatformCredential: widget.initRequest.injectPlatformCredential);
+      injectPlatformCredential: widget.initRequest.injectPlatformCredential,
+      isDevToolPreview: widget.initRequest.isDevToolPreview);
 
   @override
   void onReady() {
@@ -322,7 +328,7 @@ class MSX_DappPageState
       child: MSXWebViewCloseButton(
         key: const Key('msx-webview-native-close'),
         useBackIcon: true,
-        matchH5BackIcon: matchH5Back,
+        useCompactBackLayout: matchH5Back,
         color: showWebViewArea
             ? const Color(0xFF412300)
             : controller.isDarkOnlyPage

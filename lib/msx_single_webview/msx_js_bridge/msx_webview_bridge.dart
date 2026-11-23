@@ -72,8 +72,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   @pragma('vm:entry-point')
   String userToken(dynamic arg) {
     if (!injectPlatformCredential) return "";
-    var token = MSXUserInfoManager().getUserInfo()?.token ?? "";
-    return token;
+    return controller.bridgeSessionToken ?? "";
   }
 
   /// 获取用户 userId
@@ -276,9 +275,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   /// 获取 app token
   @pragma('vm:entry-point')
   String appToken(dynamic arg) {
-    if (!injectPlatformCredential) return "";
-    var token = MSXUserInfoManager().getUserInfo()?.token ?? "";
-    return token;
+    return userToken(arg);
   }
 
   // 获取 app js版本号

@@ -28,9 +28,14 @@ class MSXWebViewFail extends StatelessWidget {
                   bottom: false,
                   child: IconButton(
                     onPressed: () => context.popHybrid(),
-                    icon: Icon(
-                      Icons.arrow_back,
-                      color: context.cvColors().textFirst,
+                    icon: SvgPicture.asset(
+                      context.assetNoDark(MsximageAsset.assetSvgMsxIconsIconBack),
+                      width: 24,
+                      height: 24,
+                      colorFilter: ColorFilter.mode(
+                        context.cvColors().textFirst,
+                        BlendMode.srcATop,
+                      ),
                     ),
                   ),
                 ),
