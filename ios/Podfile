@@ -2,6 +2,7 @@
 source 'https://github.com/CocoaPods/Specs.git'
 source 'https://github.com/SumSubstance/Specs.git'
 platform :ios, '15.0'
+require 'tempfile'
 
 # FlutterFire 统一使用此原生 SDK 入口版本，其他间接依赖由 Podfile.lock 锁定。
 $FirebaseSDKVersion = '12.19.3'
@@ -74,7 +75,41 @@ target 'MSX' do
   end
 end
 
+def patch_firebase_app_start_trace(sandbox)
+  path = sandbox.pod_dir('FirebasePerformance') +
+         'FirebasePerformance/Sources/AppActivity/FPRAppActivityTracker.m'
+  original = <<~OBJC
+    - (BOOL)isAppStartEnabled {
+      return [self.configurations prewarmDetectionMode] != PrewarmDetectionModeKeepNone;
+    }
+  OBJC
+  patched = <<~OBJC
+    - (BOOL)isAppStartEnabled {
+    #if MSX_DISABLE_FIREBASE_APP_START_TRACE
+      return NO;
+    #else
+      return [self.configurations prewarmDetectionMode] != PrewarmDetectionModeKeepNone;
+    #endif
+    }
+  OBJC
+
+  # SDK 无单项公开开关。只覆盖启动 Trace 的发送判定，升级 SDK 时需重新核对该方法。
+  source = path.read
+  return if source.include?(patched)
+
+  raise 'FirebasePerformance app-start trace guard no longer matches the SDK' unless source.include?(original)
+
+  Tempfile.create('msx-firebase-performance', path.dirname) do |file|
+    file.write(source.sub(original, patched))
+    file.close
+    File.chmod(path.stat.mode & 0o777, file.path)
+    File.rename(file.path, path)
+  end
+end
+
 post_install do |installer|
+  patch_firebase_app_start_trace(installer.sandbox)
+
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
@@ -109,6 +144,9 @@ post_install do |installer|
       # dart: PermissionGroup.calendarFullAccess，iOS 17 及以上才会弹出日历权限
       'PERMISSION_EVENTS_FULL_ACCESS=1',
       ]
+      if target.name == 'FirebasePerformance' && config.name == 'Debug'
+        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'MSX_DISABLE_FIREBASE_APP_START_TRACE=1'
+      end
     end
   end
   installer.pods_project.targets.each do |target|

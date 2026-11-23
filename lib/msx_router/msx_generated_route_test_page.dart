@@ -1,4 +1,5 @@
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_webview_test_page.dart';
 import 'package:msx/msx_router/msx_generated_route_navigation.dart';
 import 'package:msx/msx_router/msx_generated_typed_params.dart';
 import 'package:msx/msx_router/msx_native_route_handler.dart';
@@ -15,13 +16,11 @@ class MSXGeneratedRouteTestPage extends StatefulWidget {
 class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _urlController = TextEditingController();
-  final TextEditingController _httpsUrlController = TextEditingController();
 
   @override
   void dispose() {
     _scrollController.dispose();
     _urlController.dispose();
-    _httpsUrlController.dispose();
     super.dispose();
   }
 
@@ -86,8 +85,6 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
           const SizedBox(height: 12),
           _buildUrlTestInput(),
           const SizedBox(height: 12),
-          _buildHTTPSUrlTestInput(),
-          const SizedBox(height: 12),
           _buildQuickUrlButtons(),
         ],
       ),
@@ -97,7 +94,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
   /// 构建URL输入框
   Widget _buildUrlTestInput() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
           '输入要测试的URL:',
@@ -107,93 +104,118 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _urlController,
-                decoration: InputDecoration(
-                  hintText: 'msxpro://app.com/wallets/funding-records?index=Withdraw',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontFamily: 'monospace',
-                ),
-              ),
+        TextField(
+          controller: _urlController,
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(
+            hintText: 'msxpro://… / http://… / https://…',
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.purple.shade800, width: 2),
             ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: _testUrl,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.purple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-              child: const Text('测试'),
+            hintStyle: TextStyle(color: Colors.purple.shade700),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _urlController,
+              builder: (context, value, _) {
+                if (value.text.isEmpty) return const SizedBox.shrink();
+                return IconButton(
+                  tooltip: context.l10n().clear_data,
+                  icon: const Icon(Icons.close_rounded),
+                  iconSize: 18,
+                  color: Colors.purple.shade700,
+                  onPressed: _urlController.clear,
+                );
+              },
             ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// 构建HTTPS输入框
-  Widget _buildHTTPSUrlTestInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '输入要测试的HTTPS_URL:',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
+          ),
+          style: const TextStyle(
+            color: Color(0xFF24182A),
+            fontSize: 12,
+            fontFamily: 'monospace',
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _httpsUrlController,
-                decoration: InputDecoration(
-                  hintText: 'https://qa.msxzcun.click/zh-CN/accounts/equity/open-account',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: _testHTTPSUrl,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.purple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-              child: const Text('测试'),
-            ),
-          ],
-        ),
+        const SizedBox(height: 12),
+        _buildUrlActions(),
       ],
     );
   }
 
+  /// 让共用同一网址的三种打开方式保持同组，空间不足时改为全宽纵排。
+  Widget _buildUrlActions() {
+    final l10n = context.l10n();
+    final accent = Colors.purple.shade800;
+    final compactWidth = MediaQuery.textScalerOf(context).scale(13) * 7.5;
+    const gap = 8.0;
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(8)),
+    );
+    const labelStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+    final secondaryStyle = OutlinedButton.styleFrom(
+      foregroundColor: accent,
+      backgroundColor: Colors.white,
+      side: BorderSide(color: Colors.purple.shade200),
+      shape: shape,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      textStyle: labelStyle,
+    );
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final inline = constraints.maxWidth >= compactWidth * 3 + gap * 2;
+
+      Widget label(IconData icon, String text) {
+        final caption = Text(text, textAlign: TextAlign.center);
+        return Flex(
+          direction: inline ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          spacing: inline ? 5 : 8,
+          children: [Icon(icon, size: 18), inline ? caption : Flexible(child: caption)],
+        );
+      }
+
+      final actions = [
+        FilledButton(
+          onPressed: _testUrl,
+          style: FilledButton.styleFrom(
+            foregroundColor: Colors.white,
+            backgroundColor: accent,
+            shape: shape,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            textStyle: labelStyle,
+          ),
+          child: label(Icons.play_arrow_rounded, l10n.dev_tool_test_default_url),
+        ),
+        OutlinedButton(
+          onPressed: () => _openFixedWebView(showAppBar: false),
+          style: secondaryStyle,
+          child: label(Icons.cancel_outlined, l10n.dev_tool_test_fixed_close_url),
+        ),
+        OutlinedButton(
+          onPressed: () => _openFixedWebView(showAppBar: true),
+          style: secondaryStyle,
+          child: label(Icons.web_asset_outlined, l10n.dev_tool_open_fixed_app_bar_url),
+        ),
+      ];
+
+      if (!inline) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: actions,
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: actions.map((button) => Expanded(child: button)).toList(),
+        ),
+      );
+    });
+  }
 
   /// 构建快速URL按钮
   Widget _buildQuickUrlButtons() {
@@ -277,6 +299,7 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/market/spot')) return '行情-现货';
     if (url.contains('/market/futures')) return '行情-合约';
     if (url.contains('/trade/spot')) return '现货交易页面';
+    if (url.contains('/futures/info')) return '合约信息页面';
     if (url.contains('/futures')) return '合约交易页面';
     if (url.contains('/futures/usd-m')) return '永续合约交易页面';
     if (url.contains('/user_center/account_info')) return '账户信息页面';
@@ -285,15 +308,28 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     if (url.contains('/deposit')) return '充值页面';
     if (url.contains('/withdraw')) return '提币页面';
     if (url.contains('/transfer')) return '划转页面';
-    if (url.contains('/futures/info')) return '合约信息页面';
     return '自定义';
   }
 
-  /// 测试URL
+  /// 网页链接交给通用 WebView，App 路由继续由原生路由处理器解析。
   void _testUrl() {
     final url = _urlController.text.trim();
     if (url.isEmpty) {
       _showErrorSnackBar('请输入要测试的URL');
+      return;
+    }
+
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      _showErrorSnackBar(context.l10n().web_game_invalid_url);
+      return;
+    }
+    if (uri.scheme == 'http' || uri.scheme == 'https') {
+      if (uri.host.isEmpty) {
+        _showErrorSnackBar(context.l10n().web_game_invalid_url);
+        return;
+      }
+      pushToWebView(url: url);
       return;
     }
 
@@ -306,14 +342,18 @@ class MSX_GeneratedRouteTestPageState extends State<MSXGeneratedRouteTestPage> {
     }
   }
 
-  void _testHTTPSUrl() {
-    // https://qa.msxzcun.click/zh-CN/accounts/equity/open-account
-    final url = _httpsUrlController.text;
-    // 股票开户
-    pushToWebView(
-        url: url,
-        title: context.l10n().stock_open_account
-    );
+  /// 固定样式只用于调试网页布局，由独立页面持有 WebView。
+  void _openFixedWebView({required bool showAppBar}) {
+    final uri = Uri.tryParse(_urlController.text.trim());
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      _showErrorSnackBar(context.l10n().web_game_invalid_url);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MSXDevToolWebViewTestPage(uri: uri, showAppBar: showAppBar),
+    ));
   }
 
   /// 构建路由列表

@@ -11806,5 +11806,8 @@
     "kyc_benefits_pre_ipo": "Pre-IPO認購",
     "kyc_benefits_xcard": "XCard啟用",
     "dev_tool_debug_switches": "除錯開關",
-    "dev_tool_show_webview_area": "顯示 WebView 區域"
+    "dev_tool_show_webview_area": "顯示 WebView 區域",
+    "dev_tool_test_default_url": "預設開啟",
+    "dev_tool_test_fixed_close_url": "固定關閉按鈕",
+    "dev_tool_open_fixed_app_bar_url": "固定導覽列"
 }

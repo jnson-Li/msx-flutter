@@ -11806,5 +11806,8 @@
     "kyc_benefits_pre_ipo": "Pre-IPO 청약",
     "kyc_benefits_xcard": "XCard 활성화",
     "dev_tool_debug_switches": "디버그 스위치",
-    "dev_tool_show_webview_area": "WebView 영역 표시"
+    "dev_tool_show_webview_area": "WebView 영역 표시",
+    "dev_tool_test_default_url": "기본으로 열기",
+    "dev_tool_test_fixed_close_url": "닫기 버튼 고정",
+    "dev_tool_open_fixed_app_bar_url": "탐색 모음 고정"
 }

@@ -400,6 +400,7 @@ dependencies {
     // flutter_user_certificates_android 的 Kotlin 插件类会被 Flutter 自动注册；
     // 显式声明模块，确保 GeneratedPluginRegistrant.java 编译时能拿到该类。
     implementation(project(":flutter_user_certificates_android"))
+    implementation(project(":webview_flutter_android"))
 
     testImplementation(tests["junit"].toString())
     androidTestImplementation(tests["test_junit"].toString())
@@ -433,6 +434,7 @@ dependencies {
     implementation("com.engagelab.plugin:google:5.4.2")
     // Firebase 运行库版本统一由 FlutterFire 引入的 BoM 约束。
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-perf")
     implementation("com.engagelab.plugin:meizu:5.4.2")
     implementation("com.engagelab.plugin:meizu_th_push:5.4.2")
     implementation("com.engagelab.plugin:oppo:5.4.2")

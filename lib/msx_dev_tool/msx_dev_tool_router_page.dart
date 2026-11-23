@@ -1,7 +1,7 @@
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:convert';
 
-import 'package:msx/msx_Routers.dart';
+import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -9,6 +9,7 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_dialog.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_router/msx_index.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
@@ -140,32 +141,10 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
               
               // 交易功能组
               _buildSectionCard(
-                title: '💹 交易功能',
+                title: '交易功能',
                 icon: Icons.trending_up,
                 color: Colors.green,
-                children: [
-                  _buildActionTile(
-                    icon: Icons.currency_exchange,
-                    title: '现货资产币种列表',
-                    subtitle: '查看现货资产和币种',
-                    onTap: () => _pushToPage('/spot-asset-coin-list', context),
-                    color: Colors.green,
-                  ),
-                  _buildActionTile(
-                    icon: Icons.currency_exchange,
-                    title: '现货交易页面',
-                    subtitle: '进入现货交易界面',
-                    onTap: () => _pushToPage(MSXRouterManifest.spotTradePage(spotOrMargin: '0'), context),
-                    color: Colors.green,
-                  ),
-                  _buildActionTile(
-                    icon: Icons.trending_up,
-                    title: '杠杆交易页面',
-                    subtitle: '进入杠杆交易界面',
-                    onTap: () => _pushToPage(MSXRouterManifest.spotTradePage(spotOrMargin: '1'), context),
-                    color: Colors.green,
-                  ),
-                ],
+                children: [_buildTradingActions(context)],
               ),
               
               // 调试工具组
@@ -481,21 +460,86 @@ class MSX_JCDevTestPageState extends State<MSXJCDevTestPage> with TickerProvider
     );
   }
 
-  /// 使用全局导航器上下文进行路由跳转
-  void _pushToPage(String path, BuildContext context) {
-    ManaPluginManager.instance.setManaPluginManagerMainVisibility(false);
-    final navigatorContext = Global.navigatorKey.currentState?.context;
-    if (navigatorContext != null) {
-      navigatorContext.push(path);
-    } else {
-      // 如果全局导航器不可用，尝试使用当前上下文
-      try {
-        context.push(path);
-      } catch (e) {
-        logger.e('路由跳转失败，请检查路由配置:${e}');
-        XCMToast.message('路由跳转失败，请检查路由配置');
-      }
+  /// 币币交易、RWA 交易、行情和资产各自成排，小屏幕上改为纵排。
+  Widget _buildTradingActions(BuildContext context) {
+    // Mana 浮窗和 App 导航树是分开的，浮窗默认只加载 Mana 自己的文案。
+    final navigatorContext = Global.navigatorKey.currentContext;
+    final l10n = Localizations.of<Lt>(context, Lt) ??
+        (navigatorContext == null
+            ? null
+            : Localizations.of<Lt>(navigatorContext, Lt));
+    if (l10n == null) return const SizedBox.shrink();
+    final showCryptoFutures =
+        Global.channelConfigModel?.appConfig?.hideFutures == false;
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: Colors.green.shade800,
+      minimumSize: const Size(0, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      side: BorderSide(color: Colors.green.shade200),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    );
+
+    Widget button(IconData icon, String title, VoidCallback open) {
+      return OutlinedButton.icon(
+        style: style,
+        icon: Icon(icon, size: 18),
+        label: Text(title),
+        onPressed: () {
+          ManaPluginManager.instance.setManaPluginManagerMainVisibility(false);
+          open();
+        },
+      );
     }
+
+    final rows = [
+      [
+        button(Icons.currency_exchange, l10n.home_spot, pushToSpotTrade),
+        if (showCryptoFutures)
+          button(Icons.show_chart, l10n.home_futures, pushToFuturesUsdMTrade),
+      ],
+      [
+        button(Icons.candlestick_chart_outlined, l10n.home_rwa_spot,
+            () => pushToSpotTrade(rwa: true)),
+        button(Icons.stacked_line_chart, l10n.home_rwa_futures,
+            pushToRwaFuturesTrade),
+      ],
+      [
+        button(Icons.bar_chart_rounded, l10n.home_market, () {
+          MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/market/spot');
+        }),
+        button(Icons.account_balance_wallet_outlined, l10n.home_finance, () {
+          MSXRouteNavigator.pushWithUri(
+              '${MSXRouteScheme.baseUri}/finance?index=overview');
+        }),
+      ],
+    ];
+
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 8.0;
+      final minWidth = MediaQuery.textScalerOf(context).scale(14) * 8;
+      final twoColumns = constraints.maxWidth >= minWidth * 2 + gap;
+      final halfWidth = (constraints.maxWidth - gap) / 2;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: [
+          for (final row in rows)
+            Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final action in row)
+                  SizedBox(
+                    width: twoColumns && row.length == 2
+                        ? halfWidth
+                        : constraints.maxWidth,
+                    child: action,
+                  ),
+              ],
+            ),
+        ],
+      );
+    });
   }
 
   /// 使用全局导航器上下文进行返回操作

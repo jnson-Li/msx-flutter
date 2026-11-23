@@ -11806,5 +11806,8 @@
     "kyc_benefits_pre_ipo": "Pre-IPO申込",
     "kyc_benefits_xcard": "XCardの有効化",
     "dev_tool_debug_switches": "デバッグスイッチ",
-    "dev_tool_show_webview_area": "WebView 領域を表示"
+    "dev_tool_show_webview_area": "WebView 領域を表示",
+    "dev_tool_test_default_url": "通常で開く",
+    "dev_tool_test_fixed_close_url": "閉じるボタン固定",
+    "dev_tool_open_fixed_app_bar_url": "ナビバー固定"
 }

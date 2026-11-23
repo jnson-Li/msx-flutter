@@ -11820,5 +11820,8 @@
     "kyc_benefits_pre_ipo": "Pre-IPO katılımı",
     "kyc_benefits_xcard": "XCard etkinleştirme",
     "dev_tool_debug_switches": "Hata ayıklama anahtarları",
-    "dev_tool_show_webview_area": "WebView alanını göster"
+    "dev_tool_show_webview_area": "WebView alanını göster",
+    "dev_tool_test_default_url": "Normal aç",
+    "dev_tool_test_fixed_close_url": "Sabit kapatma",
+    "dev_tool_open_fixed_app_bar_url": "Sabit çubuk"
 }

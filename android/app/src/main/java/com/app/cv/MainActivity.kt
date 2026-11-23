@@ -131,6 +131,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
         MsxEnvironmentBootstrap.register(flutterEngine, this)
         com.app.cv.bridge.MsxWebViewSessionChannel.register(flutterEngine)
         GeneratedPluginRegistrant.registerWith(flutterEngine);
+        com.app.cv.bridge.MsxWebViewITraceChannel.register(flutterEngine)
     }
 
 

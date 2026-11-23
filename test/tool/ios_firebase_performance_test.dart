@@ -11,6 +11,28 @@ void main() {
         contains('FirebasePerformance (12.19.0)'));
   });
 
+  test('iOS 仅在 FirebasePerformance Debug 构建中拦截启动 Trace', () {
+    final podfile = File('ios/Podfile').readAsStringSync();
+    expect(
+      podfile,
+      matches(RegExp(
+        r"if target\.name == 'FirebasePerformance' && config\.name == 'Debug'\s+"
+        r"config\.build_settings\['GCC_PREPROCESSOR_DEFINITIONS'\] << "
+        r"'MSX_DISABLE_FIREBASE_APP_START_TRACE=1'",
+      )),
+    );
+    expect(
+      podfile,
+      matches(RegExp(
+        r'- \(BOOL\)isAppStartEnabled \{\s*'
+        r'#if MSX_DISABLE_FIREBASE_APP_START_TRACE\s*return NO;\s*'
+        r'#else\s*return \[self\.configurations prewarmDetectionMode\] '
+        r'!= PrewarmDetectionModeKeepNone;\s*#endif\s*\}',
+      )),
+    );
+    expect(podfile, contains('patch_firebase_app_start_trace(installer.sandbox)'));
+  });
+
   // 只解析受版本控制的 OpenStep 文本：关键策略断言不依赖 macOS 工具或 SDK。
   final project = File('ios/MSX.xcodeproj/project.pbxproj').readAsStringSync();
   final objects = {

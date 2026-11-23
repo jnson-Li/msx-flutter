@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -11,22 +12,31 @@ import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_webview_test_page.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_quota/msx_quota_celebrity.dart';
+import 'package:msx/msx_router/msx_generated_route_test_page.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
+import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:webview_flutter/webview_flutter.dart' show WebViewWidget;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 const _url = 'https://fixture.example/zh-CN/$msxQuotaCelebrityListH5Path';
 const _homeKey = Key('fixture-home');
 const _closeKey = Key('msx-webview-native-close');
 const _progressKey = Key('msx-webview-progress-bar');
+const _appUserAgent = 'MSX/Fixture WebView';
 
 void main() {
   late _WebViewPlatform platform;
@@ -34,10 +44,19 @@ void main() {
 
   setUp(Lokalise.initMock);
 
-  Future<void> open(
+  void setFixtureUserAgent(String? userAgent) {
+    final manager = MSXAppInfoManager();
+    final previous = manager.appInfo;
+    manager.appInfo = userAgent == null ? null : MSXAppInfo(userAgent: userAgent);
+    addTearDown(() => manager.appInfo = previous);
+  }
+
+  Future<void> mount(
     WidgetTester tester, {
     String url = _url,
     bool dark = false,
+    bool fromRouteTest = false,
+    Locale locale = const Locale('en'),
   }) async {
     final previous = WebViewPlatform.instance;
     platform = _WebViewPlatform();
@@ -47,11 +66,32 @@ void main() {
     });
     final observer = LifecycleObserver();
     addTearDown(observer.dispose);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    if (fromRouteTest) {
+      final previousKey = Global.navigatorKey;
+      Global.navigatorKey = navigatorKey;
+      addTearDown(() => Global.navigatorKey = previousKey);
+    }
     router = GoRouter(
+      navigatorKey: navigatorKey,
       observers: [observer],
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const SizedBox(key: _homeKey)),
-        GoRoute(path: '/web', builder: (_, __) => _TestWebViewPage(url)),
+        GoRoute(
+          path: '/',
+          builder: (_, __) => fromRouteTest
+              ? const MSXGeneratedRouteTestPage()
+              : const SizedBox(key: _homeKey),
+        ),
+        GoRoute(
+          path: MSXRouterManifest.webViewPage,
+          builder: (_, state) => _TestWebViewPage(
+            state.extra as MSXInitRequest? ?? MSXInitRequest(url),
+          ),
+        ),
+        GoRoute(
+          path: '/kline/spot',
+          builder: (_, state) => Text(state.queryParams['market']!),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -60,19 +100,343 @@ void main() {
       theme: dark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
       child: MaterialApp.router(
         theme: theme.copyWith(platform: TargetPlatform.android),
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: Lt.localizationsDelegates,
         supportedLocales: Lt.supportedLocales,
         routerConfig: router,
       ),
     ));
     await tester.pumpAndSettle();
-    router.push('/web');
+  }
+
+  Future<void> submitTestUrl(WidgetTester tester, String url,
+      {String Function(Lt)? actionLabel}) async {
+    final input = find.byType(TextField);
+    expect(input, findsOneWidget);
+    final l10n = Lt.of(tester.element(input));
+    await tester.enterText(input, url);
+    await tester.pumpAndSettle();
+    final target =
+        find.text(actionLabel?.call(l10n) ?? l10n.dev_tool_test_default_url);
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target.hitTestable());
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    String url = _url,
+    bool dark = false,
+    bool fromRouteTest = false,
+  }) async {
+    await mount(tester, url: url, dark: dark, fromRouteTest: fromRouteTest);
+    if (fromRouteTest) {
+      await submitTestUrl(tester, url);
+    } else {
+      router.push(MSXRouterManifest.webViewPage);
+    }
     // 页面有循环加载动画，推进路由转场而不等待动画停止。
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(platform.controller.requests, [Uri.parse(url)]);
   }
+
+  group('路由测试共用 URL 输入框', () {
+    setUp(() {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('dev.fluttercommunity.plus/connectivity_status');
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    });
+
+    void expectWebViewBounds(WidgetTester tester, Finder target, Rect expected) {
+      final origin = tester.getTopLeft(find.byType(WebViewWidget));
+      final actual = tester.getRect(target).shift(-origin);
+      expect((actual.topLeft - expected.topLeft).distance, closeTo(0, 0.01));
+      expect((actual.bottomRight - expected.bottomRight).distance,
+          closeTo(0, 0.01));
+    }
+
+    testWidgets('URL 输入框有内容时可一键清空，并继续接收输入', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      final input = find.byType(TextField);
+      final l10n = Lt.of(tester.element(input));
+      final clear = find.byTooltip(l10n.clear_data);
+      expect(clear, findsNothing);
+
+      await tester.enterText(input, 'https://fixture.example/preipo');
+      await tester.pumpAndSettle();
+      expect(clear, findsOneWidget);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      final editableText = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editableText.focusNode.hasFocus, isTrue);
+      expect(clear, findsNothing);
+      expect(router.location, '/');
+
+      await tester.enterText(input, 'https://fixture.example/market');
+      await tester.pumpAndSettle();
+      expect(clear, findsOneWidget);
+    });
+
+    testWidgets('三种打开方式在常规手机上等宽并排，空间不足时全宽纵排',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await mount(tester, fromRouteTest: true);
+
+      final input = find.byType(TextField);
+      final l10n = Lt.of(tester.element(input));
+      final normal = find.widgetWithText(FilledButton, l10n.dev_tool_test_default_url);
+      final close = find.widgetWithText(OutlinedButton, l10n.dev_tool_test_fixed_close_url);
+      final appBar = find.widgetWithText(OutlinedButton, l10n.dev_tool_open_fixed_app_bar_url);
+      final inputRect = tester.getRect(input);
+      final normalRect = tester.getRect(normal);
+      expect(normalRect.top, greaterThan(inputRect.bottom));
+      expect(normalRect.left, closeTo(inputRect.left, 0.01));
+      expect(tester.getRect(appBar).right, closeTo(inputRect.right, 0.01));
+      for (final action in [close, appBar]) {
+        final rect = tester.getRect(action);
+        expect(rect.top, normalRect.top);
+        expect(rect.width, closeTo(normalRect.width, 0.01));
+        expect(rect.height, closeTo(normalRect.height, 0.01));
+      }
+
+      await tester.binding.setSurfaceSize(const Size(320, 844));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      var previous = tester.getRect(input);
+      for (final action in [normal, close, appBar]) {
+        final rect = tester.getRect(action);
+        expect(rect.top, greaterThan(previous.bottom));
+        expect(rect.left, closeTo(previous.left, 0.01));
+        expect(rect.width, closeTo(previous.width, 0.01));
+        previous = rect;
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('通用容器显示网页标题', (tester) async {
+      const url = 'https://fixture.example/zh-CN/preipo';
+      await open(tester, url: url, fromRouteTest: true);
+      final appBar = find.byType(MSXWebViewAppBar);
+      expect(appBar, findsOneWidget);
+      final l10n = Lt.of(tester.element(appBar));
+      expect(find.text(l10n.stock_open_account), findsNothing);
+
+      platform.controller.visibleUrl = url;
+      platform.navigation.started(url);
+      platform.navigation.finished(url);
+      await tester.pump();
+      expect(find.text('fixture'), findsOneWidget);
+    });
+
+    testWidgets('HTTPS 自绘头部按 hidNav 隐藏原生导航栏', (tester) async {
+      const url = 'https://fixture.example/zh-CN/preipo?hidNav=true';
+      await open(tester, url: url, fromRouteTest: true);
+
+      expect(find.byType(MSXWebView), findsOneWidget);
+      expect(find.byType(MSXWebViewAppBar), findsNothing);
+    });
+
+    testWidgets('HTTP 也打开通用 WebView', (tester) async {
+      await open(tester,
+          url: 'http://fixture.example/preview?q=1', fromRouteTest: true);
+      expect(find.byType(MSXWebView), findsOneWidget);
+    });
+
+    testWidgets('App 深链仍按原生路由处理，并保留参数', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, 'msxpro://app.com/kline/spot?market=eth_usdt');
+      await tester.pumpAndSettle();
+      expect(find.text('eth_usdt'), findsOneWidget);
+      expect(find.byType(MSXWebView), findsNothing);
+    });
+
+    testWidgets('缺少主机的 HTTPS 地址显示错误并留在测试页', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      final l10n = Lt.of(tester.element(find.byType(TextField).first));
+      await submitTestUrl(tester, 'https:///preipo');
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.web_game_invalid_url), findsOneWidget);
+      expect(router.location, '/');
+    });
+
+    testWidgets('独立测试容器的固定关闭按钮在首屏、导航和失败后仍可关闭',
+        (tester) async {
+      const url = 'https://fixture.example/preipo?hidNav=false';
+      setFixtureUserAgent(_appUserAgent);
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, url,
+          actionLabel: (l10n) => l10n.dev_tool_test_fixed_close_url);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final close = find.byKey(const Key('msx-dev-tool-webview-close')).hitTestable();
+      expect(platform.controller.requests, [Uri.parse(url)]);
+      expect(platform.controller.requestUserAgents, [_appUserAgent]);
+      expect(find.byType(MSXDevToolWebViewTestPage), findsOneWidget);
+      expect(find.byType(MSXWebView), findsNothing);
+      expect(close, findsOneWidget);
+      expect(find.byType(MSXJCAppBar), findsNothing);
+      final webTopLeft = tester.getTopLeft(find.byType(WebViewWidget));
+      final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(13, 10, 24, 24));
+      expect(tester.getTopLeft(find.byType(LinearProgressIndicator)).dy,
+          webTopLeft.dy + 44);
+      expect(
+          (tester.widget<SvgPicture>(icon).bytesLoader as SvgAssetLoader).assetName,
+          MsximageAsset.assetSvgMsxIconsIconBack);
+
+      platform.controller.visibleUrl = url;
+      platform.navigation.started(url);
+      platform.navigation.progress(100);
+      platform.navigation.finished(url);
+      await tester.pumpAndSettle();
+
+      expect(close, findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
+
+      platform.navigation.started('https://fixture.example/next?hidNav=false');
+      platform.navigation.error(const WebResourceError(
+        errorCode: -1009,
+        description: 'fixture',
+        isForMainFrame: true,
+      ));
+      await tester.pump();
+      expect(close, findsOneWidget);
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(3, 0, 44, 44));
+      final l10n = Lt.of(tester.element(close));
+      expect(find.text(l10n.webview_load_fail), findsOneWidget);
+      await tester.tap(find.text(l10n.auth_retry));
+      await tester.pump();
+      expect(platform.controller.requests, [Uri.parse(url), Uri.parse(url)]);
+      expect(platform.controller.requestUserAgents,
+          [_appUserAgent, _appUserAgent]);
+      expect(close, findsOneWidget);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXGeneratedRouteTestPage), findsOneWidget);
+      expect(platform.controller.goBackCalls, 0);
+    });
+
+    testWidgets('固定关闭按钮沿用名人持仓网页的返回箭头布局', (tester) async {
+      setFixtureUserAgent(null);
+      tester.view.padding = const FakeViewPadding(top: 44);
+      addTearDown(tester.view.resetPadding);
+      final url = 'https://fixture.example/zh-CN/${msxQuotaCelebrityDetailH5Path(1)}';
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, url,
+          actionLabel: (l10n) => l10n.dev_tool_test_fixed_close_url);
+      await tester.pumpAndSettle();
+
+      expect(platform.controller.requestUserAgents, [null]);
+      final close = find.byKey(const Key('msx-dev-tool-webview-close'));
+      final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
+      expectWebViewBounds(tester, close, const Rect.fromLTWH(10, 1.5, 44, 44));
+      expectWebViewBounds(tester, icon, const Rect.fromLTWH(22, 13.5, 20, 20));
+      expect(tester.getTopLeft(close).dy,
+          closeTo(44 / tester.view.devicePixelRatio + 1.5, 0.01));
+    });
+
+    testWidgets('独立测试容器的固定 App 导航栏忽略 hidNav 并显示网页标题',
+        (tester) async {
+      const url = 'https://fixture.example/preipo?hidNav=true';
+      setFixtureUserAgent(_appUserAgent);
+      await mount(tester, fromRouteTest: true);
+      await submitTestUrl(tester, url,
+          actionLabel: (l10n) => l10n.dev_tool_open_fixed_app_bar_url);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final appBar = find.byType(MSXJCAppBar);
+      expect(platform.controller.requests, [Uri.parse(url)]);
+      expect(platform.controller.requestUserAgents, [_appUserAgent]);
+      expect(find.byType(MSXDevToolWebViewTestPage), findsOneWidget);
+      expect(find.byType(MSXWebView), findsNothing);
+      expect(platform.controller.hasChannel('jc_h5'), isFalse);
+      expect(appBar, findsOneWidget);
+
+      const next = 'https://fixture.example/next?hidNav=true';
+      platform.controller.visibleUrl = next;
+      platform.navigation.started(next);
+      platform.navigation.progress(100);
+      platform.navigation.finished(next);
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: appBar, matching: find.text('fixture')),
+          findsOneWidget);
+      expect(find.byKey(const Key('msx-dev-tool-webview-close')), findsNothing);
+      await tester.tap(find.descendant(of: appBar, matching: find.byType(InkWell)));
+      await tester.pumpAndSettle();
+      expect(find.byType(MSXGeneratedRouteTestPage), findsOneWidget);
+    });
+
+    testWidgets('固定 App 导航栏保留新网页标题，忽略旧导航迟到的标题',
+        (tester) async {
+      const first = 'https://fixture.example/first';
+      const next = 'https://fixture.example/next';
+      await mount(tester, fromRouteTest: true, locale: const Locale('zh', 'CN'));
+      await submitTestUrl(tester, first,
+          actionLabel: (l10n) => l10n.dev_tool_open_fixed_app_bar_url);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final oldTitle = Completer<String?>();
+      var oldTitleRequested = false;
+      final controller = platform.controller;
+      controller.lookupTitle = () {
+        oldTitleRequested = true;
+        return oldTitle.future;
+      };
+      controller.visibleUrl = first;
+      platform.navigation.started(first);
+      platform.navigation.finished(first);
+      await tester.pump();
+      expect(oldTitleRequested, isTrue);
+
+      controller.lookupTitle = () async => '当前网页标题';
+      controller.visibleUrl = next;
+      platform.navigation.started(next);
+      platform.navigation.finished(next);
+      await tester.pumpAndSettle();
+
+      final appBar = find.byType(MSXJCAppBar);
+      final currentTitle =
+          find.descendant(of: appBar, matching: find.text('当前网页标题'));
+      expect(currentTitle, findsOneWidget);
+      oldTitle.complete('过期网页标题');
+      await tester.pumpAndSettle();
+
+      expect(currentTitle, findsOneWidget);
+      expect(find.text('过期网页标题'), findsNothing);
+    });
+
+    testWidgets('固定关闭入口拒绝 App 深链', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      final l10n = Lt.of(tester.element(find.byType(TextField)));
+      await submitTestUrl(tester, 'msxpro://app.com/kline/spot?market=eth_usdt',
+          actionLabel: (l10n) => l10n.dev_tool_test_fixed_close_url);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.web_game_invalid_url), findsOneWidget);
+      expect(router.location, '/');
+    });
+
+    testWidgets('固定 App 导航栏入口拒绝缺少主机的 HTTPS 地址', (tester) async {
+      await mount(tester, fromRouteTest: true);
+      final l10n = Lt.of(tester.element(find.byType(TextField)));
+      await submitTestUrl(tester, 'https:///preipo',
+          actionLabel: (l10n) => l10n.dev_tool_open_fixed_app_bar_url);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.web_game_invalid_url), findsOneWidget);
+      expect(find.byType(MSXGeneratedRouteTestPage), findsOneWidget);
+      expect(find.byType(MSXDevToolWebViewTestPage), findsNothing);
+    });
+  });
 
   testWidgets('等待 H5 首屏期间可以立即通过左上角退出', (tester) async {
     tester.view.padding = const FakeViewPadding(top: 44);
@@ -452,7 +816,7 @@ void main() {
 }
 
 class _TestWebViewPage extends MSXWebViewPage {
-  _TestWebViewPage(String url) : super(initRequest: MSXInitRequest(url));
+  const _TestWebViewPage(MSXInitRequest request) : super(initRequest: request);
 
   @override
   MSX_DappPageState createState() => _TestWebViewPageState();
@@ -461,12 +825,13 @@ class _TestWebViewPage extends MSXWebViewPage {
 class _TestWebViewPageState extends MSX_DappPageState {
   @override
   MSXWebViewController createController() =>
-      _TestController(widget.initRequest.url);
+      _TestController(widget.initRequest.url, widget.initRequest.title);
 }
 
 class _TestController extends MSXWebViewController {
-  _TestController([String url = _url])
+  _TestController([String url = _url, String? title])
       : super(
+          title: title,
           sourceUrl: url,
           platformCreationParams:
               const PlatformWebViewControllerCreationParams(),
@@ -550,9 +915,12 @@ class _Navigation extends PlatformNavigationDelegate {
 class _PlatformController extends PlatformWebViewController {
   _PlatformController(super.params) : super.implementation();
   final requests = <Uri>[];
+  final requestUserAgents = <String?>[];
+  String? _userAgent;
   final _channels = <String, JavaScriptChannelParams>{};
   int goBackCalls = 0;
   String visibleUrl = _url;
+  Future<String?> Function() lookupTitle = () async => 'fixture';
 
   bool hasChannel(String channel) => _channels.containsKey(channel);
 
@@ -564,8 +932,10 @@ class _PlatformController extends PlatformWebViewController {
   Future<void> addJavaScriptChannel(JavaScriptChannelParams params) async =>
       _channels[params.name] = params;
   @override
-  Future<void> loadRequest(LoadRequestParams params) async =>
-      requests.add(params.uri);
+  Future<void> loadRequest(LoadRequestParams params) async {
+    requests.add(params.uri);
+    requestUserAgents.add(_userAgent);
+  }
   @override
   Future<void> goBack() async => goBackCalls++;
   @override
@@ -573,7 +943,7 @@ class _PlatformController extends PlatformWebViewController {
   @override
   Future<String?> currentUrl() async => visibleUrl;
   @override
-  Future<String?> getTitle() async => 'fixture';
+  Future<String?> getTitle() => lookupTitle();
   @override
   Future<Object> runJavaScriptReturningResult(String javaScript) async => 0;
   @override
@@ -581,7 +951,9 @@ class _PlatformController extends PlatformWebViewController {
   @override
   Future<void> setJavaScriptMode(JavaScriptMode mode) async {}
   @override
-  Future<void> setUserAgent(String? userAgent) async {}
+  Future<void> setUserAgent(String? userAgent) async {
+    _userAgent = userAgent;
+  }
   @override
   Future<void> setVerticalScrollBarEnabled(bool enabled) async {}
   @override

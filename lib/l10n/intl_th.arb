@@ -11820,5 +11820,8 @@
     "kyc_benefits_pre_ipo": "การจองซื้อ Pre-IPO",
     "kyc_benefits_xcard": "การเปิดใช้งาน XCard",
     "dev_tool_debug_switches": "สวิตช์ดีบัก",
-    "dev_tool_show_webview_area": "แสดงพื้นที่ WebView"
+    "dev_tool_show_webview_area": "แสดงพื้นที่ WebView",
+    "dev_tool_test_default_url": "เปิดตามปกติ",
+    "dev_tool_test_fixed_close_url": "ปุ่มปิดคงที่",
+    "dev_tool_open_fixed_app_bar_url": "แถบนำทางคงที่"
 }

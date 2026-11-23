@@ -17,6 +17,22 @@ void main() {
   });
 
   const key = 'firebase_performance_collection_deactivated';
+  test('Android 在首个 Activity 创建前仅取消 Debug 的启动 Trace 回调', () {
+    final source = File('android/app/src/main/java/com/app/cv/App.kt')
+        .readAsStringSync();
+    expect(
+      source,
+      matches(RegExp(
+        r'override fun onCreate\(\) \{\s*super\.onCreate\(\)\s*'
+        r'if \(!ProcessUtils\.isMainProcess\(\)\) return\s*'
+        r'(?:\s*//[^\n]*\n)*\s*if \(BuildConfig\.BUILD_TYPE == "debug"\) \{\s*'
+        r'AppStartTrace\.getInstance\(\)\.unregisterActivityLifecycleCallbacks\(\)\s*\}',
+      )),
+    );
+    expect(File('android/app/build.gradle.kts').readAsStringSync(),
+        contains('implementation("com.google.firebase:firebase-perf")'));
+  });
+
   test('Android Debug 不在 SDK 初始化前停用 Performance 采集', () {
     final manifest =
         File('android/app/src/debug/AndroidManifest.xml').readAsStringSync();

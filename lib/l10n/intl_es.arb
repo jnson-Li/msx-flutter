@@ -11820,5 +11820,8 @@
     "kyc_benefits_pre_ipo": "Suscripción Pre-IPO",
     "kyc_benefits_xcard": "Activación de XCard",
     "dev_tool_debug_switches": "Interruptores de depuración",
-    "dev_tool_show_webview_area": "Mostrar área de WebView"
+    "dev_tool_show_webview_area": "Mostrar área de WebView",
+    "dev_tool_test_default_url": "Abrir normal",
+    "dev_tool_test_fixed_close_url": "Cierre fijo",
+    "dev_tool_open_fixed_app_bar_url": "Barra fija"
 }

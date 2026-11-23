@@ -11820,5 +11820,8 @@
     "kyc_benefits_pre_ipo": "Đăng ký mua Pre-IPO",
     "kyc_benefits_xcard": "Kích hoạt XCard",
     "dev_tool_debug_switches": "Công tắc gỡ lỗi",
-    "dev_tool_show_webview_area": "Hiển thị vùng WebView"
+    "dev_tool_show_webview_area": "Hiển thị vùng WebView",
+    "dev_tool_test_default_url": "Mở mặc định",
+    "dev_tool_test_fixed_close_url": "Nút đóng cố định",
+    "dev_tool_open_fixed_app_bar_url": "Thanh cố định"
 }

@@ -18,6 +18,7 @@ import io.intercom.android.sdk.Intercom
 import com.engagelab.privates.push.api.MTPushPrivatesApi
 import com.engagelab.privates.core.api.MTCorePrivatesApi
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.perf.metrics.AppStartTrace
 import io.intercom.android.sdk.push.IntercomPushClient
 import android.util.Log
 
@@ -113,6 +114,11 @@ class App : MultiDexApplication(),
     override fun onCreate() {
         super.onCreate()
         if (!ProcessUtils.isMainProcess()) return
+        // Firebase 在 ContentProvider 阶段注册启动计时，在首个 Activity 创建前移除该回调。
+        // Flutter Profile 继承 Debug 的可调试标志，按构建类型区分。
+        if (BuildConfig.BUILD_TYPE == "debug") {
+            AppStartTrace.getInstance().unregisterActivityLifecycleCallbacks()
+        }
         // 后台 FCM 可以直接启动应用进程：必须在 Flutter 引擎之前初始化 Intercom。
         MsxEnvironmentBootstrap.initialize(this)
         val productionWorkspace = BuildConfig.MSX_WORKSPACE_OVERRIDE == "production" ||

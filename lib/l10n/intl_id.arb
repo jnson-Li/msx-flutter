@@ -11820,5 +11820,8 @@
     "kyc_benefits_pre_ipo": "Pemesanan Pre-IPO",
     "kyc_benefits_xcard": "Aktivasi XCard",
     "dev_tool_debug_switches": "Sakelar debug",
-    "dev_tool_show_webview_area": "Tampilkan area WebView"
+    "dev_tool_show_webview_area": "Tampilkan area WebView",
+    "dev_tool_test_default_url": "Buka biasa",
+    "dev_tool_test_fixed_close_url": "Tutup tetap",
+    "dev_tool_open_fixed_app_bar_url": "Bilah tetap"
 }

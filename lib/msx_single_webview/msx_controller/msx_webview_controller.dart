@@ -29,6 +29,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'package:msx/msx_single_webview/msx_common/msx_Constants.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_itrace.dart';
 
 /// 解析 WebView 页导航栏标题。
 ///
@@ -228,6 +229,8 @@ bool shouldShowWebViewErrorPage(
 
 class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
+  final bool _hasPlatformView;
+  Future<void>? _iTraceInstallation;
   final MSXWebLoadTracker pageLoadTracker;
   bool _navigationClosed = false;
   int _navigationVersion = 0;
@@ -357,7 +360,8 @@ class MSXWebViewController extends MSXBaseController {
       {this.title, this.sourceUrl, this.injectPlatformCredential = true,
       MSXWebLoadTracker? pageLoadTracker,
       PlatformWebViewControllerCreationParams? platformCreationParams})
-      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(
+      : _hasPlatformView = true,
+        pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(
           entryUrl: sourceUrl, trustedOrigins: msxWebPerformanceTrustedOrigins),
         isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl) {
     // 问题1修复：若调用方已传入标题，提前预填 currentTitle，
@@ -529,7 +533,8 @@ class MSXWebViewController extends MSXBaseController {
   MSXWebViewController.withoutPlatformView(
       {this.sourceUrl, this.injectPlatformCredential = true,
       MSXWebLoadTracker? pageLoadTracker})
-      : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
+      : _hasPlatformView = false,
+        pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(entryUrl: sourceUrl),
         isDarkOnlyPage = isDarkOnlyWebViewUrl(sourceUrl);
 
   @override
@@ -840,6 +845,17 @@ class MSXWebViewController extends MSXBaseController {
         }
       }
       await initCookie(uri);
+      // 非正式包在可信线路首次导航前注册文档启动脚本，失败时继续导航。
+      if (MSXWebViewITrace.enabled &&
+          _hasPlatformView &&
+          !_navigationClosed &&
+          version == _navigationVersion) {
+        final line = MSXLineSwitchManager();
+        final monitor = MSXWebViewITrace([line.h5BaseUrl, line.appBaseUrl]);
+        if (monitor.matches(target)) {
+          await (_iTraceInstallation ??= _installITrace(monitor, target));
+        }
+      }
       if (_navigationClosed || version != _navigationVersion) return;
       if (usesBusinessSession &&
           (session != _sessionVersion ||
@@ -868,6 +884,25 @@ class MSXWebViewController extends MSXBaseController {
   @protected
   void navigateWebView(Uri uri) {
     webViewController.loadRequest(uri);
+  }
+
+  Future<void> _installITrace(MSXWebViewITrace monitor, Uri target) async {
+    try {
+      final platform = webViewController.platform;
+      final int identifier;
+      if (platform is AndroidWebViewController) {
+        identifier = platform.webViewIdentifier;
+      } else if (platform is WebKitWebViewController) {
+        identifier = platform.webViewIdentifier;
+      } else {
+        return;
+      }
+      final installed = await monitor.install(identifier, target)
+          .timeout(const Duration(seconds: 1));
+      debugPrint('[WebView iTrace] document-start installed=$installed');
+    } catch (error) {
+      debugPrint('[WebView iTrace] install failed: ${error.runtimeType}');
+    }
   }
 
   void handlerUrl(Uri uri) {

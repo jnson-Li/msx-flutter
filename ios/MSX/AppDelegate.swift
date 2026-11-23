@@ -25,6 +25,8 @@ var newUserInfo = [AnyHashable: Any]();
 public let PushNoticationHandlerName = "PushNoticationHandlerName"
 
 import Flutter
+import WebKit
+import webview_flutter_wkwebview
 import Intercom
 import UserNotifications
 import WidgetKit
@@ -96,6 +98,32 @@ enum MSXEnvironmentBootstrap {
             default:
                 result(FlutterMethodNotImplemented)
             }
+        }
+    }
+}
+
+enum MSXWebViewITraceChannel {
+    static func register(_ engine: FlutterEngine) {
+        let channel = FlutterMethodChannel(name: "msx/webview_itrace",
+                                           binaryMessenger: engine.binaryMessenger)
+        channel.setMethodCallHandler { [weak engine] call, result in
+            guard call.method == "install" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            guard let engine = engine,
+                  let args = call.arguments as? [String: Any],
+                  let identifier = args["webViewIdentifier"] as? NSNumber,
+                  let script = args["script"] as? String,
+                  let webView = FWFWebViewFlutterWKWebViewExternalAPI.webView(
+                    forIdentifier: identifier.int64Value, withPluginRegistry: engine) else {
+                result(false)
+                return
+            }
+            let userScript = WKUserScript(source: script, injectionTime: .atDocumentStart,
+                                          forMainFrameOnly: true)
+            webView.configuration.userContentController.addUserScript(userScript)
+            result(true)
         }
     }
 }
