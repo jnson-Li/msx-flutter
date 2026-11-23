@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_web_load_history.dart';
 import 'package:msx/msx_performance/msx_web_load_tracker.dart';
 import 'package:msx/msx_performance/msx_web_performance_origins.dart';
 import 'dart:async';
@@ -30,6 +31,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'package:msx/msx_single_webview/msx_common/msx_Constants.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_dom_timing.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_itrace.dart';
 
 /// 解析 WebView 页导航栏标题。
@@ -232,6 +234,7 @@ class MSXWebViewController extends MSXBaseController {
   late DWebViewController webViewController;
   final bool _hasPlatformView;
   Future<void>? _iTraceInstallation;
+  Future<void>? _domTimingInstallation;
   final MSXWebLoadTracker pageLoadTracker;
   bool _navigationClosed = false;
   int _navigationVersion = 0;
@@ -250,6 +253,8 @@ class MSXWebViewController extends MSXBaseController {
   final _unattributedHttpError = false.obs;
   int _documentVersion = 0;
   int _startedNavigationVersion = 0;
+  int? _requestedNavigationStartedAtMs;
+  MapEntry<String, int>? _pendingDomReady;
 
   bool get showLoadingOverlay =>
       needHideNav.value ? !_documentFinished.value : loadProgress.value < 100;
@@ -292,34 +297,114 @@ class MSXWebViewController extends MSXBaseController {
     _unattributedHttpError.value = false;
   }
 
-  Future<void> _finishDocument(String url) async {
-    if (_navigationClosed ||
-        _documentVersion == 0 ||
-        _startedNavigationVersion != _navigationVersion ||
-        _pendingNavigation != null ||
-        hasPageLoadError) {
-      return;
-    }
-    if (url == currentProcessUri.value) {
-      _documentFinished.value = true;
-      return;
-    }
+  bool get _hasActiveDocument =>
+      !_navigationClosed &&
+      _documentVersion != 0 &&
+      _startedNavigationVersion == _navigationVersion &&
+      _pendingNavigation == null &&
+      !hasPageLoadError;
 
+  Future<void> _withCurrentDocument(
+    String url,
+    void Function(bool redirected) onConfirmed,
+  ) async {
+    if (!_hasActiveDocument) return;
+    if (url == currentProcessUri.value) {
+      onConfirmed(false);
+      return;
+    }
     // 部分平台在重定向后只回调最终 URL，核对它是否为 WebView 当前页面。
     final version = _documentVersion;
     final navigation = _navigationVersion;
+    final String? visibleUrl;
     try {
-      final visibleUrl = await webViewController.currentUrl();
-      if (url == visibleUrl &&
-          !_navigationClosed &&
-          version == _documentVersion &&
-          navigation == _navigationVersion &&
-          !hasPageLoadError) {
-        _documentFinished.value = true;
+      visibleUrl = await webViewController.currentUrl();
+    } catch (error) {
+      debugPrint('WebView 文档 URL 校验失败: ${error.runtimeType}');
+      return;
+    }
+    if (url == visibleUrl &&
+        _hasActiveDocument &&
+        version == _documentVersion &&
+        navigation == _navigationVersion) {
+      onConfirmed(true);
+    }
+  }
+
+  Future<void> _finishDocument(String url) {
+    final elapsedMs = pageLoadTracker.elapsedMilliseconds;
+    final finishedAt = DateTime.now().millisecondsSinceEpoch;
+    return _withCurrentDocument(url, (redirected) {
+      final dom = _pendingDomReady;
+      if (dom != null && dom.key == url) {
+        pageLoadTracker.domReady(url, dom.value);
+      }
+      final sample = pageLoadTracker.finished(
+        url,
+        confirmedRedirect: redirected,
+        elapsedMs: elapsedMs,
+      );
+      _documentFinished.value = true;
+      if (sample != null &&
+          sample.domReadyMs == null &&
+          MSXDevToolConfig.isEnabled) {
+        unawaited(_backfillDomTiming(url, sample, finishedAt));
+      }
+    });
+  }
+
+  Future<void> _backfillDomTiming(
+    String url,
+    MSXWebLoadSample sample,
+    int finishedAt,
+  ) async {
+    final document = _documentVersion;
+    final navigation = _navigationVersion;
+    final requestedAt = _requestedNavigationStartedAtMs;
+    try {
+      final timing = await MSXWebViewDomTiming.read(webViewController)
+          .timeout(const Duration(seconds: 1));
+      if (timing == null ||
+          (timing.url != url && timing.navigationUrl != url) ||
+          !_hasActiveDocument ||
+          document != _documentVersion ||
+          navigation != _navigationVersion ||
+          !MSXDevToolConfig.isEnabled) {
+        return;
+      }
+      final elapsedAtDom = timing.elapsedAtReady(
+        elapsedMs: sample.elapsedMs,
+        measuredAt: finishedAt,
+        requestedAt: requestedAt,
+      );
+      if (elapsedAtDom != null) {
+        MSXWebLoadHistory.instance.backfillDomReady(sample, elapsedAtDom);
       }
     } catch (error) {
-      debugPrint('WebView 加载完成 URL 校验失败: ${error.runtimeType}');
+      debugPrint('WebView DOM 计时补读失败: ${error.runtimeType}');
     }
+  }
+
+  @visibleForTesting
+  Future<void> handleDomTiming(JavaScriptMessage message) async {
+    if (!MSXDevToolConfig.isEnabled || !_hasActiveDocument) return;
+    final timing = MSXWebViewDomTiming.parse(message.message);
+    final elapsed = pageLoadTracker.elapsedMilliseconds;
+    if (timing == null || elapsed == null) return;
+    // 用 DOM 事件发生的时间，避免把消息排队和 URL 校验的耗时算进去。
+    final elapsedAtDom = timing.elapsedAtReady(
+      elapsedMs: elapsed,
+      measuredAt: DateTime.now().millisecondsSinceEpoch,
+      requestedAt: _requestedNavigationStartedAtMs,
+    );
+    if (elapsedAtDom == null) return;
+    if (timing.url != currentProcessUri.value) {
+      // 完成回调可能跟在 DOM 消息之后到达，先保留候选，由当前文档校验后写入。
+      _pendingDomReady = MapEntry(timing.url, elapsedAtDom);
+    }
+    await _withCurrentDocument(timing.url, (_) {
+      pageLoadTracker.domReady(timing.url, elapsedAtDom);
+    });
   }
 
   bool get hasPageLoadError =>
@@ -447,6 +532,7 @@ class MSXWebViewController extends MSXBaseController {
       }, onPageStarted: (url) {
         _documentVersion++;
         _startedNavigationVersion = _navigationVersion;
+        _pendingDomReady = null;
         _documentFinished.value = false;
         _clearHttpErrors();
         this.pageLoadTracker.started(url);
@@ -462,7 +548,6 @@ class MSXWebViewController extends MSXBaseController {
         }
         loadProgress.value = 10;
       }, onPageFinished: (url) {
-        this.pageLoadTracker.finished(url);
         loadProgress.value = 100;
         unawaited(_finishDocument(url));
         webViewController.canGoBack().then((canBack) {
@@ -861,6 +946,10 @@ class MSXWebViewController extends MSXBaseController {
         }
       }
       if (_navigationClosed || version != _navigationVersion) return;
+      if (MSXDevToolConfig.isEnabled && _hasPlatformView) {
+        await (_domTimingInstallation ??= _installDomTiming());
+        if (_navigationClosed || version != _navigationVersion) return;
+      }
       if (usesBusinessSession &&
           (session != _sessionVersion ||
               accountSession != MSXUserInfoCase().sessionGeneration)) {
@@ -872,6 +961,8 @@ class MSXWebViewController extends MSXBaseController {
       }
       currentProcessUri.value = uri;
       handlerUrl(target);
+      _pendingDomReady = null;
+      _requestedNavigationStartedAtMs = DateTime.now().millisecondsSinceEpoch;
       pageLoadTracker.restart();
       pageLoadTracker.started(uri);
       navigateWebView(target);
@@ -888,6 +979,15 @@ class MSXWebViewController extends MSXBaseController {
   @protected
   void navigateWebView(Uri uri) {
     webViewController.loadRequest(uri);
+  }
+
+  Future<void> _installDomTiming() async {
+    try {
+      await MSXWebViewDomTiming.install(webViewController, handleDomTiming)
+          .timeout(const Duration(seconds: 1));
+    } catch (error) {
+      debugPrint('WebView DOM 计时初始化失败: ${error.runtimeType}');
+    }
   }
 
   Future<void> _installITrace(MSXWebViewITrace monitor, Uri target) async {

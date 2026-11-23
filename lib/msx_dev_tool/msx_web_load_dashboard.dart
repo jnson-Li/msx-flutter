@@ -143,6 +143,18 @@ class _MSXWebLoadDashboardBodyState extends State<MSXWebLoadDashboardBody> {
                       ],
                     ),
             ),
+            if (_filter != _ContainerFilter.webGame)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Text(
+                  '两个耗时都从同一次导航开始计算。\n'
+                  'DOM 就绪：HTML 已解析，图片和首屏数据可能还在加载。\n'
+                  '完成（onPageFinished）：WebView 报告主文档导航完成。',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
           ],
         );
       },
@@ -167,28 +179,42 @@ class _RouteSamples extends StatelessWidget {
             sample.outcome == MSXLoadOutcome.timeout)
         .length;
     final container = latest.webGame ? 'AI 量化 WebGame' : '通用 WebView';
+    final counts = '成功 $successCount · 失败 $failureCount';
+    final latestTiming = latest.webGame
+        ? '${latest.elapsedMs} ms · $counts'
+        : '${_webViewTiming(latest)}\n$counts';
 
     return ExpansionTile(
       title: Text(latest.path),
       subtitle: Text(
         '${latest.environment.name} · $container · ${samples.length} 条\n'
-        '最近 ${latest.elapsedMs} ms · 成功 $successCount · 失败 $failureCount',
+        '最近 $latestTiming',
       ),
       children: [
         for (final sample in samples)
           ListTile(
             dense: true,
             title: Text(_outcomeLabel(sample.outcome)),
-            subtitle: Text(
+            subtitle: Text([
               sample.finishedAt
                   .toIso8601String()
                   .substring(0, 19)
                   .replaceFirst('T', ' '),
-            ),
-            trailing: Text('${sample.elapsedMs} ms'),
+              if (!sample.webGame) _webViewTiming(sample),
+              if (!sample.webGame && sample.pageFinishedMs == null)
+                '结束前经过 ${sample.elapsedMs} ms',
+            ].join('\n')),
+            trailing: sample.webGame ? Text('${sample.elapsedMs} ms') : null,
           ),
       ],
     );
+  }
+
+  String _webViewTiming(MSXWebLoadSample sample) {
+    final dom = sample.domReadyMs;
+    final finished = sample.pageFinishedMs;
+    return 'DOM 就绪 ${dom == null ? '—' : '$dom ms'} · '
+        'onPageFinished ${finished == null ? '—' : '$finished ms'}';
   }
 
   String _outcomeLabel(MSXLoadOutcome outcome) {

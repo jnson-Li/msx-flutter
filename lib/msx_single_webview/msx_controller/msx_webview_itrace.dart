@@ -4,6 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:uuid/uuid.dart';
 
+// 复用 iOS 与 Android 已注册的文档起始注入通道。
+Future<bool> installWebViewDocumentStartScript({
+  required int webViewIdentifier,
+  required List<String> origins,
+  required String script,
+}) async =>
+    await const MethodChannel('msx/webview_itrace').invokeMethod<bool>('install', {
+      'webViewIdentifier': webViewIdentifier,
+      'origins': origins,
+      'script': script,
+    }) ??
+    false;
+
 class MSXITraceInstallationId {
   const MSXITraceInstallationId({
     required this.read,
@@ -48,7 +61,6 @@ class MSXWebViewITrace {
   })  : _installationId = installationId,
         _origins = lineOrigins.map(_httpsOrigin).whereType<String>().toSet();
 
-  static const _channel = MethodChannel('msx/webview_itrace');
   static const _asset = 'assets/webview/itrace_browser.js';
   final Set<String> _origins;
   final MSXITraceInstallationId _installationId;
@@ -89,11 +101,10 @@ class MSXWebViewITrace {
   $agent
 })();
 ''';
-    return await _channel.invokeMethod<bool>('install', {
-          'webViewIdentifier': webViewIdentifier,
-          'origins': origins,
-          'script': script,
-        }) ??
-        false;
+    return installWebViewDocumentStartScript(
+      webViewIdentifier: webViewIdentifier,
+      origins: origins,
+      script: script,
+    );
   }
 }

@@ -26,6 +26,8 @@ class MSXWebLoadTracker {
   final Iterable<String> Function() _trustedOrigins;
   MSXPageLoad? _load;
   String? _currentUrl;
+  MapEntry<String, int>? _domReady;
+  MSXWebLoadSample? _historySample;
   bool _closed = false;
   Uri? _entry;
   String? _entryPage;
@@ -71,8 +73,11 @@ class MSXWebLoadTracker {
         !uri.hasAuthority || uri.host.isEmpty) {
       return;
     }
+    if (_currentUrl != url) _domReady = null;
     _currentUrl = url;
     if (_load == null || _load!.isFinished) {
+      _domReady = null;
+      _historySample = null;
       final page = _pageFor(url!, uri);
       final environment = jcEnv;
       _load = performance.begin(
@@ -81,12 +86,13 @@ class MSXWebLoadTracker {
         onFinished: MSXDevToolConfig.isEnabled
             ? (elapsedMs, outcome) {
                 if (!MSXDevToolConfig.isEnabled) return;
-                MSXWebLoadHistory.instance.record(
+                _historySample = MSXWebLoadHistory.instance.record(
                   page: page,
                   webGame: webGame,
                   environment: environment,
                   elapsedMs: elapsedMs,
                   outcome: outcome,
+                  domReadyMs: _domReady?.value,
                 );
               }
             : null,
@@ -94,8 +100,32 @@ class MSXWebLoadTracker {
     }
   }
 
-  void finished(String? url) {
-    if (!_closed && url == _currentUrl) _load?.finish(MSXLoadOutcome.success);
+  int? get elapsedMilliseconds {
+    final load = _load;
+    return load == null || load.isFinished ? null : load.elapsedMilliseconds;
+  }
+
+  void domReady(String url, int elapsedMs) {
+    if (!webGame && MSXDevToolConfig.isEnabled && elapsedMilliseconds != null) {
+      if (_domReady?.key != url) _domReady = MapEntry(url, elapsedMs);
+    }
+  }
+
+  MSXWebLoadSample? finished(
+    String? url, {
+    bool confirmedRedirect = false,
+    int? elapsedMs,
+  }) {
+    final load = _load;
+    if (_closed ||
+        load == null ||
+        load.isFinished ||
+        (url != _currentUrl && !confirmedRedirect)) {
+      return null;
+    }
+    if (confirmedRedirect && _domReady?.key != url) _domReady = null;
+    load.finish(MSXLoadOutcome.success, elapsedMs: elapsedMs);
+    return _historySample;
   }
 
   /// webview_flutter 的 HTTP 错误没有 main-frame 标记，只接受当前主文档 URL。
@@ -116,6 +146,8 @@ class MSXWebLoadTracker {
     _load?.finish(MSXLoadOutcome.cancelled);
     _load = null;
     _currentUrl = null;
+    _domReady = null;
+    _historySample = null;
   }
 
   void dispose() {

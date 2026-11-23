@@ -36,10 +36,14 @@ class FakeLoadTrace implements MSXLoadTrace {
 }
 
 class FakePagePerformance {
-  FakePagePerformance({Duration timeout = const Duration(seconds: 60)}) {
+  FakePagePerformance({
+    Duration timeout = const Duration(seconds: 60),
+    Stopwatch Function()? stopwatchFactory,
+  }) {
     performance = MSXPagePerformance(
       enabled: () => enabled,
       timeout: timeout,
+      stopwatchFactory: stopwatchFactory,
       traceFactory: (name) {
         final trace = FakeLoadTrace(name);
         traces.add(trace);

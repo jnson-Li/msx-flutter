@@ -150,6 +150,7 @@ class MSXPageLoad {
   Timer? _timer;
   Future<void>? _finished;
   bool get isFinished => _finished != null;
+  int get elapsedMilliseconds => _clock.elapsedMilliseconds;
 
   /// 保留可读名称；长路由使用稳定校验后缀防止截断碰撞，满足 SDK 100 字符限制。
   static String traceName(String page, String kind) {
@@ -183,17 +184,17 @@ class MSXPageLoad {
     }
   }
 
-  Future<void> finish(MSXLoadOutcome outcome) {
+  Future<void> finish(MSXLoadOutcome outcome, {int? elapsedMs}) {
     if (_finished != null) return _finished!;
     _timer?.cancel();
     _clock.stop();
     _owner._active.remove(this);
-    final elapsedMs = _clock.elapsedMilliseconds;
+    final durationMs = elapsedMs ?? elapsedMilliseconds;
     final trace = _trace;
     final finished = _finished = trace == null
         ? Future<void>.value()
-        : _stop(trace, _context!, outcome, elapsedMs);
-    _onFinished?.call(elapsedMs, outcome);
+        : _stop(trace, _context!, outcome, durationMs);
+    _onFinished?.call(durationMs, outcome);
     return finished;
   }
 
