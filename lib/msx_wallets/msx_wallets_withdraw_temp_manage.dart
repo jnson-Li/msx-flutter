@@ -1,5 +1,4 @@
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
@@ -24,7 +23,6 @@ class MSXWalletsWithdrawTempManage {
 
   bool? isNeedMemo;
 
-  bool? isSafetyWallet;
   String? transactionType;
 
   MSXWalletsWithdrawTempManage._internal();
@@ -55,7 +53,6 @@ class MSXWalletsWithdrawTempManage {
     outter = true;
     this.isWhiteList = isWhiteList;
     this.isNeedMemo = isNeedMemo;
-    isSafetyWallet = false;
     this.transactionType = transactionType;
   }
 
@@ -77,30 +74,6 @@ class MSXWalletsWithdrawTempManage {
     this.currency = currency;
     outter = false;
     this.isWhiteList = isWhiteList;
-    this.isSafetyWallet = false;
-  }
-
-  setSafetyWalletData(
-      String amount,
-      String address,
-      String chainID,
-      String type,
-      String memo,
-      int flag,
-      String currency,
-      bool isWhiteList,
-      bool isNeedMemo) {
-    this.amount = amount;
-    this.address = address;
-    this.chainID = chainID;
-    this.type = type;
-    this.memo = memo;
-    this.flag = flag;
-    this.currency = currency;
-    outter = true;
-    this.isSafetyWallet = true;
-    this.isWhiteList = isWhiteList;
-    this.isNeedMemo = isNeedMemo;
   }
 
   clearData() {
@@ -117,7 +90,6 @@ class MSXWalletsWithdrawTempManage {
     currencyId = null;
     isWhiteList = null;
     isNeedMemo = null;
-    isSafetyWallet = null;
   }
 
   withdrawCurrency(String? faResultId, BuildContext context) {
@@ -125,11 +97,7 @@ class MSXWalletsWithdrawTempManage {
       return;
     }
     if (outter == true) {
-      if (isSafetyWallet == true) {
-        withdrawSafetyWalletCurrency(faResultId, context);
-      } else {
-        withdrawChainCurrency(faResultId, context);
-      }
+      withdrawChainCurrency(faResultId, context);
     } else {
       withdrawInnerCurrency(faResultId, context);
     }
@@ -201,43 +169,6 @@ class MSXWalletsWithdrawTempManage {
           withdrawAmount, withdrawCurrency, value['id'] ?? '');
       context.replace(router);
       MSXLoading.dismiss();
-      clearData();
-    });
-  }
-
-  withdrawSafetyWalletCurrency(String? faResultId, BuildContext context) {
-    MSXLoading.show();
-
-    MSXWithdrawRepository().withdrawSafetyWalletCurrency(
-        address ?? '',
-        amount ?? '',
-        faResultId ?? '',
-        chainID ?? '',
-        type ?? '',
-        memo,
-        flag.toString(), (error) {
-      clearData();
-      MSXLoading.dismiss();
-      if (error.mc == withdrawFreezeCode) {
-        eventBus.fire(showFreezeError);
-      } else {
-        final maList = error.ma.map((it) => it.toString()).toList();
-        var value = MSXLocalizationUtils.getString(context, error.mc,
-            args: maList);
-        XCMToast.error(value);
-      }
-      context.pop();
-      return true;
-    }).then((value) {
-      XCMToast.success(context.l10n().safety_wallet_deposit_action_success);
-      MSXLoading.dismiss();
-      String router =
-          MSXWalletMainRouters.walletSpotSafetyWalletHomeAssetPagePath;
-      context.popUntil(router);
-      clearData();
-    }).onError((error, stackTrace) {
-      MSXLoading.dismiss();
-      XCMToast.error(error.toString());
       clearData();
     });
   }

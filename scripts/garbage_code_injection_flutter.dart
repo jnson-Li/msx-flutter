@@ -21,6 +21,10 @@ void main(List<String> args) async {
   if (parsed == null) exit(1);
 
   final config = await ObfuscationConfig.load(parsed.configPath);
+  if (config.helperImportPath.isEmpty) {
+    stdout.writeln('未配置辅助类路径，跳过源码处理');
+    return;
+  }
   final injector = ObfuscationInjector(
     config: config,
     useCache: !parsed.noCache,

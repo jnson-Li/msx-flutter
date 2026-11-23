@@ -91,7 +91,7 @@ class MSX_JCSwitchListItemsState extends State<MSXJCSwitchListItems> {
         titleOnLeft: true,
         title: widget.title,
       ),
-      _listViewWidget(),
+      _buildSwitchList(),
     ];
     if (widget.tips.isNotNullOrEmpty) {
       childrens.add(
@@ -119,7 +119,7 @@ class MSX_JCSwitchListItemsState extends State<MSXJCSwitchListItems> {
     );
   }
 
-  Widget _listViewWidget() {
+  Widget _buildSwitchList() {
     return Container(
         margin: const EdgeInsets.only(top: 16),
         child: ListView.builder(

@@ -2,7 +2,6 @@ import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:io';
 
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
@@ -267,7 +266,6 @@ void pushSpotMarginOrder({String? bizType}) {
 void pushTo(BuildContext context, {String? uri}) async {
   // 兼容旧版链接：jcappinternal://jcapp.com 开头的统一转为 msxpro://app.com 后再走下方分发逻辑
   uri = MSXRouteScheme.normalizeLegacyUri(uri);
-  if (MSXUnavailableRoutes.goHomeIfBlocked(context, uri)) return;
   const baseUrl = MSXRouteScheme.baseUri;
   if (uri == '$baseUrl/withdraw') {
     MSXSecurityCheckFaManager().checkSecurity(context, () {

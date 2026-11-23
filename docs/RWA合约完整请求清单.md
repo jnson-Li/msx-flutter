@@ -16,7 +16,7 @@
 
 ## 市场参数与入口
 
-- [msx_rwa_futures_page.dart 25](../lib/msx_rwa/msx_pages/msx_rwa_futures_page.dart:25)：RWA 独立页传入 `rwaFutures`。
+- [交易页的 RWA 合约入口](../lib/msx_spot_trade/msx_main_trade_page.dart#L292)向共享交易页传入 `rwaFutures`。
 - [msx_k_line_market_type_enum.dart 143](../lib/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart:143)：`futuresTypeApi()` 映射为 `future-u/rwa`。
 - [msx_futures_k_line_repository.dart 9](../lib/msx_apis/msx_k_line/msx_futures_k_line_repository.dart:9)：`MSXFuturesRepository(type: ...)` 保存市场类型并生成路径前缀。
 - [msx_futures_header_market.dart 311](../lib/msx_home_futures/msx_widgets/msx_futures_header_market.dart:311)：更多菜单带入当前市场；设置和合约信息在 [msx_futures_header_market.dart 364](../lib/msx_home_futures/msx_widgets/msx_futures_header_market.dart:364) 与 [msx_futures_header_market.dart 398](../lib/msx_home_futures/msx_widgets/msx_futures_header_market.dart:398) 继续传递当前市场。
@@ -199,7 +199,7 @@
 #### 29. POST /ex/future-u/rwa/trade/entrust/batch/cancel-profit-stop
 
 - 方法：`cancelProfitStopPL()`；定义：[msx_futures_home_repositiory.dart 1410](../lib/msx_apis/msx_futures/msx_futures_home_repositiory.dart:1410)。
-- 调用位置：[msx_position_tpsl_setting_dialog.dart 388](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:388)；[msx_position_update_tpsl_dialog.dart 669](../lib/msx_futures/msx_dialog/msx_position_update_tpsl_dialog.dart:669)。
+- 调用位置：[msx_position_tpsl_setting_dialog.dart 388](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:388)。
 
 #### 30. POST /ex/future-u/rwa/trade/entrust/cancel-all-plan
 
@@ -219,7 +219,7 @@
 #### 33. POST /ex/future-u/rwa/trade/entrust/cancel-profit-stop
 
 - 方法：`cancelStopPL()`；定义：[msx_futures_home_repositiory.dart 1370](../lib/msx_apis/msx_futures/msx_futures_home_repositiory.dart:1370)。
-- 调用位置：[msx_futures_current_cell.dart 662](../lib/msx_biz/msx_futures/msx_widgets/msx_futures_current_cell.dart:662)；[msx_position_tpsl_setting_dialog.dart 400](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:400)；[msx_position_update_tpsl_dialog.dart 683](../lib/msx_futures/msx_dialog/msx_position_update_tpsl_dialog.dart:683)；[msx_stopPL_settings_position_dialog.dart 185](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:185)；[msx_tpsl_all_dialog.dart 181](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:181)；[msx_futures_current_delegation_page.dart 339](../lib/msx_home_futures/msx_futures_current_delegation_page.dart:339)。
+- 调用位置：[msx_futures_current_cell.dart 662](../lib/msx_biz/msx_futures/msx_widgets/msx_futures_current_cell.dart:662)；[msx_position_tpsl_setting_dialog.dart 400](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:400)；[msx_stopPL_settings_position_dialog.dart 185](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:185)；[msx_tpsl_all_dialog.dart 181](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:181)；[msx_futures_current_delegation_page.dart 339](../lib/msx_home_futures/msx_futures_current_delegation_page.dart:339)。
 
 #### 34. POST /ex/future-u/rwa/trade/entrust/cancel-track
 

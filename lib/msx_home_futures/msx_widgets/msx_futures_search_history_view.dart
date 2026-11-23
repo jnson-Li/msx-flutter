@@ -70,13 +70,13 @@ class MSX_JCFuturesSearchHistoryViewState
           const SizedBox(
             height: 16,
           ),
-          _itemsWidget(),
+          _buildHistoryGrid(),
         ],
       ),
     );
   }
 
-  Widget _itemsWidget() {
+  Widget _buildHistoryGrid() {
     double childAspectRatio = 90 / 55;
     double itemSpace = 16.0;
     int columnCount = 3;

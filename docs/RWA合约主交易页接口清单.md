@@ -79,8 +79,7 @@ RWA 合约主交易页直接调用的专属 REST 接口共 **25 个：22 个 GET
 
 | 环节 | 职责 | 代码位置 |
 |---|---|---|
-| RWA 独立页面 | 创建共享交易视图，指定 RWA 市场类型 | [msx_rwa_futures_page.dart](../lib/msx_rwa/msx_pages/msx_rwa_futures_page.dart) |
-| 交易 Tab | 装配独立页面并保留页面状态 | [msx_main_trade_page.dart](../lib/msx_spot_trade/msx_main_trade_page.dart:193) |
+| RWA 合约交易 Tab | 直接挂载共享交易页，指定 RWA 市场类型并保留页面状态 | [msx_main_trade_page.dart](../lib/msx_spot_trade/msx_main_trade_page.dart#L292) |
 | 接口前缀映射 | 将 `rwaFutures` 映射为 `future-u/rwa` | [futuresTypeApi](../lib/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart:143) |
 | Repository 初始化 | 使用当前页面市场创建接口仓库 | [仓库初始化](../lib/msx_home_futures/msx_futures_page_list.dart:527) |
 | 首次加载 | 先请求交易对配置，再加载关联数据 | [_initPageData](../lib/msx_home_futures/msx_futures_page_list.dart:445) |

@@ -1,9 +1,5 @@
 {
   "packageName": "msx",
-  "helperClassName": "LogicGate",
-  "helperImportPath": "msx_untils/msx_logic_gate.dart",
-  "safeMethod": "isXcmLoginNormal",
-  "riskMethod": "isXcmLoginExpired",
   "varPrefix": "Xcm",
   "garbageCodeCachePath": "scripts/garbagecode.json",
   "folderBlacklist": [
@@ -23,7 +19,6 @@
     ".g.dart",
     ".freezed.dart",
     ".gen.dart",
-    "msx_logic_gate.dart",
     "messages_",
     "route_generator_script.dart"
   ],

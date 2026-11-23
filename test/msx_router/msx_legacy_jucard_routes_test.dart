@@ -33,12 +33,12 @@ void main() {
     );
   });
 
-  test('退役的旧卡充值和授权深链仍回到首页', () {
+  test('退役的旧卡充值和授权深链不重定向到首页', () {
     for (final path in [
       '/jucard/recharge?cardId=1',
       'msxpro://app.com/jucard/authorization?cardId=1&actionNo=2',
     ]) {
-      expect(MSXRedirectRouteHandler.handleInitialRoute(path), '/',
+      expect(MSXRedirectRouteHandler.handleInitialRoute(path), isNull,
           reason: path);
     }
   });

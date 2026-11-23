@@ -29,7 +29,10 @@ files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.dart' | while IFS
 done || true)
 if [ -n "$files" ]; then
   echo "[Husky] 仅格式化本次新增的 Dart 文件"
+  set --
   while IFS= read -r file; do
+    # 保留文件名中的空格，每个暂存路径作为一个分析参数。
+    set -- "$@" "$file"
     case "$file" in
       *.g.dart|*.freezed.dart) continue ;;
     esac
@@ -50,7 +53,7 @@ EOF
   analysis_log="$(mktemp)"
   analysis_status=0
   # warning/info 仅提示，不阻止提交；真正的 analyzer 执行异常或 error 仍需拦截。
-  fvm dart analyze --no-fatal-warnings $files >"$analysis_log" 2>&1 || analysis_status=$?
+  fvm dart analyze --no-fatal-warnings "$@" >"$analysis_log" 2>&1 || analysis_status=$?
   cat "$analysis_log"
 
   if [ "$analysis_status" -ne 0 ]; then

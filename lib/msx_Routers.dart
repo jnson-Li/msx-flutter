@@ -71,7 +71,6 @@ import 'package:msx/msx_transfer/msx_transfer_main.dart';
 import 'package:msx/msx_transfer/msx_transfer_market_select.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
-import 'package:msx/msx_router/msx_retired_web3_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:mmkv/mmkv.dart';
@@ -775,7 +774,6 @@ final GoRouter routers = GoRouter(
     ...MSXLoginRouters.routersList,
     ...MSXWalletsRouters.routersList,
     ...MSXLaunchpadRouters.routersList,
-    ...MSXWeb3WalletsRouters.routersList,
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
     ...MSXCouponCenterRouters.routersList,

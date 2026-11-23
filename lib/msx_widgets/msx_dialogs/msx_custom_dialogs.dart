@@ -129,7 +129,7 @@ class MSX_JCCustomListDialogsState extends State<MSXJCCustomListDialogs> {
         titleOnLeft: true,
         title: widget.title,
       ),
-      _listViewWidget(),
+      _buildOptions(),
     ];
     if (widget.checkBoxTitle.isNotNullOrEmpty) {
       childrens.add(
@@ -187,12 +187,12 @@ class MSX_JCCustomListDialogsState extends State<MSXJCCustomListDialogs> {
     );
   }
 
-  Widget _listViewWidget() {
+  Widget _buildOptions() {
     List<Widget> childrens = [];
     for (int index = 0; index < widget.childrens.length; index++) {
       var element = widget.childrens[index];
       childrens.add(
-        _publicWidget(child: element, index: index),
+        _buildSelectableOption(child: element, index: index),
       );
     }
     return Container(
@@ -203,7 +203,7 @@ class MSX_JCCustomListDialogsState extends State<MSXJCCustomListDialogs> {
     );
   }
 
-  Widget _publicWidget({
+  Widget _buildSelectableOption({
     required Widget child,
     required int index,
   }) {

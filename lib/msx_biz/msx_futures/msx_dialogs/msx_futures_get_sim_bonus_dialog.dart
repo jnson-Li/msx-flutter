@@ -220,11 +220,11 @@ class MSX_JCFuturesGetSimBonusDialog
           coinType: widget.coinType);
       return;
     }
-    _requireCash();
+    _claimSimulationBonus();
   }
 
   /// 领取模拟奖励网络请求
-  void _requireCash() {
+  void _claimSimulationBonus() {
     MSXLoading.show();
     String symbol = "USDT";
     if (widget.coinType == MSXKlineMarketType.simUType) {

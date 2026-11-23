@@ -40,7 +40,7 @@ class MSX_FuturesQuestionnaireState extends ConsumerState<MSXFuturesQuestionnair
         children: [
           Expanded(
             child: SingleChildScrollView(
-              child: _scrollWidget(),
+              child: _buildSubmissionConfirmation(),
             ),
           ),
           _bottomButtonWidget(),
@@ -49,7 +49,7 @@ class MSX_FuturesQuestionnaireState extends ConsumerState<MSXFuturesQuestionnair
     );
   }
 
-  Widget _scrollWidget() {
+  Widget _buildSubmissionConfirmation() {
     return Column(
       children: [
         const SizedBox(height: 123),

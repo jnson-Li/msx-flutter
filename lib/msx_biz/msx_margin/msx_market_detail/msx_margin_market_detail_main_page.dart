@@ -72,7 +72,7 @@ class MSX_MarginMarketDetailMainPageState
       buyCurrency = widget.symbolName.split("_")[1];
     }
     _currencyData();
-    _refreshData();
+    _refreshMarginBalances();
   }
 
   void _currencyData() {
@@ -117,7 +117,7 @@ class MSX_MarginMarketDetailMainPageState
   }
 
   /// 更新数据
-  void _refreshData() async {
+  void _refreshMarginBalances() async {
     MSXMarginMarketRepository()
         .getMarginAmount(widget.symbolName.replaceAll("/", "_"))
         .then((value) {
@@ -233,7 +233,7 @@ class MSX_MarginMarketDetailMainPageState
           enablePullUp: false,
           enablePullDown: true,
           onRefresh: () async {
-            _refreshData();
+            _refreshMarginBalances();
             await Future.delayed(const Duration(seconds: 1));
             _refreshController.refreshCompleted();
           },

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
@@ -46,12 +45,6 @@ class MSXUriRouter {
   // 解析路由
   void parse(BuildContext context, String path,
       {Map<String, String>? queries}) {
-    if (MSXUnavailableRoutes.goHomeIfBlocked(
-      context,
-      Uri(path: path, queryParameters: queries).toString(),
-    )) {
-      return;
-    }
     switch (path) {
       case "/trade/pre-market":
         context.go("/");

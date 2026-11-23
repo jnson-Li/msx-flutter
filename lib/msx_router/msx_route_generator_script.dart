@@ -7,24 +7,18 @@ import 'package:msx/msx_router/msx_route_config_manager.dart';
 class MSXRouteGeneratorScript {
   final MSXRouteConfigManager _configManager = MSXRouteConfigManager.instance;
 
-  /// 只更新两种路由测试页的 HTTPS 示例，保留各页面现有布局和路由能力。
-  /// 旧生成器的整页模板尚未包含当前 HTTPS 区域，不用它覆盖现有测试页面。
+  /// 更新现行路由测试页的 HTTPS 示例，保留页面布局和路由能力。
   Future<void> _refreshTestExamples() async {
     final qaWebOrigin = MSXLineSwitchEnv.test.defalutLineList.first.webBaseUrl;
     final exampleOrigin = RegExp(
       r'https?://[^/\s]+(?=/zh-CN/accounts/equity/open-account)',
     );
-    for (final path in [
+    final file = File(
       'lib/msx_router/msx_generated_route_test_page.dart',
-      'lib/msx_dev_tool/msx_dev_tool_route_test_widget.dart',
-    ]) {
-      final file = File(path);
-      final current = await file.readAsString();
-      final updated = current.replaceAll(
-        exampleOrigin, qaWebOrigin,
-      );
-      if (updated != current) await file.writeAsString(updated);
-    }
+    );
+    final current = await file.readAsString();
+    final updated = current.replaceAll(exampleOrigin, qaWebOrigin);
+    if (updated != current) await file.writeAsString(updated);
   }
 
   /// 生成所有路由定义

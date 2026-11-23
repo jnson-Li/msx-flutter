@@ -26,7 +26,7 @@ class MSXFuturesInformationTabPageRiskFund extends StatefulWidget {
 
 class MSX_FuturesInformationTabPageRiskFundState
     extends State<MSXFuturesInformationTabPageRiskFund> {
-  late List _list = [];
+  late List _riskFundEntries = [];
 
   /// 等待加载数据
   bool _isWaitingLoad = true;
@@ -37,7 +37,7 @@ class MSX_FuturesInformationTabPageRiskFundState
   @override
   void initState() {
     super.initState();
-    _getData();
+    _loadRiskFundEntries();
     _refreshController.loadNoData();
   }
 
@@ -71,7 +71,7 @@ class MSX_FuturesInformationTabPageRiskFundState
                     controller: _refreshController,
                     child: ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: _list.isEmpty ? 1 : _list.length,
+                        itemCount: _riskFundEntries.isEmpty ? 1 : _riskFundEntries.length,
                         itemBuilder: _itemBuilder)),
           )
         ],
@@ -80,14 +80,14 @@ class MSX_FuturesInformationTabPageRiskFundState
   }
 
   Widget? _itemBuilder(BuildContext context, int index) {
-    if (_list.isEmpty) {
+    if (_riskFundEntries.isEmpty) {
       return const MSXEmptyDataWidget();
     }
     Widget? item = MSXFuturesInformationTabPageRiskFundItem(
-        date: _list[index].date,
-        time: _list[index].time,
-        amount: _list[index].amount,
-        unit: _list[index].unit);
+        date: _riskFundEntries[index].date,
+        time: _riskFundEntries[index].time,
+        amount: _riskFundEntries[index].amount,
+        unit: _riskFundEntries[index].unit);
     return InkWell(
       child: item,
     );
@@ -105,8 +105,8 @@ class MSX_FuturesInformationTabPageRiskFundState
   }
 
   /// 数据请求
-  void _getData({bool isRefresh = true}) {
-    var id = isRefresh ? null : (_list.last as MSXRiskFundBean).id;
+  void _loadRiskFundEntries({bool isRefresh = true}) {
+    var id = isRefresh ? null : (_riskFundEntries.last as MSXRiskFundBean).id;
     MSXFuturesInformationRepository()
         .getRiskFundList(
             futuresTypeApi: widget.futuresTypeApi,
@@ -142,11 +142,11 @@ class MSX_FuturesInformationTabPageRiskFundState
         _refreshController.refreshCompleted(
             resetFooterState: value?.hasNext == true);
         setState(() {
-          _list = valueList;
+          _riskFundEntries = valueList;
         });
       } else {
         setState(() {
-          _list.addAll(valueList);
+          _riskFundEntries.addAll(valueList);
         });
         if (value?.hasNext == false) {
           _refreshController.loadNoData();
@@ -164,12 +164,12 @@ class MSX_FuturesInformationTabPageRiskFundState
 
   /// 刷新
   void _onRefresh() {
-    _getData();
+    _loadRiskFundEntries();
   }
 
   /// 加载更多
   void _onLoading() {
-    _getData(isRefresh: false);
+    _loadRiskFundEntries(isRefresh: false);
   }
 }
 

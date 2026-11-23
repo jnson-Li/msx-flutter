@@ -78,7 +78,7 @@ class MSX_JCDraggableListDialogsState extends State<MSXJCDraggableListDialogs> {
 
   final List<Widget> _rows = [];
   //
-  late List<MSXJCDraggableDialogsModel> _datas = [];
+  late List<MSXJCDraggableDialogsModel> _reorderableItems = [];
   //
   late TextStyle _titleStyle;
 
@@ -92,7 +92,7 @@ class MSX_JCDraggableListDialogsState extends State<MSXJCDraggableListDialogs> {
       fontFamily: "Switzer",
       fontWeight: FontWeight.w500,
     );
-    _datas = widget.datas;
+    _reorderableItems = widget.datas;
     _rows.clear();
     for (int index = 0; index < widget.datas.length; index++) {
       var element = widget.datas[index];
@@ -113,7 +113,7 @@ class MSX_JCDraggableListDialogsState extends State<MSXJCDraggableListDialogs> {
   Widget _bodyWidget(BuildContext context) {
     List<Widget> childrens = [
       _titleWidget(),
-      _listViewWidget(),
+      _buildReorderableList(),
     ];
     if (widget.tips.isNotNullOrEmpty) {
       childrens.add(
@@ -166,15 +166,15 @@ class MSX_JCDraggableListDialogsState extends State<MSXJCDraggableListDialogs> {
     );
   }
 
-  Widget _listViewWidget() {
+  Widget _buildReorderableList() {
     void onReorder(int oldIndex, int newIndex) {
       setState(() {
         Widget row = _rows.removeAt(oldIndex);
         _rows.insert(newIndex, row);
       });
-      final datas = _datas.removeAt(oldIndex);
-      _datas.insert(newIndex, datas);
-      widget.onChanged(_datas);
+      final datas = _reorderableItems.removeAt(oldIndex);
+      _reorderableItems.insert(newIndex, datas);
+      widget.onChanged(_reorderableItems);
     }
 
     return Container(

@@ -9,6 +9,7 @@ void main() {
   late Directory support;
   late Directory root;
   late File calls;
+  late File analyzerArguments;
 
   // 假命令只创建并授权一次；每个场景仍使用独立目录和调用记录，避免状态串扰。
   // 执行真实薄入口和共享检查脚本，隔离 Git、SDK、npm 与本机开发环境初始化。
@@ -20,7 +21,11 @@ printf '%s\n' "$*" >> "$CALLS"
 if [ "$2" = run ]; then
   exit "${GENERATION_STATUS:-0}"
 fi
-if [ "$2" = analyze ]; then exit "${ANALYSIS_STATUS:-0}"; fi
+if [ "$2" = analyze ]; then
+  shift 2
+  printf '%s\n' "$@" > "$ANALYZER_ARGUMENTS"
+  exit "${ANALYSIS_STATUS:-0}"
+fi
 ''');
     File('${bin.path}/python3').writeAsStringSync(r'''#!/bin/sh
 printf 'python3 %s\n' "$*" >> "$CALLS"
@@ -59,6 +64,7 @@ esac
   setUp(() {
     root = Directory.systemTemp.createTempSync('pre-commit-test-');
     calls = File('${root.path}/calls');
+    analyzerArguments = File('${root.path}/analyzer-arguments');
     File('${root.path}/hook').writeAsStringSync(hook);
     Directory('${root.path}/tools/hooks').createSync(recursive: true);
     File('${root.path}/tools/hooks/pre-commit.sh').writeAsStringSync(policy);
@@ -68,6 +74,7 @@ esac
   Map<String, String> environment() => {
         'PATH': '${support.path}/bin:${Platform.environment['PATH']}',
         'CALLS': calls.path,
+        'ANALYZER_ARGUMENTS': analyzerArguments.path,
       };
 
   Future<ProcessResult> runHook({
@@ -114,6 +121,18 @@ esac
     expect(calls.readAsLinesSync(), [
       'python3 tool/check_arb_duplicate_keys.py',
       'dart run tool/ensure_l10n_generated.dart',
+    ]);
+  });
+
+  test('含空格的暂存 Dart 路径作为单个分析参数传递', () async {
+    final result = await runHook(
+      stagedFiles: 'lib/questionnaire_ submitted_page.dart\nlib/example.dart\n',
+    );
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(analyzerArguments.readAsLinesSync(), [
+      '--no-fatal-warnings',
+      'lib/questionnaire_ submitted_page.dart',
+      'lib/example.dart',
     ]);
   });
 

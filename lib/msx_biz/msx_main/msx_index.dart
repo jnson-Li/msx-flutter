@@ -34,15 +34,6 @@ class MSXWalletMainRouters {
   //资金锁仓页面
   static const walletSpotLockPath = '/wallet/spot/lock';
 
-  /// 保险库未绑定入口
-  static const walletSpotSafetyWalletUnbindPagePath = '/wallet/spot/safety_wallet/unbind';
-
-  /// 保险库充值入口
-  static const walletSpotSafetyWalletDepositPagePath = '/wallet/spot/safety_wallet/deposit';
-
-  /// 保险库提现入口
-  static const walletSpotSafetyWalletWithdrawPagePath = '/wallet/spot/safety_wallet/withdraw';
-
   /// 小币种兑换ju
   static const walletSmallAssetsExchangePagePath = '/wallet/small/assets/to/ju';
   static const walletSmallAssetsExchangeHistoryPagePath = '/wallet/small/assets/to/ju/history';
@@ -73,27 +64,6 @@ class MSXWalletMainRouters {
   }
 
 
-
-  ///保险库首页资产
-  static const walletSpotSafetyWalletHomeAssetPagePath = "/wallet/spot/safety_wallet/home/asset";
-
-  ///保险库交易记录
-  static const walletSpotSafetyWalletDealRecordPagePath = '/wallet/spot/safety_wallet/deal_record';
-
-  ///单币种保险库交易记录
-  static const walletSpotSafetyWalletSingleCoinDealRecordPagePath = "/wallet/spot/safety_wallet/single_coin/deal_record";
-
-  ///保险库交易详情
-  static const walletSpotSafetyDealDetailPagePath = "/wallet/spot/safety_wallet/deal_detail";
-
-  ///保险库充值详情
-  static const walletSpotSafetyDepositDetailPagePath = "/wallet/spot/safety_wallet/deposit_detail";
-
-  ///保险库设置
-  static const walletSpotSafetySettingPagePath = "/wallet/spot/safety_wallet/setting";
-
-  ///保险库自动存入资产设置页面
-  static const walletSpotSafetyAutoInvestSettingPage = "/wallet/spot/safety_wallet/auto_invest_setting";
 
   /// 钱包现货账单详情 type=1,2 为充值和提现. bizId业务id, fromHistory = true，从历史账单进入，否则从币种详情
   static String spotBillDetailPage(String type, String bizId,
@@ -192,17 +162,6 @@ class MSXWalletMainRouters {
         return MSXWalletStockBill(stock: stock);
       },
     ),
-    // 安全钱包/金库已退役，旧链接回首页且不加载原资产页面。
-    GoRoute(path: walletSpotSafetyWalletUnbindPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyWalletHomeAssetPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyWalletDealRecordPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyWalletSingleCoinDealRecordPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyDealDetailPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetySettingPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyWalletDepositPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyWalletWithdrawPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyDepositDetailPagePath, redirect: (_, __) => '/'),
-    GoRoute(path: walletSpotSafetyAutoInvestSettingPage, redirect: (_, __) => '/'),
     GoRoute(
       path: walletSmallAssetsExchangePagePath,
       builder: (context, state) {

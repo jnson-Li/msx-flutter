@@ -478,7 +478,7 @@ static MMKV getInstance({required String id, String? cryptKey, ...}) {
 | `homeRankingIndexCacheKey` | String | `msx_market_ranking_list_controller.dart` | 38 | 首页行情排行标签索引 |
 | `home_community_discover` | String (JSON) | `msx_home_community_cache.dart` | 10 | 首页社区发现缓存（直接 `MMKV.defaultMMKV()`） |
 | `home_community_announcements` | String (JSON) | `msx_home_community_cache.dart` | 11 | 首页社区公告缓存 |
-| `${item.path}_isNewFlag` | bool | `msx_home_bar.dart` | 164 | 首页操作项新标（动态 key） |
+| `${item.path}_isNewFlag` | bool | `msx_home_bar.dart` | 164 | 旧首页操作项新标（历史动态 key，写入入口已移除） |
 
 #### 3.3.15 搜索历史
 

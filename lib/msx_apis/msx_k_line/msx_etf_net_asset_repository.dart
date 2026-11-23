@@ -23,7 +23,7 @@ class MSXEtfNetAssetRepository with SpotPublicListener {
       _removeFollow(symbol: _lastSymbol!);
     }
 
-    _getData(symbol: symbol);
+    _fetchNetAssetThenSubscribe(symbol: symbol);
   }
 
   /// 停止订阅
@@ -34,7 +34,7 @@ class MSXEtfNetAssetRepository with SpotPublicListener {
   }
 
   /// 请求行情
-  void _getData({required String symbol}) {
+  void _fetchNetAssetThenSubscribe({required String symbol}) {
     _getNetAsset(symbol: symbol).then((value) {
       _addFollow(symbol: symbol);
     }).onError((error, stackTrace) {});

@@ -5,7 +5,6 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_router/msx_redirect_route_handler.dart';
-import 'package:msx/msx_router/msx_retired_web3_routes.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 
@@ -78,19 +77,20 @@ void main() {
     expect(events, hasLength(2));
   });
 
-  testWidgets('冷启动打开已退役钱包地址时回到首页', (tester) async {
+  testWidgets('冷启动打开已退役钱包地址时进入普通未匹配页面', (tester) async {
     final router = GoRouter(
-      initialLocation: MSXWeb3WalletsRouters.web3WalletHome,
+      initialLocation: '/web3WalletEntry/home',
       redirect: (_, state) =>
           MSXRedirectRouteHandler.handleInitialRoute(state.location),
+      errorBuilder: (_, __) => const Text('unmatched-route'),
       routes: [
         GoRoute(path: '/', builder: (_, __) => const Text('Home')),
-        ...MSXWeb3WalletsRouters.routersList,
       ],
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('unmatched-route'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
   });
 }

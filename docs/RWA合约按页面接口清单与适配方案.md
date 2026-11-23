@@ -18,7 +18,7 @@
 
 | 页面 | 入口或主文件 | 关联组件 |
 |---|---|---|
-| RWA合约交易页 | [msx_rwa_futures_page.dart](../lib/msx_rwa/msx_pages/msx_rwa_futures_page.dart) | [msx_futures_page_list.dart](../lib/msx_home_futures/msx_futures_page_list.dart) |
+| RWA 合约交易页 | [交易页的 RWA 合约入口](../lib/msx_spot_trade/msx_main_trade_page.dart#L292) | [msx_futures_page_list.dart](../lib/msx_home_futures/msx_futures_page_list.dart) |
 | K线行情页 | [msx_k_line_main_page.dart](../lib/msx_k_line/msx_k_line_main_page.dart) | [msx_kline_data_repository.dart](../lib/msx_k_line/msx_utils/msx_kline_data_repository.dart)；[msx_mini_k_line_widget.dart](../lib/msx_k_line/msx_widget/msx_mini_k_line_widget.dart) |
 | 币对列表页 | [msx_futures_drawer_widget.dart](../lib/msx_home_futures/msx_futures_drawer_widget.dart) | [msx_futures_drawer_quota_widget.dart](../lib/msx_home_futures/msx_futures_drawer_quota_widget.dart)；[msx_futures_drawer_search_page.dart](../lib/msx_home_futures/msx_futures_drawer_search_page.dart) |
 | 新版币对弹窗搜索层 | [msx_future_drawer_page.dart](../lib/msx_market/msx_module/msx_future/msx_ui/msx_future_drawer_page.dart) | [msx_future_drawer_search_controller.dart](../lib/msx_market/msx_module/msx_future/msx_controller/msx_future_drawer_search_controller.dart) |
@@ -135,8 +135,8 @@
 
 | HTTP | 完整路径 | 页面或组件调用位置  当前状态 |
 |---|---|---|---|
-| POST | `/ex/future-u/rwa/trade/entrust/batch/cancel-profit-stop` | [msx_position_tpsl_setting_dialog.dart 388](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:388)；[msx_position_update_tpsl_dialog.dart 669](../lib/msx_futures/msx_dialog/msx_position_update_tpsl_dialog.dart:669)  共享实现，按入口市场生成；需联调 |
-| POST | `/ex/future-u/rwa/trade/entrust/cancel-profit-stop` | [msx_position_tpsl_setting_dialog.dart 400](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:400)；[msx_position_update_tpsl_dialog.dart 683](../lib/msx_futures/msx_dialog/msx_position_update_tpsl_dialog.dart:683)；[msx_stopPL_settings_position_dialog.dart 185](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:185)；[msx_tpsl_all_dialog.dart 181](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:181)  共享实现，按入口市场生成；需联调 |
+| POST | `/ex/future-u/rwa/trade/entrust/batch/cancel-profit-stop` | [msx_position_tpsl_setting_dialog.dart 388](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:388)  共享实现，按入口市场生成；需联调 |
+| POST | `/ex/future-u/rwa/trade/entrust/cancel-profit-stop` | [msx_position_tpsl_setting_dialog.dart 400](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:400)；[msx_stopPL_settings_position_dialog.dart 185](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:185)；[msx_tpsl_all_dialog.dart 181](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:181)  共享实现，按入口市场生成；需联调 |
 | POST | `/ex/future-u/rwa/trade/entrust/create-profit` | [msx_position_tpsl_setting_dialog.dart 343](../lib/msx_futures/msx_dialog/msx_position_tpsl_setting_dialog.dart:343)；[msx_stopPL_settings_position_dialog.dart 241](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:241)；[msx_tpsl_all_dialog.dart 259](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:259)  共享实现，按入口市场生成；需联调 |
 | POST | `/ex/future-u/rwa/trade/entrust/update-profit-stop` | [msx_stopPL_settings_position_dialog.dart 213](../lib/msx_futures/msx_dialog/msx_stopPL_settings_position_dialog.dart:213)；[msx_tpsl_all_dialog.dart 220](../lib/msx_futures/msx_tpsl/msx_tpsl_all_dialog.dart:220)  共享实现，按入口市场生成；需联调 |
 

@@ -35,7 +35,7 @@ class MSXJCFuturesOpenSoonWidget extends ConsumerStatefulWidget {
 class MSXJCFuturesOpenSoonWidgetState
     extends ConsumerState<MSXJCFuturesOpenSoonWidget> {
   ///
-  Timer? _timer;
+  Timer? _countdownTimer;
 
   ///
   late int seconds;
@@ -59,7 +59,7 @@ class MSXJCFuturesOpenSoonWidgetState
     _cancelTimer();
     // 每秒执行一次
     const period = Duration(seconds: 1);
-    _timer = Timer.periodic(period, (timer) {
+    _countdownTimer = Timer.periodic(period, (timer) {
       setState(() {
         seconds--;
       });
@@ -72,9 +72,9 @@ class MSXJCFuturesOpenSoonWidgetState
 
   /// 结束倒计时
   void _cancelTimer() {
-    if (_timer != null) {
-      _timer?.cancel();
-      _timer = null;
+    if (_countdownTimer != null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
     }
   }
 

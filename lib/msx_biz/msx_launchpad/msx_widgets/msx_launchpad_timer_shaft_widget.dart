@@ -63,7 +63,7 @@ class MSX_LaunchpadTimerShaftWidgetState extends State<MSXLaunchpadTimerShaftWid
         const SizedBox(height: 18),
         Column(
           children: data
-              .mapIndexed((index, element) => _timerShaftItemWidget(context,
+              .mapIndexed((index, element) => _buildTimelineEntry(context,
                   isFirst: index == 0, model: element))
               .toList(),
         ),
@@ -111,7 +111,7 @@ class MSX_LaunchpadTimerShaftWidgetState extends State<MSXLaunchpadTimerShaftWid
     );
   }
 
-  Widget _timerShaftItemWidget(BuildContext context,
+  Widget _buildTimelineEntry(BuildContext context,
       {bool isFirst = false, required MSXLaunchpadTimerShaftWidgetModel model}) {
     final color = (model.isUnlock ?? false)
         ? context.cvColors().buttonDisabledColor

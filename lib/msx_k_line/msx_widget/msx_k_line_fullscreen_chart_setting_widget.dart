@@ -42,35 +42,35 @@ class MSXKlineFullscreenChartSettingWidget extends ConsumerStatefulWidget {
 
 class MSX_KlineFullscreenChartSettingWidgetState
     extends ConsumerState<MSXKlineFullscreenChartSettingWidget> {
-  final GlobalKey _key1 = GlobalKey();
-  final GlobalKey _key2 = GlobalKey();
-  final GlobalKey _key3 = GlobalKey();
-  final GlobalKey _key4 = GlobalKey();
-  final GlobalKey _key5 = GlobalKey();
-  final GlobalKey _key6 = GlobalKey();
-  double? _width1 = 0.0;
-  double? _width2 = 0.0;
-  double? _width3 = 0.0;
-  double? _width4 = 0.0;
-  double? _width5 = 0.0;
-  double? _width6 = 0.0;
+  final GlobalKey _lastPriceOptionKey = GlobalKey();
+  final GlobalKey _depthPriceOptionKey = GlobalKey();
+  final GlobalKey _countdownOptionKey = GlobalKey();
+  final GlobalKey _openOrdersOptionKey = GlobalKey();
+  final GlobalKey _orderHistoryOptionKey = GlobalKey();
+  final GlobalKey _positionsOptionKey = GlobalKey();
+  double? _lastPriceOptionWidth = 0.0;
+  double? _depthPriceOptionWidth = 0.0;
+  double? _countdownOptionWidth = 0.0;
+  double? _openOrdersOptionWidth = 0.0;
+  double? _orderHistoryOptionWidth = 0.0;
+  double? _positionsOptionWidth = 0.0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _getWidth();
+      _measureOptionWidths();
     });
   }
 
-  void _getWidth() {
+  void _measureOptionWidths() {
     setState(() {
-      _width1 = _key1.currentContext?.size?.width;
-      _width2 = _key2.currentContext?.size?.width;
-      _width3 = _key3.currentContext?.size?.width;
-      _width4 = _key4.currentContext?.size?.width;
-      _width5 = _key5.currentContext?.size?.width;
-      _width6 = _key6.currentContext?.size?.width;
+      _lastPriceOptionWidth = _lastPriceOptionKey.currentContext?.size?.width;
+      _depthPriceOptionWidth = _depthPriceOptionKey.currentContext?.size?.width;
+      _countdownOptionWidth = _countdownOptionKey.currentContext?.size?.width;
+      _openOrdersOptionWidth = _openOrdersOptionKey.currentContext?.size?.width;
+      _orderHistoryOptionWidth = _orderHistoryOptionKey.currentContext?.size?.width;
+      _positionsOptionWidth = _positionsOptionKey.currentContext?.size?.width;
     });
   }
 
@@ -99,8 +99,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                   Positioned(
                     left: 0,
                     child: _checkBoxItem(context.l10n().last_price, //最新价
-                        key: _key1,
-                        width: _width1,
+                        key: _lastPriceOptionKey,
+                        width: _lastPriceOptionWidth,
                         isChecked:
                             ref.watch(klineParamsProvider)?.lastPriceDisplay ??
                                 false, onChangedItem: (value) {
@@ -118,8 +118,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                   ),
                   Positioned(
                     child: _checkBoxItem(context.l10n().count_down, //倒计时
-                        key: _key3,
-                        width: _width3,
+                        key: _countdownOptionKey,
+                        width: _countdownOptionWidth,
                         isChecked:
                             ref.watch(klineParamsProvider)?.countdownDisplay ??
                                 false, onChangedItem: (value) {
@@ -138,8 +138,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                   Positioned(
                     right: 0,
                     child: _checkBoxItem(context.l10n().depth_price, //盘口价格
-                        key: _key2,
-                        width: _width2,
+                        key: _depthPriceOptionKey,
+                        width: _depthPriceOptionWidth,
                         isChecked:
                             ref.watch(klineParamsProvider)?.depthPriceDisplay ??
                                 false, onChangedItem: (value) {
@@ -169,8 +169,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                   Positioned(
                     left: 0,
                     child: _checkBoxItem(context.l10n().current_ordering, //当前委托
-                        key: _key4,
-                        width: _width4,
+                        key: _openOrdersOptionKey,
+                        width: _openOrdersOptionWidth,
                         isChecked: ref
                                 .watch(klineParamsProvider)
                                 ?.currentEntrustDisplay ??
@@ -191,8 +191,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                   ),
                   Positioned(
                     child: _checkBoxItem(context.l10n().history_order, //历史委托
-                        key: _key5,
-                        width: _width5,
+                        key: _orderHistoryOptionKey,
+                        width: _orderHistoryOptionWidth,
                         isChecked: ref
                                 .watch(klineParamsProvider)
                                 ?.historyEntrustDisplay ??
@@ -214,8 +214,8 @@ class MSX_KlineFullscreenChartSettingWidgetState
                     child: Offstage(
                       offstage: widget.isSpot,
                       child: _checkBoxItem(context.l10n().hold_pos, //持有仓位
-                          key: _key6,
-                          width: _width6,
+                          key: _positionsOptionKey,
+                          width: _positionsOptionWidth,
                           isChecked:
                               ref.watch(klineParamsProvider)?.holdPosDisplay ??
                                   false, onChangedItem: (value) {

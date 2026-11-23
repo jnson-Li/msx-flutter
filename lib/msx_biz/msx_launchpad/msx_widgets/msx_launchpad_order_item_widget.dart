@@ -95,11 +95,11 @@ class MSXLaunchpadOrderItemWidget extends StatelessWidget {
           bottom: BorderSide(color: context.cvColors().divideSecondLine, width: 0.5),
         ),
       ),
-      child: _dataWidgets(context),
+      child: _buildOrderDetails(context),
     );
   }
 
-  Widget _dataWidgets(BuildContext context) {
+  Widget _buildOrderDetails(BuildContext context) {
     final interestCurrencyConfig = MSXCurrencyConfigRepository()
         .getCurrencyConfig(currency: model.interestCurrency ?? '');
     final currencyConfig = MSXCurrencyConfigRepository()
@@ -234,13 +234,13 @@ class MSXLaunchpadOrderItemShimmerWidget extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          ..._dataWidgets(context),
+          ..._buildPlaceholderRows(context),
         ],
       ),
     );
   }
 
-  List<Widget> _dataWidgets(BuildContext context) {
+  List<Widget> _buildPlaceholderRows(BuildContext context) {
     var list = [
       _shimmerRowWidget(context),
       const SizedBox(height: 8),
