@@ -20,6 +20,7 @@ class MSXSessionExpiryHandler {
     required this.pushToLogin,
     required this.hasLoginPage,
     required this.markLoginPage,
+    this.publishSilentLoggedOut,
     this.onCleanupError,
   });
 
@@ -38,6 +39,10 @@ class MSXSessionExpiryHandler {
 
   /// 广播登出事件并请求跳转登录页（订阅者清理账号数据，应用根节点统一导航）。
   final void Function() publishLoggedOut;
+
+  /// 登录入口后台探测确认 401 时广播登出事件（不拉起登录页）；
+  /// 入参 `resetRoute` 指示应用根节点是否回首页（处于认证流时为 false，离开认证流时为 true）。
+  final void Function(bool resetRoute)? publishSilentLoggedOut;
 
   final void Function() pushToLogin;
   final bool Function() hasLoginPage;
@@ -81,6 +86,22 @@ class MSXSessionExpiryHandler {
     if (!hasLoginPage() && !inAuthFlow) {
       _run('pushToLogin', pushToLogin);
       markLoginPage();
+    }
+  }
+
+  /// 处理经由非主请求链（如 H5 跳登录页时的服务端探测）确认的 401 会话失效：
+  /// 统一清理本地会话与 WebView 存储、标记当前失效已广播以防迟到 401 重复弹登录页，
+  /// 并向业务订阅者广播登出事件；若仍在认证流内则不重置路由栈，离开认证流则回首页但不重弹登录页。
+  void handleConfirmedExpiryWithoutLoginPush() {
+    final inAuthFlow = isAuthFlowActive();
+    _run('endRequestSession', endRequestSession);
+    _run('resetCountryPopTime', resetCountryPopTime);
+    _run('clearLocalAuth', clearLocalAuth);
+    _run('clearUserInfo', clearUserInfo);
+    _expiryPublished = true;
+    final publisher = publishSilentLoggedOut;
+    if (publisher != null) {
+      _run('publishSilentLoggedOut', () => publisher(!inAuthFlow));
     }
   }
 

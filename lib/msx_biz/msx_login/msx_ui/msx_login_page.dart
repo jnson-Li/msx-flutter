@@ -54,10 +54,22 @@ class MSXLoginPageState extends State<MSXLoginPage> {
   late final MSXEmailLoginFlow _flow;
   bool _showSuggestions = false;
   bool _passkeyBusy = false;
+  String? _initialToken;
+  bool _loginCompleted = false;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
   StreamSubscription<MSXLoginResume>? _loginResumeSubscription;
 
   bool get _busy => _flow.busy || _passkeyBusy;
+
+  /// 判断本次进入登录页后是否已完成新的登录：
+  /// 若进入登录页前本地已残留旧 token（如 H5 会话失效跳 App 登录页），
+  /// 不能仅凭“当前 token 非空”提前关闭登录页，必须收到登录成功事件或产生新 token。
+  bool _hasCompletedCurrentLogin() {
+    if (_loginCompleted) return true;
+    final currentToken = MSXUserInfoManager().getUserInfo()?.token;
+    if (currentToken == null || currentToken.isEmpty) return false;
+    return _initialToken == null || currentToken != _initialToken;
+  }
 
   // 判断当前是否应展示邮箱后缀候选：仅在第一步聚焦、输入非空且尚未构成完整合法邮箱时展示，使失焦后二次聚焦也能主动恢复列表。
   bool _shouldShowEmailSuggestions(String email, {bool? focused}) {
@@ -73,6 +85,9 @@ class MSXLoginPageState extends State<MSXLoginPage> {
   void initState() {
     super.initState();
     MSXLoginRouters.onLoginPageCreated(this);
+    final existingToken = MSXUserInfoManager().getUserInfo()?.token;
+    _initialToken =
+        (existingToken != null && existingToken.isNotEmpty) ? existingToken : null;
     _flow = MSXEmailLoginFlow(
       hasPassword: (email) => _securityService.getCheckPwd(userName: email),
       verify: () {
@@ -86,10 +101,16 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     // 监听全局登录成功事件，确保不论何种登录方式完成，登录页均自动退栈关闭，防止残留
     _loginStatusSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      if (event.isLogin && mounted) {
-        if (context.canPoPLocation(MSXLoginRouters.loginPage)) {
+      if (event.isLogin) {
+        _loginCompleted = true;
+        if (mounted && context.canPoPLocation(MSXLoginRouters.loginPage)) {
           loginPop(context);
         }
+      } else {
+        // 登录页停留期间若后台确认旧会话失效并登出，清空旧 token 快照，
+        // 避免后续任意新登录态判断受旧值干扰。
+        _loginCompleted = false;
+        _initialToken = null;
       }
     });
     // 监听重新登录/恢复意图事件：退栈保留登录页时，重置表单为邮箱输入或指定恢复步骤
@@ -127,6 +148,7 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     _flow.emailValid = valid;
     _flow.passwordStep = resume.passwordStep && valid;
     _flow.password = '';
+    _loginCompleted = false;
     _showSuggestions = false;
     if (mounted) setState(() {});
   }
@@ -163,10 +185,9 @@ class MSXLoginPageState extends State<MSXLoginPage> {
     MSXLoading.show();
     try {
       await _flow.submit();
-      // 登录认证流程完成后，若用户已取得登录凭据，立即关闭登录页回到上层界面，防止停留在输入密码步骤
+      // 登录认证流程完成后，若本次登录已取得有效凭据，立即关闭登录页回到上层界面，防止停留在输入密码步骤
       if (!mounted) return;
-      final token = MSXUserInfoManager().getUserInfo()?.token;
-      if (token != null && token.isNotEmpty) {
+      if (_hasCompletedCurrentLogin()) {
         if (context.canPoPLocation(MSXLoginRouters.loginPage)) {
           loginPop(context);
         }
@@ -244,10 +265,9 @@ class MSXLoginPageState extends State<MSXLoginPage> {
         faBizType: MSXFaBizType.login, model: result,
         puzzleValidateString: certificate, ifCloseLastPage: true,
         loginType: MSXLoginType.email);
-    // 2FA 验证路由挂起返回后，若用户已取得 Token 且登录页未关闭，自动关闭登录页回到主界面
+    // 2FA 验证路由挂起返回后，若本次登录已完成且登录页未关闭，自动关闭登录页回到主界面
     if (!mounted) return;
-    final token = MSXUserInfoManager().getUserInfo()?.token;
-    if (token != null && token.isNotEmpty) {
+    if (_hasCompletedCurrentLogin()) {
       if (context.canPoPLocation(MSXLoginRouters.loginPage)) {
         loginPop(context);
       }
@@ -295,9 +315,8 @@ class MSXLoginPageState extends State<MSXLoginPage> {
         _passwordFocus.requestFocus();
         return;
       }
-      // 通行密钥登录成功后，若用户已取得 Token 且登录页未关闭，自动关闭登录页回到主界面
-      final token = MSXUserInfoManager().getUserInfo()?.token;
-      if (token != null && token.isNotEmpty) {
+      // 通行密钥登录成功后，若本次登录已完成且登录页未关闭，自动关闭登录页回到主界面
+      if (_hasCompletedCurrentLogin()) {
         if (context.canPoPLocation(MSXLoginRouters.loginPage)) {
           loginPop(context);
         }
@@ -315,13 +334,13 @@ class MSXLoginPageState extends State<MSXLoginPage> {
   @override
   Widget build(BuildContext context) {
     // 顶栏只放返回和注册；主体滚动避让键盘，协议贴近底部安全区。
-    // 已完成登录认证时无条件允许 pop，防止退栈关闭被阻断；未登录时在密码步骤拦截返回键回退至邮箱步骤。
-    final isLogined = MSXUserInfoManager().isLogin();
+    // 已完成本次登录认证时无条件允许 pop，防止退栈关闭被阻断；未完成本次登录时在密码步骤拦截返回键回退至邮箱步骤。
+    final completedLogin = _hasCompletedCurrentLogin();
     return PopScope(
-      canPop: isLogined || (!_flow.passwordStep && !_busy),
+      canPop: completedLogin || (!_flow.passwordStep && !_busy),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (MSXUserInfoManager().isLogin()) {
+        if (_hasCompletedCurrentLogin()) {
           if (context.canPoPLocation(MSXLoginRouters.loginPage)) {
             loginPop(context);
           }

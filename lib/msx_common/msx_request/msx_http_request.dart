@@ -46,8 +46,39 @@ import 'package:msx/msx_widgets/msx_loading.dart';
 /// true 表示拦截这次并且处理报错 不在通用处理错误
 typedef ApiErrorHandler = bool Function(MSXJCBizError error);
 
+/// 判断会话探测响应是否明确表示服务端认定 Token 已失效。
+/// 与 [MSXDioWrapper.responseWrapper] 口径一致：HTTP 401/302，或 HTTP 200 且响应体 code == 401。
+bool isUnauthorizedSessionProbeResponse({
+  required int? statusCode,
+  required dynamic data,
+}) {
+  if (statusCode == 401 || statusCode == 302) {
+    return true;
+  }
+  if (statusCode != 200 || data == null) {
+    return false;
+  }
+  dynamic body = data;
+  if (body is String) {
+    try {
+      body = json.decode(body);
+    } catch (_) {
+      return false;
+    }
+  }
+  if (body is Map) {
+    final code = body['code'];
+    if (code == 401 || code == '401') {
+      return true;
+    }
+  }
+  return false;
+}
+
 class MSXRequest {
   late Dio _dio;
+  Dio? _sessionProbeDio;
+  static const _probeTokenExtraKey = '__msx_probe_token__';
   var headers = <String, String>{};
 
   MSXUserInfoModel? userInfo;
@@ -1188,9 +1219,61 @@ class MSXRequest {
             msxParseProxy(MSXDevToolConfig.proxyIp, MSXDevToolConfig.proxyPort),
       );
 
+  Dio _getSessionProbeDio() {
+    final existing = _sessionProbeDio;
+    if (existing != null) return existing;
+    final dio = createStandaloneDio(enableDebugTools: false);
+    dio.options.connectTimeout = const Duration(seconds: 5);
+    // createStandaloneDio 的前置拦截器会根据当前 userInfo 覆写 Authorization，
+    // 这里追加后置拦截器，固定写入发起探测时捕获的 token，防止竞态篡改探测凭据。
+    dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final probeToken = options.extra[_probeTokenExtraKey];
+        if (probeToken is String && probeToken.isNotEmpty) {
+          options.headers['Authorization'] = 'Bearer $probeToken';
+        }
+        return handler.next(options);
+      },
+    ));
+    _sessionProbeDio = dio;
+    return dio;
+  }
+
+  /// 静默校验指定 token 是否已收到服务端 401/302 失效响应：
+  /// 走独立 Dio 实例与 validateStatus，不触发全局错误提示、loading 或递归 401 处理。
+  Future<bool> isSessionTokenExpired(
+    String token, {
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    if (token.isEmpty) return false;
+    try {
+      final response = await _getSessionProbeDio().get<dynamic>(
+        _buildUrl('/ex/user/user/getUserInfo'),
+        options: Options(
+          extra: {_probeTokenExtraKey: token},
+          validateStatus: (_) => true,
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
+        ),
+      );
+      return isUnauthorizedSessionProbeResponse(
+        statusCode: response.statusCode,
+        data: response.data,
+      );
+    } catch (error) {
+      logger.w('登录入口会话校验异常: type=${error.runtimeType}');
+      return false;
+    }
+  }
+
   void configProxy() {
     _dio.httpClientAdapter.close(force: false);
     _dio.httpClientAdapter = _createNetworkAdapter();
+    final probeDio = _sessionProbeDio;
+    if (probeDio != null) {
+      probeDio.httpClientAdapter.close(force: false);
+      probeDio.httpClientAdapter = _createNetworkAdapter();
+    }
   }
 
   void resetProxy() => configProxy();
@@ -1247,6 +1330,9 @@ class MSXDioWrapper {
     resetCountryPopTime: () => MSXHomeRepository().setSetCountryPopTime(0),
     publishLoggedOut: () => eventBus
         .fire(MSXUserLoginStatusEvent(isLogin: false, toLoginPage: true)),
+    publishSilentLoggedOut: (resetRoute) => eventBus.fire(
+        MSXUserLoginStatusEvent(
+            isLogin: false, toLoginPage: false, resetRoute: resetRoute)),
     pushToLogin: () => pushToLogin(),
     hasLoginPage: () => hasInLoginPage,
     markLoginPage: () => hasInLoginPage = true,

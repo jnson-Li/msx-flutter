@@ -88,6 +88,11 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     /// 用户登录状态
     eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (!event.isLogin) {
+        if (!event.resetRoute) {
+          // 认证流内后台确认旧会话失效：触发方已完成本地清态，
+          // 保留事件让各业务订阅者清理内存态，但不重置路由栈、不复位登录防重标识。
+          return;
+        }
         // 用户退出登录：先复位登录防重标识，确保需要跳登录页时不会被尚未完成销毁的旧路由拦截
         MSXLoginRouters.hasInLoginPage = false;
         MSXUserCenterRepository().logoutClearData();

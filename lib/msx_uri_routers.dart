@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_router/msx_unavailable_routes.dart';
 import 'package:msx/msx_Routers.dart';
@@ -9,6 +11,7 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_manager/msx_login_entry_session_guard.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
@@ -35,6 +38,11 @@ String msxSpotMarginOrderDeepLink({String? bizType, String? product}) {
 }
 
 class MSXUriRouter {
+  MSXUriRouter({MSXLoginEntrySessionGuard? loginEntrySessionGuard})
+      : _loginEntrySessionGuard = loginEntrySessionGuard;
+
+  final MSXLoginEntrySessionGuard? _loginEntrySessionGuard;
+
   // 解析路由
   void parse(BuildContext context, String path,
       {Map<String, String>? queries}) {
@@ -74,7 +82,10 @@ class MSXUriRouter {
         MSXLoginRouters.startRegisterPage(context);
         break;
       case "/account/login":
+        // 先打开登录页避免网络探测阻塞页面跳转；若本地仍持有旧登录态，再在后台校验是否已 401 失效。
         MSXLoginRouters.startLoginPage(context);
+        unawaited((_loginEntrySessionGuard ?? MSXLoginEntrySessionGuard.instance)
+            .verifyCurrentSessionIfLoggedIn());
         break;
       case "/exchange-jc":
         context.push(MSXRouterManifest.smallExchangeXT);

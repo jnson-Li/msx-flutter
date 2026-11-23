@@ -12,6 +12,7 @@ class _Harness {
   bool loginPageShown = false;
 
   final calls = <String>[];
+  final silentResetRoutes = <bool>[];
   final cleanupErrors = <String>[];
 
   Object? clearLocalAuthError;
@@ -43,6 +44,11 @@ class _Harness {
     resetCountryPopTime: () => calls.add('resetCountryPopTime'),
     publishLoggedOut: () {
       calls.add('publishLoggedOut');
+      if (publishError != null) throw publishError!;
+    },
+    publishSilentLoggedOut: (resetRoute) {
+      calls.add('publishSilentLoggedOut');
+      silentResetRoutes.add(resetRoute);
       if (publishError != null) throw publishError!;
     },
     pushToLogin: () => calls.add('pushToLogin'),
@@ -255,6 +261,72 @@ void main() {
       expect(received, hasLength(1));
       expect(received.single.isLogin, isFalse);
       expect(received.single.toLoginPage, isTrue);
+    });
+  });
+
+  group('登录入口探测确认的 401（handleConfirmedExpiryWithoutLoginPush）', () {
+    test('处于认证流内确认失效时，完成清理并广播 resetRoute=false，不重弹登录页', () {
+      final h = _Harness()
+        ..sessionActive = true
+        ..authFlowActive = true;
+
+      h.handler.handleConfirmedExpiryWithoutLoginPush();
+
+      expect(h.calls, [
+        'endRequestSession',
+        'resetCountryPopTime',
+        'clearLocalAuth',
+        'clearUserInfo',
+        'publishSilentLoggedOut',
+      ]);
+      expect(h.silentResetRoutes, [false]);
+      expect(h.count('pushToLogin'), 0);
+
+      // 会话已标记失效且无活动 Token，迟到 401 不再弹登录页
+      h.authFlowActive = false;
+      h.handler.handle();
+      expect(h.count('pushToLogin'), 0);
+      expect(h.count('publishLoggedOut'), 0);
+    });
+
+    test('离开认证流后确认失效时，广播 resetRoute=true 回首页清理但仍不重弹登录页', () {
+      final h = _Harness()
+        ..sessionActive = true
+        ..authFlowActive = false;
+
+      h.handler.handleConfirmedExpiryWithoutLoginPush();
+
+      expect(h.silentResetRoutes, [true]);
+      expect(h.count('pushToLogin'), 0);
+    });
+
+    test('重新登录建立新会话后，后续真实 401 仍恢复正常广播跳转', () {
+      final h = _Harness()
+        ..sessionActive = true
+        ..authFlowActive = true;
+
+      h.handler.handleConfirmedExpiryWithoutLoginPush();
+
+      h.sessionActive = true;
+      h.authFlowActive = false;
+      h.handler.handle();
+
+      expect(h.count('publishLoggedOut'), 1);
+    });
+
+    test('清理步骤失败时上报且不阻塞后续步骤与事件广播', () {
+      final h = _Harness()
+        ..sessionActive = true
+        ..authFlowActive = true
+        ..clearLocalAuthError = StateError('mmkv unavailable');
+
+      expect(
+        h.handler.handleConfirmedExpiryWithoutLoginPush,
+        returnsNormally,
+      );
+      expect(h.cleanupErrors, ['clearLocalAuth']);
+      expect(h.count('clearUserInfo'), 1);
+      expect(h.silentResetRoutes, [false]);
     });
   });
 }
