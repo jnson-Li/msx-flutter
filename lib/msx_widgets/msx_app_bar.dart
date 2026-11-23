@@ -94,6 +94,7 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
                       )
                     : Container(),
                 SizedBox(
+                  width: double.infinity,
                   height: 44,
                   child: Stack(
                     alignment: AlignmentDirectional.centerStart,
