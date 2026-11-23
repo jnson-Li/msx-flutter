@@ -18,6 +18,15 @@ module UI
   def self.important(*); end
   def self.user_error!(message); raise message; end
 end
+module MSXIOSStoreArtifacts
+  def self.prepare(**); '/fixture/store artifacts'; end
+  def self.finish(**options)
+    $events << 'archive'
+    $archive_input = options[:ipa]
+    raise 'fixture archive failure' if $scenario == 'archive failure'
+    '/fixture/store artifacts/MSXPro.ipa'
+  end
+end
 def load_local_fastlane_env; end
 def sync_store_source!; end
 def local_display_build_sequence; nil; end
@@ -42,8 +51,13 @@ def latest_artifact(*)
   $events << 'find IPA'
   $scenario == 'missing IPA' ? nil : '/fixture/app.ipa'
 end
-def upload_to_testflight(**)
+def sh(*)
+  $events << 'verify privacy'
+  raise 'fixture privacy check failure' if $scenario == 'privacy failure'
+end
+def upload_to_testflight(**options)
   $events << 'upload'
+  $uploaded_ipa = options[:ipa]
   raise 'fixture upload failure' if $scenario == 'upload failure'
 end
 def notify_local_build(**); end
@@ -67,7 +81,8 @@ rescue => e
   error = e.message
 end
 puts JSON.generate(value: value, error: error, queries: $queries,
-                   events: $events, build_args: $build_args)
+                   events: $events, build_args: $build_args,
+                   archive_input: $archive_input, uploaded_ipa: $uploaded_ipa)
 ''';
 
   Future<Map<String, dynamic>> run(
@@ -113,13 +128,15 @@ puts JSON.generate(value: value, error: error, queries: $queries,
     });
   }
 
-  // 两个真实 lane 均覆盖成功、构建失败、缺失 IPA 和上传失败，确保上传始终发生在产物生成后。
+  // 两个真实 lane 均覆盖成功、构建失败、缺失 IPA 和上传失败；Store 另覆盖归档失败。
   for (final lane in ['ios', 'ios_store']) {
     for (final scenario in [
       'timestamp',
       'explicit',
       'build failure',
       'missing IPA',
+      if (lane == 'ios_store') 'privacy failure',
+      if (lane == 'ios_store') 'archive failure',
       'upload failure',
     ]) {
       test('$lane $scenario 不预查构建号，IPA 生成后再上传', () async {
@@ -136,6 +153,9 @@ puts JSON.generate(value: value, error: error, queries: $queries,
             contains(
                 '--build-number=${scenario == 'explicit' ? '1792731234' : '1792731600'}'));
         final events = data['events'] as List;
+        if (['build failure', 'missing IPA', 'privacy failure', 'archive failure'].contains(scenario)) {
+          expect(data['uploaded_ipa'], isNull);
+        }
         expect(
           data['build_args'],
           contains('--dart-define=MSX_PACKAGE_PURPOSE=${lane == 'ios' ? 'internal' : 'store'}'),
@@ -155,8 +175,31 @@ puts JSON.generate(value: value, error: error, queries: $queries,
         } else if (scenario == 'missing IPA') {
           expect(data['error'], contains('未找到 ipa 产物'));
           expect(events, ['build', 'find IPA']);
+        } else if (scenario == 'privacy failure') {
+          expect(data['error'], 'fixture privacy check failure');
+          expect(events, ['build', 'find IPA', 'verify privacy']);
+          expect(data['archive_input'], isNull);
+        } else if (scenario == 'archive failure') {
+          expect(data['error'], 'fixture archive failure');
+          expect(events, ['build', 'find IPA', 'verify privacy', 'archive']);
+          expect(data['archive_input'], '/fixture/app.ipa');
         } else {
-          expect(events, ['build', 'find IPA', 'upload']);
+          expect(events, [
+            'build',
+            'find IPA',
+            if (lane == 'ios_store') 'verify privacy',
+            if (lane == 'ios_store') 'archive',
+            'upload',
+          ]);
+          if (lane == 'ios_store') {
+            expect(data['archive_input'], '/fixture/app.ipa');
+          }
+          expect(
+            data['uploaded_ipa'],
+            lane == 'ios_store'
+                ? '/fixture/store artifacts/MSXPro.ipa'
+                : '/fixture/app.ipa',
+          );
           expect(data['error'],
               scenario == 'upload failure' ? 'fixture upload failure' : isNull);
         }

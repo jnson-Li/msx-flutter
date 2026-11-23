@@ -17,6 +17,14 @@ module UI
   def self.important(*); end
   def self.user_error!(message); raise message; end
 end
+module MSXIOSStoreArtifacts
+  def self.prepare(**options); $prepared = options; '/fixture/ios symbols'; end
+  def self.finish(**options)
+    $archived = options
+    raise 'fixture archive failure' if ENV['FIXTURE_ARCHIVE_FAILURE'] == 'true'
+    '/fixture/ios symbols/MSXPro.ipa'
+  end
+end
 def load_local_fastlane_env; end
 def sync_store_source!
   $sync_calls += 1
@@ -37,13 +45,16 @@ def with_ios_store_build_number(build_number, restore:)
 end
 def fvm_flutter(*); end
 def ensure_l10n_generated; end
-def fvm_flutter_build(args, **options); $signing_mode = options[:signing_mode]; $build_args = args; end
+def fvm_flutter_build(args, **options)
+  $signing_mode = options[:signing_mode]; $build_args = args
+  raise 'fixture build failure' if ENV['FIXTURE_BUILD_FAILURE'] == 'true'
+end
 def latest_artifact(*); '/tmp/mock-store.ipa'; end
 def sh(*args)
   $privacy_checks << args
   raise 'fixture privacy check failure' if ENV['FIXTURE_PRIVACY_FAILURE'] == 'true'
 end
-def upload_to_testflight(**); $uploads += 1; end
+def upload_to_testflight(**options); $uploads += 1; $uploaded_ipa = options[:ipa]; end
 def notify_local_build(**); $notifications += 1; end
 def system(*args); $opened << args; true; end
 class << Dir
@@ -67,12 +78,12 @@ puts JSON.generate(error: error, uploads: $uploads,
                    sync_calls: $sync_calls, sequence_calls: $sequence_calls,
                    restore_project: $restore_project,
                    build_number_options: $build_number_options,
-                   opened: $opened, signing_mode: $signing_mode,
-                   build_args: $build_args, privacy_checks: $privacy_checks)
+                   prepared: $prepared, archived: $archived, uploaded_ipa: $uploaded_ipa,
+                   privacy_checks: $privacy_checks, opened: $opened, signing_mode: $signing_mode, build_args: $build_args)
 ''';
 
   for (final scenario in ['local', 'ci', 'local devtool', 'ci devtool', 'development', 'ci development',
-    'invalid', 'sync failure', 'ci privacy failure']) {
+    'invalid', 'sync failure', 'ci build failure', 'ci archive failure', 'ci privacy failure']) {
     test('ios_store lane $scenario behavior', () async {
       final isCi = scenario == 'ci' || scenario.startsWith('ci ');
       final development = scenario.contains('development');
@@ -96,7 +107,9 @@ puts JSON.generate(error: error, uploads: $uploads,
           'CI_COMMIT_REF_PROTECTED': 'true',
           'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
           'FIXTURE_SYNC_FAILURE': scenario == 'sync failure' ? 'true' : '',
+          'FIXTURE_BUILD_FAILURE': scenario == 'ci build failure' ? 'true' : '',
           'FIXTURE_PRIVACY_FAILURE': scenario == 'ci privacy failure' ? 'true' : '',
+          'FIXTURE_ARCHIVE_FAILURE': scenario == 'ci archive failure' ? 'true' : '',
           ...{
             'APP_STORE_CONNECT_KEY_ID': 'fixture',
             'APP_STORE_CONNECT_ISSUER_ID': 'fixture',
@@ -125,26 +138,50 @@ puts JSON.generate(error: error, uploads: $uploads,
         expect(data['sync_calls'], 0);
         return;
       }
-      final privacyCheck = (data['privacy_checks'] as List).single as List;
-      expect(privacyCheck, [
-        'python3',
-        File('scripts/check_store_ipa_privacy.py').absolute.path,
-        '/tmp/mock-store.ipa',
-      ]);
+      if (scenario == 'ci build failure') {
+        expect(data['privacy_checks'], isEmpty);
+      } else {
+        expect(data['privacy_checks'], [[
+          'python3',
+          File('scripts/check_store_ipa_privacy.py').absolute.path,
+          '/tmp/mock-store.ipa',
+        ]]);
+      }
       if (scenario == 'ci privacy failure') {
         expect(data['error'], 'fixture privacy check failure');
         expect(data['uploads'], 0);
+        expect(data['opened'], isEmpty);
+        expect(data['archived'], isNull);
+        return;
+      }
+      // 编译或归档失败不得上传，也不能打开目录让失败包被当成交付件。
+      if (scenario.endsWith('build failure') ||
+          scenario.endsWith('archive failure')) {
+        expect(data['error'], 'fixture ${scenario.substring(3)}');
+        expect(data['uploads'], 0);
+        expect(data['opened'], isEmpty);
+        if (scenario.endsWith('build failure')) expect(data['archived'], isNull);
         return;
       }
       expect(data['error'], isNull);
       expect(data['sync_calls'], 1);
       expect(data['signing_mode'], development ? 'development' : isNull);
       expect(data['build_args'], contains('--flavor=store'));
+      expect(data['build_args'], contains('--obfuscate'));
+      expect(data['build_args'],
+          contains('--split-debug-info=/fixture/ios symbols/dart'));
+      expect(data['prepared']['build_number'], '1234567890');
+      expect(data['archived']['directory'], '/fixture/ios symbols');
+      expect(data['archived']['ipa'], '/tmp/mock-store.ipa');
+      expect(data['archived']['signing_mode'],
+          development ? 'development' : 'distribution');
       expect(data['build_args'], contains('--dart-define=MSXEnv=prd'));
       expect(data['build_args'], contains('--dart-define=MSX_PACKAGE_PURPOSE=store'));
       expect(data['build_args'], contains('--dart-define=ENABLE_DEVTOOL=false'));
       expect(data['build_args'], isNot(contains('--dart-define=ENABLE_DEVTOOL=true')));
       expect(data['uploads'], isCi ? 1 : 0);
+      expect(data['uploaded_ipa'],
+          isCi ? '/fixture/ios symbols/MSXPro.ipa' : isNull);
       expect(data['build_number_options'], {'explicit': null});
       expect(data['sequence_calls'], isCi ? 1 : 0);
       expect(data['restore_project'], !isCi);
@@ -159,7 +196,7 @@ puts JSON.generate(error: error, uploads: $uploads,
         expect(
           opened.any((command) =>
               command.first == 'open' &&
-              command.last.toString().endsWith('/build/ios/ipa')),
+              command.last == '/fixture/ios symbols'),
           isTrue,
         );
       }

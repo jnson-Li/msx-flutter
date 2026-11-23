@@ -16,6 +16,7 @@ void main() {
       'CONFIGURATION': 'Release-Store',
       'PLATFORM_NAME': 'iphoneos',
       'SKIP_CRASHLYTICS': 'false',
+      'DART_OBFUSCATION': 'false',
       'PODS_ROOT': '${temporary.path}/Pods',
       'TARGET_BUILD_DIR': '${temporary.path}/build',
       'UNLOCALIZED_RESOURCES_FOLDER_PATH': 'MSX.app',
@@ -115,6 +116,78 @@ exit "\${MOCK_EXIT:-0}"
     environment['MOCK_EXIT'] = '23';
     expect((await upload()).exitCode, 23);
   });
+
+  // 混淆构建真实执行两个上传入口，替身仅记录参数并模拟失败，不连接 Firebase。
+  for (final scenario in [
+    'success',
+    'missing symbols',
+    'empty symbols',
+    'missing uploader',
+    'validation failure',
+    'upload failure',
+    'native failure'
+  ]) {
+    test('obfuscated Flutter dSYM $scenario', () async {
+      environment['DART_OBFUSCATION'] = 'true';
+      final dwarf = File(
+          '${temporary.path}/symbols/App.framework.dSYM/Contents/Resources/DWARF/App');
+      dwarf.parent.createSync(recursive: true);
+      dwarf.writeAsStringSync(scenario == 'empty symbols' ? '' : 'fixture');
+      if (scenario == 'missing symbols') dwarf.deleteSync();
+      final uploader =
+          File('${temporary.path}/Pods/FirebaseCrashlytics/upload-symbols');
+      uploader.writeAsStringSync(r'''#!/bin/sh
+printf '%s\n' "$@" >> "$CAPTURE.flutter"
+case " $* " in
+  *" --validate "*) exit "${FLUTTER_VALIDATE_EXIT:-0}" ;;
+  *) exit "${FLUTTER_UPLOAD_EXIT:-0}" ;;
+esac
+''');
+      expect(Process.runSync('chmod', ['+x', uploader.path]).exitCode, 0);
+      if (scenario == 'missing uploader') uploader.deleteSync();
+      if (scenario == 'validation failure') {
+        environment['FLUTTER_VALIDATE_EXIT'] = '21';
+      }
+      if (scenario == 'upload failure') {
+        environment['FLUTTER_UPLOAD_EXIT'] = '22';
+      }
+      if (scenario == 'native failure') environment['MOCK_EXIT'] = '23';
+      final result = await upload();
+      if (scenario != 'success') {
+        expect(
+            result.exitCode,
+            {
+                  'validation failure': 21,
+                  'upload failure': 22,
+                  'native failure': 23,
+                }[scenario] ??
+                1);
+        if (scenario.startsWith('missing') ||
+            scenario == 'empty symbols' ||
+            scenario == 'validation failure') {
+          expect(File(environment['CAPTURE']!).existsSync(), isFalse);
+        }
+        return;
+      }
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final config = '${temporary.path}/build/MSX.app/GoogleService-Info.plist';
+      final symbols = '${temporary.path}/symbols/App.framework.dSYM';
+      expect(File('${environment['CAPTURE']}.flutter').readAsLinesSync(), [
+        '--build-phase',
+        '--validate',
+        '-gsp',
+        config,
+        '--',
+        symbols,
+        '--build-phase',
+        '-gsp',
+        config,
+        '--',
+        symbols,
+      ]);
+      expect(File(environment['CAPTURE']!).readAsLinesSync(), ['-gsp', config]);
+    });
+  }
 
   test(
       'MSX has one active upload phase after resource and framework processing',

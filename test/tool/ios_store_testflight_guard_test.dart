@@ -17,6 +17,10 @@ module UI
   def self.important(*); end
   def self.user_error!(message); raise message; end
 end
+module MSXIOSStoreArtifacts
+  def self.prepare(**); '/fixture/symbols'; end
+  def self.finish(**); '/fixture/archived.ipa'; end
+end
 def load_local_fastlane_env; end
 def sync_store_source!; end
 def local_display_build_sequence; '77'; end

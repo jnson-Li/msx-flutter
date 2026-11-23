@@ -10,6 +10,7 @@ require "open3"
 require_relative "devtool_config"
 require_relative "diagnostic_archive_build"
 require_relative "android_store_artifacts"
+require_relative "ios_store_artifacts"
 require_relative "../scripts/testflight_changelog_formatter"
 
 # ============================================================
@@ -599,9 +600,13 @@ lane :ios_store do |options|
   fvm_flutter(["pub", "get"])
   # Store lane 同样按需生成本地化代码。
   ensure_l10n_generated
+  # Store 的包体、Dart 符号及 Xcode 归档按构建隔离，避免再次打包覆盖线上排错资料。
+  symbols_directory = MSXIOSStoreArtifacts.prepare(root: PROJECT_ROOT, build_number: build_number)
   cmd = [
     "build", "ipa", "--release",
     "--flavor=store",
+    "--obfuscate",
+    "--split-debug-info=#{File.join(symbols_directory, 'dart')}",
     "--export-options-plist=#{File.join(PROJECT_ROOT, IOS_APPSTORE_EXPORT_OPTIONS)}",
     "--dart-define=MSXEnv=#{msx_env}",
     "--dart-define=ENABLE_DEVTOOL=#{enable_devtool}",
@@ -623,6 +628,12 @@ lane :ios_store do |options|
   UI.user_error!("❌ 未找到 ipa 产物（build/ios/ipa/）") if ipa.nil?
   sh "python3", File.join(PROJECT_ROOT, "scripts/check_store_ipa_privacy.py"), ipa
 
+  # 缺少任何必需符号时停止交付/上传，原始包和失败目录仍保留用于排查。
+  ipa = MSXIOSStoreArtifacts.finish(
+    root: PROJECT_ROOT, directory: symbols_directory, ipa: ipa,
+    build_number: build_number, version_name: build_name, signing_mode: signing_mode
+  )
+
   if ci_upload_testflight
     upload_to_testflight(
       api_key: api_key,
@@ -631,7 +642,7 @@ lane :ios_store do |options|
     )
     UI.success("✅ 已上传 TestFlight：#{File.basename(ipa)}")
   else
-    ipa_directory = File.join(PROJECT_ROOT, "build/ios/ipa")
+    ipa_directory = symbols_directory
     system("open", ipa_directory) if RUBY_PLATFORM.include?("darwin")
     UI.success("✅ #{signing_mode == 'development' ? '开发验证 IPA' : 'Store IPA'} 已生成并打开目录：#{ipa}")
   end

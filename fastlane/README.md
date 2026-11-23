@@ -67,6 +67,10 @@ Store 本地打包及 CI 上传 TestFlight 均不发送 Lark 通知。
 
 本地执行时先检查工作区干净并快进到当前分支的 upstream。本地 Store 不分配第四段展示序号、不读写 `.msx_local_build_sequence`，关于页显示 `1.10.1(秒级时间戳)`。Xcode 构建号只在构建期间临时写入，成功或失败均恢复原工程。CI 使用流水线检出的固定提交，保留原有展示序号和构建号写入方式。
 
+`ios_store` 固定启用 Flutter Dart 混淆（`--obfuscate`），每次构建在 `artifacts/ios-store/<构建号>-<唯一后缀>/` 保存独立交付目录，包括 `MSXPro.ipa`、`dart/*.symbols`、含原生和 Flutter dSYM 的 `MSX.xcarchive`，以及记录版本号、构建号、源码提交、签名模式和 IPA SHA-256 的 `build-info.json`。本地成功后打开此目录；缺少或为空的必要包体/符号会阻止交付及 CI 上传。重复使用构建号也不会覆盖旧符号，清理 `build/` 不影响此目录；该目录被 Git 忽略，发布时须连同符号备份到团队制品存储。开发签名验证同样开启混淆，但仍禁止上传 TestFlight。
+
+混淆的 `Release-Store` 真机包除既有原生符号上传外，还会同步验证并上传 `App.framework.dSYM`，失败会中止构建；显式设置 `SKIP_CRASHLYTICS=true` 时仍跳过上传，归档的符号可以后续补传。混淆只处理 Dart 编译符号，不改变 Swift/Objective-C 名称或加密资源。使用对应构建及架构的 Dart 符号还原文本堆栈，例如 `fvm flutter symbolize -i crash.txt -d artifacts/ios-store/<本次构建目录>/dart/app.ios-arm64.symbols`。普通 `ios` 内测入口不受影响；CI 中名称为 `ios_store_testflight` 的既有任务仍调用普通 `ios` lane，不在本次开启范围内。
+
 ### android
 
 ```sh
