@@ -3097,6 +3097,13 @@ def replace_project_references(path_mapping: Dict[str, str], dry_run: bool = Fal
             print("❌ 错误: 未找到映射文件，请先运行图片重组")
             return
 
+    # 迁移表使用新名称，旧仓库里仍可能引用替换前的资源路径。
+    path_mapping = dict(path_mapping)
+    for source, target in list(path_mapping.items()):
+        if source.startswith("assets/imageRes/coinvex_msx_"):
+            previous = source.replace("/coinvex_msx_", "/coinvex_jupay_", 1)
+            path_mapping.setdefault(previous, target)
+
     # 备份旧的 ASSETS_DART_FILE
     old_assets_file = ASSETS_DART_FILE
     old_assets_backup = ASSETS_DART_BACKUP_FILE

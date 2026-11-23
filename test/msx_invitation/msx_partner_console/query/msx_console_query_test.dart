@@ -257,7 +257,7 @@ void main() {
         l10n.partner_console_op_sell,
         l10n.partner_console_op_transfer_in,
         l10n.partner_console_op_transfer_out,
-        l10n.partner_console_op_jupay_sell,
+        l10n.partner_console_op_msx_sell,
       ];
       expect(MSXTransferLabels.opTypes, [0, 1, 2, 3, 4, 5, 6]);
       for (final opType in MSXTransferLabels.opTypes) {

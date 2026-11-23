@@ -147,7 +147,19 @@ void main() {
       expect(messages.containsKey('home_explore_msx'), isTrue);
       expect(messages.containsKey('home_explore_ju'), isFalse);
       expect(messages.containsKey('msx_card_apply_mine'), isTrue);
-      expect(messages.containsKey('jucard_apply_mine'), isFalse);
+      expect(
+        messages.keys.cast<String>().where((key) =>
+            key.startsWith('jucard_') || key.startsWith('@jucard_')),
+        isEmpty,
+        reason: file.path,
+      );
+      expect(
+        messages.keys.cast<String>().where((key) =>
+            key.startsWith('jupay_') || key.startsWith('@jupay_')),
+        isEmpty,
+        reason: file.path,
+      );
+      expect(messages.containsKey('@msxpay_home_banner_title_one'), isTrue);
     }
   });
 
@@ -158,6 +170,26 @@ void main() {
         .replaceFirst('.arb', '');
     final parts = language.split('_');
     final locale = Locale(parts.first, parts.length > 1 ? parts[1] : null);
+    testWidgets('$language 支付和卡片文案可通过新键读取', (tester) async {
+      final messages = jsonDecode(file.readAsStringSync()) as Map;
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: Lt.supportedLocales,
+        localizationsDelegates: Lt.localizationsDelegates,
+        home: Builder(builder: (context) {
+          expect(Lt.of(context).msxpay_payment, messages['msxpay_payment']);
+          expect(Lt.of(context).msx_card_type, messages['msx_card_type']);
+          expect(
+            MSXLocalizationUtils.getString(
+                context, 'msxpay_home_banner_title_one'),
+            messages['msxpay_home_banner_title_one'],
+          );
+          return const SizedBox.shrink();
+        }),
+      ));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('$language 后端原错误码直接显示翻译，无需别名映射', (tester) async {
       final messages = jsonDecode(file.readAsStringSync()) as Map;
       final values = <String, String>{};

@@ -133,7 +133,7 @@ class MSXTransferLabels {
       case 5:
         return l10n.partner_console_op_transfer_out;
       case 6:
-        return l10n.partner_console_op_jupay_sell;
+        return l10n.partner_console_op_msx_sell;
       default:
         return null;
     }

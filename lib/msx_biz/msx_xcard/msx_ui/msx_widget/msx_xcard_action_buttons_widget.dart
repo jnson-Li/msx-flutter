@@ -87,7 +87,7 @@ class MSXXCardActionButtonsWidget extends StatelessWidget {
             context: context,
             colors: colors,
             title: context.l10n().xcard_transfer,
-            iconAsset: MsximageAsset.assetSvgMsxPayTransfer,
+            iconAsset: MsximageAsset.assetSvgMsxTransfer,
             onTap: () {
               context.push('/global-transfer');
             },

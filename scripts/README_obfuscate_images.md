@@ -40,7 +40,7 @@ python3 scripts/refresh_resource_mappings.py --check
 
 找不到现存资源或存在多个候选的记录，从有效映射移入 `scripts/image_path_mapping.unresolved.json`，保留原查找键和待确认的 MSX 目标。后续补齐资源并重新生成常量后，再运行刷新工具即可重试这些记录。`--check` 仅检查是否需要刷新，不写文件。
 
-本次刷新后的路径映射、常量映射、常量到路径映射各有 1,154 条有效记录，MD5 映射有 1,152 条；每份映射各保留 173 条未解析记录。`msx_icons_coin_default` 的目标已按现有常量从 `.webp` 修正为 `.svg`。
+确认资源永久退役后，可从未解析报告各组的 `unresolvedMappings` 中删除对应记录，再运行刷新命令重新计算统计。
 
 验证：`fvm flutter test test/tool/refresh_resource_mappings_test.dart --reporter expanded` 的 6 项测试通过；`fvm dart analyze test/tool/refresh_resource_mappings_test.dart` 无问题；`python3 scripts/refresh_resource_mappings.py --check` 通过。测试覆盖准确匹配、扩展名变化、唯一内容匹配、缺失项恢复、歧义隔离及重复执行。
 
