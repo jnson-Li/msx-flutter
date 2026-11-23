@@ -401,7 +401,7 @@ class _MSXQuotaIndexCard extends StatelessWidget {
     final rawName = quote?.name.trim() ?? '';
     final name = rawName.isEmpty ? '--' : rawName;
     final percent = quote?.changePercent;
-    final color = _trendColor(context, percent?.toDouble() ?? 0);
+    final color = _trendColor(context, percent);
     return Container(
       height: 136,
       padding: const EdgeInsets.all(12),
@@ -577,8 +577,7 @@ class _MSXQuotaHoldingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rate = data?.rate250d;
-    final color =
-        _trendColor(context, (rate?.compareTo(Decimal.zero) ?? 0).toDouble());
+    final color = _trendColor(context, rate);
     final colors = context.cvColors();
     final rawName = data?.name ?? '';
     final name = rawName.isEmpty ? '--' : rawName;
@@ -1443,11 +1442,13 @@ class _MSXQuotaMacroEmpty extends StatelessWidget {
   }
 }
 
-Color _trendColor(BuildContext context, double changePercent) {
-  if (changePercent > 0) {
+Color _trendColor(BuildContext context, Decimal? change) {
+  // 用 Decimal 比较符号，不转 double：极小的非零值转 double 会下溢成 0，颜色就丢了。
+  final sign = change?.compareTo(Decimal.zero) ?? 0;
+  if (sign > 0) {
     return context.cvColors().positive;
   }
-  if (changePercent < 0) {
+  if (sign < 0) {
     return context.cvColors().negative;
   }
   return context.cvColors().textFirst;

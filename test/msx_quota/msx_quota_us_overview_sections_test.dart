@@ -401,6 +401,60 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('指数涨跌幅极小时按符号着色，不因转 double 下溢而丢色', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // 1e-400 超出 double 下限，toDouble() 会得到 0.0；Decimal 比较仍能保留符号。
+    // 展示文案按两位小数舍入后都是 0.00%，颜色只能靠符号区分。
+    await tester.pumpWidget(
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _FakeCelebritySource(),
+          indexSource: _TinyPercentIndexSource(),
+          macroSource: _ReadyMacroSource(),
+        ),
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('+0.00%'), findsOneWidget);
+    expect(find.text('-0.00%'), findsOneWidget);
+    expect(find.text('0.00%'), findsOneWidget);
+    expect(_textStyle(tester, '+0.00%').color, MSXColors.light().positive);
+    expect(_textStyle(tester, '-0.00%').color, MSXColors.light().negative);
+    // 真正为零时仍用中性色。
+    expect(_textStyle(tester, '0.00%').color, MSXColors.light().textFirst);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('名人持仓收益极小时同样按符号着色', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(SingleChildScrollView(
+        child: MSXQuotaOverviewSections(
+          celebritySource: _TinyRateCelebritySource(),
+          indexSource: _ReadyIndexSource(),
+          macroSource: _ReadyMacroSource(),
+        ),
+      )),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('+0.00%'), findsOneWidget);
+    expect(find.text('-0.00%'), findsOneWidget);
+    expect(_textStyle(tester, '+0.00%').color, MSXColors.light().positive);
+    expect(_textStyle(tester, '-0.00%').color, MSXColors.light().negative);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 TextStyle _textStyle(WidgetTester tester, String text) {
@@ -501,6 +555,43 @@ class _ReadyIndexSource implements MSXQuotaIndexSource {
   @override
   Future<MSXQuotaIndexOverview> fetchOverview() async {
     return MSXQuotaIndexOverview.parse(jsonDecode(_indexJson('Dow Jones')));
+  }
+}
+
+/// 三个指数的涨跌幅分别是极小的正数、极小的负数和 0。
+/// 用字符串下发，避免 JSON 数字先被解析成 double。
+class _TinyPercentIndexSource implements MSXQuotaIndexSource {
+  @override
+  Future<MSXQuotaIndexOverview> fetchOverview() async {
+    String entry(String symbol, String name, String percent) =>
+        '{"symbol":"$symbol","name":"$name","price":"100","openPrice":"0",'
+        '"changeValue":"0","changePercent":"$percent","updatedAt":10,'
+        '"trend":[{"timestamp":1,"value":1},{"timestamp":2,"value":2}]}';
+    return MSXQuotaIndexOverview.parse(jsonDecode(
+      '{"range":"1d","list":['
+      '${entry('I:DJI', 'Dow Jones', '1e-400')},'
+      '${entry('I:COMP', 'Nasdaq', '-1e-400')},'
+      '${entry('I:SPX', 'S&P 500', '0')}'
+      ']}',
+    ));
+  }
+}
+
+/// 两位名人的 250 日收益是极小的正数和负数。
+class _TinyRateCelebritySource implements MSXQuotaCelebritySource {
+  @override
+  Future<List<MSXQuotaCelebrity>> fetchTop() async {
+    return MSXQuotaCelebrity.parseList({
+      'list': [
+        {'id': 28, 'avatar': '', 'name': 'Tiny Up', 'rate_250d': '1e-400'},
+        {'id': 31, 'avatar': '', 'name': 'Tiny Down', 'rate_250d': '-1e-400'},
+      ],
+    });
+  }
+
+  @override
+  Future<MSXQuotaCelebrityChart> fetchChart({required int id}) async {
+    return const MSXQuotaCelebrityChart(points: []);
   }
 }
 
