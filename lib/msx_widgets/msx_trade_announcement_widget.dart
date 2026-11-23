@@ -115,7 +115,8 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
         children: [
           const SizedBox(width: 16,),
           SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxIconsHornTrumpetIcon, noDark: true),
+            ImagesIconAsset.assetSvgCircleFilledInfo,
+            key: const ValueKey('msx_trade_announcement_info_icon'),
             width: 16,
             height: 16,
             colorFilter: ColorFilter.mode(
@@ -131,15 +132,16 @@ class MSXTradeAnnouncementWidgetState extends State<MSXTradeAnnouncementWidget>
           const SizedBox(width: 16,),
           // 关闭按钮
           InkWell(
+            key: const ValueKey('msx_trade_announcement_close_button'),
             onTap: widget.onClose,
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
                 child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxIconsClose, noDark: true),
+                  ImagesIconAsset.assetSvgClose,
                   width: 16,
                   height: 16,
                   colorFilter: ColorFilter.mode(
-                      context.cvColors().textSecond, BlendMode.srcIn),
+                      context.cvColors().textFirst, BlendMode.srcIn),
                 ),
             ),
           ),

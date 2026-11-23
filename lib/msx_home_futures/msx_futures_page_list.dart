@@ -13,6 +13,7 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submissio
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_order_layout.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_trade_kline_layout_state.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_trade_kline_slot.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_recovery.dart';
@@ -3673,44 +3674,57 @@ class MSX_JCHomeFuturesPageListState
       // if (kDebugMode) {
       //   isShow = true;
       // }
+      final bool isDark = MSXKlineStockNoticeBanner.resolveIsDark(context);
+      final Color backgroundColor = isDark
+          ? MSXKlineStockNoticeBanner.darkBackgroundColor
+          : MSXKlineStockNoticeBanner.lightBackgroundColor;
+      final Color foregroundColor = isDark
+          ? MSXKlineStockNoticeBanner.darkTextColor
+          : MSXKlineStockNoticeBanner.lightTextColor;
       return Visibility(
         visible: isShow,
         child: Container(
-          padding:
-              const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: context.cvColors().mainA10,
-            borderRadius: BorderRadius.circular(4),
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              SvgPicture.asset(
-                MsximageAsset.assetSvgMsxIconsMainAlert,
-                height: 20,
-                width: 20,
+              SizedBox(
+                height: 18,
+                child: Center(
+                  child: SvgPicture.asset(
+                    ImagesIconAsset.assetSvgCircleFilledWarning,
+                    height: 16,
+                    width: 16,
+                    colorFilter: const ColorFilter.mode(
+                      MSXKlineStockNoticeBanner.warningIconColor,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(
-                width: 7,
-              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text.rich(
                   TextSpan(
-                    style: context.h4().copyWith(
-                          color: context.cvColors().main,
-                          fontWeight: FontWeight.w400,
-                          height: 15.24 / 12,
-                        ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      height: 18 / 12,
+                      color: foregroundColor,
+                    ),
                     children: [
                       TextSpan(
                         text: config.content ?? "",
                       ),
                       if (isMore)
                         TextSpan(
-                          text: context.l10n().learn_more,
+                          text: ' ${context.l10n().learn_more}',
                           style: const TextStyle(
-                            fontWeight: MSXFontWeightXT.medium,
                             decoration: TextDecoration.underline,
                           ),
                           recognizer: TapGestureRecognizer()
@@ -3722,17 +3736,27 @@ class MSX_JCHomeFuturesPageListState
                   ),
                 ),
               ),
-              InkWell(
+              const SizedBox(width: 8),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   setState(() {
                     _isShowMarketTips = false;
                   });
                 },
-                child: Image.asset(
-                  width: 14,
-                  height: 14,
-                  context.asset(
-                      MsximageAsset.assetWebpMsxIconsSearchCleanIcon),
+                child: SizedBox(
+                  height: 18,
+                  child: Center(
+                    child: SvgPicture.asset(
+                      ImagesIconAsset.assetSvgClose,
+                      width: 16,
+                      height: 16,
+                      colorFilter: ColorFilter.mode(
+                        foregroundColor,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],

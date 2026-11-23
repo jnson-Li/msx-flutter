@@ -555,9 +555,9 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
     return _resolvedTitle;
   }
 
-  bool _resolveIsDark(BuildContext context) {
+  static bool resolveIsDark(BuildContext context, {bool? isDarkOverride}) {
     if (isDarkOverride != null) {
-      return isDarkOverride!;
+      return isDarkOverride;
     }
     final appThemeMode = MSXAppInfoManager().appInfo?.themeMode;
     if (appThemeMode == 'dark') {
@@ -567,6 +567,10 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
       return false;
     }
     return Theme.of(context).brightness == Brightness.dark;
+  }
+
+  bool _resolveIsDark(BuildContext context) {
+    return resolveIsDark(context, isDarkOverride: isDarkOverride);
   }
 
   void _handleBannerTap(BuildContext context) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_popular_activity_widget.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_main_tips_warning_widget.dart';
 import 'package:msx/msx_widgets/msx_trade_announcement_widget.dart';
@@ -76,6 +78,23 @@ void main() {
       );
 
       expect(find.text('公告一：系统升级通知'), findsOneWidget);
+      final infoSvg = tester.widget<SvgPicture>(
+        find.byKey(const ValueKey('msx_trade_announcement_info_icon')),
+      );
+      expect(
+        (infoSvg.bytesLoader as SvgAssetLoader).assetName,
+        ImagesIconAsset.assetSvgCircleFilledInfo,
+      );
+      final closeSvg = tester.widget<SvgPicture>(
+        find.descendant(
+          of: find.byKey(const ValueKey('msx_trade_announcement_close_button')),
+          matching: find.byType(SvgPicture),
+        ),
+      );
+      expect(
+        (closeSvg.bytesLoader as SvgAssetLoader).assetName,
+        ImagesIconAsset.assetSvgClose,
+      );
       await tester.tap(find.byType(InkWell));
       expect(closed, isTrue);
 
