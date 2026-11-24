@@ -291,11 +291,6 @@ void pushTo(BuildContext context, {String? uri}) async {
         return;
       }
     }
-    if (uri == '$baseUrl/help') {
-      await pushToIntercom();
-      return;
-    }
-
     if (uri != null && uri.startsWith('${MSXRouteScheme.baseUri}/') == true) {
       MSXRouteNavigator.pushWithUri(uri);
     } else {

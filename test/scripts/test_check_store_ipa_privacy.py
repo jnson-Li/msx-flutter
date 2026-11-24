@@ -7,8 +7,11 @@ import unittest
 import zipfile
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts/check_store_ipa_privacy.py"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = PROJECT_ROOT / "scripts/check_store_ipa_privacy.py"
+MMKV_MANIFEST = PROJECT_ROOT / "ios/PrivacyManifests/MMKV/PrivacyInfo.xcprivacy"
 MANIFEST = plistlib.dumps({"NSPrivacyTracking": False})
+FRAMEWORKS = ("MMKV", "MMKVCore", "mmkv_ios")
 
 
 class StorePrivacyTest(unittest.TestCase):
@@ -27,7 +30,33 @@ class StorePrivacyTest(unittest.TestCase):
             )
 
     def test_accepts_all_embedded_manifests(self):
-        result = self.run_check({name: MANIFEST for name in ("MMKV", "MMKVCore", "mmkv_ios")})
+        manifests = {name: MMKV_MANIFEST.read_bytes() for name in FRAMEWORKS}
+        result = self.run_check(manifests)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_empty_or_non_array_accessed_api_types_in_each_framework(self):
+        for api_types in ([], "invalid"):
+            with self.subTest(api_types=api_types):
+                invalid = plistlib.dumps(
+                    {"NSPrivacyTracking": False, "NSPrivacyAccessedAPITypes": api_types}
+                )
+                result = self.run_check(dict.fromkeys(FRAMEWORKS, invalid))
+                self.assertEqual(result.returncode, 1)
+                for framework in FRAMEWORKS:
+                    self.assertIn(
+                        f"{framework}.framework/PrivacyInfo.xcprivacy", result.stderr
+                    )
+                self.assertIn("NSPrivacyAccessedAPITypes", result.stderr)
+
+    def test_accepts_a_manifest_with_a_declared_accessed_api(self):
+        manifest = plistlib.dumps({
+            "NSPrivacyTracking": False,
+            "NSPrivacyAccessedAPITypes": [{
+                "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+                "NSPrivacyAccessedAPITypeReasons": ["C617.1"],
+            }],
+        })
+        result = self.run_check(dict.fromkeys(FRAMEWORKS, manifest))
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_reports_missing_and_invalid_manifests(self):

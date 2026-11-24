@@ -16,6 +16,7 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_router/msx_native_route_handler.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_router/msx_uri_router_bridge.dart';
 import 'package:msx/msx_routers_host.dart';
@@ -38,7 +39,7 @@ void main() {
     await MMKV.initialize(rootDir: 'customer-support-route-test');
   });
 
-  testWidgets('客服链接打开 Intercom，充值常见问题打开站内帮助中心', (tester) async {
+  testWidgets('独立客服和帮助路由分流，充值常见问题仍打开站内帮助中心', (tester) async {
     // 挂载实际 URI 路由，拦截 Intercom 原生调用并使用匿名会话隔离网络。
     const channel = MethodChannel('maido.io/intercom');
     final calls = <String>[];
@@ -78,6 +79,7 @@ void main() {
         child: MaterialApp.router(
           routerConfig: router,
           builder: EasyLoading.init(),
+          locale: const Locale('en'),
           localizationsDelegates: Lt.localizationsDelegates,
           supportedLocales: Lt.supportedLocales,
         ),
@@ -86,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final handled = await MSXUriRouterBridge.handlePushLink(
-      '${MSXRouteScheme.baseUri}/help',
+      'msxpro://app.com/support',
     );
     await tester.pumpAndSettle();
     expect(handled, isTrue);
@@ -95,13 +97,44 @@ void main() {
 
     pushTo(
       Global.navigatorKey.currentContext!,
-      uri: '${MSXRouteScheme.legacyBaseUri}/help',
+      uri: '${MSXRouteScheme.legacyBaseUri}/support',
     );
     await tester.pumpAndSettle();
     expect(calls.where((method) => method == 'displayMessages'), hasLength(2));
     expect(webRequests, isEmpty);
+
+    expect(
+      await MSXUriRouterBridge.handlePushLink('msxpro://app.com/help'),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(router.location, MSXRouterManifest.webViewPage);
+    expect(webRequests.last.url, MSXHelpCenter.helpCenterUrl);
+    router.pop();
+    await tester.pumpAndSettle();
+
+    pushTo(
+      Global.navigatorKey.currentContext!,
+      uri: '${MSXRouteScheme.legacyBaseUri}/help',
+    );
+    await tester.pumpAndSettle();
+    expect(router.location, MSXRouterManifest.webViewPage);
+    expect(webRequests.last.url, MSXHelpCenter.helpCenterUrl);
+    expect(webRequests, hasLength(2));
+    expect(calls.where((method) => method == 'displayMessages'), hasLength(2));
+    router.pop();
+    await tester.pumpAndSettle();
+
+    // 路由测试页直接走原生路由处理器。
+    MSXNativeRouteHandler.handleNativeUri(
+      Global.navigatorKey.currentContext!,
+      'msxpro://app.com/support',
+    );
+    await tester.pumpAndSettle();
+    expect(calls.where((method) => method == 'displayMessages'), hasLength(3));
     final faq = find.byType(MSXWalletsRechargeQuestion);
     final strings = Lt.of(tester.element(faq));
+    expect(find.text('Help Center'), findsOneWidget);
     for (final oldQuestion in [
       strings.recharge_fast_question_list_one,
       strings.recharge_fast_question_list_two,
@@ -113,7 +146,7 @@ void main() {
     await tester.tap(find.text(strings.jc_help_center));
     await tester.pumpAndSettle();
     expect(router.location, MSXRouterManifest.webViewPage);
-    expect(webRequests.single.url, MSXHelpCenter.helpCenterUrl);
+    expect(webRequests.last.url, MSXHelpCenter.helpCenterUrl);
     router.pop();
     await tester.pumpAndSettle();
 
@@ -139,7 +172,7 @@ void main() {
           false,
         ),
         isFalse);
-    expect(calls.where((method) => method == 'displayMessages'), hasLength(2));
+    expect(calls.where((method) => method == 'displayMessages'), hasLength(3));
     expect(router.location, '/');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

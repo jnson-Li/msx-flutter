@@ -82,8 +82,7 @@ class MSXUriRouterBridge {
       if (parsedUri == null || !MSXRouteScheme.isInternalUri(parsedUri)) {
         return false;
       }
-      final baseUrl = '${parsedUri.scheme}://${MSXRouteScheme.authority}';
-      
+
       // 获取正确的上下文
       final navigatorState = Global.navigatorKey.currentState;
       if (navigatorState == null) {
@@ -96,10 +95,6 @@ class MSXUriRouterBridge {
         GoRouter.of(context);
       } catch (e) {
         return false;
-      }
-      if (uri == '$baseUrl/help') {
-        pushToIntercom();
-        return true;
       }
       // 使用 MSXNativeRouteHandler 处理 URI
       MSXNativeRouteHandler.handleNativeUri(context, uri);

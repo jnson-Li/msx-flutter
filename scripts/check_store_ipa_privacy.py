@@ -36,6 +36,14 @@ def check_ipa(path):
                 continue
             if not isinstance(manifest, dict) or not manifest:
                 errors.append(f"Expected a nonempty privacy dictionary: {entry}")
+                continue
+
+            if "NSPrivacyAccessedAPITypes" in manifest:
+                api_types = manifest["NSPrivacyAccessedAPITypes"]
+                if not isinstance(api_types, list) or not api_types:
+                    errors.append(
+                        f"NSPrivacyAccessedAPITypes must be omitted or a nonempty array: {entry}"
+                    )
 
     if errors:
         raise ValueError("\n".join(errors))

@@ -32,6 +32,8 @@ Android、iOS 统一使用 RN 项目的 EngageLab MTPush，同时支持 Intercom
 
 ## App 客服入口与帮助中心迁移
 
+在线客服会话使用 `msxpro://app.com/support`。帮助中心使用 `msxpro://app.com/help`。两个链接均无需参数。
+
 | 入口 | 旧行为 | 当前行为 |
 | --- | --- | --- |
 | 首页在线客服、登录页客服、App 客服链接 | 使用客服入口 | 打开 Intercom 消息页 |

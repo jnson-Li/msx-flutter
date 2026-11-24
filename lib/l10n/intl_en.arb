@@ -3538,7 +3538,7 @@
     "jc_estimated_margin": "Estimated Margin",
     "jc_event": "事件",
     "jc_freeze": "Freeze",
-    "jc_help_center": "Support",
+    "jc_help_center": "Help Center",
     "jc_here": " this link.",
     "@jc_here": {
         "description": "这里 （非中文前面有空格）"

@@ -3,6 +3,8 @@ class MSXRouteScheme {
   static const String scheme = 'msxpro';
   static const String authority = 'app.com';
   static const String baseUri = '$scheme://$authority';
+  static const String helpUri = '$baseUri/help';
+  static const String supportUri = '$baseUri/support';
 
   /// 推送链接与应用内部链接统一使用同一 Scheme。
   static const Set<String> acceptedSchemes = {scheme};
