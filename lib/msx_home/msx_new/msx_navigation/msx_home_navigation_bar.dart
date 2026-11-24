@@ -10,6 +10,7 @@ import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_controll
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -332,16 +333,33 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
                     clipBehavior: Clip.none,
                     children: [
                       const MSXHomeNavigationNotifyIcon(),
-                      // 通知入口展示站内通知未读条数（大于 99 显示 99+）。
+                      // 个位圆标的中心贴近铃铛右上角，多位数字向左扩展。
                       Obx(() {
+                        final unreadCount = controller.haveUnReadNotify.value;
                         return Positioned(
-                          top: 0,
-                          right: 0,
+                          top: -6,
+                          right: -6,
                           child: Visibility(
-                            visible: controller.haveUnReadNotify.value > 0,
-                            child: _redDotWithNumber(
-                              context,
-                              controller.haveUnReadNotify.value,
+                            visible: unreadCount > 0,
+                            child: Container(
+                              height: 14,
+                              constraints: const BoxConstraints(minWidth: 14),
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: MSXJCBaseColor.red4,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                unreadCount > 99 ? '99+' : '$unreadCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0,
+                                  height: 1,
+                                ),
+                              ),
                             ),
                           ),
                         );
@@ -358,7 +376,7 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
   }
 }
 
-// Render a compact red pill that matches the notification badge and caps large counts.
+// 客服入口的未读角标，大于 99 时显示 99+。
 Widget _redDotWithNumber(BuildContext context, int number) {
   final text = number > 99 ? '99+' : '$number';
   final badgeWidth = text.length > 2 ? 26.0 : (text.length == 1 ? 16.0 : 20.0);

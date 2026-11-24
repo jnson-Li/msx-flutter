@@ -7,6 +7,7 @@ import 'package:msx/l10n/msx_supported_locales.dart';
 import 'package:msx/main.dart' show kGlobalRef;
 import 'package:msx/msx_common/msx_asset_cache.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
+import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_action_icons.dart';
 import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_bar.dart';
 import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_controller.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -78,5 +79,36 @@ void main() {
     controller.haveUnReadNotify.value = 0;
     await tester.pump();
     expect(find.text('99+'), findsNothing);
+  });
+
+  testWidgets('站内通知角标贴在铃铛右上角，个位为圆形，多位向左扩展', (tester) async {
+    await pumpNavBar(tester);
+
+    Finder badgeFor(String label) => find
+        .ancestor(of: find.text(label), matching: find.byType(DecoratedBox))
+        .first;
+
+    controller.haveUnReadNotify.value = 1;
+    await tester.pump();
+
+    final bell = tester.getRect(find.byKey(MSXHomeNavigationNotifyIcon.iconKey));
+    final singleDigitBadge = badgeFor('1');
+    final singleDigitRect = tester.getRect(singleDigitBadge);
+    final decoration =
+        tester.widget<DecoratedBox>(singleDigitBadge).decoration as BoxDecoration;
+    expect(singleDigitRect.size, const Size(14, 14));
+    expect(singleDigitRect.topRight, bell.topRight + const Offset(6, -6));
+    expect(decoration.color, const Color(0xFFEF4444));
+    expect(decoration.borderRadius, BorderRadius.circular(7));
+    expect(tester.widget<Text>(find.text('1')).style?.color, Colors.white);
+    expect(tester.getCenter(find.text('1')), singleDigitRect.center);
+
+    controller.haveUnReadNotify.value = 120;
+    await tester.pump();
+
+    final cappedRect = tester.getRect(badgeFor('99+'));
+    expect(cappedRect.topRight, singleDigitRect.topRight);
+    expect(cappedRect.height, singleDigitRect.height);
+    expect(cappedRect.width, greaterThan(singleDigitRect.width));
   });
 }
