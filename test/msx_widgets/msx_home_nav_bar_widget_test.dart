@@ -43,12 +43,12 @@ void main() {
             ? MsximageAsset.assetSvgMsxIconsNavTabTradeActive
             : MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
         label: 'Tab $index',
-        iconSize: index == 2 ? 44 : 24,
+        iconSize: index == 2 ? kMSXMainTradeIconSize : 24,
       ),
     );
 
     // 模拟带 Home Indicator 的设备，验证安全区仍计入导航栏，同时 Trade
-    // 图标上探的 13px 不再挤占正文，并能在导航栏边界外响应点击。
+    // 图标上探的 3px 不再挤占正文，并能在导航栏边界外响应点击。
     await tester.pumpWidget(MaterialApp(
       home: MediaQuery(
         data: const MediaQueryData(
@@ -79,14 +79,15 @@ void main() {
 
     expect(navRect.height, 52 + 34);
     expect(bodyRect.bottom, navRect.top);
-    expect(tradeRect.top, navRect.top - 13);
+    // 交易图标按 34×34 展示，上探高度由 kMSXMainTradeOverflow 约定
+    expect(tradeRect.top, navRect.top - kMSXMainTradeOverflow);
 
-    await tester.tapAt(Offset(tradeRect.center.dx, navRect.top - 6));
+    await tester.tapAt(Offset(tradeRect.center.dx, navRect.top - 1));
     await tester.pump();
     expect(selectedIndex, 2);
 
     // 上探区域只有实际 Trade 图标拦截点击，两侧仍由页面内容正常响应。
-    await tester.tapAt(Offset(20, navRect.top - 6));
+    await tester.tapAt(Offset(20, navRect.top - 1));
     await tester.pump();
     expect(bodyTapCount, 1);
     expect(tester.takeException(), isNull);
@@ -126,7 +127,14 @@ void main() {
 
     // 验证底部5个Tab配置：第4个Tab已替换为钱包（使用 wallet.svg），不再展示“资讯”
     expect(builtTabs, hasLength(5));
-    expect(builtTabs[kMSXMainXcardTabIndex].label, '钱包');
+    // 交易 Tab 图标 34×34，其余 4 个 Tab 为 24×24
+    expect(builtTabs[kMSXMainTradeTabIndex].iconSize, 34);
+    expect(builtTabs[kMSXMainTradeTabIndex].iconSize, kMSXMainTradeIconSize);
+    for (final index in [0, 1, 3, 4]) {
+      expect(builtTabs[index].iconSize, 24, reason: 'tab $index');
+    }
+    // 即使在中文语言环境下，第4个Tab文案也固定为英文 Xcard
+    expect(builtTabs[kMSXMainXcardTabIndex].label, 'Xcard');
     expect(
       builtTabs[kMSXMainXcardTabIndex].path,
       ImagesIconAsset.assetSvgWallet,
@@ -135,7 +143,8 @@ void main() {
       builtTabs[kMSXMainXcardTabIndex].activePath,
       ImagesIconAsset.assetSvgWallet,
     );
-    expect(find.text('钱包'), findsOneWidget);
+    expect(find.text('Xcard'), findsOneWidget);
+    expect(find.text('钱包'), findsNothing);
     expect(find.text('资讯'), findsNothing);
     expect(
       resolveMSXMainBottomTabTrackName(kMSXMainXcardTabIndex),

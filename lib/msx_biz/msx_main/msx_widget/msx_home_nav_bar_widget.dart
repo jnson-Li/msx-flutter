@@ -12,6 +12,9 @@ const int kMSXMainTradeTabIndex = 2;
 const int kMSXMainXcardTabIndex = 3;
 const int kMSXMainAssetsTabIndex = 4;
 
+/// 底部第 4 个 Tab（XCard 入口）的固定展示文案，不随语言切换
+const String kMSXMainXcardTabLabel = 'Xcard';
+
 /// 主页底部需要登录才可切入的 Tab 索引集合（钱包 XCard 与资产 Tab）
 const Set<int> kMSXMainLoginRequiredTabIndices = <int>{
   kMSXMainXcardTabIndex,
@@ -37,13 +40,14 @@ List<MSXNavItemData> buildMSXMainNavTabs(BuildContext context) {
       path: MsximageAsset.assetSvgMsxIconsNavTabTradeInactive,
       activePath: MsximageAsset.assetSvgMsxIconsNavTabTradeActive,
       label: context.l10n().home_trade,
-      iconSize: 44,
+      iconSize: kMSXMainTradeIconSize,
       lottieKey: 'trade',
     ),
-    MSXNavItemData(
+    const MSXNavItemData(
       path: ImagesIconAsset.assetSvgWallet,
       activePath: ImagesIconAsset.assetSvgWallet,
-      label: context.l10n().wallet,
+      // 产品要求：第 4 个 Tab 固定显示英文品牌名 Xcard，不参与多语言翻译
+      label: kMSXMainXcardTabLabel,
       lottieKey: 'wallet',
     ),
     MSXNavItemData(
@@ -84,8 +88,14 @@ String resolveMSXMainAppTabEventType(int tabIndex) {
 /// Figma Tabbar Container 高度
 const double _kTabBarHeight = 52;
 
-/// 交易 44px 圆标探出 Container 的高度（实例 y = -13）
-const double _kTradeOverflow = 13;
+/// 交易 Tab 图标展示尺寸（设计稿 34×34）
+const double kMSXMainTradeIconSize = 34;
+
+/// 交易 34px 圆标探出 Container 的高度。
+/// 交易 Tab 列高 = 图标 34 + 间距 4 + 文字行高 13 = 51，
+/// 而 Container 可用高度 = 52 - 底部内边距 4 = 48，故探出 51 - 48 = 3。
+/// 修改图标尺寸时需同步调整（旧值 44 对应 13）。
+const double kMSXMainTradeOverflow = 3;
 
 /// 首页底部导航控件
 class MSXHomeNavBarWidget extends StatefulWidget {
@@ -157,9 +167,9 @@ class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
     final bottomInset = max(mediaQuery.padding.bottom, mediaQuery.viewPadding.bottom);
     final bg = context.cvColors().bgFirst;
     // 导航栏根节点只向 Scaffold 申报标准容器高度，避免 Trade 图标上探的
-    // 13px 提前截断页面内容；根节点同时接管溢出区域的命中测试。
+    // 部分（kMSXMainTradeOverflow）提前截断页面内容；根节点同时接管溢出区域的命中测试。
     return _OverflowHitTestStack(
-      overflowTop: _kTradeOverflow,
+      overflowTop: kMSXMainTradeOverflow,
       clipBehavior: Clip.none,
       children: [
         SizedBox(
@@ -179,8 +189,8 @@ class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
         Positioned(
           left: 0,
           right: 0,
-          top: -_kTradeOverflow,
-          height: _kTradeOverflow + _kTabBarHeight,
+          top: -kMSXMainTradeOverflow,
+          height: kMSXMainTradeOverflow + _kTabBarHeight,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Row(
@@ -219,7 +229,7 @@ class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
 /// 允许 Trade 图标在导航栏标准高度上方绘制并响应点击。
 ///
 /// Flutter 默认只会在 RenderBox 自身范围内继续对子节点做命中测试；导航栏缩短
-/// 13px 后，普通 Stack 会导致 Trade 图标上探部分可见但无法点击。
+/// 上探高度后，普通 Stack 会导致 Trade 图标上探部分可见但无法点击。
 class _OverflowHitTestStack extends Stack {
   const _OverflowHitTestStack({
     required this.overflowTop,
