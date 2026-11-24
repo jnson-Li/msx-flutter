@@ -1,6 +1,8 @@
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
-import 'package:msx/msx_untils/msx_help_center.dart';
+import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
+import 'package:msx/msx_notifications/msx_notification_detail_page.dart';
+import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'dart:async';
 import 'msx_unified_search.dart';
 import 'package:collection/collection.dart';
@@ -75,7 +77,7 @@ class MSXSearchPageState extends State<MSXSearchPage>
   late final MSXSearchFuturesTickers _futuresTickers;
   final _futuresQuotesRevision = ValueNotifier<int>(0);
   late final MSXSearchPageViewModal _searchViewModal =
-      MSXSearchPageViewModal(_searchRepository, _spotApiRepository);
+      createSearchViewModal();
 
   // 合约的行情数据
   List<MSXFuturesTickerModel>? futuresUTickers;
@@ -113,10 +115,20 @@ class MSXSearchPageState extends State<MSXSearchPage>
   int _searchRenderVersion = 0;
   int _lastSearchTab = 0;
   int _historyMutationVersion = 0;
+  MSXUnifiedSearchResult? _renderedSearchResult;
+  Set<String> _renderedSearchTabs = {};
 
   @protected
   MSXUnifiedSearchRepository createUnifiedSearchRepository() =>
       MSXUnifiedSearchRepository();
+
+  @protected
+  MSXSearchPageViewModal createSearchViewModal() =>
+      MSXSearchPageViewModal(_searchRepository, _spotApiRepository);
+
+  @protected
+  MSXNotificationsRepository createAnnouncementDetailRepository() =>
+      MSXNotificationsRepository();
 
   List<String> get _searchTabs => [
     'all', 'spot_rwa', 'spot',
@@ -246,15 +258,19 @@ class MSXSearchPageState extends State<MSXSearchPage>
         ValueListenableBuilder<int>(valueListenable: _futuresQuotesRevision,
           builder: (_, revision, child) => _futureSearchResult()),
         MSXSearchArticleList(items: _insightResults, keyword: controller.text,
-          heading: context.l10n().news_m_point_title,
           onTap: _openInsight),
         MSXSearchArticleList(items: _announcementResults, keyword: controller.text,
           onTap: _openAnnouncement),
-      ].map(_searchBody).toList());
+      ].asMap().entries.map((entry) =>
+        _searchBody(entry.value, _searchTabs[entry.key])).toList());
   }
 
   // 请求期间保留 Tab，支持继续切换分类；错误态允许按当前分类重试。
-  Widget _searchBody(Widget child) {
+  Widget _searchBody(Widget child, String tab) {
+    // 请求新分类时保留其他已呈现分类，切回缓存不必等待请求或加载页退场。
+    if (_renderedSearchTabs.contains(tab)) {
+      return child;
+    }
     if (_searchLoading) {
       return const Center(child: MSXLogoLoadingIndicator());
     }
@@ -306,14 +322,23 @@ class MSXSearchPageState extends State<MSXSearchPage>
     MSXNewsPointRouters.openDetail(context, id);
   }
 
-  // 全部预览与公告分类共用公开详情入口，字段无效时留在搜索页并提示。
+  // 全部预览与公告分类复用通知的站内详情；优先传公告 uniqueId，兼容 id。
+  // 不再依赖帮助中心路径字段；标识无效时保留搜索结果并提示。
   void _openAnnouncement(MSXSearchArticleData item) {
-    final url = MSXHelpCenter.announcementUrl(item.metadata);
-    if (url == null) {
+    final rawId = item.metadata['uniqueId'] ?? item.metadata['id'];
+    final id = rawId is String || rawId is int ? rawId.toString().trim() : '';
+    if (id.isEmpty || RegExp(r'[\x00-\x1f\x7f]').hasMatch(id)) {
       XCMToast.message(context.l10n().set_failed);
       return;
     }
-    pushToWebView(url: url, title: item.title);
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.push(context, MSXPerformancePageRoute(
+      builder: (_) => MSXNotificationDetailPage(
+        letterId: id,
+        pageTitle: context.l10n().notification_important_announcements,
+        repository: createAnnouncementDetailRepository(),
+      ),
+    ));
   }
 
   Widget _marketResultRow(MSXSearchItemUiData item, MSXSearchItemCallBack onTap) {
@@ -505,6 +530,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
     _searchDebounce?.cancel();
     if (text.trim().isEmpty) _rememberKeyword(_searchSession.keyword);
     _searchSession.setKeyword(text);
+    _renderedSearchResult = null;
+    _renderedSearchTabs = {};
     _searchRenderVersion++;
     safeSetState(() {
       _searchLoading = text.trim().isNotEmpty;
@@ -525,11 +552,20 @@ class MSXSearchPageState extends State<MSXSearchPage>
     _rememberKeyword(_searchSession.keyword);
     final version = ++_searchRenderVersion;
     final tab = _searchTabs[_tabControllerSearchResult.index];
-    safeSetState(() { _searchLoading = true; _searchFailed = false; });
+    // 已呈现的缓存直接复用，避免切 Tab 时再次等待收藏等依赖并闪出 loading。
+    // 版本仍先递增，防止此前分类的迟到结果覆盖当前页面；空分类同样可复用。
+    final cached = _searchSession.isLoaded(tab);
+    if (cached && identical(_renderedSearchResult, _searchSession.result)) {
+      safeSetState(() { _searchLoading = false; _searchFailed = false; });
+      return;
+    }
+    safeSetState(() { _searchLoading = !cached; _searchFailed = false; });
     try {
       await _searchSession.ensure(tab);
       if (!mounted || version != _searchRenderVersion) return;
-      final groups = _searchSession.result.groups;
+      final result = _searchSession.result;
+      final renderedTabs = _searchTabs.where(_searchSession.isLoaded).toSet();
+      final groups = result.groups;
       final spot = await _searchViewModal.unifiedItems('spot', groups['spot'] ?? [],
         favorites: {for (final row in _spotFavoriteList ?? <MSXSpotSymbolStar>[]) row.symbol ?? ''});
       final rwa = await _searchViewModal.unifiedItems('spot_rwa', groups['spot_rwa'] ?? [], favorites: {});
@@ -545,6 +581,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
               metadata: row),
       ];
       safeSetState(() {
+        _renderedSearchResult = result;
+        _renderedSearchTabs = renderedTabs;
         searchResultSpotList = msxApplySearchTickerPrices(spot,
           _searchViewModal.livePrices, _searchViewModal.liveChanges);
         searchResultRwaList = msxApplySearchTickerPrices(rwa,

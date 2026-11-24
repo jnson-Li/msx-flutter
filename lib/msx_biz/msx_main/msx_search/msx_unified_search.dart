@@ -64,6 +64,10 @@ class MSXUnifiedSearchSession {
   final Map<String, Future<void>> _pending = {};
   MSXUnifiedSearchResult get result =>
       _cache[keyword] ?? MSXUnifiedSearchResult({});
+
+  /// 空结果也算已加载；只查询当前关键词，供页面区分缓存切换与网络加载。
+  bool isLoaded(String tab) => _loaded[keyword]?.contains(tab) == true;
+
   void setKeyword(String value) {
     keyword = value.trim();
     _version++;
@@ -71,7 +75,7 @@ class MSXUnifiedSearchSession {
 
   Future<void> ensure(String tab) async {
     final query = keyword;
-    if (query.isEmpty || _loaded[query]?.contains(tab) == true) return;
+    if (query.isEmpty || isLoaded(tab)) return;
     final version = _version;
     final key = '$version:$tab';
     final all = _pending['$version:all'];
