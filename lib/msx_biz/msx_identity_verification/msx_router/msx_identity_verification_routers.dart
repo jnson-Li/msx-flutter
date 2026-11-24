@@ -5,7 +5,6 @@ import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_veri
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_message_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_photo_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_video_page.dart';
@@ -50,8 +49,6 @@ class MSXIdentityVerificationRouters {
             '$identityVerificationMain?authType=${MSXIdentityVerificationAuthType.personal.value}';
         context.push(path);
         //adjust kyc 认证
-        MSXAdjustManager()
-            .setAdjustEvent(MSXAdjustCode().accountVerificationInitiated, MSXAdEventType.Other);
       }
     }).onError((error, stackTrace) {
       EasyLoading.dismiss();

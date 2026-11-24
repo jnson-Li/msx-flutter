@@ -46,7 +46,7 @@
 
 | 风险项 | 风险等级 | 说明 & 检查点 |
 | --- | --- | --- |
-| 大量第三方插件兼容性校验 | 🔴高 | 钱包、web3、实名认证、视频、相机、mmkv、firebase、adjust 等插件，需要确认是否兼容 3.47.2；部分停止维护的插件会编译失败。 |
+| 大量第三方插件兼容性校验 | 🔴高 | 钱包、web3、实名认证、视频、相机、mmkv、firebase 等插件，需要确认是否兼容 3.47.2；部分停止维护的插件会编译失败。 |
 | 本地 path 私有库（wallet_core/k_chart 等） | 🔴高 | 私有库没有官方维护，内部使用的 framework API、platform channel、native 代码，升级后极易编译报错；必须逐个编译校验。 |
 | dependency_overrides 覆盖冲突 | 🟡中 | pubspec 中大量 override，新版本下版本解析冲突概率升高，`flutter pub get`失败风险提升。 |
 

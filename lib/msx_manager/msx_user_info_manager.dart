@@ -17,7 +17,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_current_user_api_city_code_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_user_ip_config_repository.dart';
-import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
@@ -224,12 +223,6 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   void syncProfileIntegrations(MSXUserInfoModel profile) {
     unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
         .syncDevice(force: true));
-    unawaited(MSXHomeRepository().setAdjustParams().then<void>(
-      (_) {},
-      onError: (Object error) {
-        logger.w('Adjust profile sync failed: ${error.runtimeType}');
-      },
-    ));
     MSXUserIpConfigRepository().setCityCode();
     unawaited(FirebaseCrashlytics.instance
         .setUserIdentifier(profile.getUID()?.toString() ?? '')

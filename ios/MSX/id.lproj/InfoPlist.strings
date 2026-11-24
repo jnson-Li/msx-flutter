@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
     "NSCalendarsFullAccessUsageDescription" = "Tambahkan jadwal rilis ke kalender Anda";
-    "NSUserTrackingUsageDescription" = "Izinkan pelacakan untuk mengukur efektivitas promosi aktivitas di aplikasi ini dan membatasi tampilan berulang. Ini opsional dan tidak memengaruhi fitur inti aplikasi.";
 }

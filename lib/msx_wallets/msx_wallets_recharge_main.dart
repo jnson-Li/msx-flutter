@@ -3,7 +3,6 @@ import 'package:dartx/dartx.dart';
 import 'package:easy_rich_text/easy_rich_text.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
@@ -296,7 +295,6 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Begin_Deposit);
 
     //adjust 进入充值页面initialDeposit
-    MSXAdjustManager().setAdjustEvent(MSXAdjustCode().deposit, MSXAdEventType.Other);
     MSXEventsTrackUtil.track(eventDepositPageView);
   }
 

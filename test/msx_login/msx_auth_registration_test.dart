@@ -275,7 +275,21 @@ void main() {
     expect(security.sends, 0);
   });
 
-  authTest('迟到的渠道邀请码不会覆盖用户手动输入', (tester) async {
+  authTest('注册页回填 AppLink 邀请码', (tester) async {
+    await pumpAuthPage(
+        tester,
+        MSXRegisterPage(
+            repository: FakeLoginRepository(),
+            securityService: FakeSecurityRepository(),
+            challengeService: FakeChallenge(),
+            restoreInvite: () async => 'applink-fixture'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<TextField>(find.byType(TextField).last).controller?.text,
+        'applink-fixture');
+  });
+
+  authTest('迟到的 AppLink 邀请码不会覆盖用户手动输入', (tester) async {
     final invite = Completer<String?>();
     await pumpAuthPage(
         tester,

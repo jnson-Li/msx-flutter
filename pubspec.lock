@@ -25,14 +25,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.0.1"
-  adjust_sdk:
-    dependency: "direct main"
-    description:
-      name: adjust_sdk
-      sha256: dfb9c357578ed026cf8fb30534a09dc29b91f3fb8b31af425dacdfac7e8fd6c9
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "5.0.3"
   analyzer:
     dependency: "direct dev"
     description:

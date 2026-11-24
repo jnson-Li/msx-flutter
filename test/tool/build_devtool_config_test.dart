@@ -237,6 +237,33 @@ puts JSON.generate([default_ios_build_number(time), default_android_build_number
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
   });
 
+  test('发布包依赖不含已退役的归因和客服 SDK', () {
+    final removed = RegExp(
+      r'^\s*(?:-\s+)?(?:adjust_sdk|Adjust|AdjustSignature|Zendesk[\w_-]*)(?=[: /\(])',
+      caseSensitive: false,
+      multiLine: true,
+    );
+    for (final path in ['pubspec.yaml', 'pubspec.lock', 'ios/Podfile.lock']) {
+      expect(removed.hasMatch(File(path).readAsStringSync()), isFalse,
+          reason: path);
+    }
+  });
+
+  test('Android 清单移除广告 ID 权限并禁用 Firebase 广告 ID 采集', () async {
+    final result = await Process.run('ruby', [
+      '-r', 'rexml/document', '-e',
+      r"""
+doc = REXML::Document.new(File.read(ARGV[0]))
+permission = REXML::XPath.first(doc, "//uses-permission[@android:name='com.google.android.gms.permission.AD_ID']")
+analytics = REXML::XPath.first(doc, "//application/meta-data[@android:name='google_analytics_adid_collection_enabled']")
+abort "AD_ID permission is not removed" unless permission&.attributes&.[]('tools:node') == 'remove'
+abort "Firebase ad ID collection is enabled" unless analytics&.attributes&.[]('android:value') == 'false'
+""",
+      'android/app/src/main/AndroidManifest.xml',
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+  });
+
   test('Android enables DevTool outside the formal store package', () async {
     for (final env in ['develop', 'test', 'pre']) {
       for (final type in ['debug', 'internal', 'release']) {

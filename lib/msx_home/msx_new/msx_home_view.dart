@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:msx/msx_Routers.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -80,8 +79,6 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     // 延迟设置页面为可见状态
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateWebSocketPageState(true);
-      // 暂不在首页请求 ATT；保留调用方法，后续确定授权时机后再启用。
-      // MSXAdjustManager().requestTrackingAuthorizationIfNeeded();
       MSXLocalAuthManager().showLockView();
       // 检查应用版本更新
       try {
@@ -291,8 +288,6 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                         objId: MSXHomeElementIds.notification,
                       );
                       pushToNotification(context);
-                      MSXAdjustManager().setAdjustEvent(
-                          MSXAdjustCode().inmailMessage, MSXAdEventType.Other);
                     } catch (e) {}
                   },
                 )),

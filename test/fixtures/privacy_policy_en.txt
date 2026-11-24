@@ -67,7 +67,7 @@ Session information
 Crash reports
 Performance and diagnostic data
 Technical information relevant to fraud prevention and account security
-We may use third-party technologies, including Adjust, to support analytics, application performance monitoring, device risk assessment, fraud detection, and security-related functions.
+We may use third-party technologies to support analytics, application performance monitoring, device risk assessment, fraud detection, and security-related functions.
 3.5 Location Information
 We may collect or derive approximate geographic location information through IP addresses, network information, or other technical signals.
 We use this information to:
@@ -125,12 +125,7 @@ Facial verification and liveness checks
 KYC and AML compliance
 Fraud prevention and sanctions screening
 Sumsub may process identification documents, facial images, biometric information, and related verification data.
-5.2 Adjust — Analytics and Attribution
-We use Adjust to support application analytics, installation attribution, performance measurement, and related analytical functions.
-Adjust may process certain technical information and application interaction data, depending on the configuration of the Services.
-MSX does not currently use Apple's Identifier for Advertisers (IDFA) for cross-application tracking through Adjust.
-If our practices change in the future, we will update our privacy disclosures and obtain any required permissions before enabling tracking activities.
-5.3 Other Service Providers
+5.2 Other Service Providers
 We may also engage providers for:
 Cloud infrastructure and hosting
 Cybersecurity
@@ -151,7 +146,7 @@ You may also manage tracking permissions through your device settings:
 Settings → Privacy & Security → Tracking
 If you decline permission, we will not engage in tracking activities that require that permission.
 We may continue to process information necessary for essential functionality, security, fraud prevention, and legal compliance, subject to applicable law.
-We do not currently use IDFA-based cross-app tracking through Adjust.
+We do not use IDFA for cross-app tracking.
 If advertising or tracking practices change, we will update this Privacy Policy and implement applicable consent requirements.
 7. Sharing and Disclosure of Information
 We may share personal information in the following circumstances.

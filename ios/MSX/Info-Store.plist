@@ -95,8 +95,6 @@
 	<string>Use Face ID to sign in quickly without entering your password each time</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to complete identity verification</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Allow tracking to measure the effectiveness of activity promotions shown in this app and limit repeated displays. This is optional and does not affect core app features.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow microphone access for verification recordings and voice calls</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

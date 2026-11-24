@@ -1,8 +1,6 @@
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_email_suggestions.dart';
-import 'package:adjust_sdk/adjust.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_enum/msx_security_authentication_enum.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_login/msx_service/msx_auth_security_service.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_repository/msx_login_repository.dart';
@@ -69,28 +67,19 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
     MSXEventsTrackUtil.track(MSXLoginRegisterEvent.registerPageView.name);
   }
 
-  // 优先恢复 AppLink 邀请码，异步渠道结果不能覆盖用户已经编辑的内容。
+  // 恢复 AppLink 邀请码，保留用户在等待结果期间的编辑。
   Future<void> _restoreInvite() async {
     try {
-      var invite = widget.restoreInvite != null ? await widget.restoreInvite!()
+      final invite = widget.restoreInvite != null ? await widget.restoreInvite!()
           : await MSXLocalDataStoreStrategy.getString(
           MSXNativeEventNames.EVENT_APPLINKS_INVITE_CODE);
-      if (!mounted) return;
-      if (widget.restoreInvite == null && (invite == null || invite.isEmpty)) {
-        final attribution = await Adjust.getAttribution();
-        if (!mounted) return;
-        final network = attribution.network;
-        if (network != null && network.isNotEmpty) {
-          invite = await _repository.getInviteCodeByAdjust(networkName: network);
-        }
-      }
       if (!mounted || _inviteEdited || invite == null || invite.isEmpty) return;
-      setState(() { _invite = invite!; _inviteShow = true; });
+      setState(() { _invite = invite; _inviteShow = true; });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_inviteEdited) _inviteController.setInputValue(_invite);
       });
-    } catch (_) {
-      logger.w('Register referral restoration unavailable');
+    } catch (error) {
+      logger.w('Register referral restoration unavailable: ${error.runtimeType}');
     }
   }
 
@@ -162,8 +151,6 @@ class MSXRegisterPageState extends State<MSXRegisterPage> {
       if (!mounted) return;
       MSXEventsTrackUtil.track(MSXLoginRegisterEvent.registerSubmit.name,
           properties: {'register_type': 'email'});
-      MSXAdjustManager().setAdjustEvent(
-          MSXAdjustCode().registrationInitiated, MSXAdEventType.Other);
       XCMToast.success(context.l10n().tfa_email_code_send);
       MSXLoginRouters.startRegisterInputVCodePage(context,
           registerType: MSXLoginType.email, registerName: email,

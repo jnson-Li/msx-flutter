@@ -48,10 +48,6 @@ class MSXLoginRepository {
   ///注册
   String get _reg => '/ex/user/v2/reg';
 
-  ///通过渠道号获取邀请code
-  String get _getInviteByAdjustUrl =>
-      "/ex/invite/public/adjust/user-bind/invite-code";
-
   ///获取三方授权绑定列表
   String get _getThirdAuthBindList => '/ex/user/user/third-auth/bind-list';
 
@@ -148,17 +144,6 @@ class MSXLoginRepository {
         : null;
   }
 
-  ///通过Adjust获取校验邀请码
-  Future<String?> getInviteCodeByAdjust({required String networkName}) async {
-    Map<String, dynamic> parameters = {"networkName": networkName};
-    final resultJson = await MSXRequest()
-        .get(path: _getInviteByAdjustUrl, queryParameters: parameters);
-    if (resultJson is String) {
-      return resultJson;
-    }
-    return resultJson;
-  }
-
   ///校验邀请码
   Future<bool?> checkRecommendCode({required String code}) async {
     final resultJson = await MSXRequest().get(path: '$_checkRecommendCode/$code');
@@ -201,7 +186,6 @@ class MSXLoginRepository {
       String? loginPwd,
       String? mPuzzleValidateString,
       String? countryId,
-      String? channelTag,
       }) async {
     var publicKey = await MSXSecurityCenterRepository().publicKey();
     if (publicKey == null) {
@@ -227,7 +211,6 @@ class MSXLoginRepository {
           ?.deviceId
           ?.rsaEncryptBy(publicKey.publicKey ?? ''),
       'client-device-name': MSXAppInfoManager().appInfo?.deviceName,
-      if (channelTag != null && channelTag.isNotEmpty) 'channelTag': channelTag,
     }, data: requestData);
 
     return resultJson != null ? MSXLoginBy2FaModel.fromMap(resultJson) : null;

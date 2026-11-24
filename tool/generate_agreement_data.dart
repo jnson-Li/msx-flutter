@@ -37,6 +37,15 @@ export 'msx_agreement_model.dart';
     output.writeln('const Map<String, List<MSXAgreementSection>> $name = {');
     for (final entry in resources.entries) {
       final strings = entry.value;
+      // Translations that are still identical to English use the existing fallback.
+      final english = resources['en']!;
+      if (entry.key != 'en' &&
+          ['title', 'updated', 'headings', 'body'].every((field) {
+            final key = 'auth_${kind}_$field';
+            return strings[key] == english[key];
+          })) {
+        continue;
+      }
       String field(String key) {
         final value = strings['auth_${kind}_$key'];
         if (value is! String || value.trim().isEmpty) {

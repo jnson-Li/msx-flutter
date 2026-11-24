@@ -35,7 +35,7 @@ void main() {
     ..sort((a, b) => a.path.compareTo(b.path));
   final plist = File('ios/MSX/Info.plist').readAsStringSync();
 
-  group('iOS 日历与跟踪权限文案本地化', () {
+  group('iOS 日历权限文案本地化', () {
     test('覆盖全部 13 个语言目录', () {
       final names = lprojDirs
           .map((d) => d.path.split('/').last.replaceAll('.lproj', ''))
@@ -49,11 +49,12 @@ void main() {
       );
     });
 
-    test('每个语言都提供日历权限和跟踪权限文案，且非空', () {
+    test('每个语言都提供日历权限文案且未声明跟踪权限', () {
       for (final dir in lprojDirs) {
         final file = File('${dir.path}/InfoPlist.strings');
         final entries = _parseStrings(file.readAsStringSync());
-        for (final key in [..._calendarKeys, _trackingKey]) {
+        expect(entries, isNot(contains(_trackingKey)), reason: file.path);
+        for (final key in _calendarKeys) {
           expect(entries[key], isNotNull, reason: '${file.path} 缺少 $key');
           expect(entries[key]!.trim(), isNotEmpty,
               reason: '${file.path} 的 $key 为空');
@@ -81,7 +82,9 @@ void main() {
         expect(en[key], _plistString(plist, key));
       }
       expect(plist, isNot(contains('earnings releases')));
-      expect(_plistString(plist, _trackingKey), en[_trackingKey]);
+      expect(plist, isNot(contains(_trackingKey)));
+      expect(File('ios/MSX/Info-Store.plist').readAsStringSync(),
+          isNot(contains(_trackingKey)));
     });
 
     test('中文文案使用通用“发布日程”表述', () {

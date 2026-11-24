@@ -11,11 +11,9 @@ import 'package:msx/msx_biz/msx_login/msx_service/msx_login_challenge_service.da
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_terms.dart';
 import 'package:msx/msx_untils/msx_aliyun_captcha_config.dart';
 
-import 'package:adjust_sdk/adjust.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
@@ -101,7 +99,6 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
   String? _puzzleValidateString;
   bool _captchaRefreshRequired = false;
 
-  String adjustOrgin = '';
 
   @override
   Widget build(BuildContext context) => _getPage();
@@ -179,10 +176,6 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
 
     // 验证通过后继续创建密码，完成结果由后续成功页展示，避免重复弹出成功提示。
 
-    //adjust 注册成功
-    MSXAdjustManager()
-        .setAdjustEvent(MSXAdjustCode().registrationCompleted, MSXAdEventType.Other);
-
     MSXWalletParams().showLeverDialog = true;
     //记住登录的用户账号，下次进登录页面自动填充
     _loginRepository.setLoginUserCache(
@@ -207,7 +200,6 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
   @override
   void initState() {
     super.initState();
-    _loadAttribution();
     _puzzleValidateString = widget.puzzleValidateString;
     MSXCaptchaCertificateTracker.instance
         .ensureTracked(_puzzleValidateString, remainingUses: 1);
@@ -220,15 +212,6 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
       _status = MSXSendCodeStatus.countdown;
     });
     _startTimer();
-  }
-
-  Future<void> _loadAttribution() async {
-    try {
-      final attribution = await Adjust.getAttribution();
-      if (mounted) adjustOrgin = attribution.network ?? '';
-    } catch (_) {
-      logger.w('Register attribution unavailable');
-    }
   }
 
   Future<void> inputCompleted(String value) async {
@@ -368,7 +351,6 @@ class MSX_RegisterInputVCodePage extends State<MSXRegisterInputVCodePage> {
         loginPwd: loginPwd,
         mPuzzleValidateString: mPuzzleValidateString,
         countryId: countryId,
-        channelTag: adjustOrgin,
       );
       if (!mounted || value == null) {
         MSXLoading.dismiss();

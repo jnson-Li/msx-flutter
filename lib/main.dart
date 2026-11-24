@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'package:msx/msx_common/logger.dart' as app_logging;
 
 import 'package:msx/msx_widgets/msx_app_logo_name.dart';
-import 'package:adjust_sdk/adjust_config.dart';
 // import 'package:dio_opentelemetry/dio_opentelemetry.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -43,7 +42,6 @@ import 'package:msx/msx_dev_tool/msx_mana_dio_localization.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch.dart';
 import 'package:msx/msx_dev_tool/msx_environment_restart_app.dart';
 import 'package:msx/msx_dev_tool/msx_vm_service_bridge.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_current_user_api_city_code_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_limit_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
@@ -137,12 +135,6 @@ void main() async {
   await MSXLineSwitchManager().loadNetworkLineList();
   // 提前初始化Rive文件，增加动画文件加载速度
   await rive.RiveNative.init();
-
-  var adJustEnvironment = AdjustEnvironment.production;
-  // var adjustToke = "1kmzde07n6tc"; //（x1xme5rj6txc 是JuCoinTest 用于测试的token）
-  if (kDebugMode || kEnableDevTool) {
-    adJustEnvironment = AdjustEnvironment.sandbox;
-  }
 
   // 初始化应用生命周期管理器
   MSXAppLifecycleManager().init();
@@ -262,9 +254,6 @@ void main() async {
   //   'product_version': appInfo?.versionName,
   //   'language_type': appInfo?.lang,
   // });
-
-  //初始化adjust
-  MSXAdjustManager().init(adJustEnvironment);
 
   MSXLocalAuthManager().init();
 

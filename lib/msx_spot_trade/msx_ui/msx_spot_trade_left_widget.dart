@@ -7,7 +7,6 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -1581,7 +1580,6 @@ class MSXSpotTradeLeftWidgetState
       }
     }
     //adjust 下单
-    MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     // 请求的同步求参与异步结果统一纳入 finally；完成后才更新订单反馈和表单。
     final account = MSXUserInfoManager().getUserInfo()?.token;
     _orderSubmission.run(() => _spotTradeRepository.doOrder(

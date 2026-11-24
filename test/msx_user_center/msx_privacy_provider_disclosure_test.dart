@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dart';
 
-// 顶象 DXRisk SDK 下线后，隐私政策不得再披露该第三方，且第 5 节小节编号必须连续。
+// 已退役服务商不得出现在隐私政策中。
 // 协议文本有三处来源（页面数据、ARB、英文夹具），这里分别断言，并验证彼此一致。
+final _retiredProvider = RegExp(r'(?<![A-Za-z])(?:Adjust|Zendesk|DXRisk)(?![A-Za-z])');
+
 void main() {
   const locales = [
     'en',
@@ -39,17 +41,17 @@ void main() {
       ];
 
   for (final locale in locales) {
-    test('$locale ARB 隐私政策不再提及 DXRisk，且 5.x 小节编号连续', () {
+    test('$locale ARB 隐私政策不再披露退役服务商，且 5.x 小节编号连续', () {
       final body = resource(locale)['auth_privacy_body'] as String;
-      expect(body, isNot(contains('DXRisk')));
+      expect(body, isNot(contains(_retiredProvider)));
       final numbers = subsectionNumbers(subsectionTitles(body.split('\n\n')));
-      // 保留 Sumsub、Adjust 与其他服务提供商三个小节。
-      expect(numbers, [1, 2, 3]);
+      // 保留 Sumsub 与其他服务提供商两个小节。
+      expect(numbers, [1, 2]);
     });
   }
 
   for (final locale in dataLocales) {
-    test('$locale 页面数据隐私政策不再提及 DXRisk，且与 ARB 正文一致', () {
+    test('$locale 页面数据隐私政策不再披露退役服务商，且与 ARB 正文一致', () {
       final sections =
           agreementSectionsByLang(MSXAgreementType.privacyProtection, locale);
       final texts = <String>[
@@ -61,9 +63,9 @@ void main() {
           ...section.content,
         ],
       ];
-      expect(texts.where((text) => text.contains('DXRisk')), isEmpty);
+      expect(texts.where((text) => text.contains(_retiredProvider)), isEmpty);
       final numbers = subsectionNumbers(subsectionTitles(texts));
-      expect(numbers, [1, 2, 3]);
+      expect(numbers, [1, 2]);
       // 页面数据与 ARB 正文是两份独立维护的文本，段落内容与顺序必须一致，避免只改一处。
       final arbParagraphs =
           (resource(locale)['auth_privacy_body'] as String).split('\n\n');
@@ -78,25 +80,18 @@ void main() {
     });
   }
 
-  test('英文夹具不再提及 DXRisk，小节编号连续且与 ARB 英文正文一致', () {
+  test('英文夹具不再披露退役服务商，小节编号连续且与 ARB 英文正文一致', () {
     final lines = File('test/fixtures/privacy_policy_en.txt').readAsLinesSync();
-    expect(lines.where((line) => line.contains('DXRisk')), isEmpty);
-    expect(subsectionNumbers(subsectionTitles(lines)), [1, 2, 3]);
+    expect(lines.where((line) => line.contains(_retiredProvider)), isEmpty);
+    expect(subsectionNumbers(subsectionTitles(lines)), [1, 2]);
     final body = [lines[1], ...lines.skip(3)].join('\n\n');
     expect(resource('en')['auth_privacy_body'], body);
   });
 
   test('保留的第三方服务商披露没有被误删', () {
-    // 删除 DXRisk 只能去掉它自己的内容，Sumsub、Adjust 与 IDFA 说明必须保留。
     final body = resource('en')['auth_privacy_body'] as String;
     expect(body, contains('5.1 Sumsub — Identity Verification'));
-    expect(body, contains('5.2 Adjust — Analytics and Attribution'));
-    expect(body, contains('5.3 Other Service Providers'));
-    expect(body, contains('including Adjust,'));
-    expect(
-        body,
-        contains('MSX does not currently use Apple\'s Identifier for '
-            'Advertisers (IDFA) for cross-application tracking through '
-            'Adjust.'));
+    expect(body, contains('5.2 Other Service Providers'));
+    expect(body, contains('We do not use IDFA for cross-app tracking.'));
   });
 }

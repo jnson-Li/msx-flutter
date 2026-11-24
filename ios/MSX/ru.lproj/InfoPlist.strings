@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
     "NSCalendarsFullAccessUsageDescription" = "Добавляйте даты публикаций в ваш календарь";
-    "NSUserTrackingUsageDescription" = "Разрешите отслеживание, чтобы измерять эффективность акций в приложении и ограничивать повторные показы. Это необязательно и не влияет на основные функции приложения.";
 }

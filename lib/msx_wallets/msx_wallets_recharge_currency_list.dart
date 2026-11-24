@@ -22,7 +22,6 @@ import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:msx/msx_widgets/msx_section_list_view.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 
 // ignore: must_be_immutable
 class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
@@ -430,7 +429,6 @@ class MSX_WalletsRechargeCurrencyListPage
       Navigator.of(context).pop(coin);
     } else {
       //adjust 点击了充值
-      MSXAdjustManager().setAdjustEvent(MSXAdjustCode().initialDeposit,MSXAdEventType.Other);
       String coin = item?.currency ?? '';
       MSXRechargeFromAccountType fromAccountType =
           MSXRechargeFromAccountType.fromString(widget.fromAccount) ??

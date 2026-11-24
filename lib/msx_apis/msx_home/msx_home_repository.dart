@@ -16,7 +16,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_timetable/msx_model/msx_schedule_model.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_community_model.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_market_data_model.dart';
@@ -137,9 +136,6 @@ class MSXHomeRepository {
 
   ///用户是否为黑名单用户与IP是否为被禁止IP
   String get _appUserBeBanned => '/ex/user/user/app/black';
-
-  ///adjust 全局的配置的接口
-  String get globalConfigParamLink => "/ex/user/api/login/adjust";
 
   String get _balanceAnalysis => '/ex/spot/asset/asset/analysis';
 
@@ -527,13 +523,6 @@ extension MSXHomeRequest on MSXHomeRepository {
   Future<MSXServerStatusModel?> serverStatus() async {
     final result = await MSXRequest().serverStatus(path: '/serverStatus');
     return result != null ? MSXServerStatusModel.fromJson(result) : null;
-  }
-
-  /// 设置全局模式下的adjust服务器上传
-  Future setAdjustParams({String? eventCode}) async {
-    await MSXRequest().post(
-        path: globalConfigParamLink,
-        data: MSXAdjustManager().adjustGlobalConfigParams(eventCode));
   }
 
   /// 获取用于 Intercom Messenger 身份验证的短期服务令牌。

@@ -12,12 +12,6 @@
 @import add_2_calendar;
 #endif
 
-#if __has_include(<adjust_sdk/AdjustSdk.h>)
-#import <adjust_sdk/AdjustSdk.h>
-#else
-@import adjust_sdk;
-#endif
-
 #if __has_include(<app_installer/AppInstallerPlugin.h>)
 #import <app_installer/AppInstallerPlugin.h>
 #else
@@ -298,7 +292,6 @@
 
 + (void)registerWithRegistry:(NSObject<FlutterPluginRegistry>*)registry {
   [Add2CalendarPlugin registerWithRegistrar:[registry registrarForPlugin:@"Add2CalendarPlugin"]];
-  [AdjustSdk registerWithRegistrar:[registry registrarForPlugin:@"AdjustSdk"]];
   [AppInstallerPlugin registerWithRegistrar:[registry registrarForPlugin:@"AppInstallerPlugin"]];
   [AppSettingsPlugin registerWithRegistrar:[registry registrarForPlugin:@"AppSettingsPlugin"]];
   [AudioSessionPlugin registerWithRegistrar:[registry registrarForPlugin:@"AudioSessionPlugin"]];

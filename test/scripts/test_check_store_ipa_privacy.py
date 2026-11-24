@@ -11,13 +11,15 @@ import zipfile
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = PROJECT_ROOT / "scripts/check_store_ipa_privacy.py"
+NORMALIZER = PROJECT_ROOT / "scripts/normalize_store_privacy_manifests.py"
+POD_HOOK = PROJECT_ROOT / "scripts/ios_store_privacy.rb"
 MMKV_MANIFEST = PROJECT_ROOT / "ios/PrivacyManifests/MMKV/PrivacyInfo.xcprivacy"
 MANIFEST = plistlib.dumps({"NSPrivacyTracking": False})
 FRAMEWORKS = ("MMKV", "MMKVCore", "mmkv_ios")
 
 
 class StorePrivacyTest(unittest.TestCase):
-    def run_check(self, manifests, info=None):
+    def run_check(self, manifests, info=None, extra_manifests=None):
         with tempfile.TemporaryDirectory() as directory:
             ipa = Path(directory) / "App Store.ipa"
             with zipfile.ZipFile(ipa, "w") as archive:
@@ -27,6 +29,8 @@ class StorePrivacyTest(unittest.TestCase):
                         f"Payload/MSX.app/Frameworks/{name}.framework/PrivacyInfo.xcprivacy",
                         data,
                     )
+                for path, data in (extra_manifests or {}).items():
+                    archive.writestr(f"Payload/MSX.app/{path}", data)
             return subprocess.run(
                 [sys.executable, SCRIPT, ipa], capture_output=True, text=True
             )
@@ -181,6 +185,132 @@ class StorePrivacyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Invalid privacy plist: Payload/MSX.app/Frameworks/MMKVCore.framework", result.stderr)
         self.assertIn("mmkv_ios.framework/PrivacyInfo.xcprivacy", result.stderr)
+
+    def test_rejects_empty_api_array_outside_mmkv(self):
+        paths = (
+            "Frameworks/Example.framework/Resource.bundle/PrivacyInfo.xcprivacy",
+            "Example.bundle/PrivacyInfo.xcprivacy",
+        )
+        invalid = plistlib.dumps({"NSPrivacyTracking": False, "NSPrivacyAccessedAPITypes": []})
+        result = self.run_check(dict.fromkeys(FRAMEWORKS, MANIFEST),
+                                extra_manifests=dict.fromkeys(paths, invalid))
+        self.assertEqual(result.returncode, 1)
+        for path in paths:
+            self.assertIn(path, result.stderr)
+
+    def test_rejects_retired_frameworks_and_tracking(self):
+        manifest = plistlib.dumps({"NSPrivacyTracking": True})
+        result = self.run_check(dict.fromkeys(FRAMEWORKS, MANIFEST),
+                                info={"NSUserTrackingUsageDescription": "Fixture"},
+                                extra_manifests={
+                                    "Frameworks/AdjustSdk.framework/PrivacyInfo.xcprivacy": manifest,
+                                    "Frameworks/ZendeskSDK.framework/PrivacyInfo.xcprivacy": MANIFEST,
+                                })
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Tracking permission is not used by the app", result.stderr)
+        self.assertIn("Unexpected tracking declaration", result.stderr)
+        self.assertIn("Retired framework is still bundled: AdjustSdk.framework", result.stderr)
+        self.assertIn("Retired framework is still bundled: ZendeskSDK.framework", result.stderr)
+
+    def test_normalization_preserves_tracking_and_nonempty_api_reasons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            nested = root / "Resource.bundle"
+            nested.mkdir()
+            changed = nested / "PrivacyInfo.xcprivacy"
+            info = {
+                "NSPrivacyTracking": True,
+                "NSPrivacyTrackingDomains": ["tracking.example.test"],
+                "NSPrivacyAccessedAPITypes": [],
+            }
+            changed.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            unchanged = root / "PrivacyInfo.xcprivacy"
+            valid = plistlib.dumps({
+                "NSPrivacyAccessedAPITypes": [{
+                    "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+                    "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
+                }],
+            })
+            unchanged.write_bytes(valid)
+
+            for _ in range(2):
+                result = subprocess.run(
+                    [sys.executable, NORMALIZER, root], capture_output=True, text=True
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(unchanged.read_bytes(), valid)
+                self.assertTrue(changed.read_bytes().startswith(b"bplist00"))
+                self.assertEqual(plistlib.loads(changed.read_bytes()), {
+                    "NSPrivacyTracking": True,
+                    "NSPrivacyTrackingDomains": ["tracking.example.test"],
+                })
+
+    def test_normalizes_app_root_and_nested_resources_but_skips_code_bundles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = plistlib.dumps({"NSPrivacyTracking": False,
+                                      "NSPrivacyAccessedAPITypes": []})
+            clean = plistlib.dumps({"NSPrivacyTracking": False})
+            paths = [
+                root / "PrivacyInfo.xcprivacy",
+                root / "Resources/Outer.bundle/Inner.bundle/PrivacyInfo.xcprivacy",
+                root / "Frameworks/Example.framework/PrivacyInfo.xcprivacy",
+                root / "PlugIns/Example.appex/PrivacyInfo.xcprivacy",
+            ]
+            for path in paths:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            result = subprocess.run(
+                [sys.executable, NORMALIZER, root, "--app-resources"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual([p.read_bytes() for p in paths], [clean, clean, payload, payload])
+
+    @unittest.skipUnless(shutil.which("ruby") and shutil.which("bash"), "requires ruby and bash")
+    def test_pod_hooks_normalize_only_store_copies_before_signing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            frameworks = root / "frameworks.sh"
+            resources = root / "resources.sh"
+            frameworks.write_text(
+                'install_framework() {\n  code_sign_if_enabled "${destination}/$(basename "$1")"\n}\n'
+            )
+            resources.write_text('echo "CocoaPods copied resources"\n')
+            ruby = "require 'pathname'; 2.times { MSXIOSStorePrivacy.normalize_copied_pod_resources(*ARGV.map { |file| Pathname.new(file) }) }"
+            result = subprocess.run(
+                ["ruby", "-r", POD_HOOK, "-e", ruby, frameworks, resources],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for script in (frameworks, resources):
+                body = script.read_text()
+                self.assertEqual(body.count(str(NORMALIZER.name)), 1)
+                self.assertIn('"${CONFIGURATION}" == "Release-Store"', body)
+                subprocess.run(["bash", "-n", script], check=True)
+            embed = frameworks.read_text()
+            self.assertLess(embed.index(str(NORMALIZER.name)), embed.index("code_sign_if_enabled"))
+            self.assertIn("--app-resources", resources.read_text())
+
+            # Exercise the generated hook in both build configurations.
+            ios = root / "ios"
+            ios.mkdir()
+            scripts = root / "scripts"
+            scripts.mkdir()
+            shutil.copyfile(NORMALIZER, scripts / NORMALIZER.name)
+            app = root / "MSX.app"
+            resource_manifest = app / "Nested/PrivacyInfo.xcprivacy"
+            resource_manifest.parent.mkdir(parents=True)
+            original = plistlib.dumps({"NSPrivacyTracking": False, "NSPrivacyAccessedAPITypes": []})
+            resource_manifest.write_bytes(original)
+            env = dict(os.environ, SRCROOT=str(ios), TARGET_BUILD_DIR=str(root),
+                       UNLOCALIZED_RESOURCES_FOLDER_PATH=app.name)
+            subprocess.run(["bash", resources], env=dict(env, CONFIGURATION="Release"),
+                           check=True, capture_output=True)
+            self.assertEqual(resource_manifest.read_bytes(), original)
+            subprocess.run(["bash", resources], env=dict(env, CONFIGURATION="Release-Store"),
+                           check=True, capture_output=True)
+            self.assertEqual(plistlib.loads(resource_manifest.read_bytes()), {"NSPrivacyTracking": False})
 
 
 if __name__ == "__main__":

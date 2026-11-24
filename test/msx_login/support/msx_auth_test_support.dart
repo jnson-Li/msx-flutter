@@ -74,8 +74,7 @@ class FakeLoginRepository extends MSXLoginRepository {
       String? recommendCode,
       String? loginPwd,
       String? mPuzzleValidateString,
-      String? countryId,
-      String? channelTag}) async {
+      String? countryId}) async {
     registrations++;
     regCertificates.add(mPuzzleValidateString);
     expect(dynamicCode?.length, 6);
@@ -261,9 +260,6 @@ void setUpAuthTests() {
         .setMockMethodCallHandler(
             const MethodChannel('sensors_analytics_flutter_plugin'),
             (_) async => null);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('com.adjust.sdk/api'),
-            (_) async => <String, dynamic>{});
     MSXLoginRouters.hasInLoginPage = false;
     MSXLoginFaModel().clear();
     MSXCaptchaCertificateTracker.instance.clear();

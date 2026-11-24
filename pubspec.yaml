@@ -153,7 +153,6 @@ dependencies:
   package_info_plus: ^8.1.1
   crypto: ^3.0.6
   #adjust
-  adjust_sdk: 5.0.3
   # 判断widget是否离开屏幕
   visibility_detector: ^0.4.0+2
   get: ^4.7.2

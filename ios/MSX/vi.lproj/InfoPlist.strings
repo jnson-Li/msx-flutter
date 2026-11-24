@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "Thêm lịch công bố vào lịch của bạn";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "Thêm lịch công bố vào lịch của bạn";
     "NSCalendarsFullAccessUsageDescription" = "Thêm lịch công bố vào lịch của bạn";
-    "NSUserTrackingUsageDescription" = "Cho phép theo dõi để đo lường hiệu quả các chương trình khuyến mãi trong ứng dụng và hạn chế hiển thị lặp lại. Tùy chọn này không bắt buộc và không ảnh hưởng đến các tính năng cốt lõi của ứng dụng.";
 }

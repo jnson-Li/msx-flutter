@@ -11,7 +11,6 @@ import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/logger.dart';
@@ -286,8 +285,6 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
               //online customer service
               pushToIntercom();
               //adjust 点击联系客服
-              MSXAdjustManager().setAdjustEvent(
-                  MSXAdjustCode().customerSupport, MSXAdEventType.Other);
               MSXEventsTrackUtil.track(futuresSupportClick);
             },
             child: SizedBox(

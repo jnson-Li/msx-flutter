@@ -5,7 +5,6 @@ import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
 
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -263,8 +262,6 @@ class MSXHomeBalanceCardController extends GetxController {
   }
 
   void handleAddFound(BuildContext context, {String? coin}) {
-    MSXAdjustManager()
-        .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
     if (!MSXUserInfoManager().isLogin()) {
       pushToLogin();
       return;

@@ -24,7 +24,6 @@ import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:go_router/go_router.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_router.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 
@@ -262,8 +261,6 @@ class MSXUriRouter {
       //充值
       case "/deposit":
         //adjust 点击了充值
-        MSXAdjustManager().setAdjustEvent(
-            MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
         var currency = queries?["coin"] ?? queries?["currency"];
         if (currency == null || currency.isEmpty) {
           context.push(MSXWalletsRouters.rechargCoinPath);

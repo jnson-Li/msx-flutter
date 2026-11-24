@@ -25,7 +25,6 @@ import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 import 'package:msx/msx_widgets/msx_option_bottom_sheet.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -307,8 +306,6 @@ void pushTo(BuildContext context, {String? uri}) async {
 /// type 1 jupay
 void pushToDeposit({String? coin, String? type}) {
   //adjust 点击了充值
-  MSXAdjustManager()
-      .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
   BuildContext? context = Global.navigatorKey.currentState?.context;
   if (!MSXUserInfoManager().isLogin()) {
     pushToLogin();
@@ -345,8 +342,6 @@ void pushToDeposit({String? coin, String? type}) {
 }
 
 void pushDepositDialog(BuildContext context, {String? coin, String? type}) {
-  MSXAdjustManager()
-      .setAdjustEvent(MSXAdjustCode().initialDeposit, MSXAdEventType.Other);
   if (!MSXUserInfoManager().isLogin()) {
     pushToLogin();
     return;

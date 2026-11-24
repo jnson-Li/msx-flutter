@@ -4,11 +4,10 @@
 
 ## 当前状态
 
+- 广告归因 SDK 已移除，注册仍支持 AppLink 和手动填写邀请码。iOS 提审包移除 ATT 用途说明，主清单维持 `NSPrivacyTracking=false`。
 - 已新增主应用 `ios/MSX/PrivacyInfo.xcprivacy`，并加入 MSX target 的 Copy Bundle Resources。
-- 用户已确认 Adjust／神策仅用于常规埋点统计。本次按仅限本产品的分析用途处理，不用于跨公司 App／网站广告追踪。
 - 清单保留 Required Reason API，补充 `NSPrivacyTracking=false`、空追踪域列表及 12 类已识别数据的用途、身份关联和不追踪声明。
 - 本文提供 App Store Connect 填写项及审核说明，可据此填写；尚未登录或提交商店，不能视为已经发布隐私标签。
-- iOS 代码已关闭 Adjust IDFA、AdServices、SKAN 和广告成本归因，初始化前禁用合作伙伴共享并清除旧合作伙伴参数。保留第一方统计回调、设备／账户关联及产品事件。
 - Firebase Analytics 已通过 FlutterFire Pod 配置切换为 `WithoutAdIdSupport`，并关闭默认个性化广告信号。没有升级 Firebase 版本。
 - 没有新增神策初始化；现有 Flutter 启动代码中的神策初始化仍被注释。若后续启用，必须继续仅用于第一方分析，不添加广告追踪模块。
 
@@ -19,15 +18,15 @@
 | App 是否收集数据 | 是。产品分析、账户业务、客服和诊断使用的数据不能填成“未收集数据” |
 | 数据是否用于追踪用户 | 否。这里的追踪指 Apple 定义的跨公司 App／网站广告追踪或数据经纪共享，不是普通埋点事件 |
 | 用户 ID、设备 ID、产品交互的用途 | 分析；用户 ID／设备 ID 还用于账户与 App 功能 |
-| 统计是否关联用户 | 是。仍存在设备标识、账户标识及加密用户 ID 的统计回调；加密／哈希不等于不可关联 |
+| 统计是否关联用户 | 是。仍存在设备标识和账户标识的相关数据；加密／哈希不等于不可关联 |
 | 广告或营销用途 | 当前统计不选择“第三方广告”或“开发者广告／营销”，不选择“广告数据” |
 | 仅因统计是否需要 ATT 弹窗 | 不需要新增。前提是实际运行及供应商后台继续遵守本次不追踪用途，不得以此绕过其他追踪的授权要求 |
 
 ### 可用于审核说明的文本
 
-中文：MSX 使用 Adjust、神策相关统计能力及 Firebase 进行本产品使用情况分析和稳定性诊断。统计数据可能与本产品的账户或设备标识关联，仅用于产品分析和 App 功能，不用于跨公司 App 或网站的定向广告追踪，也不提供给数据经纪商。iOS 已关闭 Adjust 的 IDFA 读取和广告合作伙伴共享，并使用不含广告标识支持的 Firebase Analytics 变体。
+中文：MSX 使用 Firebase 进行本产品使用情况分析和稳定性诊断。统计数据可能与本产品的账户或设备标识关联，仅用于产品分析和 App 功能，不用于跨公司 App 或网站的定向广告追踪，也不提供给数据经纪商。iOS 使用不含广告标识支持的 Firebase Analytics 变体。
 
-English: MSX uses analytics and diagnostics services to understand usage of this product and improve reliability. Analytics data may be linked to an account or device within MSX. It is used for analytics and app functionality, not for targeted advertising across other companies' apps or websites or sharing with data brokers. On iOS, Adjust IDFA collection and advertising partner sharing are disabled, and Firebase Analytics uses the variant without advertising ID support.
+English: MSX uses analytics and diagnostics services to understand usage of this product and improve reliability. Analytics data may be linked to an account or device within MSX. It is used for analytics and app functionality, not for targeted advertising across other companies' apps or websites or sharing with data brokers. On iOS, Firebase Analytics uses the variant without advertising ID support.
 
 上述文字基于用户确认的用途与本次客户端配置。发布前还须在供应商控制台落实相同限制：不连接广告受众／再营销功能，不把回调发给广告平台或数据经纪商，不让供应商将这些数据用于其他客户的广告；第一方回调应只到本产品受控服务。
 
@@ -38,7 +37,7 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 | 数据类型 | 用途 | 代码依据 |
 | --- | --- | --- |
 | 姓名／昵称、邮箱、手机号 | App 功能 | 账户登录、注册和客服资料 |
-| 用户 ID、设备 ID | App 功能、分析 | 登录账户、Adjust ID／IDFV、神策 distinct ID、加密账户回调 |
+| 用户 ID、设备 ID | App 功能、分析 | 登录账户、应用设备标识和现有产品分析 |
 | 产品交互 | 分析 | 页面和业务事件埋点 |
 | 其他财务信息 | App 功能 | 资产、订单、仓位及充值提现 |
 | 照片／视频、其他用户内容 | App 功能 | 身份验证、安全验证资料上传等功能 |
@@ -85,8 +84,8 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 | 照片／视频、其他用户内容 | `msx_apis/msx_identity_verification/msx_identity_verification_repository.dart` 和安全验证文件上传 | App 功能、安全验证 | 通常与验证账户关联 | 核对证件、视频、实际留存和删除；不是只申报“相机权限” |
 | 敏感信息 | 如 KYC 服务提取／保留生物识别特征 | App 功能、风控 | 待确认 | 仅有相机或 Face ID 权限不能证明收集生物识别信息；需 KYC／风控供应商确认 |
 | 客户支持 | Intercom 会话、附件 | App 功能 | 登录客服可能关联账户 | 核对会话留存、附件内容和第三方处理 |
-| 设备 ID、用户 ID | `msx_adjust/msx_AdjustManager.dart` 保留 IDFV／Adjust ID 和神策 distinct ID 第一方回调，iOS 不再读取 IDFA 或添加合作伙伴参数 | 分析、App 功能 | 按关联设备／账户申报 | 用户已确认常规统计、不追踪；后台必须保持相同用途 |
-| 产品交互 | Adjust 事件、`msx_tracker` 埋点 | 分析 | 按关联用户申报 | 不用于广告；供应商及后端负责按隐私政策落实留存和删除 |
+| 设备 ID、用户 ID | 应用设备标识、账户和产品分析 | 分析、App 功能 | 按关联设备／账户申报 | 用户已确认常规统计、不追踪；后台必须保持相同用途 |
+| 产品交互 | `msx_tracker` 埋点 | 分析 | 按关联用户申报 | 不用于广告；供应商及后端负责按隐私政策落实留存和删除 |
 | 崩溃、性能及其他诊断 | Firebase Crashlytics／Performance，以及日志功能 | 分析、App 功能 | 崩溃／性能按关联用户保守申报 | `main.dart` 非 Debug 启用 Crashlytics；额外日志中的其他诊断类型仍按实际上传字段核对 |
 | 粗略／精确位置 | KYC 定位权限、IP 地区及风控能力 | 安全、App 功能 | 待确认 | 区分本地定位读取、IP 推断与实际上传；不能仅按 Info.plist 勾选精确位置 |
 
@@ -96,7 +95,9 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 ## 第三方 SDK 清单核查结果及限制
 
-历史本机 `ios/Pods` 扫描中，Adjust、Intercom、SensorsAnalyticsSDK、MTPush 目录存在 `.xcprivacy`。当前客服依赖以仓库锁文件为准，正式包内的隐私清单仍需核对最终归档。
+历史本机 `ios/Pods` 扫描中，Intercom、SensorsAnalyticsSDK、MTPush 目录存在 `.xcprivacy`。当前客服依赖以仓库锁文件为准，正式包内的隐私清单仍需核对最终归档。
+
+`Release-Store` 在 CocoaPods 复制依赖资源后、签名前移除空的 `NSPrivacyAccessedAPITypes`。保留其他清单字段及已有的 API 理由。导出后校验 IPA 内全部清单，遇到空数组、无效类型或缺失的 MMKV 清单即停止交付。
 
 在 FirebaseAnalytics、FirebaseCrashlytics、GoogleAppMeasurement、MMKV、MMKVCore 各自目录未找到 `.xcprivacy`；当前锁定版本包括 Firebase 10.9.0、MMKV 1.3.17。需要检查最终归档及供应商要求，必要时升级相应 Flutter 插件与原生 SDK，不能伪造第三方声明或直接修改 Pods。此次未升级依赖。
 
@@ -119,14 +120,11 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 | 场景 | 修改前 | 修改后（iOS） |
 | --- | --- | --- |
-| Adjust 标识 | 主动读取 IDFA，SDK 未关闭 IDFA | 不再读取 IDFA，SDK 禁用 IDFA；保留统计设备标识 |
-| 广告归因 | 成本归因开启，其他广告能力使用 SDK 默认值 | 成本、AdServices、SKAN 归因关闭 |
-| 神策标识 | 同时添加 Adjust 第一方回调和合作伙伴参数 | 保留第一方回调；清除旧合作伙伴参数，禁用合作伙伴共享 |
-| SDK 初始化 | 获取设备标识先于 SDK 初始化，异步异常未被正确等待捕获 | SDK 初始化后等待标识获取，失败只记录异常类型 |
+| 广告归因 | 客户端含 Adjust 归因事件和广告标识配置 | Adjust SDK、事件回传和 ATT 文案已移除 |
 | 排障事件 | 包含完整用户 ID、加密标识或完整密钥内容 | 只记录是否存在、长度和异常类型；正常加密用户标识回调继续保留 |
 | Firebase | Analytics／AdIdSupport 变体 | Analytics／WithoutAdIdSupport 变体；默认禁用个性化广告信号 |
 
-Android 广告标识读取和合作伙伴参数保持原配置；该平台的标签需独立核对。本次公共排障日志脱敏和设备标识初始化顺序调整也作用于 Android。常规统计回调字段名及后端请求参数未变；iOS 广告合作伙伴数据不再发送。
+Android 合并清单移除 AD_ID 权限，并显式关闭 Firebase Analytics 广告 ID 采集。Adjust 退役后，注册不再上送 channelTag，也不再调用 Adjust 邀请码和登录归因接口。AppLink 和手动邀请码继续可用。投放数据和后端接口的停用核对由相应负责人处理，Play Console 的广告 ID 声明仍需按最终 Android 包复核。
 
 ### 实际检查记录
 
@@ -136,8 +134,7 @@ Android 广告标识读取和合作伙伴参数保持原配置；该平台的标
 - `fvm dart analyze lib/msx_common/msx_app_version_manager.dart lib/msx_home/msx_home_vajra_edit_page.dart lib/msx_home/msx_new/msx_service/msx_home_version_service.dart`：没有 error，仍有入口编辑页原有的 1 个 warning、6 个 info（未引用方法、旧导航组件、空 catch 和其他保存流程的生命周期提示等），因此 analyzer 退出码为 2，不能写成“全量无问题”。
 - `git diff --check`：通过。
 - `pod install --no-repo-update`：成功；锁文件已切换 Firebase Analytics 和 GoogleAppMeasurement 的 WithoutAdIdSupport 变体，版本仍为 10.9.0。安装提示原项目使用自定义 xcconfig，以及 Crashlytics 插件找不到旧 Runner.xcodeproj 路径；不将依赖安装成功视为正式包构建成功。
-- `fvm dart analyze lib/msx_adjust/msx_AdjustManager.dart`：无 error／warning，原有 14 个 info；未进行该文件全文件格式化。
 
-统计配置依据：[Adjust 隐私功能](https://dev.adjust.com/en/sdk/flutter/features/privacy/)、[Firebase 数据收集与使用配置](https://firebase.google.com/docs/analytics/ios/configure-data-collection)、[Apple 追踪定义](https://developer.apple.com/app-store/user-privacy-and-data-use/)。
+统计配置依据：[Firebase 数据收集与使用配置](https://firebase.google.com/docs/analytics/ios/configure-data-collection)、[Apple 追踪定义](https://developer.apple.com/app-store/user-privacy-and-data-use/)。
 
 锁定的 MMKV Core 1.3.17 使用 stat / fstat 读取 App 沙盒内数据库文件的元数据和大小，组件清单声明 FileTimestamp（C617.1）。该路径未发现查询卷容量的 API 调用。

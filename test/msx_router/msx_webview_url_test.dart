@@ -111,11 +111,6 @@ void main() {
     }
   });
 
-  test('旧帮助中心语言占位符原样保留', () {
-    const url = 'https://example.com/__zendeskLang__/article';
-    expect(handleWebViewUrl(url), url);
-  });
-
   test('null、空字符串和纯空白返回空字符串', () {
     expect(handleWebViewUrl(null), '');
     expect(handleWebViewUrl(''), '');

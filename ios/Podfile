@@ -3,6 +3,7 @@ source 'https://github.com/CocoaPods/Specs.git'
 source 'https://github.com/SumSubstance/Specs.git'
 platform :ios, '15.0'
 require 'tempfile'
+require_relative '../scripts/ios_store_privacy'
 
 # FlutterFire 统一使用此原生 SDK 入口版本，其他间接依赖由 Podfile.lock 锁定。
 $FirebaseSDKVersion = '12.19.3'
@@ -202,4 +203,7 @@ post_integrate do |installer|
     updated = source.gsub('${BUILT_PRODUCTS_DIR}', '${PODS_CONFIGURATION_BUILD_DIR}')
     path.write(updated) unless source == updated
   end
+  MSXIOSStorePrivacy.normalize_copied_pod_resources(
+    support_dir + 'Pods-MSX-frameworks.sh', support_dir + 'Pods-MSX-resources.sh'
+  )
 end

@@ -22,7 +22,6 @@ import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -1389,8 +1388,6 @@ class MSXDioWrapper {
             XCMToast.error(displayMsg);
             if (displayMsg.isNotEmpty) MSXErrorFeedback.markHandled(e);
             // adjust loginFailure
-            MSXAdjustManager().setAdjustEvent(
-                MSXAdjustCode().loginFailure, MSXAdEventType.Other);
           }
           break;
         case MSXJCErrorType.jc4:

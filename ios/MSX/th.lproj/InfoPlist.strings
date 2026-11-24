@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "เพิ่มกำหนดการประกาศลงในปฏิทินของคุณ";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "เพิ่มกำหนดการประกาศลงในปฏิทินของคุณ";
     "NSCalendarsFullAccessUsageDescription" = "เพิ่มกำหนดการประกาศลงในปฏิทินของคุณ";
-    "NSUserTrackingUsageDescription" = "อนุญาตการติดตามเพื่อวัดประสิทธิภาพของโปรโมชันกิจกรรมในแอปนี้และจำกัดการแสดงซ้ำ ซึ่งเป็นตัวเลือกและไม่กระทบฟังก์ชันหลักของแอป";
 }

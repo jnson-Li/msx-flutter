@@ -10,7 +10,6 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_wallets/msx_wallets_withdraw_temp_manage.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_2fa/msx_security_authentication_repository.dart';
 import 'package:msx/msx_apis/firebase/firebase_analytics.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -151,8 +150,6 @@ void _getUserInfoFromApi(BuildContext context,
       FirebaseAnalyticsUtil.logEvent(FireBaseEnum.APP_Login_Success);
 
       //adjust loginsuccess
-      MSXAdjustManager()
-          .setAdjustEvent(MSXAdjustCode().loginSuccess, MSXAdEventType.Other);
     }
     MSXLoginFaModel().clear();
     MSXHostAppRepository()

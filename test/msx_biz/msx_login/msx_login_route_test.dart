@@ -89,9 +89,6 @@ void main() {
         .setMockMethodCallHandler(
             const MethodChannel('sensors_analytics_flutter_plugin'),
             (_) async => null);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('com.adjust.sdk/api'),
-            (_) async => <String, dynamic>{});
     MSXLoginRouters.hasInLoginPage = false;
     MSXLoginFaModel().clear();
     MSXUserInfoManager().updateUserInfo(userInfo: null);

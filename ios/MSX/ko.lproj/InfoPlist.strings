@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "발표 일정을 캘린더에 추가합니다";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "발표 일정을 캘린더에 추가합니다";
     "NSCalendarsFullAccessUsageDescription" = "발표 일정을 캘린더에 추가합니다";
-    "NSUserTrackingUsageDescription" = "이 앱에 표시되는 프로모션의 효과를 측정하고 반복 노출을 제한하기 위해 추적을 허용합니다. 선택 사항이며 앱의 핵심 기능에는 영향을 주지 않습니다.";
 }

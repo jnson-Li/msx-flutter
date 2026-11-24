@@ -28,7 +28,6 @@ import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_position_reconc
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/gestures.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_ws_repository.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
@@ -2892,8 +2891,6 @@ class MSX_JCHomeFuturesPageListState
   /// 从点击起到校验、确认和请求结束，共用同一次提交。
   @protected
   Future<bool> confirmAddOrder(bool isBuy, bool Function() isCurrent) async {
-    MSXAdjustManager().setAdjustEvent(
-        MSXAdjustCode().contractSubmission, MSXAdEventType.Other);
     if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
       await showBasicDialog(
           context: context,
@@ -3018,7 +3015,6 @@ class MSX_JCHomeFuturesPageListState
   /// 时段检查通过后执行原有参数校验与下单请求。
   @protected
   Future<void> submitAddOrder(bool isBuy, bool Function() isCurrent) async {
-    MSXAdjustManager().setAdjustEvent(MSXAdjustCode().trade, MSXAdEventType.Other);
     MSXFuturesState state =
         ref.read(futuresStateProvider(type: widget.coinType));
     final sideType = state.orderSide;

@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
     "NSCalendarsFullAccessUsageDescription" = "जारी होने की तिथियाँ अपने कैलेंडर में जोड़ें";
-    "NSUserTrackingUsageDescription" = "इस ऐप में दिखाए गए प्रमोशन की प्रभावशीलता मापने और बार-बार दिखाने को सीमित करने के लिए ट्रैकिंग की अनुमति दें। यह वैकल्पिक है और ऐप की मुख्य सुविधाओं को प्रभावित नहीं करता।";
 }

@@ -135,7 +135,7 @@
     </queries> <!-- 系统悬浮窗权限 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
 
     <application
@@ -154,6 +154,9 @@
         tools:overrideLibrary="com.google.zxing.client.android,androidx.fragment"
         tools:replace="android:allowBackup,android:label,android:supportsRtl,android:usesCleartextTraffic"
         >
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/mtpush_notification_icon" />
         <!-- Google FCM 只注册宿主分发服务；两个 SDK 的默认 Service 与重复广播处理移除。 -->
         <service android:name="io.intercom.android.sdk.fcm.IntercomFcmMessengerService" tools:node="remove" />

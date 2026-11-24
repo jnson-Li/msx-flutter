@@ -35,6 +35,18 @@ void main() {
     expect(source, contains("return data[key] ?? data['en']!"));
   });
 
+  test('英文副本使用回退，真正翻译的协议生成独立语言', () {
+    write();
+    File('${fixture.path}/lib/l10n/intl_es.arb')
+        .writeAsStringSync(jsonEncode(strings));
+    File('${fixture.path}/lib/l10n/intl_ja.arb')
+        .writeAsStringSync(jsonEncode({...strings, 'auth_terms_title': '利用規約'}));
+    final source = generateAgreementData(fixture);
+    expect(source, isNot(contains('"es":')));
+    expect(source, contains('"ja":'));
+    expect(source, contains('利用規約'));
+  });
+
   // 源文档损坏时必须报错，不能生成缺章节、重复章节或空正文的法律文本。
   for (final body in [
     '1. First\n\nFirst paragraph',

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:dartx/dartx.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/gestures.dart';
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_withdraw_repository.dart';
@@ -658,7 +657,6 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
 
   withdrawOrder(MSXWalletsWithdrawConfirmOrderItem item) {
     //adjust 提现
-    MSXAdjustManager().setAdjustEvent(MSXAdjustCode().withdrawal, MSXAdEventType.Other);
     if (isWhiteList && openFastSetting == true) {
       twoFAResultReturned(null, MSXWalletsConst.withdrawCode, "");
     } else {

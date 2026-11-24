@@ -38,7 +38,6 @@ import 'package:msx/msx_widgets/msx_dash_underline_text.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
-import 'package:msx/msx_adjust/msx_AdjustManager.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
@@ -1119,8 +1118,6 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
 
   withdrawOrder(MSXWalletsWithdrawConfirmOrderItem item) {
     //adjust 提现
-    MSXAdjustManager()
-        .setAdjustEvent(MSXAdjustCode().withdrawal, MSXAdEventType.Other);
     if (isWhiteList && openFastSetting) {
       twoFAResultReturned(null, MSXWalletsConst.withdrawCode, "");
     } else {

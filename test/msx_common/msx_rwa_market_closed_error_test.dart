@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
@@ -12,17 +11,6 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 void main() {
   setUp(() async {
     await Lokalise.initMock();
-    // 全局错误处理会记录归因事件；隔离原生 SDK，不依赖设备或外部服务。
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('com.adjust.sdk/api'),
-      (_) async => <String, dynamic>{},
-    );
-  });
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('com.adjust.sdk/api'), null);
   });
 
   final translations = <Locale, String>{

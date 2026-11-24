@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "إضافة مواعيد الإصدار إلى التقويم الخاص بك";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "إضافة مواعيد الإصدار إلى التقويم الخاص بك";
     "NSCalendarsFullAccessUsageDescription" = "إضافة مواعيد الإصدار إلى التقويم الخاص بك";
-    "NSUserTrackingUsageDescription" = "اسمح بالتتبع لقياس فعالية العروض الترويجية المعروضة في هذا التطبيق والحد من تكرار عرضها. هذا اختياري ولا يؤثر على الوظائف الأساسية للتطبيق.";
 }

@@ -16,5 +16,4 @@
     "NSCalendarsUsageDescription" = "Añade los calendarios de publicación a tu calendario";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "Añade los calendarios de publicación a tu calendario";
     "NSCalendarsFullAccessUsageDescription" = "Añade los calendarios de publicación a tu calendario";
-    "NSUserTrackingUsageDescription" = "Permite el seguimiento para medir la eficacia de las promociones mostradas en esta app y limitar las repeticiones. Es opcional y no afecta a las funciones principales de la app.";
 }

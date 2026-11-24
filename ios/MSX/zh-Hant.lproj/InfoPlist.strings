@@ -17,5 +17,4 @@
     "NSCalendarsUsageDescription" = "將發布日程新增至您的日曆";
     "NSCalendarsWriteOnlyAccessUsageDescription" = "將發布日程新增至您的日曆";
     "NSCalendarsFullAccessUsageDescription" = "將發布日程新增至您的日曆";
-    "NSUserTrackingUsageDescription" = "允許追蹤，用於衡量應用內活動推廣的成效並限制重複展示。此項為選用，不影響應用核心功能";
 }

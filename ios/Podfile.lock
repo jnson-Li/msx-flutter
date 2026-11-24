@@ -1,14 +1,6 @@
 PODS:
   - add_2_calendar (0.0.1):
     - Flutter
-  - Adjust (5.0.1):
-    - Adjust/Adjust (= 5.0.1)
-  - Adjust/Adjust (5.0.1):
-    - AdjustSignature (~> 3.18)
-  - adjust_sdk (5.0.3):
-    - Adjust (= 5.0.1)
-    - Flutter
-  - AdjustSignature (3.67.0)
   - app_installer (1.3.1):
     - Flutter
   - app_settings (5.1.1):
@@ -312,7 +304,6 @@ PODS:
 
 DEPENDENCIES:
   - add_2_calendar (from `.symlinks/plugins/add_2_calendar/ios`)
-  - adjust_sdk (from `.symlinks/plugins/adjust_sdk/ios`)
   - app_installer (from `.symlinks/plugins/app_installer/ios`)
   - app_settings (from `.symlinks/plugins/app_settings/ios`)
   - audio_session (from `.symlinks/plugins/audio_session/ios`)
@@ -371,8 +362,6 @@ DEPENDENCIES:
 
 SPEC REPOS:
   https://github.com/CocoaPods/Specs.git:
-    - Adjust
-    - AdjustSignature
     - AppAuth
     - DeviceKit
     - Firebase
@@ -418,8 +407,6 @@ SPEC REPOS:
 EXTERNAL SOURCES:
   add_2_calendar:
     :path: ".symlinks/plugins/add_2_calendar/ios"
-  adjust_sdk:
-    :path: ".symlinks/plugins/adjust_sdk/ios"
   app_installer:
     :path: ".symlinks/plugins/app_installer/ios"
   app_settings:
@@ -517,9 +504,6 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   add_2_calendar: 5eee66d5a3b99cd5e1487a7e03abd4e3ac4aff11
-  Adjust: f27daaa40d0df5550b89dd428cd8545d812e1f6d
-  adjust_sdk: 2141d5419ea56e7883ba7ce530419dbb4c9a0470
-  AdjustSignature: 9498705a4ac67b719e31828be4d74fbb8656950c
   app_installer: 33dc04135cd44cbeadf243d332a717b2bc761a6c
   app_settings: 58017cd26b604ae98c3e65acbdd8ba173703cc82
   AppAuth: 58e37c546bb9bf2073c1392ccba8cef35ff283cb
@@ -608,6 +592,6 @@ SPEC CHECKSUMS:
   webview_flutter_wkwebview: 29eb20d43355b48fe7d07113835b9128f84e3af4
   ZIPFoundation: b8c29ea7ae353b309bc810586181fd073cb3312c
 
-PODFILE CHECKSUM: 5eedb185e2c008b3a5baf01f9f1b66e2bc22e577
+PODFILE CHECKSUM: c385fe3535beaac18b099388216d70cb67a54458
 
 COCOAPODS: 1.17.0

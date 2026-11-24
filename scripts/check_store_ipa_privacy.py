@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the app's network configuration and MMKV privacy manifests in a Store IPA."""
+"""Verify the app's network configuration and all privacy manifests in a Store IPA."""
 
 import argparse
 import plistlib
@@ -42,7 +42,10 @@ def check_app_info(archive, entry):
         f"NSExceptionDomains ({host})" for host in exceptions
         if host.lower() in {"localhost", "127.0.0.1"}
     )
-    return [f"Debug network setting {key} is not allowed: {entry}" for key in debug_entries]
+    errors = [f"Debug network setting {key} is not allowed: {entry}" for key in debug_entries]
+    if "NSUserTrackingUsageDescription" in info:
+        errors.append(f"Tracking permission is not used by the app: {entry}")
+    return errors
 
 
 def nonempty_string(value):
@@ -69,9 +72,22 @@ def check_ipa(path):
             if any(key.encode(encoding) in content
                    for encoding in ("utf-8", "utf-16-le", "utf-16-be")):
                 errors.append(f"Debug permission description is not allowed: {entry}")
+        retired_frameworks = sorted({
+            component
+            for name in names if name.startswith(apps[0] + "/Frameworks/")
+            for component in [name.split("/")[3]]
+            if component.lower().startswith(("adjust", "zendesk"))
+        })
+        errors.extend(f"Retired framework is still bundled: {name}" for name in retired_frameworks)
+        manifests = [name for name in names if name.startswith(apps[0] + "/")
+                     and name.endswith("/PrivacyInfo.xcprivacy")]
         for framework in FRAMEWORKS:
             entry = f"{apps[0]}/Frameworks/{framework}.framework/PrivacyInfo.xcprivacy"
-            if names.count(entry) != 1:
+            if entry not in manifests:
+                errors.append(f"Expected exactly one {entry}")
+
+        for entry in sorted(set(manifests)):
+            if manifests.count(entry) != 1:
                 errors.append(f"Expected exactly one {entry}")
                 continue
             try:
@@ -101,6 +117,8 @@ def check_ipa(path):
             for key in ("NSPrivacyTrackingDomains", "NSPrivacyCollectedDataTypes"):
                 if key in manifest and not isinstance(manifest[key], list):
                     errors.append(f"{key} must be an array: {entry}")
+            if manifest.get("NSPrivacyTracking") is True or manifest.get("NSPrivacyTrackingDomains"):
+                errors.append(f"Unexpected tracking declaration: {entry}")
 
     if errors:
         raise ValueError("\n".join(errors))
@@ -115,7 +133,7 @@ def main():
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(error, file=sys.stderr)
         return 1
-    print("Store IPA app network configuration and privacy manifests verified: " + ", ".join(FRAMEWORKS))
+    print("Store IPA network configuration and all embedded privacy manifests verified.")
     return 0
 
 

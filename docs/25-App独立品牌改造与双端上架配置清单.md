@@ -32,7 +32,6 @@
 | **帮助中心** | **MSX 站内 H5** | **iOS + Android** | 帮助文档、常见问题与公告浏览 | 配置各环境 H5 线路和帮助中心路由；核对正式文章及协议地址 |
 | **实名认证 (KYC)** | **Sumsub (Idensic)** | **iOS + Android** | 用户身份认证、证件识别与人脸活体检测（`flutter_idensic_mobile_sdk_plugin`） | • 账号由企业向 Sumsub 商务开通<br>• 客户端通过后端接口（`/authAccess`）动态拿 `accessToken`，**无需在 App 写死密钥**，但后端必须切换为自有的 Sumsub App Token / Secret |
 | **人机验证** | **极验 (GeeTest v4)** | **iOS + Android** | 登录、注册、绑卡、修改手机号时的滑块/点选验证码（`gt4_flutter_plugin`） | • 注册极验 v4 账号创建 `Captcha ID`<br>• 当前客户端通过后端接口 `/ex/app/public/captcha/apply` 动态拉取 `sdkKey`，需后端替换为自有极验 ID 与 Key |
-| **归因与投放统计** | **Adjust** | **iOS + Android** | 渠道归因、广告投放转化追踪（注册、首充、交易、KYC 等事件） | • 注册 Adjust 账号并创建应用，获取 **App Token**<br>• 创建对应的业务事件（见 `lib/msx_adjust/msx_AdjustManager.dart`）并替换全部 6 位 **Event Token** |
 | **多语言资源** | **本地 ARB** | **通用 (Flutter)** | 从仓库中的 `lib/l10n/intl_*.arb` 生成本地化代码；应用不做远端翻译更新 | • 直接维护各语言 ARB 文件<br>• 使用 `fvm dart run tool/ensure_l10n_generated.dart --force` 生成代码<br>• 文案变更随 App 版本发布 |
 | **行为埋点分析** | **神策数据 (Sensors Analytics)** | **iOS + Android** | 用户行为埋点（点击、浏览、启动耗时） | • 若启用神策，需部署神策接收端并获取数据接收地址 `serverUrl` 及 iOS Scheme；若不使用可保持注释关闭状态 |
 | **Web3 钱包连接** | **Reown (原 WalletConnect)** | **通用 (Flutter)** | Web3 钱包扫码连接 DApp（`reown_walletkit`） | • 若开启 Web3 钱包模块，需在 Reown Cloud 免费注册获取 `projectId` |
@@ -78,7 +77,6 @@
 | **c-4** | **App 内置 Logo、启动页动画与品牌图片素材** | MSX 品牌 Logo 及深浅色切图 | • `lib/main.dart`（第 430-454 行）<br>• `assets/msxImage/`、`assets/images/logo/` | 1. 替换 `assets/images/logo/msx_user_app_logo_name_dark.svg` 等品牌 Logo 素材；<br>2. **注意**：`lib/main.dart` 第 432 行有明确注释说明——换成新素材后需移除针对旧图不对称留白的 `Positioned(left: -4, top: -3)` 裁剪补偿。 |
 | **c-5** | **业务功能模块开关配置** | 控制合约、跟单、C2C、Web3钱包、理财、股票等模块显隐 | `assets/msxImage/msx_config_app_config.json` | 修改 `"app_name"` 为自有品牌名，并根据贵司首期上线范围调整 `hideFutures`、`hideWeb3Wallet`、`hideC2C` 等布尔开关。 |
 | **c-6** | **帮助中心、协议与静态资源域名** | 站内帮助中心跟随当前 H5 线路；遗留图标 CDN：`storage.jucoin.online` | `lib/msx_untils/msx_help_center.dart`<br>`lib/msx_common/msx_app_info_manager.dart`<br>`docs/硬编码域名地址盘点.md` | 核对各环境的帮助中心和协议页面。理财及 Launchpool 协议待新文档地址；币种图标 CDN 待资源服务方提供替代地址。 |
-| **c-7** | **Adjust 归因配置与正式包名判断** | 当前字段: `jcAdjustToken` / `msxAdjustToken`<br>正式包判断常量: `newPackagesName = "com.msx.exapp"` | `lib/msx_adjust/msx_AdjustManager.dart`<br>`lib/msx_common/msx_constants/msx_str_constants.dart` | 旧文档中的归因字段名已过期，MSX 对应字段为 `msxAdjustToken`。初始化已按 Android 正式包名选择 MSX Token；测试包及其他包名保留原分支。该分支选择已通过 mock 原生插件的回归测试，Adjust 后台应用、事件配置和线上归因仍需单独验证。 |
 | **c-8** | **内部路由 Scheme 校验白名单** | `msxpro` | `lib/msx_router/msx_route_scheme.dart`（第 1-15 行） | 与 iOS `Info.plist`、Android `AndroidManifest.xml` 保持一致，更新 Dart 侧允许接收的内部路由 Scheme 集合。 |
 | **c-9** | **Web3 WalletConnect 配置（若开启 Web3 钱包）** | `reownProjectId = 'ff00a59f...'`<br>`name: 'Ju MSXWallet'` | `lib/msx_web3_wallet/msx_service/msx_wallet_connect_service.dart`（第 183-196 行） | 替换为自有的 Reown `projectId`、钱包名称、官网 URL、图标 URL 及 Redirect Scheme。 |
 | **c-10** | **CI / 打包飞书通知脚本 Webhook（构建安全）** | 外包团队或原团队的飞书通知配置 | • `scripts/notify_lark_card.sh`（GitLab/Fastlane 共用；旧 Jenkins 脚本已移除） | 移除或替换构建脚本中的飞书通知机器人 Webhook 与第三方下载页地址，避免本地打包时将构建消息发送到原团队群聊。 |

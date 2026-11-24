@@ -146,10 +146,6 @@ class SpotTradePanelFixture {
       ),
       (_) async => <Object?>[null],
     );
-    for (final name in ['com.adjust.sdk/api']) {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
-    }
   }
 
   Future<void> mount(
