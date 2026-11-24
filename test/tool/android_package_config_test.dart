@@ -74,6 +74,9 @@ void main() {
       'SYSTEM_ALERT_WINDOW',
       'QUERY_ALL_PACKAGES',
       'REQUEST_INSTALL_PACKAGES',
+      'MOUNT_UNMOUNT_FILESYSTEMS',
+      'INTERACT_ACROSS_USERS',
+      'INTERACT_ACROSS_USERS_FULL',
     ]) {
       expect(
         manifest,
@@ -87,6 +90,19 @@ void main() {
       matches(r'<uses-permission-sdk-23\s+android:name="android.permission.'
           r'REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"\s*/>'),
     );
+  });
+
+  test('基础配置不再申请挂载文件系统和跨系统用户权限', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    for (final permission in [
+      'MOUNT_UNMOUNT_FILESYSTEMS',
+      'INTERACT_ACROSS_USERS',
+      'INTERACT_ACROSS_USERS_FULL',
+    ]) {
+      expect(manifest.contains('android.permission.$permission'), isFalse,
+          reason: '普通安装不具备系统特权，不应申请 $permission');
+    }
   });
 
   test('Android flavor 源集和启动参数统一为 MSX 前缀', () {
