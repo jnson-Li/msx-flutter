@@ -1,17 +1,17 @@
-import 'package:msx/msx_biz/msx_identity_verification/msx_service/msx_kyc_benefits_guard.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_verify_dialog.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_details_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_repository/msx_xcard_repository.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_auth_transactions_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_records_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_indicator.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_activation_bottom_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_recharge_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_freeze_dialog.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_set_cardholder_sheet.dart';
@@ -27,12 +27,14 @@ class MSXXCardTransactionDetailsPage extends StatefulWidget {
   final String cardNo;
   final String cardNumber;
   final MSXXCardRepository? repository;
+  final Future<bool> Function(BuildContext)? activationKycCheck;
 
   const MSXXCardTransactionDetailsPage({
     super.key,
     required this.cardNo,
     required this.cardNumber,
     this.repository,
+    this.activationKycCheck,
   });
 
   @override
@@ -52,6 +54,7 @@ class _MSXXCardTransactionDetailsPageState
     );
     _controller.cardNo = widget.cardNo;
     _controller.cardNumber = widget.cardNumber;
+    _controller.seedInitialCardInfoIfAvailable();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -106,13 +109,9 @@ class _MSXXCardTransactionDetailsPageState
         title: context.l10n().xcard_transaction_details,
         backgroundColor: outerColors.bgFirst,
       ),
-      body: Obx(() {
-        if (_controller.isLoading.value) {
-          return const Center(child: MSXLogoLoadingIndicator());
-        }
-        return DefaultTabController(
-          length: 2,
-          child: NestedScrollView(
+      body: DefaultTabController(
+        length: 2,
+        child: NestedScrollView(
             headerSliverBuilder: (headerContext, innerBoxIsScrolled) {
               final isDark = _isDarkTheme(headerContext);
               final colors =
@@ -163,7 +162,7 @@ class _MSXXCardTransactionDetailsPageState
                         labelColor: colors.textFirst,
                         unselectedLabelColor: colors.textSecond,
                         labelStyle: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w500),
+                            fontSize: 16, fontWeight: FontWeight.w600),
                         unselectedLabelStyle: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w500),
                         dividerColor: Colors.transparent,
@@ -192,8 +191,7 @@ class _MSXXCardTransactionDetailsPageState
               ],
             ),
           ),
-        );
-      }),
+        ),
     );
   }
 
@@ -408,16 +406,37 @@ class _MSXXCardTransactionDetailsPageState
                 ),
                 style: MSXGeneralButtonStyle.primary,
                 expanded: true,
-                onTap: () async {
-                  if (!await ensureKycBenefit(context, MSXKycBenefit.xcardActivation) ||
-                      !context.mounted) {
-                    return;
-                  }
-                  XCMToast.message(
-                    MSXGlobalTransferStrings.tr(
-                      context,
-                      'xcard_feature_not_available',
-                    ),
+                onTap: () {
+                  final targetCardNo = [
+                    _controller.cardInfo['card_no'],
+                    _controller.cardInfo['cardNo'],
+                    widget.cardNo,
+                  ].map((e) => e?.toString().trim() ?? '').firstWhere(
+                        (e) => e.isNotEmpty,
+                        orElse: () => '',
+                      );
+                  final targetCardNumber = [
+                    _controller.cardInfo['cardNumber'],
+                    _controller.cardInfo['card_number'],
+                    targetCardNo,
+                    widget.cardNumber,
+                  ].map((e) => e?.toString().trim() ?? '').firstWhere(
+                        (e) => e.isNotEmpty,
+                        orElse: () => '',
+                      );
+                  showXCardActivationBottomSheet(
+                    context,
+                    cardNumber: targetCardNumber,
+                    cardNo: targetCardNo,
+                    repository: widget.repository,
+                    kycBenefitCheck: widget.activationKycCheck,
+                    onSuccess: () {
+                      _controller.fetchCardDetail();
+                      if (Get.isRegistered<MSXXcardController>()) {
+                        Get.find<MSXXcardController>()
+                            .fetchCardList(showLoading: false);
+                      }
+                    },
                   );
                 },
               ),

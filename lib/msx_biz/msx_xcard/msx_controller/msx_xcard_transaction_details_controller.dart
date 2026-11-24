@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_records_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
@@ -16,12 +18,32 @@ class MSXXCardTransactionDetailsController extends GetxController {
                 ? Get.find<MSXXcardController>().repository
                 : MSXXCardRepository());
 
-  final isLoading = true.obs;
+  final isLoading = false.obs;
   final isRefreshing = false.obs;
   final cardInfo = {}.obs;
 
   String cardNo = '';
   String cardNumber = '';
+
+  /// 从首页卡列表缓存预填基础卡片信息，实现详情页进入秒开，再由接口静默刷新最新字段
+  void seedInitialCardInfoIfAvailable() {
+    if (cardInfo.isNotEmpty || !Get.isRegistered<MSXXcardController>()) return;
+    final list = Get.find<MSXXcardController>().cardList;
+    final targetNo = cardNo.trim();
+    final targetNum = cardNumber.trim();
+    for (final item in list) {
+      if (item is! Map) continue;
+      final itemNo = (item['card_no'] ?? item['cardNo'] ?? '').toString().trim();
+      final itemNum =
+          (item['cardNumber'] ?? item['card_number'] ?? '').toString().trim();
+      final matchedNo = targetNo.isNotEmpty && itemNo == targetNo;
+      final matchedNum = targetNum.isNotEmpty && itemNum == targetNum;
+      if (matchedNo || matchedNum) {
+        cardInfo.value = Map<dynamic, dynamic>.from(item);
+        break;
+      }
+    }
+  }
 
   /// 缓存持卡人详情（包含修改持卡人姓名所需的 `merchantOrderNo`）
   Map<String, dynamic>? holderDetail;
@@ -48,8 +70,6 @@ class MSXXCardTransactionDetailsController extends GetxController {
 
     if (isRefresh) {
       isRefreshing.value = true;
-    } else {
-      isLoading.value = true;
     }
 
     try {
@@ -71,7 +91,7 @@ class MSXXCardTransactionDetailsController extends GetxController {
           holderDetail = null;
         }
         cardInfo.value = nextInfo;
-        // 若卡详情未直接返回邮箱且存在 holderId，静默拉取持卡人详情补齐邮箱与 merchantOrderNo
+        // 若卡详情未直接返回邮箱且存在 holderId，后台异步静默拉取持卡人详情补齐邮箱与 merchantOrderNo（不阻塞主详情渲染）
         final wsb = nextInfo['wsbUserInfo'];
         final wsbEmail =
             wsb is Map ? (wsb['email']?.toString().trim() ?? '') : '';
@@ -81,18 +101,14 @@ class MSXXCardTransactionDetailsController extends GetxController {
             holderId.toString().trim().isNotEmpty &&
             wsbEmail.isEmpty &&
             directEmail.isEmpty) {
-          final detail = await fetchHolderDetail(holderId);
-          if (seq != _fetchCardSeq ||
-              reqCardNo != cardNo ||
-              reqCardNumber != cardNumber ||
-              isClosed) {
-            return;
-          }
-          final holderEmail = detail?['email']?.toString().trim() ?? '';
-          if (holderEmail.isNotEmpty) {
-            cardInfo['email'] = holderEmail;
-            cardInfo.refresh();
-          }
+          unawaited(
+            _loadHolderEmailSilently(
+              holderId: holderId,
+              seq: seq,
+              reqCardNo: reqCardNo,
+              reqCardNumber: reqCardNumber,
+            ),
+          );
         }
       } else {
         XCMToast.message(
@@ -118,6 +134,27 @@ class MSXXCardTransactionDetailsController extends GetxController {
         isLoading.value = false;
         isRefreshing.value = false;
       }
+    }
+  }
+
+  /// 后台静默补齐持卡人邮箱，携带请求序列号防止切卡或页面销毁后旧响应回写
+  Future<void> _loadHolderEmailSilently({
+    required dynamic holderId,
+    required int seq,
+    required String reqCardNo,
+    required String reqCardNumber,
+  }) async {
+    final detail = await fetchHolderDetail(holderId);
+    if (seq != _fetchCardSeq ||
+        reqCardNo != cardNo ||
+        reqCardNumber != cardNumber ||
+        isClosed) {
+      return;
+    }
+    final holderEmail = detail?['email']?.toString().trim() ?? '';
+    if (holderEmail.isNotEmpty) {
+      cardInfo['email'] = holderEmail;
+      cardInfo.refresh();
     }
   }
 
