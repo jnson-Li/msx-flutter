@@ -70,6 +70,7 @@ void main() {
       'READ_PROFILE',
       'READ_CONTACTS',
       'READ_PHONE_STATE',
+      'CALL_PHONE',
       'READ_MEDIA_AUDIO',
       'SYSTEM_ALERT_WINDOW',
       'QUERY_ALL_PACKAGES',

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <!-- 默认禁止明文连接；内测抓包使用独立的 network_security_devtool 配置。 -->
+    <base-config cleartextTrafficPermitted="false" />
 <!--
     <domain-config>
         <domain includeSubdomains="true">example.com</domain>
