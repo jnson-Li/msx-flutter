@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -199,13 +203,33 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
     required Future<bool> Function() unbindDevice,
     required Future<dynamic> Function() doLoginOut,
     required Future<void> Function() clearLocalSession,
+    Future<bool> Function()? rebindDevice,
   }) async {
+    var unbound = false;
     try {
-      await unbindDevice().timeout(const Duration(seconds: 3));
-    } catch (_) {
+      unbound = await unbindDevice().timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      logger.w('Push device unbind timed out during logout');
+    } catch (error) {
       // 解绑失败或超时不阻塞用户主动退出登录。
+      logger.w(
+        'Push device unbind failed during logout: type=${error.runtimeType}',
+      );
     }
-    await doLoginOut();
+    try {
+      await doLoginOut();
+    } catch (error) {
+      if (unbound && rebindDevice != null) {
+        try {
+          await rebindDevice();
+        } catch (rebindError) {
+          logger.w(
+            'Push device rebind compensation failed: type=${rebindError.runtimeType}',
+          );
+        }
+      }
+      rethrow;
+    }
     await clearLocalSession();
   }
 
@@ -218,18 +242,23 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
         unbindDevice: () => MSXPushDeviceService.instance
             .unbindDevice(authorizationToken: logoutToken),
         doLoginOut: _userCenterRepository.doLoginOut,
+        rebindDevice: () => MSXPushDeviceService.instance.syncDevice(force: true),
         clearLocalSession: () async {
-          if (mounted) {
-            XCMToast.success(context.l10n().user_login_out_toast_ok);
-          }
           await _userCenterRepository.logoutClearData();
           await MSXUserInfoManager().clearUserInfo(skipPushUnbind: true);
           MSXHomeRepository().setSetCountryPopTime(0);
           eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+          if (mounted) {
+            XCMToast.success(context.l10n().user_login_out_toast_ok);
+          }
         },
       );
-    } catch (_) {
+    } catch (error) {
       // 保持退出接口异常时不清理本地登录态的原有行为。
+      logger.w('Logout request failed: type=${error.runtimeType}');
+      if (mounted && !MSXErrorFeedback.wasHandled(error)) {
+        XCMToast.message(context.l10n().auth_request_failed);
+      }
     } finally {
       MSXLoading.dismiss();
       if (mounted) {

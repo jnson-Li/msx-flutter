@@ -15,6 +15,8 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 class _DetailRepository extends MSXNotificationsRepository {
   String? requestedDetailId;
   String? reportedGroupCode;
+  int reportClickCalls = 0;
+  bool throwReportClickError = false;
   bool returnNullDetail = false;
   String? listAppClickUrl;
   String? detailAppClickUrl;
@@ -61,7 +63,11 @@ class _DetailRepository extends MSXNotificationsRepository {
 
   @override
   Future<bool?> reportUserLetterClick({required String groupCode}) async {
+    reportClickCalls++;
     reportedGroupCode = groupCode;
+    if (throwReportClickError) {
+      throw StateError('simulated report error');
+    }
     return true;
   }
 }
@@ -204,6 +210,72 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.reportedGroupCode, 'grp-002');
+    expect(jumpedUri, 'msxpro://app.com/ipo');
+  });
+
+  testWidgets('groupCode 为空时点击查看更多直接跳转且不上报点击', (tester) async {
+    for (final emptyCode in <String?>['', null]) {
+      final repository = _DetailRepository()
+        ..detailAppClickUrl = 'msxpro://app.com/ipo'
+        ..groupCode = emptyCode;
+      String? jumpedUri;
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            home: MSXNotificationDetailPage(
+              letterId: 'letter-301',
+              pageTitle: 'IPO',
+              repository: repository,
+              onJumpUri: (_, uri) => jumpedUri = uri,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('查看更多'));
+      await tester.pumpAndSettle();
+
+      expect(repository.reportClickCalls, 0);
+      expect(repository.reportedGroupCode, isNull);
+      expect(jumpedUri, 'msxpro://app.com/ipo');
+    }
+  });
+
+  testWidgets('点击上报异常时记录日志但不阻塞详情跳转', (tester) async {
+    final repository = _DetailRepository()
+      ..detailAppClickUrl = 'msxpro://app.com/ipo'
+      ..groupCode = 'grp-err'
+      ..throwReportClickError = true;
+    String? jumpedUri;
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-302',
+            pageTitle: 'IPO',
+            repository: repository,
+            onJumpUri: (_, uri) => jumpedUri = uri,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('查看更多'));
+    await tester.pumpAndSettle();
+
+    expect(repository.reportClickCalls, 1);
     expect(jumpedUri, 'msxpro://app.com/ipo');
   });
 }

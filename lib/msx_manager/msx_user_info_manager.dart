@@ -21,6 +21,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_service/msx_user_info_service.dart';
+import 'package:msx/msx_notifications/msx_notifications_cache.dart';
 import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_untils/msx_push_device_service.dart';
 
@@ -140,6 +141,18 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     }
   }
 
+  @protected
+  void clearCachedUserInfoStorage() =>
+      MSXMMKVUtil.setString(_userInfoCacheName, '');
+
+  @protected
+  void refreshCityCodeAfterClear() =>
+      MSXCurrentUserApiCityCodeRepository().refresh(); //切换账号，清除下缓存的cityCode
+
+  @protected
+  void clearCrashlyticsUserIdentifier() =>
+      FirebaseCrashlytics.instance.setUserIdentifier('');
+
   @override
   Future clearUserInfo({bool skipPushUnbind = false}) async {
     if (!skipPushUnbind) {
@@ -148,12 +161,13 @@ class MSXUserInfoManager extends MSXIUserInfoService {
           .unbindDevice(authorizationToken: logoutToken));
     }
     MSXUserInfoCase().invalidateSession();
+    MSXNotificationsCache.clear();
     final webCleanup = _scheduleWebViewCleanup(clearWebViewSession);
     final intercomCleanup =
         (_intercom ?? MSXIntercomService.instance).clearSession();
-    MSXMMKVUtil.setString(_userInfoCacheName, '');
+    clearCachedUserInfoStorage();
     updateUserInfo(userInfo: null);
-    MSXCurrentUserApiCityCodeRepository().refresh();//切换账号，清除下缓存的cityCode
+    refreshCityCodeAfterClear();
     try {
       await intercomCleanup;
     } catch (error) {
@@ -161,7 +175,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
     }
     // 清理错误由队列记录。下次打开业务 H5 时再尝试，成功后才导航。
     await webCleanup.then<void>((_) {}, onError: (Object _) {});
-    if (!isLogin()) FirebaseCrashlytics.instance.setUserIdentifier('');
+    if (!isLogin()) clearCrashlyticsUserIdentifier();
   }
 
   @override

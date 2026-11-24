@@ -19,18 +19,21 @@ class MSXNotificationsCache {
 
   static List<MSXUserLetterGroupModel>? getGroups(String userId) {
     _ensureUser(userId);
+    if (userId.isEmpty) return null;
     final groups = _groups;
     return groups == null ? null : List<MSXUserLetterGroupModel>.of(groups);
   }
 
   static void saveGroups(String userId, List<MSXUserLetterGroupModel> groups) {
     _ensureUser(userId);
+    if (userId.isEmpty) return;
     _groups = List<MSXUserLetterGroupModel>.of(groups);
   }
 
   static List<MSXNotificationWidgetModel>? getFirstPage(
       String userId, String key) {
     _ensureUser(userId);
+    if (userId.isEmpty) return null;
     final list = _firstPages[key];
     return list == null ? null : List<MSXNotificationWidgetModel>.of(list);
   }
@@ -38,6 +41,7 @@ class MSXNotificationsCache {
   static void saveFirstPage(
       String userId, String key, List<MSXNotificationWidgetModel> list) {
     _ensureUser(userId);
+    if (userId.isEmpty) return;
     _firstPages[key] = List<MSXNotificationWidgetModel>.of(list);
   }
 

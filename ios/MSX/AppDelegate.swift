@@ -395,9 +395,11 @@ extension AppDelegate {
     func reportRemoteNotificationOpenedIfNeeded(_ response: UNNotificationResponse) {
         guard response.notification.request.trigger is UNPushNotificationTrigger else { return }
         let userInfo = response.notification.request.content.userInfo
-        if !Intercom.isIntercomPushNotification(userInfo) {
-            MTPushService.handleRemoteNotification(userInfo)
+        guard !Intercom.isIntercomPushNotification(userInfo) else { return }
+        guard pushTapGate.shouldReportOpened(identifier: response.notification.request.identifier) else {
+            return
         }
+        MTPushService.handleRemoteNotification(userInfo)
     }
 
     override func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {

@@ -23,9 +23,9 @@ class MSXNotificationsPage extends StatefulWidget {
     this.typeCode,
     this.title,
     this.tag,
-    this.onRead,
     this.hasTitle = true,
     this.repository,
+    this.enableCache,
   });
 
   final MSXNotificationType? type;
@@ -36,11 +36,12 @@ class MSXNotificationsPage extends StatefulWidget {
 
   final MSXNotificationTag? tag;
 
-  final VoidCallback? onRead;
-
   final bool? hasTitle;
 
   final MSXNotificationsRepository? repository;
+
+  @visibleForTesting
+  final bool? enableCache;
 
   @override
   State<MSXNotificationsPage> createState() => MSXNotificationsPageState();
@@ -68,10 +69,12 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
 
   String get _cacheKey => '${widget.tag?.value ?? ''}:${_effectiveTypeCode ?? ''}';
 
+  bool get _useCache => widget.enableCache ?? (widget.repository == null);
+
   @override
   void initState() {
     super.initState();
-    if (widget.repository == null) {
+    if (_useCache) {
       _list1 = MSXNotificationsCache.getFirstPage(_cacheUserId, _cacheKey);
     }
     _getData();
@@ -164,7 +167,7 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
             .mapNotNull(
                 (element) => MSXNotificationWidgetModel.fromLetter(element))
             .toList();
-        if (widget.repository == null) {
+        if (_useCache) {
           MSXNotificationsCache.saveFirstPage(_cacheUserId, _cacheKey, refreshed);
         }
         _refreshController1.refreshCompleted(
@@ -236,7 +239,10 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
       if (data.groupCode != null && data.groupCode!.isNotEmpty) {
         _repository
             .reportUserLetterClick(groupCode: data.groupCode!)
-            .onError((error, stackTrace) => null);
+            .onError((error, stackTrace) {
+          logger.w('Report notification click failed: ${error.runtimeType}');
+          return null;
+        });
       }
       context.push(MSXRouterManifest.futuresQuestionnaire);
       return;
@@ -286,10 +292,9 @@ class MSXNotificationsPageState extends State<MSXNotificationsPage> {
   }
 
   void _handleReadRequest(Future<bool?> request, {required int count}) {
-    request.then((value) {
-      if (mounted) widget.onRead?.call();
-    }).onError((error, stackTrace) {
+    request.onError((error, stackTrace) {
       logger.e('Mark notifications read failed (count=$count): ${error.runtimeType}');
+      return null;
     });
   }
 

@@ -27,6 +27,7 @@ import com.app.cv.flutter.FlutterMainPageDelegate
 import com.app.cv.flutter.HostAppInfoHandler
 import com.app.cv.flutter.HostContainerDelegate
 import com.app.cv.flutter.IFlutterMainPageLifecycleDelegate
+import com.app.cv.push.VendorPushReportHelper
 import com.app.cv.util.isNotificationEnabled
 import com.engagelab.privates.push.api.MTPushPrivatesApi
 import com.tamsiree.rxkit.RxTool
@@ -34,7 +35,6 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugins.GeneratedPluginRegistrant
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 object FlutterRoutes {
 
@@ -151,49 +151,48 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
 
     private fun reportVendorPushOpenedIfNeeded(intent: Intent?) {
         if (intent == null) return
-        if (intent.getBooleanExtra("msxPushNotification", false)) return
-        if (intent.getBooleanExtra("msxVendorPushReported", false)) return
+        if (intent.getBooleanExtra(VendorPushReportHelper.EXTRA_MSX_PUSH_NOTIFICATION, false)) return
+        if (intent.getBooleanExtra(VendorPushReportHelper.EXTRA_VENDOR_PUSH_REPORTED, false)) return
         val rawPayload = try {
             val extras = intent.extras
-            val fromExtras = extras?.getString("JMessageExtra")
-                ?: extras?.getString("MTMessageExtra")
-            if (!fromExtras.isNullOrBlank()) {
-                fromExtras
-            } else {
-                val fromData = intent.data?.toString()?.trim()
-                if (fromData != null && fromData.startsWith("{")) fromData else null
-            }
+            VendorPushReportHelper.extractRawPayload(
+                jMessageExtra = extras?.getString(VendorPushReportHelper.EXTRA_JMESSAGE),
+                mtMessageExtra = extras?.getString(VendorPushReportHelper.EXTRA_MTMESSAGE),
+                dataString = intent.data?.toString()
+            )
         } catch (error: Exception) {
             Log.w("MainActivity", "Read vendor push payload failed: ${error.javaClass.simpleName}")
             null
         } ?: return
 
+        val target = VendorPushReportHelper.parseReportTarget(rawPayload)
+        if (target == null) {
+            Log.w("MainActivity", "Skip vendor push report: missing msg_id or valid rom_type")
+            return
+        }
         try {
-            val json = JSONObject(rawPayload)
-            val messageId = json.optString("msg_id").trim()
-            val romType = json.optInt("rom_type", -1)
-            if (messageId.isNotEmpty() && romType >= 0) {
+            if (VendorPushReportHelper.markReportedIfNew(target.messageId)) {
                 MTPushPrivatesApi.reportNotificationOpened(
                     applicationContext,
-                    messageId,
-                    romType.toByte(),
+                    target.messageId,
+                    target.romType,
                     ""
                 )
-                intent.putExtra("msxVendorPushReported", true)
-                intent.removeExtra("JMessageExtra")
-                intent.removeExtra("MTMessageExtra")
             }
+            intent.putExtra(VendorPushReportHelper.EXTRA_VENDOR_PUSH_REPORTED, true)
+            intent.removeExtra(VendorPushReportHelper.EXTRA_JMESSAGE)
+            intent.removeExtra(VendorPushReportHelper.EXTRA_MTMESSAGE)
         } catch (error: Exception) {
             Log.w("MainActivity", "Report vendor push opened failed: ${error.javaClass.simpleName}")
         }
     }
 
     private fun consumePushIntentUri(intent: Intent?): String? {
-        if (intent?.getBooleanExtra("msxPushNotification", false) != true) {
+        if (intent?.getBooleanExtra(VendorPushReportHelper.EXTRA_MSX_PUSH_NOTIFICATION, false) != true) {
             return null
         }
         val uri = if (Intent.ACTION_VIEW == intent.action) intent.data?.toString() else null
-        intent.removeExtra("msxPushNotification")
+        intent.removeExtra(VendorPushReportHelper.EXTRA_MSX_PUSH_NOTIFICATION)
         intent.action = null
         intent.data = null
         return uri

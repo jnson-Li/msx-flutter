@@ -67,7 +67,10 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
     if (groupCode != null && groupCode.isNotEmpty) {
       _repository
           .reportUserLetterClick(groupCode: groupCode)
-          .onError((error, stackTrace) => null);
+          .onError((error, stackTrace) {
+        logger.w('Report notification detail click failed: ${error.runtimeType}');
+        return null;
+      });
     }
     if (widget.onJumpUri != null) {
       widget.onJumpUri!(context, url);

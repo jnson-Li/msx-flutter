@@ -22,10 +22,17 @@ import 'package:msx/generated/jc_assets.dart';
 
 /// 消息中心
 class MSXNotificationsMainPage extends StatefulWidget {
-  const MSXNotificationsMainPage({super.key, this.tag, this.repository});
+  const MSXNotificationsMainPage({
+    super.key,
+    this.tag,
+    this.repository,
+    this.enableCache,
+  });
 
   final MSXNotificationTag? tag;
   final MSXNotificationsRepository? repository;
+  @visibleForTesting
+  final bool? enableCache;
 
   @override
   State<MSXNotificationsMainPage> createState() => MSX_NotificationsMainPageState();
@@ -40,11 +47,13 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
 
   String get _cacheUserId => MSXUserInfoManager().userId ?? '';
 
+  bool get _useCache => widget.enableCache ?? (widget.repository == null);
+
   @override
   void initState() {
     super.initState();
     if (widget.tag != MSXNotificationTag.copyTrading) {
-      final cached = widget.repository == null
+      final cached = _useCache
           ? MSXNotificationsCache.getGroups(_cacheUserId)
           : null;
       if (cached != null) {
@@ -168,7 +177,7 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
     try {
       final groups = await _repository.getUserLetterGroup();
       if (!mounted || id != _loadId) return;
-      if (groups != null && widget.repository == null) {
+      if (groups != null && _useCache) {
         MSXNotificationsCache.saveGroups(_cacheUserId, groups);
       }
       setState(() {
@@ -196,6 +205,9 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
           group.unreadNum = 0;
         }
       });
+      if (_useCache && _list != null) {
+        MSXNotificationsCache.saveGroups(_cacheUserId, _list!);
+      }
       XCMToast.success(context.l10n().notification_read);
       await _getData();
     } catch (error) {

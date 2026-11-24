@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.app.cv.push.VendorPushReportHelper
 import com.engagelab.privates.push.api.NotificationMessage
 import com.engagelab.privates.common.component.MTCommonReceiver
 
@@ -16,6 +17,7 @@ class PushReceiver : MTCommonReceiver() {
 
     override fun onNotificationClicked(context: Context, message: NotificationMessage) {
         super.onNotificationClicked(context, message)
+        VendorPushReportHelper.markReportedIfNew(message.messageId)
         val clickUrl = try {
             message.extras?.getString("click_link") ?: message.extras?.getString("clickUrl") ?: ""
         } catch (error: Exception) {
@@ -31,7 +33,7 @@ class PushReceiver : MTCommonReceiver() {
             Uri.parse("msxpro://app.com/notifications")
         }
         context.startActivity(Intent(context, MainActivity::class.java).apply {
-            putExtra("msxPushNotification", true)
+            putExtra(VendorPushReportHelper.EXTRA_MSX_PUSH_NOTIFICATION, true)
             action = Intent.ACTION_VIEW
             data = target
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

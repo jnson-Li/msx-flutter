@@ -1,7 +1,66 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_untils/msx_intercom_service.dart';
 import 'package:msx/msx_untils/msx_push_device_service.dart';
 import 'package:msx/msx_user_center/msx_widget/msx_personal_data_tab_page.dart';
+
+class _NoopIntercomGateway implements MSXIntercomGateway {
+  @override
+  Future<void> displayMessages() async {}
+
+  @override
+  Stream<dynamic> getUnreadStream() => const Stream<dynamic>.empty();
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> loginIdentifiedUser(String userId) async {}
+
+  @override
+  Future<void> loginUnidentifiedUser() async {}
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<void> setUserHash(String hash) async {}
+
+  @override
+  Future<void> setUserJwt(String jwt) async {}
+
+  @override
+  Future<int> unreadConversationCount() async => 0;
+
+  @override
+  Future<void> updateLanguage(String language) async {}
+
+  @override
+  Future<void> updateProfile(MSXIntercomProfile profile) async {}
+}
+
+class _TestUserInfoManager extends MSXUserInfoManager {
+  _TestUserInfoManager({required super.pushDeviceService})
+      : super(intercom: MSXIntercomService(gateway: _NoopIntercomGateway()));
+
+  @override
+  Future<void> clearWebViewSession() async {}
+
+  @override
+  void clearCachedUserInfoStorage() {}
+
+  @override
+  void refreshCityCodeAfterClear() {}
+
+  @override
+  void clearCrashlyticsUserIdentifier() {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -156,5 +215,113 @@ void main() {
     );
 
     expect(steps, ['unbindDevice', 'doLoginOut', 'clearLocalSession']);
+  });
+
+  test('设备解绑超过 3 秒超时后不阻塞退出登录接口与本地清理', () {
+    fakeAsync((clock) {
+      final steps = <String>[];
+      final hangingUnbind = Completer<bool>();
+      var completed = false;
+
+      MSX_PersonalDataTabPageState.executeLogoutSequence(
+        unbindDevice: () {
+          steps.add('unbindDevice');
+          return hangingUnbind.future;
+        },
+        doLoginOut: () async {
+          steps.add('doLoginOut');
+          return true;
+        },
+        clearLocalSession: () async {
+          steps.add('clearLocalSession');
+        },
+      ).then((_) => completed = true);
+
+      clock.elapse(const Duration(seconds: 3));
+      clock.flushMicrotasks();
+
+      expect(completed, isTrue);
+      expect(steps, ['unbindDevice', 'doLoginOut', 'clearLocalSession']);
+    });
+  });
+
+  test('已解绑但退出接口失败时触发补偿重绑，且不清理本地会话', () async {
+    final steps = <String>[];
+
+    await expectLater(
+      () => MSX_PersonalDataTabPageState.executeLogoutSequence(
+        unbindDevice: () async {
+          steps.add('unbindDevice');
+          return true;
+        },
+        doLoginOut: () async {
+          steps.add('doLoginOut');
+          throw StateError('logout failed');
+        },
+        rebindDevice: () async {
+          steps.add('rebindDevice');
+          throw StateError('rebind failed');
+        },
+        clearLocalSession: () async {
+          steps.add('clearLocalSession');
+        },
+      ),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', 'logout failed')),
+    );
+
+    expect(steps, ['unbindDevice', 'doLoginOut', 'rebindDevice']);
+  });
+
+  test('解绑未成功且退出接口失败时不触发补偿重绑，也不清理本地会话', () async {
+    final steps = <String>[];
+
+    await expectLater(
+      () => MSX_PersonalDataTabPageState.executeLogoutSequence(
+        unbindDevice: () async {
+          steps.add('unbindDevice');
+          return false;
+        },
+        doLoginOut: () async {
+          steps.add('doLoginOut');
+          throw StateError('logout failed');
+        },
+        rebindDevice: () async {
+          steps.add('rebindDevice');
+          return true;
+        },
+        clearLocalSession: () async {
+          steps.add('clearLocalSession');
+        },
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(steps, ['unbindDevice', 'doLoginOut']);
+  });
+
+  test('clearUserInfo 透传 skipPushUnbind 控制是否触发推送解绑', () async {
+    final session = MSXUserInfoCase();
+    final previousUser = session.getUserInfoCase;
+    addTearDown(() => session.setUserInfoCase = previousUser);
+
+    final unregisteredTokens = <Object?>[];
+    final service = MSXPushDeviceService(
+      fetchRegistrationId: () async => 'reg-logout-1',
+      retryInterval: Duration.zero,
+      unregisterDevice: ({required registrationId, headers}) async {
+        unregisteredTokens.add(headers?['Authorization']);
+      },
+    );
+    final manager = _TestUserInfoManager(pushDeviceService: service);
+
+    session.setUserInfoCase = MSXUserInfoModel(userId: 101, token: 'tok-skip');
+    await manager.clearUserInfo(skipPushUnbind: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(unregisteredTokens, isEmpty);
+
+    session.setUserInfoCase = MSXUserInfoModel(userId: 101, token: 'tok-auto');
+    await manager.clearUserInfo(skipPushUnbind: false);
+    await Future<void>.delayed(Duration.zero);
+    expect(unregisteredTokens, ['Bearer tok-auto']);
   });
 }

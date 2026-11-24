@@ -5,6 +5,23 @@ struct PushTapGate {
     private var pending: [AnyHashable: Any]?
     private var recent: NSDictionary?
     private var recentTime = Date.distantPast
+    private var reportedOpenedIds: [String] = []
+    private var reportedOpenedIdSet = Set<String>()
+
+    /// 同一条通知的点击上报仅执行一次，避免冷启动 SceneDelegate 与 didReceive 重复统计。
+    mutating func shouldReportOpened(identifier: String) -> Bool {
+        guard !identifier.isEmpty else { return true }
+        if reportedOpenedIdSet.contains(identifier) {
+            return false
+        }
+        if reportedOpenedIds.count >= 64 {
+            let evicted = reportedOpenedIds.removeFirst()
+            reportedOpenedIdSet.remove(evicted)
+        }
+        reportedOpenedIds.append(identifier)
+        reportedOpenedIdSet.insert(identifier)
+        return true
+    }
 
     mutating func accept(_ payload: [AnyHashable: Any], ready: Bool, now: Date = Date()) -> Bool {
         guard ready else {
