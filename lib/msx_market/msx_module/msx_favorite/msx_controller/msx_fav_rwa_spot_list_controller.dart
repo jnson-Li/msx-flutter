@@ -28,15 +28,21 @@ class MSXFavRwaSpotController extends GetxController
   MSXFavRwaSpotController({
     MSXRwaSpotQuotaRepository? quotaRepository,
     MSXRwaSpotStarRepository? starRepository,
+    MSXTickersRepo? tickersRepository,
   })  : _quotaRepository = quotaRepository ?? MSXRwaSpotQuotaRepository(),
-        _stars = starRepository ?? MSXRwaSpotStarRepository();
+        _stars = starRepository ?? MSXRwaSpotStarRepository(),
+        _injectedTickers = tickersRepository;
 
   final MSXRwaSpotQuotaRepository _quotaRepository;
   final MSXRwaSpotStarRepository _stars;
-  late final MSXTickersRepo _tickersRepository = MSXSpotTickersRepos(
-    delegate: this,
-    scope: msxRwaSpotTickersScope,
-  );
+
+  /// 测试注入的行情订阅；为空时使用真实 `tickers@rwa` 订阅。
+  final MSXTickersRepo? _injectedTickers;
+  late final MSXTickersRepo _tickersRepository = _injectedTickers ??
+      MSXSpotTickersRepos(
+        delegate: this,
+        scope: msxRwaSpotTickersScope,
+      );
   int _wsRequestSeq = 0;
   int _refreshSeq = 0;
   Future<void> _wsOpChain = Future.value();
