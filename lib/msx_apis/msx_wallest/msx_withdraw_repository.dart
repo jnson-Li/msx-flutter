@@ -210,7 +210,6 @@ class MSXWithdrawRepository {
       params['memo'] = memo;
     }
     String withdrawUrl = "${walletUrl}withdraw";
-    print("45天护航接口接口请求参数${params}");
     final json = await _client.post(
         path: withdrawUrl, data: params, apiErrorHandler: handle);
 
