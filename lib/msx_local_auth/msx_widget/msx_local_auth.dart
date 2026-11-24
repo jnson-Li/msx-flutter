@@ -115,13 +115,6 @@ class MSXLocalAuth {
             MSXLocalAuth.instance.lastErrorCode == 'PasscodeNotSet') {
           // onNotOpen?.call();
 
-          // MSXCommonDialogWidget.show(
-          //     context: context, child: MSXPrivateKeyDialogWidget(type: MSXPrivateKeyDialogWidgetType.openBiometric))
-          //     .then((value) {
-          //   if (value == true) {
-          //     HostAppInfoApi().toSystemSettingPage();
-          //   }
-          // });
           if (showBackground) {
             // exit(0);
           }

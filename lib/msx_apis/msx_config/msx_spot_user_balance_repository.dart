@@ -21,27 +21,10 @@ class MSXSpotUserBalanceRepositor {
 
   ///获取邮箱，谷歌验证器，手机，通行密钥的启用状态
   Future<bool> getIfShowFortyFiveDaysEscort() async {
-    // final resultJson =
-    //     await MSXRequest().get(path: '/ex/spot/wallet/withdraw/escort/config');
-    // print("45天护航接口返回${resultJson}");
-    // final model = XCMCexWalletsEscortModel.fromJson(resultJson);
-    // if ((model.enable != null && model.enable == true) &&
-    //     (model.whiteEnable != null && model.whiteEnable == false)) {
-    //   return true;
-    // }
-    // if ((model.enable != null && model.enable == true) &&
-    //     (model.whiteEnable != null && model.whiteEnable == true) &&
-    //     (model.white != null && model.white == true)) {
-    //   return true;
-    // }
     return false;
   }
 
   Future<num> getIfShowFortyFiveDaysEscortFee() async {
-    // final resultJson =
-    //     await MSXRequest().get(path: '/ex/spot/wallet/withdraw/escort/config');
-    // final model = XCMCexWalletsEscortModel.fromJson(resultJson);
-    // return model.fee ?? 2;
     return 2;
   }
 

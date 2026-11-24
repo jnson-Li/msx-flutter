@@ -832,12 +832,6 @@ extension MSXFuturesRepositoryMarket on MSXFuturesRepository {
   //   return null;
   // }
 
-  /// 获取板块信息
-// Future<MSXJCFuturesPlateModel> plateList(Bool isDelivery) async {
-//   var params = {"isDelivery": isDelivery};
-//   final result = await MSXRequest().get(path: _plateList, topDomain: _topDomain, queryParameters: params);
-//   return MSXJCFuturesPlateModel.fromMap(result);
-// }
 }
 
 extension MSXFuturesRepositoryTrade on MSXFuturesRepository {

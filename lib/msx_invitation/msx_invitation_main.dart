@@ -126,10 +126,6 @@ class MSX_InvitationMainState extends ConsumerState<MSXInvitationMainPage> with 
 
   @override
   Widget build(BuildContext context) {
-    //MSXDarkAppBar(
-    //         context.l10n().invitation,
-    //         backIconShow: true,
-    //       ),
     return Scaffold(
       appBar: MSXJCAppBar(title: context.l10n().invitation),
       body: SafeArea(
