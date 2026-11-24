@@ -23,7 +23,6 @@ import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_section_list_view.dart';
 import 'package:go_router/go_router.dart';
 
-
 // ignore: must_be_immutable
 class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
   MSXWalletsRechargeCurrencyListPage({
@@ -235,10 +234,11 @@ class MSX_WalletsRechargeCurrencyListPage
     }
   }
 
-  /// 充值场景（type == 1）与网页充值页一致，列表只有 USDT 和 RWA 代币。
-  bool get _isRecharge => widget.type == 1;
+  /// 充值、提现选币、添加地址与资金账户外层一致：列表只有 USDT 和 RWA 代币。
+  /// softnote 专用入口除外，仍走独立空列表逻辑。
+  bool get _usesUsdtAndRwaPool => !widget.onlySoftnoteCoin;
 
-  /// RWA 配置失败只记日志，列表退化为仅 USDT，不阻断充值。
+  /// RWA 配置失败只记日志，列表退化为仅 USDT，不阻断充值/选币。
   Future<List<MSXCurrencyConfig>?> _loadRwaCurrencies() async {
     try {
       final repository = widget.walletRepository ?? MSXWalletRepository();
@@ -252,9 +252,8 @@ class MSX_WalletsRechargeCurrencyListPage
 
   void _getCoinList() async {
     try {
-      final rwaFuture = _isRecharge && !widget.onlySoftnoteCoin
-          ? _loadRwaCurrencies()
-          : null;
+      // 充值/提现选币/添加地址共用 USDT+RWA 池；否则会误展示币币现货全量配对。
+      final rwaFuture = _usesUsdtAndRwaPool ? _loadRwaCurrencies() : null;
       // 充值不引导隐藏币（is_display=0），持有余额也不展示
       final loader = widget.displayConfigsLoader;
       final list = loader != null
@@ -299,20 +298,10 @@ class MSX_WalletsRechargeCurrencyListPage
         tempSectionList.add(list);
       }
 
-      // 充值热门与列表同池（USDT + RWA 代币），排除下线后按权重取前 6；其他 type 保持原逻辑。
-      List<MSXCurrencyConfig> tempHot = [];
-      if (rwaFuture != null) {
-        tempHot = MSXWithdrawBalanceSource.hotCurrencies(coinList);
-      } else {
-        hotCoinList = coinList.sortedWith(sortByWeight);
-        if (hotCoinList.length >= 6) {
-          for (int i = 0; i < 6; i++) {
-            tempHot.add(hotCoinList[i]);
-          }
-        } else {
-          tempHot = hotCoinList;
-        }
-      }
+      // 热门与列表同池（USDT + RWA 代币），排除下线后按权重取前 6。
+      final tempHot = rwaFuture != null
+          ? MSXWithdrawBalanceSource.hotCurrencies(coinList)
+          : <MSXCurrencyConfig>[];
 
       setState(() {
         keys = tempKeys;
@@ -331,10 +320,6 @@ class MSX_WalletsRechargeCurrencyListPage
         });
       }
     }
-  }
-
-  int sortByWeight(MSXCurrencyConfig a, MSXCurrencyConfig b) {
-    return (b.weight ?? 0).compareTo(a.weight ?? 0);
   }
 
   int sortBy(MSXCurrencyConfig a, MSXCurrencyConfig b) {
@@ -415,11 +400,9 @@ class MSX_WalletsRechargeCurrencyListPage
     );
   }
 
-  /// 热门按钮文案：充值场景用展示名（如 TSM.M），其他场景保持大写符号。
-  String _hotTitle(MSXCurrencyConfig config) => _isRecharge
-      ? MSXWithdrawBalanceSource.withdrawTitleCoin(
-          config.currency ?? '', config)
-      : (config.currency ?? '').toUpperCase();
+  /// 热门按钮文案：USDT+RWA 池用展示名（如 TSM.M），避免只显示底层 currency。
+  String _hotTitle(MSXCurrencyConfig config) =>
+      MSXWithdrawBalanceSource.withdrawTitleCoin(config.currency ?? '', config);
 
   Widget buidTop() {
     List<String> coins = hotCoinList.map(_hotTitle).toList();
@@ -429,11 +412,9 @@ class MSX_WalletsRechargeCurrencyListPage
       spacing: 12,
       runSpacing: 12,
       callBack: (itemName) {
-        // 充值热门含 RWA 代币，普通配置查不到，按按钮文案在热门列表里取回配置。
-        MSXCurrencyConfig? currencyConfig = _isRecharge
-            ? hotCoinList.firstOrNullWhere((e) => _hotTitle(e) == itemName)
-            : MSXCurrencyConfigRepository()
-                .getCurrencyConfig(currency: itemName);
+        // 热门含 RWA 代币，普通配置查不到，按按钮文案在热门列表里取回配置。
+        final currencyConfig =
+            hotCoinList.firstOrNullWhere((e) => _hotTitle(e) == itemName);
         jumpRecharge(currencyConfig);
       },
     );
@@ -588,8 +569,7 @@ class MSXRechargeCurrencyListItem extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: displayName,
-                      style:
-                          context.h7().copyWith(fontWeight: FontWeight.w500),
+                      style: context.h7().copyWith(fontWeight: FontWeight.w500),
                     ),
                     const WidgetSpan(child: SizedBox(width: 5)),
                     TextSpan(
