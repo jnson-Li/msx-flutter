@@ -26,7 +26,6 @@ List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
       MSXSpotFundsHistoryTag.Trade,
       // MSXSpotFundsHistoryTag.Distribute,
       MSXSpotFundsHistoryTag.launchpad,
-      // MSXSpotFundsHistoryTag.Event,
     ];
 
 /// 路由带入未展示的 Tab 时回到第一个 Tab。

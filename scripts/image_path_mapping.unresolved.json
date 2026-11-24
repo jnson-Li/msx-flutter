@@ -1,23 +1,23 @@
 {
   "counts": {
     "image_path_mapping.constant_mapping.json": {
-      "input": 533,
-      "resolved": 533,
+      "input": 505,
+      "resolved": 505,
       "unresolved": 0
     },
     "image_path_mapping.constant_to_path.json": {
-      "input": 533,
-      "resolved": 533,
+      "input": 505,
+      "resolved": 505,
       "unresolved": 0
     },
     "image_path_mapping.json": {
-      "input": 533,
-      "resolved": 533,
+      "input": 505,
+      "resolved": 505,
       "unresolved": 0
     },
     "image_path_mapping.md5.json": {
-      "input": 532,
-      "resolved": 532,
+      "input": 504,
+      "resolved": 504,
       "unresolved": 0
     }
   },

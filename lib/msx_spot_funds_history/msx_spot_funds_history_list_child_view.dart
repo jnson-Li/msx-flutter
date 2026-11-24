@@ -1,5 +1,5 @@
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_launchpad_fund_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -433,8 +433,6 @@ class MSX_SpotFundsHistoryListChildViewState
         });
         break;
       case MSXSpotFundsHistoryTag.Trade:
-        break;
-      case MSXSpotFundsHistoryTag.Event:
         break;
     }
   }

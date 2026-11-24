@@ -21,7 +21,7 @@ import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.da
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
-import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
+import 'package:msx/msx_spot_trade/msx_model/msx_spot_coin_amount_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_model/msx_spot_trade_model.dart';

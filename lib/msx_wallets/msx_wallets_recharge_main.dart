@@ -212,9 +212,6 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
         _buildCoinSelect(),
         MSXCommonDividerLine(
             color: context.cvColors().divideSecondLine, lineHeight: 0.5),
-
-        ///todo 暂时不放图片站位
-        // _buildQR(),
         _buildCurrencyNoNetChain(),
       ];
     } else {
@@ -224,7 +221,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
             _buildCoinSelect(),
             MSXCommonDividerLine(
                 color: context.cvColors().divideSecondLine, lineHeight: 0.5),
-            _buildQR(),
+            _buildRechargeAddressQr(),
             _buildDepositMessage(),
             _buildRechargeAutoTrasfer(),
             const MSXRechargeFuturesHelp(),
@@ -236,7 +233,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           _buildCoinSelect(),
           MSXCommonDividerLine(
               color: context.cvColors().divideSecondLine, lineHeight: 0.5),
-          _buildQR(),
+          _buildRechargeAddressQr(),
           _buildDepositMessage(),
 
           ///todo 本期无除现货账户外其他账户，暂无此功能
@@ -248,7 +245,7 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
           _buildCoinSelect(),
           MSXCommonDividerLine(
               color: context.cvColors().divideSecondLine, lineHeight: 0.5),
-          _buildQR(),
+          _buildRechargeAddressQr(),
           _buildDepositMessage(),
           _buildRechargeInfo()
         ];
@@ -667,35 +664,12 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
     );
   }
 
-  Widget _buildQR() {
-    Widget getQrPlaceImage() {
-      if (coinAddressModel == null) {
-        if (selectChain == null) {
-          return SvgPicture.asset(
-            MsximageAsset.assetSvgMsxWalletsRechargePlaceHold,
-            width: 156,
-            height: 161,
-            fit: BoxFit.fill,
-          );
-        } else {
-          if (selectChain!.canDeposit() == false || error != null) {
-            return SvgPicture.asset(
-              MsximageAsset.assetSvgMsxWalletsRechargeMaintain,
-              width: 174,
-              height: 127,
-              fit: BoxFit.fill,
-            );
-          } else {
-            return Container(
-              width: 163,
-              height: 163,
-              color: context.cvColors().inputBackground,
-            );
-          }
-        }
-      } else {
+  Widget _buildRechargeAddressQr() {
+    return Column(
+      children: [
+        const SizedBox(height: 30),
         // 白底静区 + 黑码，避免 dark 下二维码边缘和页面背景糊在一起。
-        return Container(
+        Container(
           width: 176,
           height: 176,
           padding: const EdgeInsets.all(8),
@@ -718,46 +692,35 @@ class MSX_WalletsRechargeMainPage extends ConsumerState<MSXWalletsRechargeMainPa
               dataModuleShape: QrDataModuleShape.square,
             ),
           ),
-        );
-      }
-    }
+        ),
+        const SizedBox(height: 20),
+        _buildRechargeNetworkStatus(),
+      ],
+    );
+  }
 
-    Widget getPlaceText() {
-      if (selectChain == null) {
+  Widget _buildRechargeNetworkStatus() {
+    if (selectChain == null) {
+      return Text(
+        context.l10n().wallet_network_china_choose_china,
+        style: context.h8().copyWith(fontWeight: FontWeight.w500),
+      );
+    } else {
+      String errorString =
+          context.l10n().wallet_network_china_during_maintenance;
+
+      if (selectChain!.canDeposit() == false || error != null) {
+        if (error != null && error?.mc == 'DEPOSIT_007') {
+          errorString = context.l10n().deposit_recharge_get_address;
+        }
         return Text(
-          context.l10n().wallet_network_china_choose_china,
+          errorString,
           style: context.h8().copyWith(fontWeight: FontWeight.w500),
         );
       } else {
-        String errorString =
-            context.l10n().wallet_network_china_during_maintenance;
-
-        if (selectChain!.canDeposit() == false || error != null) {
-          if (error != null && error?.mc == 'DEPOSIT_007') {
-            errorString = context.l10n().deposit_recharge_get_address;
-          }
-          return Text(
-            errorString,
-            style: context.h8().copyWith(fontWeight: FontWeight.w500),
-          );
-        } else {
-          return const SizedBox();
-        }
+        return const SizedBox();
       }
     }
-
-    return Column(
-      children: [
-        const SizedBox(
-          height: 30,
-        ),
-        getQrPlaceImage(),
-        const SizedBox(
-          height: 20,
-        ),
-        getPlaceText(),
-      ],
-    );
   }
 
   Widget _buildCurrencyChain() {

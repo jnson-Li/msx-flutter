@@ -1,6 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_enum/msx_launchpad_enum.dart';
+import 'package:msx/msx_spot_funds_history/msx_enum/msx_launchpad_fund_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_mxc_wallet_bill_type.dart';

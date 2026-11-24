@@ -6,8 +6,6 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_local_auth/msx_widget/msx_local_auth_page.dart';
 import 'package:msx/msx_local_auth/msx_widget/msx_local_auth.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
-import 'package:msx/msx_widgets/msx_shared/msx_common_dialog_widget.dart';
-import 'package:msx/msx_widgets/msx_shared/msx_biometric_enable_dialog.dart';
 import 'package:local_auth/local_auth.dart';
 
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -89,41 +87,28 @@ class MSXLocalAuthManager {
   }
 
   Future<bool> authenticate(BuildContext context,
-      {bool showBackground = false,
-      Widget? background,
-      bool fromWeb3 = false}) async {
+      {bool showBackground = false, Widget? background}) async {
     //设置之前的状态
     bool last = await _needShow();
     if (!context.mounted) return false;
     return MSXLocalAuth().authenticate(context,
         showBackground: showBackground, background: background, onNotOpen: () {
-      if (fromWeb3) {
-        MSXCommonDialogWidget.show(
-                context: context,
-                child: const MSXBiometricEnableDialog())
-            .then((value) {
-          if (value == true) {
+      showBasicDialog(
+          context: context,
+          iconWidget: SvgPicture.asset(
+              MsximageAsset.assetSvgMsxLoginFaceIdNotSet,
+              width: 44,
+              height: 44),
+          title: context.l10n().hint,
+          contentIsCenter: true,
+          content: context.l10n().local_auth_set_alert,
+          negativeText: context.l10n().cancel,
+          positiveBgColor: context.cvColors().bgInversePrimary,
+          positiveText: context.l10n().leave,
+          borderRadius: const BorderRadius.all(Radius.circular(6)),
+          positiveOnPressed: () {
             HostAppInfoApi().toSystemSettingPage();
-          }
-        });
-      } else {
-        showBasicDialog(
-            context: context,
-            iconWidget: SvgPicture.asset(
-                MsximageAsset.assetSvgMsxLoginFaceIdNotSet,
-                width: 44,
-                height: 44),
-            title: context.l10n().hint,
-            contentIsCenter: true,
-            content: context.l10n().local_auth_set_alert,
-            negativeText: context.l10n().cancel,
-            positiveBgColor: context.cvColors().bgInversePrimary,
-            positiveText: context.l10n().leave,
-            borderRadius: const BorderRadius.all(Radius.circular(6)),
-            positiveOnPressed: () {
-              HostAppInfoApi().toSystemSettingPage();
-            });
-      }
+          });
     }).then((result) {
       if (last && result) {
         hasShow = true;

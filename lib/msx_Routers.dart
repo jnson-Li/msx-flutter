@@ -16,7 +16,6 @@ import 'package:msx/msx_application/msx_application_routes.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
 import 'package:msx/msx_biz/msx_futures/msx_index.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_setting/msx_futures_settings_page.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_launchpad_main_page.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_main_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_funds_history_main.dart';
@@ -60,7 +59,6 @@ import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_page/msx_all_order_main_page.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_page/msx_spot/msx_history_order_detail_widget.dart';
-import 'package:msx/msx_spot_trade/msx_event_trading/msx_page/msx_event_transaction_history_page.dart';
 import 'package:msx/msx_spot_trade/msx_spot_preference_setting_page.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_history_order/msx_on_chain_all_order_page.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_page/msx_on_chain_preference_setting_page.dart';
@@ -80,7 +78,6 @@ import 'package:msx/msx_biz/msx_2fa/msx_router/msx_security_authentication_route
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_questionnaire/msx_futures_questionnaire_ submitted_page.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_questionnaire/msx_futures_questionnaire_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_router/msx_launchpad_routers.dart';
 import 'package:msx/msx_biz/msx_main/msx_index.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_biz/msx_small_exchange_jc/msx_small_exchange_jc.dart';
@@ -322,7 +319,6 @@ class MSXRouterManifest {
   static const invitationFriendRecordPath = '/invitation_friend_record';
 
   //JCStarter主页面
-  static const jcStarterPath = '/jc-launchpad';
 
   //jc合伙人计划页面
   static const jcPlanPath = "/invitation-partner";
@@ -444,9 +440,6 @@ class MSXRouterManifest {
 
   //历史委托详情页面
   static const historyOrderDetail = '/spot/history-order-detail';
-
-  /// 事件合约历史持仓
-  static const eventTransactionHistory = '/event/transaction-history';
 
   ///偏好设置页面
   static const preferenceSetting = '/preference_setting';
@@ -773,7 +766,6 @@ final GoRouter routers = GoRouter(
     ...MSXSecurityAuthenticationRouters.routersList,
     ...MSXLoginRouters.routersList,
     ...MSXWalletsRouters.routersList,
-    ...MSXLaunchpadRouters.routersList,
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
     ...MSXCouponCenterRouters.routersList,
@@ -844,11 +836,6 @@ final GoRouter routers = GoRouter(
         path: MSXRouterManifest.jcPlanPath,
         builder: (context, state) {
           return const MSXInvitationJCParterner();
-        }),
-    GoRoute(
-        path: MSXRouterManifest.jcStarterPath,
-        builder: (context, state) {
-          return const MSXLaunchpadMainPage();
         }),
     GoRoute(
       path: MSXRouterManifest.onChainHistoryOrderPath,
@@ -1149,11 +1136,6 @@ final GoRouter routers = GoRouter(
                 : MSXBizType.lever,
             spotOrderInfo: MSXSpotOrderInfo.fromJson(jsonMap),
           );
-        }),
-    GoRoute(
-        path: MSXRouterManifest.eventTransactionHistory,
-        builder: (context, state) {
-          return const MSXEventTransactionHistoryPage();
         }),
     GoRoute(
         path: MSXRouterManifest.preferenceSetting,

@@ -14,6 +14,7 @@ void main() {
     ]);
     expect(spotFundsHistoryInitialIndex(tabs, MSXSpotFundsHistoryTag.Trade), 3);
     expect(spotFundsHistoryInitialIndex(tabs, MSXSpotFundsHistoryTag.NFT), 0);
+    expect(MSXSpotFundsHistoryTag.fromString('Event'), isNull);
   });
 
   test('资金记录可隐藏充值提现，保留划转、成交和 Launchpad', () {

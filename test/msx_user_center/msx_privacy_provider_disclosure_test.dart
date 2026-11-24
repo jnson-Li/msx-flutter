@@ -6,7 +6,9 @@ import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dar
 
 // 已退役服务商不得出现在隐私政策中。
 // 协议文本有三处来源（页面数据、ARB、英文夹具），这里分别断言，并验证彼此一致。
-final _retiredProvider = RegExp(r'(?<![A-Za-z])(?:Adjust|Zendesk|DXRisk)(?![A-Za-z])');
+final _retiredProvider = RegExp(
+    r'(?<![A-Za-z])(?:Adjust|Zendesk|DXRisk)(?![A-Za-z])',
+    caseSensitive: false);
 
 void main() {
   const locales = [

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_invitation/msx_model/msx_invitation_model.dart';
 import 'package:msx/msx_invitation/msx_utils/msx_invitation_utils.dart';
@@ -125,14 +124,6 @@ void main() {
     expectSingleLink();
     expect(Uri.parse(launched.single.queryParameters['url']!).queryParameters,
         isNot(contains('ref')));
-  });
-
-  testWidgets('Launchpad 底部 Telegram 仅分享一个项目链接', (tester) async {
-    await pumpShare(
-        tester, const MSXLaunchpadShareWidget(id: 12345, otherCode: 'TEST123'));
-    await tapTelegram(tester);
-    expectSingleLink(expectedCode: 'TEST123');
-    expect(launched.single.queryParameters['url'], contains('12345'));
   });
 
   testWidgets('麦点文章宣传语已经带文章链接时不重复分享', (tester) async {

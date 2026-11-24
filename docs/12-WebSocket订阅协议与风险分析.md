@@ -253,7 +253,6 @@ lever_balance
 leader_order
 follower_order
 entrust_order
-fund_event_contract_out
 ```
 
 订阅方式：与公共频道一致，通过 `listenKey` 标识用户，示例：

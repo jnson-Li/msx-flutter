@@ -105,9 +105,6 @@ class MSXUriRouter {
           product: queries?["product"],
         ));
         break;
-      case "/jc-launchpad":
-        context.push(MSXRouterManifest.jcStarterPath);
-        break;
       case "/market/spot":
         context.go("/");
         final tab = queries?["index"];

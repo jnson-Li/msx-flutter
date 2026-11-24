@@ -13,7 +13,7 @@ import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_load_s
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_mock.dart';
 import 'package:msx/msx_invitation/msx_partner_console/common/msx_console_state_view.dart';
 import 'package:msx/msx_invitation/msx_partner_console/msx_console_data_sources.dart';
-import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
+import 'package:msx/msx_untils/msx_common_url.dart';
 
 /// 风控规则数据源：返回服务端按语言下发的规则 HTML。
 abstract class MSXConsoleRiskRuleDataSource {
@@ -138,7 +138,7 @@ class MSXConsoleRiskRuleView extends StatelessWidget {
                   },
                   onLinkTap: (url, attributes, element) {
                     if (url != null) {
-                      MSXStarterRepository().launchURL(url);
+                      msxLaunchUrl(url);
                     }
                   },
                 ),

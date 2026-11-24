@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_asset_model.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_model/msx_on_chain_order_model.dart';
-import 'package:msx/msx_spot_trade/msx_event_trading/msx_model/msx_event_check_status.dart';
 
 void main() {
   // 买卖订单金额、数量和费用保持后端原文，不用展示值覆盖下单数据。
@@ -91,25 +90,5 @@ void main() {
     expect(model.toJson(), chain);
     expect(
         MSXSpotAssetModel.fromJson({}).toJson().values, everyElement(isNull));
-  });
-  test('事件交易缺失权限默认关闭，错误码和冷静期完整往返', () {
-    final missing = MSXEventCheckStatusModel.fromJson({});
-    expect([
-      missing.opened,
-      missing.visible,
-      missing.tradable,
-      missing.cooldownActive
-    ], everyElement(isFalse));
-    expect(missing.cooldownExpireTime, 0);
-    final json = <String, dynamic>{
-      'opened': true,
-      'visible': true,
-      'tradable': false,
-      'cooldownActive': true,
-      'cooldownExpireTime': 1700000000000,
-      'reasonCode': 'COOLDOWN',
-      'tip': 'Fixture tip',
-    };
-    expect(MSXEventCheckStatusModel.fromJson(json).toJson(), json);
   });
 }

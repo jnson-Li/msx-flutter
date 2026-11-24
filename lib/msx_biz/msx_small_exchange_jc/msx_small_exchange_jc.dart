@@ -11,7 +11,7 @@ import 'package:msx/msx_apis/msx_spot_trade/msx_spot_trade_repository.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_checkbox_with_text.dart';
-import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
+import 'package:msx/msx_spot_trade/msx_model/msx_spot_coin_amount_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_limit_amount_config_model.dart';
 import 'package:msx/msx_biz/msx_small_exchange_jc/msx_exchange_shimmer_widget.dart';

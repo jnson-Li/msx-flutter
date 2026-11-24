@@ -39,17 +39,6 @@ enum MSXKYCEvent {
   final String name;
 }
 
-/// Launchpad
-enum MSXLaunchpadEvent {
-  launchpadPageView(name: 'LaunchpadPageView'), //Launchpad页浏览
-  launchpadProjectExposure(name: 'LaunchpadProjectExposure'), //Launchpad项目曝光
-  launchpadProjectPageView(name: 'LaunchpadProjectPageView'), //Launchpad项目详情页浏览
-  launchpadProjectCollectClick(name: 'LaunchpadProjectCollectClick'); //Launchpad项目认购点击
-
-  const MSXLaunchpadEvent({required this.name});
-  final String name;
-}
-
 ///搜索模块
 enum MSXSearchEvent {
   searchClick(name: 'SearchClick'), //搜索按钮点击

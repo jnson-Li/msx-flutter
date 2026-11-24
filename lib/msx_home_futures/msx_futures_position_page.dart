@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -86,19 +85,6 @@ class MSXJCFuturesPositionPageWidgetState
     super.initState();
     _initData();
     _refreshData(title: "initState");
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // 在调用 captureFromWidget 之前预加载第一张海报图片
-    preloadShareBgImages();
-  }
-
-  Future<void> preloadShareBgImages() async {
-    await precacheImage(
-        const AssetImage(MsximageAsset.assetWebpMsxFuturesSharePosterBg1),
-        context);
   }
 
   void _initData() {

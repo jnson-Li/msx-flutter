@@ -12,9 +12,6 @@ import 'package:msx/msx_home_futures/msx_share_widgets/msx_futures_position_shar
 import 'package:msx/msx_widgets/msx_share_bottom_action_widget.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-/// 跟单海报背景，使用真实资源避免空路径加载异常。
-const kCopyTradeBg = 'assets/msxImage/msx_futures_share_poster_bg_1.webp';
-
 /// 弹窗高度超过测试视口时，先把目标滚动到可见区域再点击，避免点击落空。
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);

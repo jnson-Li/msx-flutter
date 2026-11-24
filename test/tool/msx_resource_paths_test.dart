@@ -44,8 +44,6 @@ void main() {
     const renamed = <String, String>{
       'assets/images/icon/search_default_search.svg':
           'assets/images/icon/search_default.svg',
-      'assets/msxImage/msx_finance_new_finance_icon_record.svg':
-          'assets/msxImage/msx_finance_new_record.svg',
       'assets/msxImage/msx_futures_futuresFee.svg':
           'assets/msxImage/msx_futures_fee.svg',
       'assets/msxImage/msx_futures_futuresInfo.svg':
@@ -59,7 +57,7 @@ void main() {
       'assets/msxImage/msx_web3_ic_web3_more.svg':
           'assets/msxImage/msx_web3_more.svg',
     };
-    expect(renamed, hasLength(8));
+    expect(renamed, hasLength(7));
     for (final entry in renamed.entries) {
       expect(bundled, contains(entry.value), reason: entry.value);
       expect(bundled, isNot(contains(entry.key)), reason: entry.key);
@@ -90,15 +88,10 @@ void main() {
     MSXAssetCache.setMockAssets(bundled);
     addTearDown(MSXAssetCache.reset);
     const retained = <String>[
-      'assets/msxImage/msx_futures_open_bg.svg',
-      'assets/msxImage/msx_logo_and_appname.png',
       'assets/msxImage/msx_wallets_wallet_account_onchain.svg',
       'assets/msxImage/msx_card_jc_recharge.svg',
       'assets/msxImage/msx_finance_back_to_top.svg',
-      'assets/msxImage/msx_finance_buy_success.svg',
       'assets/msxImage/msx_finance_info.svg',
-      'assets/msxImage/msx_finance_jc_rule.svg',
-      'assets/msxImage/msx_finance_new_record.svg',
       'assets/msxImage/msx_icons_tips.svg',
       'assets/msxImage/msx_transfer.svg',
       'assets/msxImage/msx_spot_buying_coins_icon.svg',

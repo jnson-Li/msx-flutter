@@ -24,7 +24,7 @@
 
 ### 可用于审核说明的文本
 
-中文：MSX 使用 Firebase 进行本产品使用情况分析和稳定性诊断。统计数据可能与本产品的账户或设备标识关联，仅用于产品分析和 App 功能，不用于跨公司 App 或网站的定向广告追踪，也不提供给数据经纪商。iOS 使用不含广告标识支持的 Firebase Analytics 变体。
+中文：MSX 使用神策相关统计能力及 Firebase 进行本产品使用情况分析和稳定性诊断。统计数据可能与本产品的账户或设备标识关联，仅用于产品分析和 App 功能，不用于跨公司 App 或网站的定向广告追踪，也不提供给数据经纪商。iOS 使用不含广告标识支持的 Firebase Analytics 变体。
 
 English: MSX uses analytics and diagnostics services to understand usage of this product and improve reliability. Analytics data may be linked to an account or device within MSX. It is used for analytics and app functionality, not for targeted advertising across other companies' apps or websites or sharing with data brokers. On iOS, Firebase Analytics uses the variant without advertising ID support.
 
@@ -105,7 +105,7 @@ English: MSX uses analytics and diagnostics services to understand usage of this
 
 当前项目为 `MMKV 1.3.17`、`MMKVCore 1.3.17` 和 `mmkv_ios 1.0.10` 维护一份客户端集成清单。CocoaPods 安装时将清单加入这三个 framework 的资源阶段。更换 MMKV 版本时，按新版本的实现和随包清单重新核对。
 
-这三个组件负责本地存储和 Flutter 桥接。锁定版本的 `stat` 和 `fstat` 调用位于 `#ifndef MMKV_APPLE`。Apple 分支使用 `NSFileManager` 创建目录、通过 `lseek` 获取文件大小，文件属性读取用于 `NSFileProtectionKey`。已对照 Apple 的必需理由 API 列表与腾讯 MMKV 2.4.3 的官方清单，当前组件保留空的必需理由 API 数组。应用存入或读取 MMKV 的业务数据按实际业务用途申报。[MMKV 1.3.17 源码](https://github.com/Tencent/MMKV/blob/v1.3.17/Core/MemoryFile.cpp) · [MMKV 2.4.3 官方清单](https://github.com/Tencent/MMKV/blob/v2.4.3/iOS/MMKV/MMKV/Resources/PrivacyInfo.xcprivacy) · [Apple 必需理由 API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+这三个组件负责本地存储和 Flutter 桥接。锁定版本的 `stat` 和 `fstat` 调用位于 `#ifndef MMKV_APPLE`。Apple 分支使用 `NSFileManager` 创建目录、通过 `lseek` 获取文件大小，文件属性读取用于 `NSFileProtectionKey`。当前组件清单包含 FileTimestamp（C617.1），申报依据需要结合 Apple 分支实际使用的 API 单独核对。应用存入或读取 MMKV 的业务数据按实际业务用途申报。[MMKV 1.3.17 源码](https://github.com/Tencent/MMKV/blob/v1.3.17/Core/MemoryFile.cpp) · [MMKV 2.4.3 官方清单](https://github.com/Tencent/MMKV/blob/v2.4.3/iOS/MMKV/MMKV/Resources/PrivacyInfo.xcprivacy) · [Apple 必需理由 API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
 
 `ios_store` 在导出后、打开产物或上传 TestFlight 前自动核验这三个 framework 根目录的 `PrivacyInfo.xcprivacy`。也可用 `python3 scripts/check_store_ipa_privacy.py <IPA路径>` 复查已有文件。正式提审前仍需生成 Xcode Privacy Report 核对主应用和第三方 SDK 的汇总结果。
 
@@ -136,5 +136,3 @@ Android 合并清单移除 AD_ID 权限，并显式关闭 Firebase Analytics 广
 - `pod install --no-repo-update`：成功；锁文件已切换 Firebase Analytics 和 GoogleAppMeasurement 的 WithoutAdIdSupport 变体，版本仍为 10.9.0。安装提示原项目使用自定义 xcconfig，以及 Crashlytics 插件找不到旧 Runner.xcodeproj 路径；不将依赖安装成功视为正式包构建成功。
 
 统计配置依据：[Firebase 数据收集与使用配置](https://firebase.google.com/docs/analytics/ios/configure-data-collection)、[Apple 追踪定义](https://developer.apple.com/app-store/user-privacy-and-data-use/)。
-
-锁定的 MMKV Core 1.3.17 使用 stat / fstat 读取 App 沙盒内数据库文件的元数据和大小，组件清单声明 FileTimestamp（C617.1）。该路径未发现查询卷容量的 API 调用。

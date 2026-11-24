@@ -7,7 +7,6 @@ import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_k_line/msx_model/msx_margin_model.dart';
-import 'package:msx/msx_spot_trade/msx_event_trading/msx_model/msx_event_trade_model.dart';
 
 /// 现货 public 事件
 enum SpotPublicEvent {
@@ -280,10 +279,7 @@ enum SpotPrivateEvent {
   /// 跟单变动
 
   ///止盈止损，跟踪委托
-  entrustOrder('entrust_order'),
-
-  /// 事件合约
-  fundEvent('fund_event_contract_out');
+  entrustOrder('entrust_order');
 
   const SpotPrivateEvent(this.value);
 
@@ -330,9 +326,6 @@ class SpotPrivateListener implements Listener {
   /// 订单成交
   void didReceiveTradeChange(SpotPrivateWsManager manager, String symbol,
       String tradeId, String orderId) {}
-
-  void didReceiveEventOrderChange(
-      SpotPrivateWsManager manager, MSXEventTradeOrderData order) {}
 
   @override
   void didReceiveResponseData(
@@ -396,15 +389,6 @@ class SpotPrivateWsManager extends WebSocketManager
               if (element is SpotPrivateListener) {
                 element.didReceiveTradeChange(
                     this, data['s'], data['i'], data['oi']);
-              }
-            }
-            break;
-          case SpotPrivateEvent.fundEvent:
-            final data = json['data'];
-            for (var element in listeners) {
-              if (element is SpotPrivateListener) {
-                element.didReceiveEventOrderChange(
-                    this, MSXEventTradeOrderData.fromWsJson(data));
               }
             }
             break;

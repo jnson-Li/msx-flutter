@@ -1872,11 +1872,6 @@ final _stopPLPriceTypeProvider = StateProvider<MSXJCCoinSelectedPrice?>((ref) =>
 //           const SizedBox(
 //             width: 4,
 //           ),
-//           SvgPicture.asset(
-//               context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowDown,
-//                   noDark: true),
-//               colorFilter: ColorFilter.mode(
-//                   context.cvColors().iconFillColor, BlendMode.srcIn))
 //         ],
 //       ),
 //     );

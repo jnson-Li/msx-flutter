@@ -9,7 +9,7 @@ import 'package:msx/msx_spot_trade/msx_model/msx_spot_aviable_asset_model.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
-import 'package:msx/msx_starter/msx_model/msx_starter_model.dart';
+import 'package:msx/msx_spot_trade/msx_model/msx_spot_coin_amount_model.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';

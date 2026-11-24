@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/l10n/generated/l10n.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
@@ -127,8 +126,6 @@ void main() {
           '349.00',
           null,
         );
-      case 'Launchpad':
-        return const MSXLaunchpadShareWidget(id: 12345, otherCode: 'TEST123');
       case '麦点文章':
         return const MSXNewsPointShareBottomSheet(
           articleId: 123,
@@ -142,7 +139,7 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    for (final name in ['K线', '持仓', '仓位历史', 'Launchpad', '麦点文章', '邀请返佣']) {
+    for (final name in ['K线', '持仓', '仓位历史', '麦点文章', '邀请返佣']) {
       testWidgets('${platform.name} $name 点击X携带完整文案与链接', (tester) async {
         await withPlatform(platform, () async {
           await openShare(tester, entry(name));

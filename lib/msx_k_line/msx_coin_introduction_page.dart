@@ -7,7 +7,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
-import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
+import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
@@ -862,7 +862,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
             },
             onLinkTap: (url, attributes, element) {
               if (url != null) {
-                MSXStarterRepository().launchURL(url);
+                msxLaunchUrl(url);
               }
             },
           ),
@@ -971,7 +971,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
             },
             onLinkTap: (url, attributes, element) {
               if (url != null) {
-                MSXStarterRepository().launchURL(url);
+                msxLaunchUrl(url);
               }
             },
           )
@@ -1002,7 +1002,7 @@ class MSXCoinIntroductionPageState extends State<MSXCoinIntroductionPage> {
     Widget valueWidget = InkWell(
       onTap: () {
         if (isLink && value != null) {
-          MSXStarterRepository().launchURL(value);
+          msxLaunchUrl(value);
         }
       },
       child: Text(

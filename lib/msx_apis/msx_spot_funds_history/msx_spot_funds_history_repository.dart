@@ -144,27 +144,6 @@ class MSXSpotFundsHistoryRepository {
     return result == null ? null : MSXBillsHistoryModel.fromJson(result);
   }
 
-  /// 事件合约分发
-  Future<MSXBillsHistoryModel?> getEventHistoryList(
-    String? currency,
-    String? fromId,
-    int? startTime,
-    int? endTime,
-  ) async {
-    Map<String, dynamic> parameters = {
-      "currency": currency,
-      "limit": "20",
-      "fromId": fromId,
-      "startTime": startTime == 0 ? "" : startTime,
-      "endTime": endTime == 0 ? "" : endTime,
-      "direction": "NEXT",
-      "types": "EVENT_CONTRACT_OPEN"
-    };
-    final result =
-        await MSXRequest().get(path: _bills, queryParameters: parameters);
-    return result == null ? null : MSXBillsHistoryModel.fromJson(result);
-  }
-
   /// 获取用户 IEO 资产记录
   /// [currency] 币种
   /// [currencyId] 币种ID

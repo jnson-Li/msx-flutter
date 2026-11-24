@@ -10,8 +10,7 @@ enum MSXSpotFundsHistoryTag {
   NFT("NFT"), //NFT
   Trade("Trade"), //交易
   Distribute("Distribute"), //分发
-  launchpad('Launchpad'), // launchpad&launchPool
-  Event("Event"); // 事件合约
+  launchpad('Launchpad'); // launchpad&launchPool
 
   final String value;
 
@@ -38,8 +37,6 @@ enum MSXSpotFundsHistoryTag {
         return context.l10n().wallets_distribute;
       case MSXSpotFundsHistoryTag.launchpad:
         return 'Launchpad';
-      case MSXSpotFundsHistoryTag.Event:
-        return context.l10n().jc_event;
     }
   }
 }

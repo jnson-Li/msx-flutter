@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_biz/msx_launchpad/msx_widgets/msx_launchpad_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_share.dart';
 import 'package:msx/msx_home_futures/msx_models/msx_futures_share_model.dart';
@@ -145,11 +144,6 @@ void main() {
         moreImageCapture: () async => _png,
         moreImageShare: shareImage,
         inviteCodeLoader: () async => 'TEST123'),
-    'Launchpad': () => MSXLaunchpadShareWidget(
-        id: 12345,
-        otherCode: 'TEST123',
-        moreImageCapture: () async => _png,
-        moreImageShare: shareImage),
     '持仓': () => MSXFuturesSharePage(
         MSXFuturesShareType.position, _bean(), '2026-11-17 10:00', '349', null,
         moreImageCapture: () async => _png,
@@ -171,7 +165,6 @@ void main() {
       expect(text, contains('https://'));
       if (entry.key == '合伙人返佣') expect(text, contains('合伙人专属文案'));
       if (entry.key.contains('持仓')) expect(text, contains(_url));
-      if (entry.key == 'Launchpad') expect(text, contains('12345'));
       expect(tester.takeException(), isNull);
     });
   }

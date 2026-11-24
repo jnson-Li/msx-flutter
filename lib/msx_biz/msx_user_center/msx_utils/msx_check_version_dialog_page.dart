@@ -7,7 +7,7 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
-import 'package:msx/msx_apis/msx_starter/msx_starter_repository.dart';
+import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_apis/msx_user_center/msx_user_center_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_app_version_model.dart';
@@ -233,7 +233,7 @@ class MSXCheckVersionDialogPageState
     }
 
     /// 跳官网
-    MSXStarterRepository().launchURL(
+    msxLaunchUrl(
         '${MSXAppInfoManager().getScheme()}://${MSXLineSwitchManager().h5Host}/${MSXAppInfoManager().getWebLang()}/app');
   }
 

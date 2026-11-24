@@ -2,6 +2,20 @@
 // import 'package:frame/constants/environment_const.dart';
 // import 'package:shared_data/service/config_service.dart';
 
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// 使用系统默认方式打开链接。
+Future<void> msxLaunchUrl(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return;
+  try {
+    if (await canLaunchUrl(uri)) await launchUrl(uri);
+  } catch (error) {
+    debugPrint('[URL] 打开链接失败: ${error.runtimeType}');
+  }
+}
+
 class MSXCommonlH5Url {
   MSXCommonlH5Url._();
 

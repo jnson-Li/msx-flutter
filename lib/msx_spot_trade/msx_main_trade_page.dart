@@ -16,11 +16,9 @@ import 'package:msx/msx_spot_trade/msx_spot_trade_page.dart';
 import 'package:msx/msx_spot_trade/msx_on_chain/msx_on_chain_trade_page.dart';
 import 'package:msx/msx_stocks/msx_pages/msx_stock_trade_page.dart';
 
-import 'package:msx/msx_apis/msx_event_trade/msx_event_trade_repository.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
-import 'package:msx/msx_spot_trade/msx_event_trading/msx_page/msx_event_trading_page.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
@@ -61,14 +59,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       GlobalKey<MSX_JCHomeFuturesPageListState>();
   StreamSubscription<MSXAppTabSelectEvent>? _appTabSubscription;
   bool _accountValidationScheduled = false;
-
-  /// 事件交易是否可见
-  bool _eventVisible = false;
-
-  /// 事件交易是否可见第一次
-  bool _eventVisibleFirst = false;
-  final MSXEventTradeRepository _eventTradeRepository =
-      MSXEventTradeRepository();
 
   /// 底部交易 Tab 顶部休市提醒数据（与 K 线页同步展示单行标题，点击弹出详情弹框）。
   MSXKlineStockNoticeItem? _stockNotice;
@@ -127,7 +117,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
     if (MSXUserInfoManager().isLogin()) {
       MSXStockCheckKYCController().getAuthModel();
     }
-    _checkEventStatus();
     _loadStockNotice();
     eventBus.onSticky<MSXTradeTabSelectEvent>().listen((event) {
       if (event.type == MSXKlineMarketType.spot) {
@@ -232,10 +221,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       tabs.add(context.l10n().on_chain_title_simple);
     }
 
-    if (_eventVisible) {
-      tabs.add(context.l10n().event_trading);
-    }
-
     return tabs;
   }
 
@@ -325,15 +310,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
       ));
     }
 
-    if (_eventVisible) {
-      pages.add(
-        ChildPageLifecycleWrapper(
-          index: pageIndex++,
-          wantKeepAlive: true,
-          child: const MSXEventTradingPage(),
-        ),
-      );
-    }
     return pages;
   }
 
@@ -382,7 +358,6 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
     return PageViewLifecycleWrapper(
       onLifecycleEvent: (value) {
         if (value == LifecycleEvent.visible) {
-          _checkEventStatus();
           _refreshSelectedRwaBalance();
           if (_stockNotice == null || _isCurrentStockNoticeDismissed) {
             _loadStockNotice();
@@ -432,23 +407,5 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
         ),
       ),
     );
-  }
-
-  /// 检查是否开通事件合约
-  void _checkEventStatus() {
-    if (MSXUserInfoManager().isLogin()) {
-      _eventTradeRepository.checkEventStatus().then((value) {
-        if (value == null || !mounted) return;
-        setState(() {
-          _eventVisible = value.visible;
-        });
-        if (_eventVisible && !_eventVisibleFirst) {
-          _eventVisibleFirst = true;
-          MSXEventsTrackUtil.track('show_event', properties: {
-            MSXCommonEvent.objId.name: 'events_contract_entrance'
-          });
-        }
-      });
-    }
   }
 }
