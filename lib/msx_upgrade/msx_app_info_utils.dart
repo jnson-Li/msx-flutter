@@ -1,11 +1,16 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:uuid/uuid.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
+import 'package:msx/msx_common/logger.dart';
+import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_env_config.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_upgrade/msx_app_theme_utils.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 
@@ -184,11 +189,69 @@ String buildMsxUserAgent({
   return 'ex/$version($packageName;$os $version;com.msx.app;Flutter)';
 }
 
+String? _cachedAndroidDeviceId;
+bool _androidDeviceIdPersisted = false;
+
+@visibleForTesting
+void resetCachedAndroidDeviceIdForTesting() {
+  _cachedAndroidDeviceId = null;
+  _androidDeviceIdPersisted = false;
+}
+
+String? _defaultReadAndroidDeviceId(String key) {
+  if (!MSXMMKVUtil.isInitialized) return null;
+  return MSXMMKVUtil.getString(key);
+}
+
+bool _defaultWriteAndroidDeviceId(String key, String value) {
+  if (!MSXMMKVUtil.isInitialized) return false;
+  return MSXMMKVUtil.setString(key, value);
+}
+
+/// 解析或生成 Android 安装级持久化设备标识（UUID v4），替代会跨设备碰撞的 Build.ID。
+String resolveAndroidDeviceId({
+  String? Function(String key)? readStorage,
+  bool Function(String key, String value)? writeStorage,
+  String Function()? generateUuid,
+}) {
+  if (_cachedAndroidDeviceId != null && _androidDeviceIdPersisted) {
+    return _cachedAndroidDeviceId!;
+  }
+
+  final reader = readStorage ?? _defaultReadAndroidDeviceId;
+  final writer = writeStorage ?? _defaultWriteAndroidDeviceId;
+  final generator = generateUuid ?? () => const Uuid().v4();
+
+  String stored = '';
+  try {
+    stored = (reader(MSXMmkvKeyConstants.kAndroidDeviceIdKey) ?? '').trim();
+  } catch (error) {
+    logger.w('Read Android deviceId failed: type=${error.runtimeType}');
+  }
+  if (stored.isNotEmpty) {
+    _cachedAndroidDeviceId = stored;
+    _androidDeviceIdPersisted = true;
+    return stored;
+  }
+
+  final existing = _cachedAndroidDeviceId?.trim() ?? '';
+  final generated = existing.isNotEmpty ? existing : generator().trim();
+  final resolved = generated.isNotEmpty ? generated : const Uuid().v4();
+  _cachedAndroidDeviceId = resolved;
+  try {
+    _androidDeviceIdPersisted =
+        writer(MSXMmkvKeyConstants.kAndroidDeviceIdKey, resolved);
+  } catch (error) {
+    _androidDeviceIdPersisted = false;
+    logger.w('Persist Android deviceId failed: type=${error.runtimeType}');
+  }
+  return resolved;
+}
+
 // 获取设备 ID
 Future<String> _getDeviceId(DeviceInfoPlugin deviceInfo) async {
   if (Platform.isAndroid) {
-    AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-    return androidInfo.id;
+    return resolveAndroidDeviceId();
   } else {
     // iOS设备处理
     IosDeviceInfo iosInfo = await deviceInfo.iosInfo;

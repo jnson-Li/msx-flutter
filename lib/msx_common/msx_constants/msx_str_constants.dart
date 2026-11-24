@@ -24,6 +24,8 @@ class MSXMmkvKeyConstants{
   static final String isUserSettingLanguage = "is_user_setting_language";
 
   static final String appTheme = "app_theme";
+
+  static const String kAndroidDeviceIdKey = 'msx_android_device_id';
 }
 
 class MSXConstants{
