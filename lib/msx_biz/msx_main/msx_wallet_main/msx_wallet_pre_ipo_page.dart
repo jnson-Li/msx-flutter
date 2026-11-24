@@ -18,6 +18,7 @@ import 'package:msx/msx_shared/msx_components/msx_tab_bar/msx_tabSize_indicator.
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart'
     show RefreshController, SmartRefresher;
@@ -436,19 +437,11 @@ class _MSXWalletPreIpoPageState extends ConsumerState<MSXWalletPreIpoPage>
     );
   }
 
+  /// 列表加载更多：缩小版 Logo 描边动画，与代理中心 load-more 同源。
   Widget _loadingMore(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Center(
-        child: SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.cvColors().main,
-          ),
-        ),
-      ),
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      child: Center(child: MSXLogoLoadingIndicator(size: 18)),
     );
   }
 

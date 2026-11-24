@@ -15,6 +15,7 @@ import 'package:msx/msx_shared/msx_components/msx_tab_bar/msx_tabSize_indicator.
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
@@ -777,17 +778,9 @@ class _FundingHistoryTabBodyState extends State<_FundingHistoryTabBody>
     MSXNewFundingHistoryLoadKind kind,
     List<MSXFundingHistoryItem> items,
   ) {
+    // 首屏列表加载：与全局/下拉刷新同源的 Logo 描边动画，避免 Material 转圈。
     if (kind == MSXNewFundingHistoryLoadKind.loading && items.isEmpty) {
-      return Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.cvColors().main,
-          ),
-        ),
-      );
+      return const Center(child: MSXLogoLoadingIndicator());
     }
     if (kind == MSXNewFundingHistoryLoadKind.failed && items.isEmpty) {
       return InkWell(

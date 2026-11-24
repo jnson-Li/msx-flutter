@@ -19,6 +19,7 @@ import 'package:msx/msx_wallets/msx_wallets_const.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_recharge_ad.dart';
 import 'package:msx/msx_widgets/msx_common_hot_currency_widget.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_section_list_view.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,6 +33,9 @@ class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
     this.type = 1,
     this.hideHotCoin = false,
     this.onlySoftnoteCoin = false,
+    this.walletRepository,
+    this.displayConfigsLoader,
+    this.loadRechargeAd = true,
   });
   String fromAccount = 'SPOT';
   bool pop = false;
@@ -44,6 +48,15 @@ class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
 
   /// 只显示 softnote 币种
   bool onlySoftnoteCoin;
+
+  /// 可选：注入钱包仓储，单测挂起 RWA 配置请求。
+  final MSXWalletRepository? walletRepository;
+
+  /// 可选：注入展示币种配置加载，单测跳过 CurrencyConfigRepository 网络。
+  final Future<List<MSXCurrencyConfig>> Function()? displayConfigsLoader;
+
+  /// 是否拉取充值浮层广告；单测默认关闭以免残留网络 Timer。
+  final bool loadRechargeAd;
 
   @override
   State<StatefulWidget> createState() {
@@ -71,13 +84,16 @@ class MSX_WalletsRechargeCurrencyListPage
   final _repository = MSXHomeRepository();
   MSXHomeAppFloatAd? _ad;
 
+  /// 首屏币种未返回前为 true；只留搜索栏与 Logo loading。
+  bool _coinsLoading = true;
+
   @override
   void initState() {
     super.initState();
     _getCoinList();
 
     ///充值才有广告
-    if (widget.type == 1) {
+    if (widget.type == 1 && widget.loadRechargeAd) {
       _repository.getAppFloatAd(code: appRechargeAdCode).then((value) {
         setState(() {
           _ad = value;
@@ -111,18 +127,22 @@ class MSX_WalletsRechargeCurrencyListPage
             MSXWalletsRechargeAd(
               ad: _ad!,
             ),
+          // 首屏加载：隐藏热门/字母索引/分组列表，中间仅展示 Logo loading。
           Expanded(
-              child: Stack(
-            children: [
-              buildListSectionView(),
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                child: buildIndexSection(),
-              )
-            ],
-          ))
+            child: _coinsLoading && sectionList.isEmpty
+                ? const Center(child: MSXLogoLoadingIndicator())
+                : Stack(
+                    children: [
+                      buildListSectionView(),
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        child: buildIndexSection(),
+                      )
+                    ],
+                  ),
+          )
         ],
       ),
     );
@@ -221,7 +241,8 @@ class MSX_WalletsRechargeCurrencyListPage
   /// RWA 配置失败只记日志，列表退化为仅 USDT，不阻断充值。
   Future<List<MSXCurrencyConfig>?> _loadRwaCurrencies() async {
     try {
-      return await MSXWalletRepository().getRwaCurrencies();
+      final repository = widget.walletRepository ?? MSXWalletRepository();
+      return await repository.getRwaCurrencies();
     } catch (e) {
       logger.e('recharge currency list load rwa currencies failed: '
           '${e.runtimeType}');
@@ -235,8 +256,10 @@ class MSX_WalletsRechargeCurrencyListPage
           ? _loadRwaCurrencies()
           : null;
       // 充值不引导隐藏币（is_display=0），持有余额也不展示
-      final list =
-          await MSXCurrencyConfigRepository().asynGetDisplayCurrencyConfig();
+      final loader = widget.displayConfigsLoader;
+      final list = loader != null
+          ? await loader()
+          : await MSXCurrencyConfigRepository().asynGetDisplayCurrencyConfig();
       if (widget.onlySoftnoteCoin) {
         coinList = [];
       } else if (rwaFuture != null) {
@@ -298,9 +321,15 @@ class MSX_WalletsRechargeCurrencyListPage
         keys.insert(0, '');
         sectionList.insert(0, []);
         hotCoinList = tempHot;
+        _coinsLoading = false;
       });
     } catch (e) {
       logger.i(e.toString());
+      if (mounted) {
+        setState(() {
+          _coinsLoading = false;
+        });
+      }
     }
   }
 

@@ -23,6 +23,7 @@ import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -30,8 +31,15 @@ class MSXWalletsWithdrawMain extends ConsumerStatefulWidget {
   final String coin;
   final String withdrawType;
 
-  const MSXWalletsWithdrawMain(
-      {super.key, required this.coin, required this.withdrawType});
+  /// 可选：注入币种配置加载，单测用 Completer 挂起以断言首屏 loading，不发真实请求。
+  final Future<MSXCurrencyConfig?> Function(String coin)? currencyConfigLoader;
+
+  const MSXWalletsWithdrawMain({
+    super.key,
+    required this.coin,
+    required this.withdrawType,
+    this.currencyConfigLoader,
+  });
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -104,17 +112,9 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
     }
   }
 
+  /// 配置返回前的整页加载：与全局/资金记录同源的 Logo 描边动画。
   Widget _getLoadingWidget() {
-    return Center(
-      child: SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: context.cvColors().main,
-        ),
-      ),
-    );
+    return const Center(child: MSXLogoLoadingIndicator());
   }
 
   getWithdrawCloseReason() {
@@ -267,8 +267,9 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
   Future<void> _loadCurrencyConfig() async {
     MSXCurrencyConfig? config;
     try {
-      config =
-          await MSXWalletRepository().getWithdrawCurrencyConfig(widget.coin);
+      final loader = widget.currencyConfigLoader ??
+          MSXWalletRepository().getWithdrawCurrencyConfig;
+      config = await loader(widget.coin);
     } catch (e) {
       logger.e('withdraw main load currency config failed, '
           'coin: ${widget.coin}, error: ${e.runtimeType}');

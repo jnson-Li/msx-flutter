@@ -12,6 +12,7 @@ import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_select_withdraw_type.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 import 'package:msx/msx_widgets/msx_common_hot_currency_widget.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
@@ -24,7 +25,18 @@ import 'package:msx/msx_wallets/msx_index.dart';
 class MSXWalletWithdrawCurrencyList extends StatefulWidget {
   final bool pop;
 
-  const MSXWalletWithdrawCurrencyList({super.key, required this.pop});
+  /// 可选：注入余额/配置仓储，单测用 Completer 挂起以断言列表 loading。
+  final MSXWalletRepository? repository;
+
+  /// 可选：注入本地现货币种配置，单测跳过 CurrencyConfigRepository 网络刷新。
+  final List<MSXCurrencyConfig> Function()? spotConfigsLoader;
+
+  const MSXWalletWithdrawCurrencyList({
+    super.key,
+    required this.pop,
+    this.repository,
+    this.spotConfigsLoader,
+  });
 
   @override
   State<StatefulWidget> createState() {
@@ -47,6 +59,9 @@ class MSX_WalletWithdrawCurrencyList
 
   int _balanceRequestId = 0;
 
+  /// 首屏余额未返回前为 true；已有列表时静默刷新，不再整页转圈。
+  bool _balancesLoading = true;
+
   String convertUnit = '';
   String? seachText;
   late bool ifShowEscort = false;
@@ -57,6 +72,8 @@ class MSX_WalletWithdrawCurrencyList
   void initState() {
     super.initState();
     _getCoinList();
+    // 首屏即拉余额，避免仅依赖 PageViewLifecycle 的 visible 才请求导致空白等待。
+    _getBalanceList();
   }
 
   @override
@@ -68,10 +85,11 @@ class MSX_WalletWithdrawCurrencyList
         toolbarHeight: 10,
         backgroundColor: context.cvColors().bgFirst,
       ),
-      body: PageViewLifecycleWrapper(
+      // 本页是独立路由，不是 PageView 子页；用 LifecycleWrapper 才能在 visible 时刷新。
+      body: LifecycleWrapper(
           onLifecycleEvent: (event) {
             if (event == LifecycleEvent.visible) {
-              // _getCoinList();
+              // 再次可见时静默刷新余额（已有列表不展示整页 loading）。
               _getBalanceList();
             }
           },
@@ -81,7 +99,15 @@ class MSX_WalletWithdrawCurrencyList
 
   Widget _getBody() {
     return Column(
-      children: [_buildSearchBox(context), Expanded(child: _buildListView())],
+      children: [
+        _buildSearchBox(context),
+        // 首屏加载：只留搜索栏，隐藏热门/币种列表标题，中间放 Logo loading。
+        Expanded(
+          child: _balancesLoading && balanceList.isEmpty
+              ? const Center(child: MSXLogoLoadingIndicator())
+              : _buildListView(),
+        ),
+      ],
     );
   }
 
@@ -231,6 +257,15 @@ class MSX_WalletWithdrawCurrencyList
   }
 
   void _getCoinList() {
+    final injected = widget.spotConfigsLoader;
+    if (injected != null) {
+      // 单测注入：不请求护航开关与币种配置网络刷新。
+      coinList = injected()
+          .filter((element) => element.type?.toLowerCase() != 'nft')
+          .toList();
+      hotCoinList = _buildHotCoinList(rwaConfigs);
+      return;
+    }
     MSXSpotUserBalanceRepositor().getIfShowFortyFiveDaysEscort().then((value) {
       ifShowEscort = value;
     });
@@ -260,7 +295,13 @@ class MSX_WalletWithdrawCurrencyList
   /// 两份余额和 RWA 配置并发请求；任一失败只记日志并展示成功的部分，旧请求晚到时丢弃。
   Future<void> _getBalanceList() async {
     final requestId = ++_balanceRequestId;
-    final repository = MSXWalletRepository();
+    // 仅空列表时展示 loading；已有数据时静默刷新，避免整页闪空白。
+    if (balanceList.isEmpty && !_balancesLoading && mounted) {
+      setState(() {
+        _balancesLoading = true;
+      });
+    }
+    final repository = widget.repository ?? MSXWalletRepository();
     final fundFuture =
         _loadOrNull('fund balances', repository.getFundAccountBalances);
     final rwaFuture = _loadOrNull('rwa balances', repository.getRwaSpotBalances);
@@ -294,6 +335,7 @@ class MSX_WalletWithdrawCurrencyList
       hotCoinList = _buildHotCoinList(configs);
       convertUnit = unit;
       balanceList = merged;
+      _balancesLoading = false;
       _applySearch();
     });
   }

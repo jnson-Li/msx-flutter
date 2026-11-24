@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -17,6 +19,7 @@ import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_spot_funds_history/msx_spot_funds_history_main.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 页面交互测试用内存仓储：隔离网络，提供各业务 Tab 的样例数据。
 class _MockHistoryPageRepository extends MSXWalletRepository {
@@ -243,6 +246,19 @@ class _MockHistoryPageRepository extends MSXWalletRepository {
         ),
       ],
     );
+  }
+}
+
+/// 可控延迟仓储：挂起首屏列表请求，便于断言加载态 UI。
+class _DelayedFundRecordsRepository extends MSXWalletRepository {
+  final Completer<MSXNewFundingRecordPage?> completer =
+      Completer<MSXNewFundingRecordPage?>();
+
+  @override
+  Future<MSXNewFundingRecordPage?> getFundRecords(
+    MSXNewFundingRecordQuery query,
+  ) {
+    return completer.future;
   }
 }
 
@@ -654,5 +670,36 @@ void main() {
       expect(localized.wallet_new_funding_xcard_transfer_to_prefix, isNotEmpty);
       expect(localized.wallet_new_funding_xcard_cashback_suffix, isNotEmpty);
     }
+  });
+
+  testWidgets('首屏加载展示 Logo 描边 loading，不展示 Material 转圈', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
+      ..userId = 1
+      ..token = 'mock-token';
+    final repository = _DelayedFundRecordsRepository();
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletNewFundingHistoryPage(repository: repository),
+      ),
+    ));
+    // 首帧后仍挂起请求，应看到品牌 Logo loading，而非原生小菊花。
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    repository.completer.complete(
+      const MSXNewFundingRecordPage(hasNext: false, items: []),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
   });
 }
