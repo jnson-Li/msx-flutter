@@ -16,6 +16,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_b
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_spot_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_withdraw_action_button.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
@@ -347,7 +348,7 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
         primary: !widget.type.showTrade,
       ),
       if (widget.type.showWithdraw)
-        _RwaAction(context.l10n().wallet_withdrawal_f, _openWithdraw),
+        _RwaAction(context.l10n().wallet_withdrawal_f, () {}, withdraw: true),
       _RwaAction(
         context.l10n().wallet_transfer_f,
         () => widget.type == MSXWalletRwaAccountType.spot
@@ -369,7 +370,9 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
           for (var i = 0; i < actions.length; i++) ...[
             if (i > 0) const SizedBox(width: MSXUIConstants.px_8),
             Expanded(
-              child: MSXCommonButton(
+              child: actions[i].withdraw
+                  ? MSXWithdrawActionButton(title: actions[i].title, onPressed: _openWithdraw)
+                  : MSXCommonButton(
                 actions[i].title,
                 height: MSXUIConstants.px_40,
                 borderRadius: 999,
@@ -768,8 +771,8 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
   }
 
   /// 提现沿用现有安全校验和选币页，不改扣款账户。
-  void _openWithdraw() {
-    MSXSecurityCheckFaManager().checkSecurity(context, () {
+  Future<void> _openWithdraw() async {
+    await MSXSecurityCheckFaManager().checkSecurityInline(context, () {
       if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
         showBasicDialog(
             context: context,
@@ -945,9 +948,10 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
 }
 
 class _RwaAction {
-  const _RwaAction(this.title, this.onTap, {this.primary = false});
+  const _RwaAction(this.title, this.onTap, {this.primary = false, this.withdraw = false});
 
   final String title;
   final VoidCallback onTap;
   final bool primary;
+  final bool withdraw;
 }

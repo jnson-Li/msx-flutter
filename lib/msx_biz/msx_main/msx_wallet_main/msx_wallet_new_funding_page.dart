@@ -11,6 +11,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.d
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_search_box_widget.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_withdraw_action_button.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
@@ -290,7 +291,7 @@ class _MSXWalletNewFundingPageState
         () => pushDepositDialog(context, type: ''),
         primary: true,
       ),
-      _FundingAction(context.l10n().wallet_withdrawal_f, _openWithdraw),
+      _FundingAction(context.l10n().wallet_withdrawal_f, () {}, withdraw: true),
       _FundingAction(
         context.l10n().wallet_transfer_f,
         () {
@@ -317,7 +318,9 @@ class _MSXWalletNewFundingPageState
           for (var i = 0; i < actions.length; i++) ...[
             if (i > 0) const SizedBox(width: MSXUIConstants.px_8),
             Expanded(
-              child: MSXCommonButton(
+              child: actions[i].withdraw
+                  ? MSXWithdrawActionButton(title: actions[i].title, onPressed: _openWithdraw)
+                  : MSXCommonButton(
                 actions[i].title,
                 height: MSXUIConstants.px_40,
                 borderRadius: 999,
@@ -335,8 +338,8 @@ class _MSXWalletNewFundingPageState
   }
 
   /// 提现沿用现有安全校验和选币页，提现页可用额取资金账户。
-  void _openWithdraw() {
-    MSXSecurityCheckFaManager().checkSecurity(context, () {
+  Future<void> _openWithdraw() async {
+    await MSXSecurityCheckFaManager().checkSecurityInline(context, () {
       if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
         showBasicDialog(
             context: context,
@@ -462,9 +465,10 @@ class _MSXWalletNewFundingPageState
 }
 
 class _FundingAction {
-  const _FundingAction(this.title, this.onTap, {this.primary = false});
+  const _FundingAction(this.title, this.onTap, {this.primary = false, this.withdraw = false});
 
   final String title;
   final VoidCallback onTap;
   final bool primary;
+  final bool withdraw;
 }

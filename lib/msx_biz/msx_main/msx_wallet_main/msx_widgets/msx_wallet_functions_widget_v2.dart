@@ -1,5 +1,6 @@
 import 'package:msx/msx_biz/msx_main/msx_common/msx_wallet_commons_params.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_transfer_entry.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_withdraw_action_button.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -25,10 +26,11 @@ class MSXWalletFunctionsWidgetV2 extends StatefulWidget {
 }
 
 class _WalletFunctionAction {
-  const _WalletFunctionAction({required this.title, required this.onTap});
+  const _WalletFunctionAction({required this.title, required this.onTap, this.withdraw = false});
 
   final String title;
   final VoidCallback onTap;
+  final bool withdraw;
 }
 
 class MSXWalletFunctionsWidgetV2State
@@ -47,7 +49,9 @@ class MSXWalletFunctionsWidgetV2State
         children.add(const SizedBox(width: MSXUIConstants.px_8));
       }
       children.add(Expanded(
-        child: MSXCommonButton(
+        child: actions[i].withdraw
+            ? MSXWithdrawActionButton(title: actions[i].title, onPressed: pushWithDarw)
+            : MSXCommonButton(
           actions[i].title,
           height: MSXUIConstants.px_40,
           borderRadius: 999,
@@ -94,9 +98,8 @@ class MSXWalletFunctionsWidgetV2State
     if (widget.type == WALLET_OVERVIEW || widget.type == WALLET_SPOT) {
       actions.add(_WalletFunctionAction(
         title: context.l10n().wallet_withdrawal_f,
-        onTap: () {
-          pushWithDarw();
-        },
+        withdraw: true,
+        onTap: () {},
       ));
     }
     if (Global.channelConfigModel?.appConfig?.showTransfer == true &&
@@ -126,8 +129,8 @@ class MSXWalletFunctionsWidgetV2State
     pushToTransfer(from: entry.from, to: entry.to, currency: entry.currency);
   }
 
-  void pushWithDarw() {
-    MSXSecurityCheckFaManager().checkSecurity(context, () {
+  Future<void> pushWithDarw() async {
+    await MSXSecurityCheckFaManager().checkSecurityInline(context, () {
       if (!(MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd ?? false)) {
         showBasicDialog(
             context: context,
