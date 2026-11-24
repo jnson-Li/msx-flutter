@@ -27,16 +27,22 @@ class MSXFavRwaFuturesController extends GetxController
   MSXFavRwaFuturesController({
     MSXRwaFuturesQuotaRepository? quotaRepository,
     MSXRwaFuturesStarRepository? starRepository,
+    MSXTickersRepo? tickersRepository,
   })  : _quotaRepository = quotaRepository ?? MSXRwaFuturesQuotaRepository(),
-        _stars = starRepository ?? MSXRwaFuturesStarRepository();
+        _stars = starRepository ?? MSXRwaFuturesStarRepository(),
+        _injectedTickers = tickersRepository;
 
   final MSXRwaFuturesQuotaRepository _quotaRepository;
   final MSXRwaFuturesStarRepository _stars;
-  late final MSXTickersRepo _tickersRepository = MSXFuturesTickersRepo(
-    delegate: this,
-    type: MSXKlineMarketType.uType,
-    scope: msxRwaFuturesTickersScope,
-  );
+
+  /// 测试注入的行情订阅；为空时使用真实 `tickers@rwa` 订阅。
+  final MSXTickersRepo? _injectedTickers;
+  late final MSXTickersRepo _tickersRepository = _injectedTickers ??
+      MSXFuturesTickersRepo(
+        delegate: this,
+        type: MSXKlineMarketType.uType,
+        scope: msxRwaFuturesTickersScope,
+      );
   int _wsRequestSeq = 0;
   int _refreshSeq = 0;
   Future<void> _wsOpChain = Future.value();
