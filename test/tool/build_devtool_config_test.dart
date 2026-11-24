@@ -205,6 +205,38 @@ puts JSON.generate([default_ios_build_number(time), default_android_build_number
     expect(result.stdout.toString().trim(), isNotEmpty);
   });
 
+  test('iOS uses the internal plist only for Debug, Profile and Release', () {
+    final project = File('ios/MSX.xcodeproj/project.pbxproj').readAsStringSync();
+    final plistsByConfiguration = {
+      for (final match in RegExp(
+        r'^\s*INFOPLIST_FILE = ([^;]+);(?:(?!^\t\t\};).)*?^\t\t\tname = "?([^";]+)"?;',
+        multiLine: true,
+        dotAll: true,
+      ).allMatches(project))
+        match[2]!: match[1]!.replaceAll('"', ''),
+    };
+    expect(plistsByConfiguration, {
+      'Debug': 'MSX/Info.plist',
+      'Profile': 'MSX/Info.plist',
+      'Release': 'MSX/Info.plist',
+      'Release-Store': 'MSX/Info-Store.plist',
+    });
+  });
+
+  test('iOS Store plist and exported IPA checks pass', () async {
+    final result = await Process.run('python3', [
+      '-B',
+      '-m',
+      'unittest',
+      'discover',
+      '-s',
+      'test/scripts',
+      '-p',
+      'test_check_store_ipa_privacy.py',
+    ], workingDirectory: File('pubspec.yaml').absolute.parent.path);
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
   test('Android enables DevTool outside the formal store package', () async {
     for (final env in ['develop', 'test', 'pre']) {
       for (final type in ['debug', 'internal', 'release']) {
@@ -483,7 +515,6 @@ puts JSON.generate(result)
 
   test('bundle version follows Flutter build name for store and internal builds', () {
     final fastfile = File('fastlane/Fastfile').readAsStringSync();
-    final infoPlist = File('ios/MSX/Info.plist').readAsStringSync();
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final androidConfig = File('android/config.gradle').readAsStringSync();
     final xcodeProject =
@@ -496,7 +527,13 @@ puts JSON.generate(result)
       fastfile,
       contains('cmd << "--build-name=#{build_name}" if build_name'),
     );
-    expect(infoPlist, contains(r'<string>$(FLUTTER_BUILD_NAME)</string>'));
+    for (final name in ['Info.plist', 'Info-Store.plist']) {
+      final infoPlist = File('ios/MSX/$name').readAsStringSync();
+      expect(infoPlist, contains(r'<string>$(FLUTTER_BUILD_NAME)</string>'),
+          reason: name);
+      expect(infoPlist, contains(r'<string>$(CURRENT_PROJECT_VERSION)</string>'),
+          reason: name);
+    }
     expect(pubspec, contains('version: 1.10.2+1'));
     expect(androidConfig, contains("versionName         : '1.10.2'"));
     expect(

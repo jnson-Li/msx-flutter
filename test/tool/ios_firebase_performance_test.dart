@@ -134,7 +134,9 @@ print("\(performance):\(crashEnabled ? "crash-enabled" : "crash-disabled")")
         final flag = RegExp(r'MSX_FIREBASE_PERFORMANCE_DEACTIVATED = ([^;]+);')
             .firstMatch(body)!
             .group(1)!;
-        final source = File('ios/MSX/Info.plist').readAsStringSync();
+        final plistPath =
+            RegExp(r'INFOPLIST_FILE = ([^;]+);').firstMatch(body)!.group(1)!;
+        final source = File('ios/$plistPath').readAsStringSync();
         final expanded = File('${temporary.path}/$name.plist');
         expanded.writeAsStringSync(source.replaceAll(
             r'$(MSX_FIREBASE_PERFORMANCE_DEACTIVATED)', flag)

@@ -13,7 +13,7 @@ App 通过 `kDebugMode || ENABLE_DEVTOOL` 控制调试代理。正式商店包�
 3. Charles 开启目标域名的 SSL Proxying，并允许设备连接。
 4. 打开 App，或配置后切回 App。无需填写 App 内代理；若之前保存过手动代理，请先清除，因为手动配置优先。
 
-iOS 还需允许 App 的“本地网络”权限，因为 Dart 代理客户端直接连接局域网内的 Charles 电脑。`ios/MSX/Info.plist` 显式声明权限用途，避免 Release 预发包缺少 Flutter 仅为 Debug/Profile 自动补充的权限说明。若此前拒绝过，可在系统设置的“隐私与安全性 → 本地网络”中开启；权限说明本身不会开启商店包的代理。
+iOS 还需允许 App 的“本地网络”权限，因为 Dart 代理客户端直接连接局域网内的 Charles 电脑。`ios/MSX/Info.plist` 显式声明权限用途，避免 Release 预发包缺少 Flutter 仅为 Debug/Profile 自动补充的权限说明。若此前拒绝过，可在系统设置的“隐私与安全性 → 本地网络”中开启；内部包保留英文、简体中文及繁体中文的权限文案。商店包使用 ios/MSX/Info-Store.plist，归档时移除已复制的本地网络用途文案。业务共用配置需要同步维护两份 Info.plist，CI 回归会核对。
 
 未配置系统代理时正常直连；读取失败时清除旧配置并保留 TLS 校验。读取超时为 3 秒，日志只包含错误类型。错误/不可达的有效代理会正常报网络错误，不自动绕过代理。
 

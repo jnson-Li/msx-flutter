@@ -22,15 +22,19 @@ class MSXNativeRouteHandler {
   /// [isPresent] 是否使用 present 模式（iOS 特有）
   static void handleNativeUri(BuildContext context, String uri, {bool isPresent = false}) {
     try {
-      switch (uri) {
-        case MSXRouteScheme.helpUri:
-          pushToHelpCenter();
-          return;
-        case MSXRouteScheme.supportUri:
-          unawaited(pushToIntercom());
-          return;
+      final uriObj = Uri.parse(MSXRouteScheme.normalizeLegacyUri(uri)!);
+      if (MSXRouteScheme.isInternalUri(uriObj)) {
+        switch (uriObj.path) {
+          case '/help':
+          case '/help/':
+            pushToHelpCenter();
+            return;
+          case '/support':
+          case '/support/':
+            unawaited(pushToIntercom());
+            return;
+        }
       }
-      final uriObj = Uri.parse(uri);
       final path = uriObj.path;
       final queries = uriObj.queryParameters;
       

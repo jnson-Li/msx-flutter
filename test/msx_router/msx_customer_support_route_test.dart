@@ -128,7 +128,7 @@ void main() {
     // 路由测试页直接走原生路由处理器。
     MSXNativeRouteHandler.handleNativeUri(
       Global.navigatorKey.currentContext!,
-      'msxpro://app.com/support',
+      'msxpro://app.com/support/?source=route-test',
     );
     await tester.pumpAndSettle();
     expect(calls.where((method) => method == 'displayMessages'), hasLength(3));

@@ -120,7 +120,7 @@ bundle exec fastlane android netenv:pre build_type:internal upload_s3:true
 
 ### iOS CI TestFlight 上传凭据
 
-CI 上传和本地 `ios_store` 均需要配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。本地可放在现有私密环境文件中，不写入仓库。本地 Store（含 development 验证模式）在编译前查询正式应用最近上传的 iOS TestFlight 构建，不限定营销版本；本次构建号必须严格大于远端，否则退出。查询失败、凭据缺失或远端构建号无效同样退出；无历史包按 0 处理。本地仍只生成 IPA，不自动上传。CI 默认使用当前 Unix 秒级时间戳，不预查远端，上传时由 App Store Connect 最终校验；同秒构建、时钟异常和显式覆盖仍可能冲突。
+CI 上传仍需要配置 `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID` 和 `APP_STORE_CONNECT_API_KEY_BASE64`。本地 `ios_store`（含 development 验证模式）仅生成 IPA，无需配置这套凭据。默认构建号使用当前 Unix 秒级时间戳，构建号冲突由 App Store Connect 在上传时检查。
 
 ## 1. 适用范围
 

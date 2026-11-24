@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ApiEnvironment</key>
+	<string>production</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>MSX Pro</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>MSX Pro</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>SensorsData.production</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sa5daf467f</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>Internal link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>msxpro</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<!-- Performance 仅 Profile 在 SDK 启动前停用，Debug/Release 允许采集；10.9.0 读取展开的 YES/NO。 -->
+	<key>firebase_performance_collection_deactivated</key>
+	<string>$(MSX_FIREBASE_PERFORMANCE_DEACTIVATED)</string>
+	<key>firebase_performance_collection_enabled</key>
+	<true/>
+	<!-- Crashlytics 在原生启动前按构建模式配置，Debug 默认关闭。 -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(MSX_FIREBASE_CRASHLYTICS_COLLECTION_ENABLED)</string>
+	<!-- 产品统计数据不用于个性化广告。 -->
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>weixin</string>
+		<string>weixinULAPI</string>
+		<string>http</string>
+		<string>https</string>
+		<string>wemeet</string>
+		<string>tencent-meeting</string>
+		<string>comgooglemaps</string>
+		<string>twitter</string>
+		<string>twitterauth</string>
+		<string>tg</string>
+		<string>telegram</string>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+	</dict>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Add release schedules to your calendar</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Add release schedules to your calendar</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Add release schedules to your calendar</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Allow camera access to capture verification footage and scan QR codes</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to sign in quickly without entering your password each time</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to complete identity verification</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow tracking to measure the effectiveness of activity promotions shown in this app and limit repeated displays. This is optional and does not affect core app features.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Allow microphone access for verification recordings and voice calls</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save images and screenshots to your photo library</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select photos from your library to upload QR codes or verification documents</string>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>IntercomAutoIntegratePushNotifications</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>UILaunchStoryboardName</key>
+	<string>Storyboard.storyboard</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UIRequiresFullScreen</key>
+	<true/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleDefault</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+</dict>
+</plist>

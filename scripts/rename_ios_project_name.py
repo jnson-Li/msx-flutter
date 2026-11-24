@@ -178,8 +178,6 @@ def main():
              f'CODE_SIGN_ENTITLEMENTS = {NEW_NAME}/{NEW_NAME}.entitlements'),
             (f'SWIFT_OBJC_BRIDGING_HEADER = "{OLD_NAME}/{OLD_NAME}-Bridging-Header.h"',
              f'SWIFT_OBJC_BRIDGING_HEADER = "{NEW_NAME}/{NEW_NAME}-Bridging-Header.h"'),
-            (f'INFOPLIST_FILE = {OLD_NAME}/Info.plist',
-             f'INFOPLIST_FILE = {NEW_NAME}/Info.plist'),
             # 文件组路径（path = Runner;）
             (f'path = {OLD_NAME}Tests;', f'path = {NEW_NAME}Tests;'),
             (f'path = {OLD_NAME};', f'path = {NEW_NAME};'),
@@ -194,7 +192,9 @@ def main():
             (f'{OLD_NAME}.app', f'{NEW_NAME}.app'),
             (f'{OLD_NAME}.entitlements', f'{NEW_NAME}.entitlements'),
             (f'{OLD_NAME}-Bridging-Header.h', f'{NEW_NAME}-Bridging-Header.h'),
+            # These source paths also cover quoted and unquoted INFOPLIST_FILE values.
             (f'{OLD_NAME}/Info.plist', f'{NEW_NAME}/Info.plist'),
+            (f'{OLD_NAME}/Info-Store.plist', f'{NEW_NAME}/Info-Store.plist'),
             (f'{OLD_NAME}Tests.swift', f'{NEW_NAME}Tests.swift'),
             # Pods 相关
             (f'Pods-{OLD_NAME}Tests', f'Pods-{NEW_NAME}Tests'),
@@ -312,14 +312,22 @@ def main():
                 replace_in_file(config_file, f"Pods-{OLD_NAME}", f"Pods-{NEW_NAME}")
                 print(f"  ✓ 已更新 {config_file.name}")
     
-    # 步骤 9: 修改 Info.plist（如果需要）
-    print_step(9, "检查 Info.plist")
-    
-    info_plist = (new_runner_dir if os.path.exists(new_runner_dir) else old_runner_dir) / "Info.plist"
-    if os.path.exists(info_plist):
-        # Info.plist 中可能不需要修改，因为使用的是变量
-        print(f"  ✓ Info.plist 已检查（使用变量，无需修改）")
-    
+    # 步骤 9: 验证主清单及工程实际引用的 Store 清单。
+    print_step(9, "检查应用清单")
+    if pbxproj_file.is_file():
+        project_text = pbxproj_file.read_text()
+        names = ["Info.plist"]
+        if "Info-Store.plist" in project_text or "Release-Store" in project_text:
+            names.append("Info-Store.plist")
+        for name in names:
+            if not (runner_dir / name).is_file():
+                raise FileNotFoundError(f"缺少应用清单：{runner_dir / name}")
+            if f"{OLD_NAME}/{name}" in project_text:
+                raise ValueError(f"Xcode 工程还引用旧清单路径：{OLD_NAME}/{name}")
+            if f"{NEW_NAME}/{name}" not in project_text:
+                raise ValueError(f"Xcode 工程缺少应用清单路径：{NEW_NAME}/{name}")
+            print(f"  ✓ {name} 已随应用目录迁移")
+
     # 步骤 10: 清理和验证
     print_step(10, "清理和验证")
     

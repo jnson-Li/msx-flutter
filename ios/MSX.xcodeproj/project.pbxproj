@@ -166,6 +166,7 @@
 		2D717C2F2E5CBC210006CF73 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ../Runner/GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2D717C312E5CBC210006CF73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B6A3DFDE5B304B8FA810DA39 /* Info-Store.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-Store.plist"; sourceTree = "<group>"; };
 		2D717C322E5CBC210006CF73 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		2D717C332E5CBC210006CF73 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		2D717C342E5CBC210006CF73 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -376,6 +377,7 @@
 				2D717C302E5CBC210006CF73 /* GoogleService-Info.plist */,
 				A12711000000000000000002 /* GoogleService-Info.plist */,
 				2D717C312E5CBC210006CF73 /* Info.plist */,
+				B6A3DFDE5B304B8FA810DA39 /* Info-Store.plist */,
 				2D717C3F2E5CBC210006CF73 /* InfoPlist.strings */,
 				2D717C5D2E5CBC210006CF73 /* Main.storyboard */,
 				2D717C5F2E5CBC210006CF73 /* MSX.entitlements */,
@@ -493,6 +495,7 @@
 				2D717BA52E5CB58C0006CF73 /* ShellScript */,
 				68F43E02F53F79826EB9FB0E /* [CP] Embed Pods Frameworks */,
 				1D4C324287D758625BD8B7DA /* [CP] Copy Pods Resources */,
+				A12612000000000000000001 /* Remove Store Debug Permission Strings */,
 				2D717BA62E5CB7AD0006CF73 /* Upload dSYM */,
 			);
 			buildRules = (
@@ -589,6 +592,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A12612000000000000000001 /* Remove Store Debug Permission Strings */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../scripts/strip_store_local_network_strings.sh",
+			);
+			name = "Remove Store Debug Permission Strings";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/../scripts/strip_store_local_network_strings.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
 		1D4C324287D758625BD8B7DA /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -1066,7 +1084,7 @@
 					"$(inherited)",
 					"$(PODS_CONFIGURATION_BUILD_DIR)",
 				);
-				INFOPLIST_FILE = MSX/Info.plist;
+				INFOPLIST_FILE = MSX/Info-Store.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "MSX Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;

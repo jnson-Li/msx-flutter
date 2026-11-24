@@ -105,7 +105,7 @@ More information about _fastlane_ can be found on [fastlane.tools](https://fastl
 
 The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).
 
-本地 `ios_store` 在清理 IPA、写工程构建号及编译前查询正式应用最近上传的 iOS TestFlight 构建号，本次构建号必须严格更大；无历史包按 0 处理，查询失败或返回值无效直接退出。需配置现有 App Store Connect API 凭据，仍不自动上传。CI 默认使用当前 Unix 秒级时间戳，不查询远端；同秒构建、时钟异常或显式构建号覆盖由上传时最终校验。
+本地 `ios_store` 使用当前 Unix 秒级时间戳作为默认构建号，直接生成 IPA，无需 App Store Connect API 凭据。本机没有能访问正式应用的 API Key 时无法查询 TestFlight 构建号，本地打包照常执行。可选本地环境文件仍可提供普通构建变量，本地不会据此生成上传令牌。不同秒生成的默认构建号通常不同，同秒构建、时钟回拨或手动指定同一构建号仍可能冲突。CI 仍使用 App Store Connect API 凭据上传，构建号由上传时最终校验。
 Android 交付文件名：内部分发（含测试、预发）为 `MSXPro-test.apk`，位于 `ci-artifacts/android/<flavor>/<build_type>/`；正式 APK 为 `MSXPro-<版本号>.apk`，正式 AAB 为 `MSXPro-<版本号>.aab`，沿用按构建隔离的 `artifacts/android-apk/`、`artifacts/android-store/` 归档目录。原始构建产物保留工具默认名称；签名策略不变，归档 `build-info.json` 记录签名状态。
 
 正式包文件名中的版本号优先使用 `build_name` 参数，否则读取 `android/config.gradle` 的 `versionName`，并将同一值传给构建与归档。例如 `MSXPro-1.10.1.apk`、`MSXPro-1.10.1.aab`；不追加构建号，构建号仍记录在隔离的归档目录与 `build-info.json` 中。

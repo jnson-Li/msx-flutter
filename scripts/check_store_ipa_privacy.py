@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the three MMKV framework privacy manifests in a Store IPA."""
+"""Verify the app's network configuration and MMKV privacy manifests in a Store IPA."""
 
 import argparse
 import plistlib
@@ -10,6 +10,43 @@ from xml.parsers.expat import ExpatError
 
 
 FRAMEWORKS = ("MMKV", "MMKVCore", "mmkv_ios")
+
+
+def check_app_info(archive, entry):
+    try:
+        info = plistlib.loads(archive.read(entry))
+    except (ValueError, OverflowError, ExpatError):
+        return [f"Invalid app plist: {entry}"]
+    if not isinstance(info, dict):
+        return [f"Expected an app info dictionary: {entry}"]
+
+    services = info.get("NSBonjourServices", [])
+    ats = info.get("NSAppTransportSecurity", {})
+    if not isinstance(services, list) or not isinstance(ats, dict):
+        return [f"Invalid Bonjour services or ATS dictionary: {entry}"]
+    exceptions = ats.get("NSExceptionDomains", {})
+    if not isinstance(exceptions, dict):
+        return [f"Invalid ATS exception domains dictionary: {entry}"]
+
+    debug_entries = [
+        key for key in ("NSLocalNetworkUsageDescription", "MSXSimulatorRepositoryPath")
+        if key in info
+    ]
+    debug_entries.extend(
+        key for key in ("NSAllowsArbitraryLoads", "NSAllowsLocalNetworking")
+        if ats.get(key, False) is not False
+    )
+    if "_dartVmService._tcp" in services:
+        debug_entries.append("NSBonjourServices (_dartVmService._tcp)")
+    debug_entries.extend(
+        f"NSExceptionDomains ({host})" for host in exceptions
+        if host.lower() in {"localhost", "127.0.0.1"}
+    )
+    return [f"Debug network setting {key} is not allowed: {entry}" for key in debug_entries]
+
+
+def nonempty_string(value):
+    return isinstance(value, str) and bool(value.strip())
 
 
 def check_ipa(path):
@@ -23,7 +60,15 @@ def check_ipa(path):
         if len(apps) != 1:
             raise ValueError("Expected one main .app under Payload")
 
-        errors = []
+        errors = check_app_info(archive, f"{apps[0]}/Info.plist")
+        for entry in names:
+            if not re.fullmatch(re.escape(apps[0]) + r"/[^/]+\.lproj/InfoPlist\.strings", entry):
+                continue
+            content = archive.read(entry)
+            key = "NSLocalNetworkUsageDescription"
+            if any(key.encode(encoding) in content
+                   for encoding in ("utf-8", "utf-16-le", "utf-16-be")):
+                errors.append(f"Debug permission description is not allowed: {entry}")
         for framework in FRAMEWORKS:
             entry = f"{apps[0]}/Frameworks/{framework}.framework/PrivacyInfo.xcprivacy"
             if names.count(entry) != 1:
@@ -44,6 +89,18 @@ def check_ipa(path):
                     errors.append(
                         f"NSPrivacyAccessedAPITypes must be omitted or a nonempty array: {entry}"
                     )
+                elif any(
+                    not isinstance(api, dict)
+                    or not nonempty_string(api.get("NSPrivacyAccessedAPIType"))
+                    or not isinstance(api.get("NSPrivacyAccessedAPITypeReasons"), list)
+                    or not api["NSPrivacyAccessedAPITypeReasons"]
+                    or not all(map(nonempty_string, api["NSPrivacyAccessedAPITypeReasons"]))
+                    for api in api_types
+                ):
+                    errors.append(f"Invalid NSPrivacyAccessedAPITypes entry: {entry}")
+            for key in ("NSPrivacyTrackingDomains", "NSPrivacyCollectedDataTypes"):
+                if key in manifest and not isinstance(manifest[key], list):
+                    errors.append(f"{key} must be an array: {entry}")
 
     if errors:
         raise ValueError("\n".join(errors))
@@ -58,7 +115,7 @@ def main():
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(error, file=sys.stderr)
         return 1
-    print("Store IPA privacy manifests verified: " + ", ".join(FRAMEWORKS))
+    print("Store IPA app network configuration and privacy manifests verified: " + ", ".join(FRAMEWORKS))
     return 0
 
 

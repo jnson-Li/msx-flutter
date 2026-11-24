@@ -139,3 +139,5 @@ Android 广告标识读取和合作伙伴参数保持原配置；该平台的标
 - `fvm dart analyze lib/msx_adjust/msx_AdjustManager.dart`：无 error／warning，原有 14 个 info；未进行该文件全文件格式化。
 
 统计配置依据：[Adjust 隐私功能](https://dev.adjust.com/en/sdk/flutter/features/privacy/)、[Firebase 数据收集与使用配置](https://firebase.google.com/docs/analytics/ios/configure-data-collection)、[Apple 追踪定义](https://developer.apple.com/app-store/user-privacy-and-data-use/)。
+
+锁定的 MMKV Core 1.3.17 使用 stat / fstat 读取 App 沙盒内数据库文件的元数据和大小，组件清单声明 FileTimestamp（C617.1）。该路径未发现查询卷容量的 API 调用。
