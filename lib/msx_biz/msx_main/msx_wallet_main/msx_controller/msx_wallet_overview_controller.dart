@@ -13,6 +13,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.d
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_select_fiat_currency.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_balance_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
@@ -53,8 +54,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   RxBool isDark = false.obs;
 
   ///头部model
-  Rx<MSXWalletBalanceModel> msxWalletBalanceModel =
-      MSXWalletBalanceModel().obs;
+  Rx<MSXWalletBalanceModel> msxWalletBalanceModel = MSXWalletBalanceModel().obs;
 
   ///折线图
   Rx<MSXBalanceChartDataType> balanceChartInitType =
@@ -108,6 +108,11 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   final profitLossRepository =
       MSXWalletsProfitLossRepository(MSXAnalysisAccountType.all);
 
+  /// 测试可替换盈亏 analysis 请求，生产路径继续走 [profitLossRepository]。
+  @visibleForTesting
+  Future<MSXProfitLossAnalysisModel?> Function(String? type)?
+      debugAnalysisFetcher;
+
   // 事件订阅
   StreamSubscription? _loginStatusSubscription;
 
@@ -129,10 +134,11 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     super.onInit();
     _configData();
     // 监听登录状态变化
-    _loginStatusSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _loginStatusSubscription =
+        eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       _handleLoginStatusChange(event.isLogin);
     });
-    
+
     if (MSXUserInfoManager().isLogin()) {
       getProfitLossStats();
       gettingStatus();
@@ -141,10 +147,14 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       clearOverviewData();
     }
   }
-  void _configData(){
-    uFutureShow.value = Global.channelConfigModel?.appConfig?.hideFutures == false;
-    onChainShow.value = Global.channelConfigModel?.appConfig?.hideOnChain == false;
+
+  void _configData() {
+    uFutureShow.value =
+        Global.channelConfigModel?.appConfig?.hideFutures == false;
+    onChainShow.value =
+        Global.channelConfigModel?.appConfig?.hideOnChain == false;
   }
+
   /// 处理登录状态变化
   void _handleLoginStatusChange(bool isLoggedIn) {
     if (isLoggedIn) {
@@ -279,19 +289,21 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     String type;
     if (balanceChartInitType.value == MSXBalanceChartDataType.oneDay) {
       type = '1';
-    } else if (balanceChartInitType.value ==
-        MSXBalanceChartDataType.sevenDay) {
+    } else if (balanceChartInitType.value == MSXBalanceChartDataType.sevenDay) {
       type = '2';
     } else {
       type = '3';
     }
     // 初始化时设置为加载状态
     isWaitingLoad.value = true;
-    profitLossRepository.analysis(type).then((value) {
+    final analysisFuture =
+        debugAnalysisFetcher?.call(type) ?? profitLossRepository.analysis(type);
+    analysisFuture.then((value) {
       isWaitingLoad.value = false;
       if (value != null) {
         msxWalletBalanceModel.value.profitStats.value = value;
         String amount;
+        // 只刷新趋势点，保留用户当前选择的 1/7/30 日周期，避免下拉或切 Tab 后被打回 1 日。
         initTrendItems?.value = value.trendList
                 ?.map((e) => MSXAssetTrendItem(
                       period: e.period?.toInt() ?? 0,
@@ -299,9 +311,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
                     ))
                 .toList() ??
             [];
-        if (initTrendItems != null) {
-          balanceChartInitType.value = MSXBalanceChartDataType.oneDay;
-        }
         if (msxWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
           msxWalletBalanceModel.value.totalAssetsAmount.value =
               value.totalBalanceBtc?.toTotalAssetDecimalString() ??
@@ -336,8 +345,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
             "btc", overViewModel.value.totalBtcNetAmount ?? '0') ??
         "0.00";
 
-    msxWalletBalanceModel.value.totalAssetsConvertAmount.value =
-        convertAmount;
+    msxWalletBalanceModel.value.totalAssetsConvertAmount.value = convertAmount;
     update();
 
     if (overViewModel.value.totalBtcNetAmount == null ||
@@ -398,7 +406,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       // 重置所有概览相关数据
       overViewModel.value = MSXWalletOverViewModel();
       msxWalletBalanceModel.value = MSXWalletBalanceModel();
-      
+
       // 重置各账户金额
       uFutureAmount.value = "0.00";
       bFutureAmount.value = "0.00";
@@ -407,26 +415,24 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       onChainAmount.value = "0.00";
       _clearExtraBalances();
       _clearRwaContractOverview();
-      
+
       // 重置状态
       isWaitingLoad.value = true;
       noAsset.value = false;
       ifOpenContract.value = false;
       isSubAccount.value = false;
-      
+
       // 重置显示状态
       spotShow.value = true;
       _configData();
       isShowZeroAsset.value = true;
-
 
       // 清理图表数据
       initTrendItems?.value = [];
       balanceChartInitType.value = MSXBalanceChartDataType.oneDay;
 
       update();
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// 总览的资金账户、RWA 现货、RWA 合约开通状态和 Pre-IPO 行。分开请求，一边失败不把另一边改成失败。
@@ -611,7 +617,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     // 取消事件订阅
     _loginStatusSubscription?.cancel();
     _loginStatusSubscription = null;
-    
+
     super.onClose();
   }
 }

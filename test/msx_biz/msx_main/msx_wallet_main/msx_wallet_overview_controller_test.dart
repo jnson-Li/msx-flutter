@@ -9,9 +9,11 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_o
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_pre_ipo_api.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_profit_loss_analysis_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_home/msx_new/msx_chart/msx_balance_chart_view.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 
@@ -361,6 +363,29 @@ void main() {
       await _flush();
 
       expect(controller.spotAmount.value, '5.00');
+    });
+  });
+
+  group('总览盈亏图周期', () {
+    scenario('刷新盈亏成功后保留用户当前选择的 7 日周期', () async {
+      controller.balanceChartInitType.value = MSXBalanceChartDataType.sevenDay;
+      controller.debugAnalysisFetcher = (_) async => MSXProfitLossAnalysisModel(
+            totalBalanceUsdt: '100',
+            todayPnl: '1',
+            todayPnlRate: '0.01',
+            trendList: [
+              MSXTrendList(period: 1, valuationUsdt: '100'),
+            ],
+          );
+
+      controller.getProfitLossStats();
+      await _flush();
+
+      expect(controller.balanceChartInitType.value,
+          MSXBalanceChartDataType.sevenDay);
+      expect(controller.initTrendItems, isNotNull);
+      expect(controller.initTrendItems!.length, 1);
+      expect(controller.isWaitingLoad.value, isFalse);
     });
   });
 }
