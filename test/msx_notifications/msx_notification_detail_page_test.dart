@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart';
@@ -20,6 +20,7 @@ class _DetailRepository extends MSXNotificationsRepository {
   bool returnNullDetail = false;
   String? listAppClickUrl;
   String? detailAppClickUrl;
+  String? detailContent;
   String? groupCode;
 
   @override
@@ -54,7 +55,7 @@ class _DetailRepository extends MSXNotificationsRepository {
       id: id,
       title: 'Full Notice Title',
       subtitle: 'Notice Subtitle',
-      content: '<p>Full <strong>HTML</strong> Content</p>',
+      content: detailContent ?? '<p>Full <strong>HTML</strong> Content</p>',
       appClickUrl: detailAppClickUrl,
       groupCode: groupCode,
       createTime: 1700000000000,
@@ -112,7 +113,7 @@ void main() {
     expect(repository.requestedDetailId, 'letter-100');
     expect(find.text('Full Notice Title'), findsOneWidget);
     expect(find.text('Notice Subtitle'), findsOneWidget);
-    expect(find.byType(Html), findsOneWidget);
+    expect(find.byType(HtmlWidget), findsOneWidget);
   });
 
   testWidgets('详情接口返回 null 时保留列表传入的初始内容', (tester) async {
@@ -139,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Fallback Title'), findsOneWidget);
-    expect(find.byType(Html), findsOneWidget);
+    expect(find.byType(HtmlWidget), findsOneWidget);
     final detailContext =
         tester.element(find.byType(MSXNotificationDetailPage));
     expect(find.text(Lt.of(detailContext).see_more), findsNothing);
@@ -278,5 +279,152 @@ void main() {
 
     expect(repository.reportClickCalls, 1);
     expect(jumpedUri, 'msxpro://app.com/ipo');
+  });
+
+  testWidgets('活动公告包含大宽度表格单元格时按表格还原且在手机宽度下不溢出', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(375, 812));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repository = _DetailRepository()
+      ..detailContent = '''
+<p><strong>活动一、金秋现货礼</strong></p>
+<table style="width: auto;">
+<tbody>
+<tr>
+<td colspan="1" rowspan="1" width="578">累计RWA现货交易量</td>
+<td colspan="1" rowspan="1" width="526">合约体验金总奖池</td>
+</tr>
+<tr>
+<td colspan="1" rowspan="1" width="578">100 &le; 交易量 ＜ 500</td>
+<td colspan="1" rowspan="1" width="526">2,000 USDT</td>
+</tr>
+</tbody>
+</table>
+<table style="width: auto;">
+<tbody>
+<tr>
+<td width="444">累计合约交易量</td>
+<td width="482">奖励</td>
+<td width="178">奖励名额</td>
+</tr>
+<tr>
+<td width="444">&ge; 50,000 USDT</td>
+<td width="482">价值 5 USDT的\$APPL</td>
+<td width="178">560</td>
+</tr>
+</tbody>
+</table>
+''';
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-table',
+            pageTitle: '中秋',
+            repository: repository,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final tables = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == 'HtmlTable',
+    );
+    expect(tables, findsNWidgets(2));
+    for (final element in tables.evaluate()) {
+      expect(element.size!.width, lessThanOrEqualTo(375));
+    }
+
+    final col1 = tester.getTopLeft(find.text('累计RWA现货交易量', findRichText: true));
+    final col2 = tester.getTopLeft(find.text('合约体验金总奖池', findRichText: true));
+    final row2Col1 =
+        tester.getTopLeft(find.text('100 ≤ 交易量 ＜ 500', findRichText: true));
+    final row2Col2 =
+        tester.getTopLeft(find.text('2,000 USDT', findRichText: true));
+    expect(col2.dx, greaterThan(col1.dx));
+    expect(row2Col1.dy, greaterThan(col1.dy));
+    expect(row2Col2.dy, greaterThan(col2.dy));
+    expect(find.text('奖励名额', findRichText: true), findsOneWidget);
+    expect(find.text('560', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('正文大尺寸图片适配与协议过滤正常生效', (tester) async {
+    final renderedImages = <String>[];
+    final repository = _DetailRepository()
+      ..detailContent = '''
+<p>
+  <img style="width: 888px; height: auto;" src="https://mystonks.org/files/a.png" />
+  <img src="//mystonks.org/files/b.png" />
+  <img src="javascript:alert(1)" />
+  <span>正文说明</span>
+</p>
+''';
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-img',
+            pageTitle: '公告',
+            repository: repository,
+            imageBuilder: (_, url) {
+              renderedImages.add(url);
+              return SizedBox(key: ValueKey(url), width: 100, height: 40);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(renderedImages, [
+      'https://mystonks.org/files/a.png',
+      'https://mystonks.org/files/b.png',
+    ]);
+    expect(find.text('正文说明', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('正文超链接点击上报 groupCode 并触发跳转', (tester) async {
+    final repository = _DetailRepository()
+      ..groupCode = 'grp-link'
+      ..detailContent = '<p><a href="https://t.me/MSXOfficial">加入社群</a></p>';
+    String? jumpedUri;
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-link',
+            pageTitle: '公告',
+            repository: repository,
+            onJumpUri: (_, uri) => jumpedUri = uri,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final linkFinder = find.textContaining('加入社群', findRichText: true);
+    expect(linkFinder, findsOneWidget);
+    await tester.tapAt(tester.getTopLeft(linkFinder) + const Offset(8, 8));
+    await tester.pumpAndSettle();
+
+    expect(repository.reportedGroupCode, 'grp-link');
+    expect(jumpedUri, 'https://t.me/MSXOfficial');
   });
 }

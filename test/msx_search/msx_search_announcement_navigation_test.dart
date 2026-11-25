@@ -51,7 +51,7 @@ void main() {
           find.byType(MSXNotificationDetailPage));
       expect(page.letterId, '123');
       expect(repository.requestedIds, ['123']);
-      expect(find.text('公告完整正文'), findsOneWidget);
+      expect(find.text('公告完整正文', findRichText: true), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(articleRow, findsOneWidget);
