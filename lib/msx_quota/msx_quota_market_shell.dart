@@ -36,6 +36,7 @@ class MSXUsStockQuotaPage extends StatefulWidget {
     this.celebritySource,
     this.indexSource,
     this.macroSource,
+    this.sectionBuilder,
   });
 
   /// 总览名人持仓数据源。测试注入；为空时请求公开接口。
@@ -46,6 +47,11 @@ class MSXUsStockQuotaPage extends StatefulWidget {
 
   /// 总览精选宏观。测试注入；为空时请求公开接口。
   final MSXQuotaMacroSource? macroSource;
+
+  /// 测试替换点：按下标创建 0 总览、1 财报日历、2 分红日历。
+  /// 生产环境保持 null，使用真实页面。
+  @visibleForTesting
+  final Widget Function(BuildContext context, int index)? sectionBuilder;
 
   @override
   State<MSXUsStockQuotaPage> createState() => _MSXUsStockQuotaPageState();
@@ -113,15 +119,20 @@ class _MSXUsStockQuotaPageState extends State<MSXUsStockQuotaPage>
         Expanded(
           child: ExtendedTabBarView(
             controller: _tabController,
-            children: [
-              MSXQuotaHotRankPage(
-                celebritySource: widget.celebritySource,
-                indexSource: widget.indexSource,
-                macroSource: widget.macroSource,
-              ),
-              const MSXQuotaEarningsCalendarPage(),
-              const MSXQuotaDividendCalendarPage(),
-            ],
+            children: widget.sectionBuilder == null
+                ? [
+                    MSXQuotaHotRankPage(
+                      celebritySource: widget.celebritySource,
+                      indexSource: widget.indexSource,
+                      macroSource: widget.macroSource,
+                    ),
+                    const MSXQuotaEarningsCalendarPage(),
+                    const MSXQuotaDividendCalendarPage(),
+                  ]
+                : [
+                    for (var i = 0; i < 3; i++)
+                      widget.sectionBuilder!(context, i),
+                  ],
           ),
         ),
       ],
@@ -139,6 +150,7 @@ class MSXQuotaHotRankPage extends StatefulWidget {
     this.celebritySource,
     this.indexSource,
     this.macroSource,
+    this.hotRankPageBuilder,
   });
 
   /// 名人持仓数据源，测试时注入；为空时请求公开接口。
@@ -149,6 +161,12 @@ class MSXQuotaHotRankPage extends StatefulWidget {
 
   /// 精选宏观，测试时注入；为空时请求公开接口。
   final MSXQuotaMacroSource? macroSource;
+
+  /// 测试替换点：按下标创建 0 自选、1 RWA 现货、2 RWA 合约三个榜单。
+  /// [generation] 是自选的重建次数，切换语言后递增。生产环境保持 null，使用真实榜单页。
+  @visibleForTesting
+  final Widget Function(BuildContext context, int index, int generation)?
+      hotRankPageBuilder;
 
   @override
   State<MSXQuotaHotRankPage> createState() => _MSXQuotaHotRankPageState();
@@ -232,19 +250,19 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
     switch (index) {
       case 0:
         if (_optionalPage == null) {
-          _optionalPage = _buildOptional();
+          _optionalPage = _createPage(0);
           created = true;
         }
         break;
       case 1:
         if (_rwaSpotPage == null) {
-          _rwaSpotPage = const MSXRwaSpotQuotaPage();
+          _rwaSpotPage = _createPage(1);
           created = true;
         }
         break;
       case 2:
         if (_rwaFuturesPage == null) {
-          _rwaFuturesPage = const MSXRwaFuturesQuotaPage();
+          _rwaFuturesPage = _createPage(2);
           created = true;
         }
         break;
@@ -254,6 +272,22 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
     }
     if (_tabController.index != index) {
       _tabController.animateTo(index);
+    }
+  }
+
+  /// 创建某个榜单页。测试注入了构造器时用它，否则使用真实榜单。
+  Widget _createPage(int index) {
+    final builder = widget.hotRankPageBuilder;
+    if (builder != null) {
+      return builder(context, index, _optionalGeneration);
+    }
+    switch (index) {
+      case 0:
+        return _buildOptional();
+      case 1:
+        return const MSXRwaSpotQuotaPage();
+      default:
+        return const MSXRwaFuturesQuotaPage();
     }
   }
 
