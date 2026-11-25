@@ -1,4 +1,16 @@
 <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-<circle cx="14" cy="14" r="14" fill="#FAED93"/>
-<rect x="14" y="7.5" width="9.06459" height="9.06459" transform="rotate(45 14 7.5)" fill="#FFC300"/>
+<g clip-path="url(#clip0_33_912)">
+<g clip-path="url(#clip1_33_912)">
+<path d="M14 28C21.732 28 28 21.732 28 14C28 6.26801 21.732 0 14 0C6.26801 0 0 6.26801 0 14C0 21.732 6.26801 28 14 28Z" fill="#FEF0C7" style="fill:#FEF0C7;fill:color(display-p3 0.9961 0.9412 0.7804);fill-opacity:1;"/>
+<path d="M20.4096 13.9096L14 7.5L7.59037 13.9096L14 20.3193L20.4096 13.9096Z" fill="#FDB022" style="fill:#FDB022;fill:color(display-p3 0.9922 0.6902 0.1333);fill-opacity:1;"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_33_912">
+<rect width="28" height="28" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+<clipPath id="clip1_33_912">
+<rect width="28" height="28" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

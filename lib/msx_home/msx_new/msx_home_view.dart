@@ -270,9 +270,9 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                         subTab: _getCurrentSubTab(),
                       );
                       showHomeModeSelectionBottomSheet(
-                          context, controller.currentModeType.value, (type) {
-                        controller.handleNavigationChangedMode(context, type);
-                      });
+                        context,
+                        controller.currentModeType.value,
+                      );
                     } catch (e) {}
                   },
                   onSearch: () {

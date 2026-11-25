@@ -742,7 +742,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                                 width: double.infinity,
                                 child: InkWell(
                                   onTap: _refresh,
-                                  child: const MSXKLineLoadingWidget(state: MSXKLineLoadingState.failure),
+                                  child: const MSXKLineLoadingWidget(),
                                 ),
                               )
                             : _klineChartWidget()
@@ -894,9 +894,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                     width: double.infinity,
                     child: InkWell(
                       onTap: _refresh,
-                      child: const MSXKLineLoadingWidget(
-                        state: MSXKLineLoadingState.failure,
-                      ),
+                      child: const MSXKLineLoadingWidget(),
                     ),
                   )
                 : _klineChartWidget(),

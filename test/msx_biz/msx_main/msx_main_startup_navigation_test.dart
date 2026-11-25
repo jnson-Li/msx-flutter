@@ -10,7 +10,11 @@ import 'package:msx/main.dart' show Global, kGlobalRef;
 import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
 import 'package:msx/msx_biz/msx_main/msx_main_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_common/msx_events/msx_rx_event_bus.dart';
 import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
@@ -29,7 +33,12 @@ void main() {
     await Lokalise.initMock();
     final previousConfig = Global.channelConfigModel;
     final previousUser = MSXUserInfoCase().getUserInfoCase;
+    final previousEvents = eventBus;
+    final testEvents = MSXEventBus();
+    eventBus = testEvents;
     addTearDown(() {
+      eventBus = previousEvents;
+      testEvents.destroy();
       Global.channelConfigModel = previousConfig;
       MSXUserInfoCase().setUserInfoCase = previousUser;
       Get.reset();
@@ -103,6 +112,73 @@ void main() {
     expect(loadedNotifications, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('行情、交易和现货事件驱动实际主 Tab，重复行情事件不再次切换',
+      (tester) async {
+    _configure(hideFutures: false, loggedIn: false);
+    final key = GlobalKey<_NavigationState>();
+    await _mount(tester, key);
+    final switches = <int?>[];
+    final subscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
+      switches.add(event.index);
+    });
+    addTearDown(subscription.cancel);
+
+    Future<void> selectWith(Object event, int index) async {
+      eventBus.fire(event, sticky: true);
+      await tester.pump();
+      await tester.pump();
+      expect(key.currentState!.controller.page, index);
+      expect(key.currentState!.navigation.currentIndex, index);
+      expect(kGlobalRef.read(appNavIndexProvider), index);
+    }
+
+    await selectWith(MSXMarketTabSelectEvent(), 1);
+    await selectWith(MSXMarketTabSelectEvent(), 1);
+    await selectWith(MSXTradeTabSelectEvent(null, null, null), 2);
+    await selectWith(MSXMarketTabSelectEvent(), 1);
+    await selectWith(MSXSpotTabSelectEvent(), 2);
+    expect(switches, [1, 2, 1, 2]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('合约事件保留渠道限制、RWA 入口和币本位子 Tab 转发',
+      (tester) async {
+    _configure(hideFutures: true, loggedIn: false);
+    final key = GlobalKey<_NavigationState>();
+    await _mount(tester, key);
+
+    eventBus.fire(MSXFuturesTabSelectEvent(type: kFuturesU), sticky: true);
+    await tester.pump();
+    expect(key.currentState!.controller.page, 0);
+
+    eventBus.fire(
+      MSXFuturesTabSelectEvent(
+        type: MSXKlineMarketType.rwaFutures.futuresMarketKey(),
+      ),
+      sticky: true,
+    );
+    await tester.pump();
+    expect(key.currentState!.controller.page, kMSXMainTradeTabIndex);
+
+    _configure(hideFutures: false, loggedIn: false);
+    eventBus.fire(MSXMarketTabSelectEvent(), sticky: true);
+    await tester.pump();
+    expect(key.currentState!.controller.page, 1);
+
+    final forwarded = <MSXFuturesPageTabSelectEvent>[];
+    final subscription = eventBus
+        .onSticky<MSXFuturesPageTabSelectEvent>()
+        .listen(forwarded.add);
+    addTearDown(subscription.cancel);
+    final coinType = MSXKlineMarketType.cType.value;
+    eventBus.fire(MSXFuturesTabSelectEvent(type: coinType), sticky: true);
+    await tester.pump();
+    expect(key.currentState!.controller.page, kMSXMainTradeTabIndex);
+    expect(key.currentState!.navigation.currentIndex, kMSXMainTradeTabIndex);
+    expect(forwarded.single.type, coinType);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 void _configure({required bool hideFutures, required bool loggedIn}) {
@@ -152,7 +228,9 @@ class _NavigationState extends MSXHomeViewState {
   final builtPages = <int>{};
 
   @override
-  void eventListener() {}
+  void eventListener() {
+    listenToTradeTabEvents();
+  }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {}

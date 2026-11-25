@@ -1,9 +1,10 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- bd6a9d42f8976f8e3aac49c9b72b9c7278bff9a5c8388af77ce633f80a26a451 -->
-
-  <!-- 696620 -->
-
-<g id="&#229;&#138;&#160;&#229;&#135;&#143;">
-<path id="Vector 4851 (Stroke)" fill-rule="evenodd" clip-rule="evenodd" d="M14 7H2V9H14V7Z" fill="#525252"/>
+<g clip-path="url(#clip0_33_112)">
+<path d="M13.3333 7.33331L13.3333 8.66665L2.66663 8.66665L2.66663 7.33331L13.3333 7.33331Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
 </g>
+<defs>
+<clipPath id="clip0_33_112">
+<rect width="16" height="16" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

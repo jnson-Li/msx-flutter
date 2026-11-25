@@ -1,10 +1,16 @@
 <svg width="23" height="21" viewBox="0 0 23 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 3a5ccbba46fd49a31cc1a5333befde3a97c8e76a17cf2eb4d6e60aa513779e05 -->
-
-  <!-- 969356 -->
-
-<g id="Mask group">
-<path id="Vector 531" d="M23 21L0 0H20C21.6569 0 23 1.34315 23 3V21Z" fill="#FFBE40"/>
-<path id="Vector 530" d="M12 7L15 10L21 4" stroke="white" stroke-width="1.5"/>
+<g clip-path="url(#clip0_96_1709)">
+<g clip-path="url(#clip1_96_1709)">
+<path d="M23 21L0 0H20C21.6569 0 23 1.34315 23 3V21Z" fill="#FDB022" style="fill:#FDB022;fill:color(display-p3 0.9922 0.6902 0.1333);fill-opacity:1;"/>
+<path d="M12 7.6L14.7 10.3L21 4" stroke-width="1.8" stroke-linecap="square" stroke="#F2F4F6" style="stroke:#F2F4F6;stroke:color(display-p3 0.9490 0.9569 0.9647);stroke-opacity:1;"/>
 </g>
+</g>
+<defs>
+<clipPath id="clip0_96_1709">
+<rect width="23" height="21" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+<clipPath id="clip1_96_1709">
+<rect width="23" height="21" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

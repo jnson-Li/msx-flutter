@@ -488,17 +488,6 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
       return GetBuilder<MSXOnChainKLineController>(
           id: MSXOnChainKLineController.onChainKLineUpdate,
           builder: (controller) {
-            // if (controller.isLoadKlineDataFailure) {
-            //   return SizedBox(
-            //     height: 400,
-            //     width: double.infinity,
-            //     child: InkWell(
-            //       onTap: controller.refresh,
-            //       child:
-            //       const MSXKLineLoadingWidget(state: MSXKLineLoadingState.failure),
-            //     ),
-            //   );
-            // }
             return SizedBox(
               height: charHeight + secondaryCount * 64 + 64,
               width: double.infinity,

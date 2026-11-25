@@ -1,9 +1,11 @@
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 84776fddaa9797919750fe6896d78c99d4117e4a9ac209b9104fb78753b4a14f -->
-
-  <!-- 738637 -->
-
-<g id="&#229;&#175;&#188;&#232;&#136;&#170;&#229;&#183;&#166;">
-<path id="Vector 770" d="M20 7L10 17M10 7L20 17" stroke="#525252" stroke-width="2" stroke-linecap="square"/>
+<g clip-path="url(#clip0_33_935)">
+<path d="M20.1641 5.25L5.25 20.1641L3.83594 18.75L18.75 3.83594L20.1641 5.25Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M20.1641 18.75L18.75 20.1641L3.83594 5.25L5.25 3.83594L20.1641 18.75Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
 </g>
+<defs>
+<clipPath id="clip0_33_935">
+<rect width="24" height="24" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

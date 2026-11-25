@@ -1,8 +1,11 @@
 <svg width="7" height="7" viewBox="0 0 7 7" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 2ecf6b2936da41f37199a1e3bae83bdf875499dc3f3e50ea350a11693e20845f -->
-
-  <!-- 110159 -->
-
-<path fill-rule="evenodd" clip-rule="evenodd" d="M6.3 3L7 3.6L3.5 6.6L0 3.6L0.7 3L3.5 5.4L6.3 3Z" fill="#FFBE40"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M6.3 0L7 0.6L3.5 3.6L0 0.6L0.7 0L3.5 2.4L6.3 0Z" fill="#FFBE40"/>
+<g clip-path="url(#clip0_36_6915)">
+<path d="M5.9541 3.50033L3.5 5.95443L1.0459 3.50033L1.45833 3.08789L3.5 5.12956L5.54167 3.08789L5.9541 3.50033Z" fill="#FDB022" style="fill:#FDB022;fill:color(display-p3 0.9922 0.6902 0.1333);fill-opacity:1;"/>
+<path d="M5.9541 1.45931L3.5 3.91341L1.0459 1.45931L1.45833 1.04688L3.5 3.08854L5.54167 1.04688L5.9541 1.45931Z" fill="#FDB022" style="fill:#FDB022;fill:color(display-p3 0.9922 0.6902 0.1333);fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_36_6915">
+<rect width="7" height="7" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

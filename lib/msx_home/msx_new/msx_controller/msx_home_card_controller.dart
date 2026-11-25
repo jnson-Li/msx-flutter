@@ -1,10 +1,7 @@
 import 'dart:async';
 
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_new/msx_dialog/msx_mode_selection_dialog.dart';
 import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_bar.dart';
@@ -615,23 +612,6 @@ class MSXHomeCardController extends GetxController {
         return card.showWhenNotLoggedIn;
       }
     }).toList();
-  }
-
-  /// 处理导航模式变化
-  void handleNavigationChangedMode(BuildContext context, MSXHomeModeSelectionType type) {
-    if (currentModeType.value == type) return;
-    switch (type) {
-      case MSXHomeModeSelectionType.exchange:
-        eventBus.fire(MSXWeb3SwitchEvent(fromWeb3: true));
-        context.go(MSXRouterManifest.mainPage);
-        break;
-      case MSXHomeModeSelectionType.web3wallet:
-        // 兼容历史模式值，独立钱包已退役。
-        break;
-      case MSXHomeModeSelectionType.pay:
-        // 旧模式值保留兼容，JuPay 已退役。
-        break;
-    }
   }
 
   /// 处理搜索热门币种

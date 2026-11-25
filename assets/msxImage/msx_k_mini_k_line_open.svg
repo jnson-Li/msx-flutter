@@ -1,9 +1,10 @@
 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- a74e3f8f2fd0b4eed1bff5e6f4f3b71a637df970e27e9532cf0681329e6b778a -->
-
-  <!-- 597929 -->
-
-<g id="&#231;&#173;&#155;&#233;&#128;&#137;&#231;&#174;&#173;&#229;&#164;&#180;">
-<path id="Vector 1711" d="M9 7.875H3V6.46875L6 4.125L9 6.46875V7.875Z" fill="#7D7D82"/>
+<g clip-path="url(#clip0_36_6863)">
+<path d="M9 7.875H3V6.46875L6 4.125L9 6.46875V7.875Z" fill="#87909F" style="fill:#87909F;fill:color(display-p3 0.5294 0.5647 0.6235);fill-opacity:1;"/>
 </g>
+<defs>
+<clipPath id="clip0_36_6863">
+<rect width="12" height="12" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

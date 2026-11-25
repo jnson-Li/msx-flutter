@@ -1,7 +1,11 @@
 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- e30d4cd0690a12846fbdb71863ccc969bca7061ea64e00c3bf5fc46df7419435 -->
-
-  <!-- 979152 -->
-
-<path fill-rule="evenodd" clip-rule="evenodd" d="M6.99997 5.00056V0H4.99996V5.00056H0V7.00056H4.99996V12H6.99996V7.00056H12V5.00056H6.99997Z" fill="#999999"/>
+<g clip-path="url(#clip0_33_445)">
+<path d="M10 5.5V6.5H2V5.5H10Z" fill="#87909F" style="fill:#87909F;fill:color(display-p3 0.5294 0.5647 0.6235);fill-opacity:1;"/>
+<path d="M5.5 2H6.5V10H5.5V2Z" fill="#87909F" style="fill:#87909F;fill:color(display-p3 0.5294 0.5647 0.6235);fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_33_445">
+<rect width="12" height="12" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

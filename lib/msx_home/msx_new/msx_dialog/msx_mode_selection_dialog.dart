@@ -15,7 +15,6 @@ enum MSXHomeModeSelectionType {
 void showHomeModeSelectionBottomSheet(
   BuildContext context,
   MSXHomeModeSelectionType currentType,
-  void Function(MSXHomeModeSelectionType type) onSelectedCallBack,
 ) {
   showModalBottomSheet(
     context: context,
@@ -24,8 +23,7 @@ void showHomeModeSelectionBottomSheet(
     useSafeArea: false,
     barrierColor: context.cvColors().toastBackground,
     builder: (context) {
-      return MSX_ModeSelectionContent(
-          currentType: currentType, onSelectedCallback: onSelectedCallBack);
+      return MSX_ModeSelectionContent(currentType: currentType);
     },
   );
 }
@@ -42,13 +40,11 @@ String getHomeModeLabelText(BuildContext context, MSXHomeModeSelectionType type)
 }
 
 class MSX_ModeSelectionContent extends StatefulWidget {
-  final void Function(MSXHomeModeSelectionType mode) onSelectedCallback;
   final MSXHomeModeSelectionType currentType;
 
   const MSX_ModeSelectionContent({
     super.key,
     required this.currentType,
-    required this.onSelectedCallback,
   });
 
   @override
@@ -56,14 +52,10 @@ class MSX_ModeSelectionContent extends StatefulWidget {
 }
 
 class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
-  late MSXHomeModeSelectionType _localCurrentType;
-
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    _localCurrentType = widget.currentType;
-    
+
     // 模式选择弹窗曝光埋点
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _trackModeSelectionLayerShow();
@@ -92,14 +84,8 @@ class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
   }
 
   void _onTap(MSXHomeModeSelectionType type) {
-    setState(() {
-      _localCurrentType = type;
-    });
-    
     // 模式选择弹窗点击埋点
     _trackModeSelectionLayerClick(type);
-    
-    widget.onSelectedCallback(type);
     Navigator.of(context).pop();
   }
 
@@ -177,7 +163,6 @@ class MSX_ModeSelectionContentState extends State<MSX_ModeSelectionContent> {
                     title: context.l10n().home_exchange,
                     subtitle: context.l10n().home_trade_the_future,
                     isSelected: false,
-                    // MSXHomeModeSelectionType.exchange == _localCurrentType,
                     onTap: () => _onTap(MSXHomeModeSelectionType.exchange),
                   ),
                   const SizedBox(height: 16),

@@ -1,9 +1,10 @@
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 1f4851d00a29381311e6aa6c75f306790d601cd920e2c8e0bb77196533087fb7 -->
-
-  <!-- 164840 -->
-
-<g id="&#233;&#128;&#137;&#228;&#184;&#173;">
-<path id="Vector 768" d="M5.99707 11.7062L10.6648 16.1154L17.9999 7.54199" stroke="#1D1D1F" stroke-width="2.5" stroke-linecap="square"/>
+<g clip-path="url(#clip0_33_965)">
+<path d="M21.2891 7.21289L9.44043 19.7031L3.46094 13.4004L4.91211 12.0234L9.43945 16.7959L19.8379 5.83594L21.2891 7.21289Z" fill="#0D0E0F" style="fill:#0D0E0F;fill:color(display-p3 0.0510 0.0549 0.0588);fill-opacity:1;"/>
 </g>
+<defs>
+<clipPath id="clip0_33_965">
+<rect width="24" height="24" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

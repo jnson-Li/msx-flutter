@@ -1,7 +1,12 @@
 <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 9d0083e24d43238797fe229e051d896b34d4294f1cec91f44461668bc56d0c51 -->
-
-  <!-- 488733 -->
-
-<path fill-rule="evenodd" clip-rule="evenodd" d="M5 30C5 16.2 16.2 5 30 5C43.8 5 55 16.2 55 30C55 43.8 43.8 55 30 55C16.2 55 5 43.8 5 30ZM25 33.975L41.475 17.5L45 21.05L25 41.05L15 31.05L18.525 27.525L25 33.975Z" fill="#17C186"/>
+<g clip-path="url(#clip0_36_8128)">
+<rect width="60" height="60" rx="30" fill="#F0FDF4" style="fill:#F0FDF4;fill:color(display-p3 0.9412 0.9922 0.9569);fill-opacity:1;"/>
+<rect x="7.5" y="7.5" width="45" height="45" rx="22.5" fill="white" style="fill:white;fill-opacity:1;"/>
+<path d="M30 7.5C42.4264 7.5 52.5 17.5736 52.5 30C52.5 42.4264 42.4264 52.5 30 52.5C17.5736 52.5 7.5 42.4264 7.5 30C7.5 17.5736 17.5736 7.5 30 7.5ZM40.4041 21.3801C39.938 20.9706 39.2281 21.0158 38.8176 21.4812L27.6335 34.1792L21.5098 28.1345C21.0675 27.698 20.3554 27.7031 19.9189 28.1455L18.3391 29.7473C17.903 30.1896 17.908 30.9018 18.3501 31.3381L26.8469 39.7251C27.399 40.27 28.2964 40.239 28.8091 39.657L42.1948 24.4563C42.605 23.9901 42.5596 23.2805 42.0938 22.8699L40.4041 21.3801Z" fill-rule="evenodd" clip-rule="evenodd" fill="#22C55E" style="fill:#22C55E;fill:color(display-p3 0.1333 0.7725 0.3686);fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_36_8128">
+<rect width="60" height="60" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

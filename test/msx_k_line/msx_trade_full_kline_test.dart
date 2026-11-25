@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:k_chart/flutter_k_chart.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show appInfoProvider;
 import 'package:msx/msx_apis/msx_k_line/msx_kline_settings_local_repository.dart';
@@ -204,6 +206,13 @@ void main() {
     await tester.pump();
     final retry = find.byKey(const ValueKey('duo-full-kline-retry'));
     expect(retry, findsOneWidget);
+    final failureImage =
+        find.descendant(of: retry, matching: find.byType(SvgPicture));
+    final loader =
+        tester.widget<SvgPicture>(failureImage).bytesLoader as SvgAssetLoader;
+    expect(loader.assetName, MsximageAsset.assetSvgMsxKLineLoadFailure2);
+    expect(find.text(Lt.of(tester.element(retry)).kline_no_data_title),
+        findsOneWidget);
     await tester.tap(retry);
     await tester.pump();
     expect(retries, 2);

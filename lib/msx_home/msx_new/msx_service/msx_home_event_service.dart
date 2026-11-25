@@ -1,4 +1,3 @@
-import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
@@ -20,9 +19,6 @@ class MSXHomeEventService extends GetxService {
   
   /// 用户登录状态
   final RxBool isUserLoggedIn = false.obs;
-  
-  /// Web3切换状态
-  final RxBool isWeb3Mode = false.obs;
 
   @override
   void onInit() {
@@ -62,14 +58,6 @@ class MSXHomeEventService extends GetxService {
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
           _handleLoginStatusChange(event.isLogin);
           logger.d('MSXHomeEventService: 收到登录状态事件: ${event.isLogin ? "登录" : "登出"}');
-        })
-      );
-
-      // 监听Web3模式切换
-      _subscriptions.add(
-        eventBus.on<MSXWeb3SwitchEvent>().listen((event) {
-          isWeb3Mode.value = event.fromWeb3;
-          logger.d('MSXHomeEventService: Web3模式切换: ${event.fromWeb3}');
         })
       );
 
@@ -160,9 +148,6 @@ class MSXHomeEventService extends GetxService {
 
   /// 检查用户登录状态
   bool get isLoggedIn => isUserLoggedIn.value;
-
-  /// 检查是否为Web3模式
-  bool get isWeb3Enabled => isWeb3Mode.value;
 
   /// 获取登录状态的可观察对象
   RxBool get loginStatus => isUserLoggedIn;

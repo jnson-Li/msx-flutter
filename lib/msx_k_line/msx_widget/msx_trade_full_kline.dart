@@ -64,8 +64,7 @@ class MSXTradeFullKline extends ConsumerWidget {
         child: InkWell(
           key: const ValueKey('duo-full-kline-retry'),
           onTap: onRetry,
-          child:
-              const MSXKLineLoadingWidget(state: MSXKLineLoadingState.failure),
+          child: const MSXKLineLoadingWidget(),
         ),
       );
     }

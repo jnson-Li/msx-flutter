@@ -1,7 +1,10 @@
 <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 66780e795ede69cb5c5203bc31149d40031cbcbfd1b3e06e93c095b3fbc6090e -->
-
-  <!-- 642265 -->
-
-<circle cx="11" cy="11" r="10" fill="white" fill-opacity="0.12" stroke="white" stroke-width="2"/>
+<g clip-path="url(#clip0_33_993)">
+<path d="M11 18.3335C15.0501 18.3335 18.3333 15.0503 18.3333 11.0002C18.3333 6.95008 15.0501 3.66683 11 3.66683C6.94989 3.66683 3.66665 6.95008 3.66665 11.0002C3.66665 15.0503 6.94989 18.3335 11 18.3335ZM11 20.1668C16.0626 20.1668 20.1666 16.0628 20.1666 11.0002C20.1666 5.93755 16.0626 1.8335 11 1.8335C5.93737 1.8335 1.83331 5.93755 1.83331 11.0002C1.83331 16.0628 5.93737 20.1668 11 20.1668Z" fill-rule="evenodd" clip-rule="evenodd" fill="white" style="fill:white;fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_33_993">
+<rect width="22" height="22" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

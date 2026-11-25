@@ -16,14 +16,10 @@ void main() {
     const paths = <String, String>{
       'assets/msxImage/msx_jupay_currency_selected_circle.svg':
           'assets/msxImage/msx_currency_selected_circle.svg',
-      'assets/msxImage/msx_jupay_slider_button_success.json':
-          'assets/msxImage/msx_slider_button_success.json',
       'assets/msxImage/msx_jupay_transfer.svg':
           'assets/msxImage/msx_transfer.svg',
       'assets/msxImage/msx_jucard_jc_recharge.svg':
           'assets/msxImage/msx_card_jc_recharge.svg',
-      'assets/msxImage/msx_jupay_slider_arrow.json':
-          'assets/msxImage/msx_slider_arrow.json',
     };
     for (final entry in paths.entries) {
       expect(bundled, contains(entry.value), reason: entry.value);
@@ -35,6 +31,40 @@ void main() {
         expect(bundled, isNot(contains(previousPath)), reason: previousPath);
       }
     }
+  });
+
+  test('退役的启动、刷新、滑动确认、模式切换和旧底栏资源不再打包', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final bundled = manifest.listAssets().toSet();
+    const retired = [
+      'msx_icons_more.png',
+      'msx_k_alert.png',
+      'msx_login_app_launch_lottie.json',
+      'msx_rive_home_nav_tab.riv',
+      'msx_rive_pull_to_refresh.riv',
+      'msx_rive_ribbon.riv',
+      'msx_slider_arrow.json',
+      'msx_slider_button_success.json',
+      'msx_jupay_slider_arrow.json',
+      'msx_jupay_slider_button_success.json',
+      'msx_pay_slider_arrow.json',
+      'msx_pay_slider_button_success.json',
+      'msx_web3_switch_exchange.json',
+      'msx_web3_switch_exchange_cn.json',
+      'msx_web3_switch_exchange_cn_dark.json',
+      'msx_web3_switch_exchange_dark.json',
+      'msx_web3_switch_pay.json',
+      'msx_web3_switch_pay_cn.json',
+      'msx_web3_switch_pay_cn_dark.json',
+      'msx_web3_switch_pay_dark.json',
+      'msx_web3_switch_wallet.json',
+      'msx_web3_switch_wallet_cn.json',
+      'msx_web3_switch_wallet_cn_dark.json',
+      'msx_web3_switch_wallet_dark.json',
+    ];
+    final retiredPaths = retired.map((name) => 'assets/msxImage/$name').toSet();
+    expect(bundled.intersection(retiredPaths), isEmpty);
+    expect(bundled, contains('assets/msxImage/msx_k_liquidity_warning.svg'));
   });
 
   // 仍在用的精简命名资源继续验证打包、旧路径移除和明暗配对。

@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-  <!-- 618f364a65f15a013656cd051688607449d697d71664f7d4934eb35183da2c24 -->
-
-  <!-- 693253 -->
-
-    <path d="M2.81258 2.5H17.8126C18.2728 2.5 18.6459 2.8731 18.6459 3.33333V16.6667C18.6459 17.1269 18.2728 17.5 17.8126 17.5H2.81258C2.35235 17.5 1.97925 17.1269 1.97925 16.6667V3.33333C1.97925 2.8731 2.35235 2.5 2.81258 2.5ZM16.9792 6.0316L10.3724 11.9483L3.64591 6.01328V15.8333H16.9792V6.0316ZM4.07213 4.16667L10.3642 9.71833L16.5634 4.16667H4.07213Z" fill="#070808"/>
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_36_6015)">
+<path d="M17.8336 5.99984L9.99998 11.8747L2.16632 5.99984L3.16648 4.66602L9.99998 9.79134L16.8335 4.66602L17.8336 5.99984Z" fill="#0D0E0F" style="fill:#0D0E0F;fill:color(display-p3 0.0510 0.0549 0.0588);fill-opacity:1;"/>
+<path d="M18.3334 3.33301V16.6663H1.66669V3.33301H18.3334ZM3.33335 14.9997H16.6667V4.99967H3.33335V14.9997Z" fill="#0D0E0F" style="fill:#0D0E0F;fill:color(display-p3 0.0510 0.0549 0.0588);fill-opacity:1;"/>
+</g>
+<defs>
+<clipPath id="clip0_36_6015">
+<rect width="20" height="20" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

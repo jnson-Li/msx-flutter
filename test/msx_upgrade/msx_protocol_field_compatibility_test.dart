@@ -4,7 +4,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overvi
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_small_assets_exchange_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
-import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart' as home;
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
@@ -105,12 +104,5 @@ void main() {
     expect(transferDirectionAccount('NEW_TYPE'), MSXTransferDirectionAccount.unknown);
     expect(transferDirectionAccount('SPOT'), MSXTransferDirectionAccount.spot);
     expect(transferDirectionAccount(null), MSXTransferDirectionAccount.spot);
-  });
-
-  test('Web3 切换事件保留原命名参数及默认状态', () {
-    expect(MSXWeb3SwitchEvent(fromWeb3: false).goJuPay, isFalse);
-    final event = MSXWeb3SwitchEvent(fromWeb3: true, goJuPay: true);
-    expect(event.fromWeb3, isTrue);
-    expect(event.goJuPay, isTrue);
   });
 }

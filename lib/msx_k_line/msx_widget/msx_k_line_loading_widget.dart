@@ -4,40 +4,14 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 import 'package:msx/generated/jc_assets.dart';
 
-/// k线加载状态
-enum MSXKLineLoadingState {
-  /// 加载中
-  loading,
-
-  /// 成功
-  success,
-
-  /// 失败
-  failure,
-}
-
+/// K 线加载失败或无数据时显示的占位。
 class MSXKLineLoadingWidget extends StatelessWidget {
-  const MSXKLineLoadingWidget({super.key, required this.state});
-
-  final MSXKLineLoadingState state;
+  const MSXKLineLoadingWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    String asset;
-    String text;
-    String title = "";
-    switch (state) {
-      case MSXKLineLoadingState.loading:
-      case MSXKLineLoadingState.success:
-        asset = MsximageAsset.assetSvgMsxKLineLoading;
-        text = context.l10n().k_line_data_loading;
-        break;
-      case MSXKLineLoadingState.failure:
-        asset = MsximageAsset.assetSvgMsxKLineLoadFailure2;
-        title = context.l10n().kline_no_data_title;
-        text = context.l10n().k_line_data_load_failure;
-        break;
-    }
+    final l10n = context.l10n();
+    final title = l10n.kline_no_data_title;
 
     return Column(
       children: [
@@ -47,7 +21,7 @@ class MSXKLineLoadingWidget extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SvgPicture.asset(
-                  context.asset(asset),
+                  context.asset(MsximageAsset.assetSvgMsxKLineLoadFailure2),
                   width: 56,
                   height: 56,
                 ),
@@ -65,7 +39,7 @@ class MSXKLineLoadingWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 50),
                   child: Text(
-                    text,
+                    l10n.k_line_data_load_failure,
                     textAlign: TextAlign.center,
                     style: context
                         .h4()

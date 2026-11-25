@@ -1,14 +1,14 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 1c5fad3e9aee50976d6234a01ee8afdd8cca6459f7e08ce89e17c0f0997ca7d7 -->
-
-  <!-- 187209 -->
-
-<g id="&#229;&#136;&#160;&#233;&#153;&#164;">
-<g id="Vector 4861">
-<path d="M12 4.50003L3.99998 4.5L4 14L12 14L12 4.50003Z" fill="#525252"/>
-<path d="M1.59998 4.50003L3.99998 4.5M14.4 4.50003H12M3.99998 4.5L12 4.50003M3.99998 4.5L4 14L12 14L12 4.50003" stroke="#525252" stroke-width="1.6"/>
+<g clip-path="url(#clip0_36_5721)">
+<path d="M14 4L14 5.33333L2 5.33333L2 4L14 4Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M7.33333 7.33301V10.6663H6V7.33301H7.33333Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M9.99996 7.33301V10.6663H8.66663V7.33301H9.99996Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M10.6667 2V4H9.33337V3.33333H6.66671V4H5.33337V2H10.6667Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M4.66671 4V12.6667H11.3334V4H12.6667V14H3.33337V4H4.66671Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
 </g>
-<path id="Vector 4863" d="M6.40002 7V12M9.60002 7V12" stroke="white" stroke-width="1.6"/>
-<path id="Vector 4862" d="M6 2H10" stroke="#525252" stroke-width="1.6"/>
-</g>
+<defs>
+<clipPath id="clip0_36_5721">
+<rect width="16" height="16" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
 </svg>

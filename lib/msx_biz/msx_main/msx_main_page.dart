@@ -3,11 +3,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_global_state/msx_global_var.dart';
 import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_trade_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_nav_bar_widget.dart';
-import 'package:msx/msx_biz/msx_main/msx_widget/msx_home_tab_rive_widget.dart';
 import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placement_model.dart';
 import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_tab_host.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
@@ -17,7 +15,6 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_web3_event.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -62,15 +59,6 @@ class MSXMainPage extends StatefulWidget {
 
 class MSXHomeViewState extends State<MSXMainPage>
     with SingleTickerProviderStateMixin, LifecycleAware, LifecycleMixin {
-  // 防止自动跳转的时间窗口（毫秒）
-  static const int _antiJumpTimeWindow = 2000; // 2秒
-
-  // 记录最后一次从web3wallet切换回来的时间
-  static DateTime? _lastWeb3SwitchTime;
-
-  // 用户是否刚刚从web3wallet切换回来，用于避免自动跳转到市场tab
-  static bool _justSwitchedFromWeb3 = false;
-
   int _pageIndex = 0;
   late PageController _pageController;
 
@@ -110,13 +98,9 @@ class MSXHomeViewState extends State<MSXMainPage>
   ///限时结束时间
   int limitTimeEndTime = 0;
 
-  // 标志：用户是否刚刚从web3wallet切换回来，用于避免自动跳转到市场tab
-  // bool _justSwitchedFromWeb3 = false;
-
   bool get _showFuturesTab =>
       Global.channelConfigModel?.appConfig?.hideFutures == false;
 
-  static const int _tradePageIndex = kMSXMainTradeTabIndex;
   static const int _xcardPageIndex = kMSXMainXcardTabIndex;
   static const int _walletPageIndex = kMSXMainAssetsTabIndex;
 
@@ -331,20 +315,6 @@ class MSXHomeViewState extends State<MSXMainPage>
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // BottomNavigationBar(
-                //   items: _buildNavBarList(_pageIndex),
-                //   type: BottomNavigationBarType.fixed,
-                //   currentIndex: _pageIndex,
-                //   onTap: (int i) {
-                //     if (i == 4) {
-                //       if (!MSXUserInfoManager().isLogin()) {
-                //         pushToLogin();
-                //         return;
-                //       }
-                //     }
-                //     _selectTab(i);
-                //   },
-                // ),
                 MSXHomeNavBarWidget(
                   tabs: buildMSXMainNavTabs(context),
                   onTap: (index) {
@@ -361,32 +331,6 @@ class MSXHomeViewState extends State<MSXMainPage>
         ],
       ),
     );
-  }
-
-  /// 构建底部导航图标列表
-  List<BottomNavigationBarItem> _buildNavBarList(int pageIndex) {
-    return [
-      _buildNavBarRiveItem(
-          type: context.isDarkMode ? MSXHomeTabRiveType.homeDark : MSXHomeTabRiveType.homeLight,
-          label: context.l10n().home_tab,
-          isCheck: pageIndex == 0),
-      _buildNavBarRiveItem(
-          type: context.isDarkMode ? MSXHomeTabRiveType.marketsDark : MSXHomeTabRiveType.marketsLight,
-          label: context.l10n().home_market,
-          isCheck: pageIndex == 1),
-      _buildNavBarRiveItem(
-          type: context.isDarkMode ? MSXHomeTabRiveType.tradeDark : MSXHomeTabRiveType.tradeLight,
-          label: context.l10n().home_trade,
-          isCheck: pageIndex == 2),
-      _buildNavBarRiveItem(
-          type: context.isDarkMode ? MSXHomeTabRiveType.futuresDark : MSXHomeTabRiveType.futuresLight,
-          label: context.l10n().home_futures,
-          isCheck: pageIndex == 3),
-      _buildNavBarRiveItem(
-          type: context.isDarkMode ? MSXHomeTabRiveType.assetsDark : MSXHomeTabRiveType.assetsLight,
-          label: context.l10n().home_finance,
-          isCheck: pageIndex == 4),
-    ];
   }
 
   void _selectTab(int i) {
@@ -511,42 +455,7 @@ class MSXHomeViewState extends State<MSXMainPage>
         const Duration(seconds: 7 * 24 * 3600),
       );
     });
-    eventBus.onSticky<MSXTradeTabSelectEvent>().listen((event) {
-      // 检查是否在时间窗口内从web3wallet切换回来
-      bool shouldSkipJump = false;
-      if (_lastWeb3SwitchTime != null) {
-        final timeDiff = DateTime.now().difference(_lastWeb3SwitchTime!);
-        shouldSkipJump = timeDiff.inMilliseconds < _antiJumpTimeWindow;
-      }
-
-      // 如果用户刚刚从web3wallet切换回来，则不自动跳转到市场tab
-      if (_justSwitchedFromWeb3 && shouldSkipJump) {
-        return;
-      }
-      _selectTab(2);
-    });
-    eventBus.onSticky<MSXSpotTabSelectEvent>().listen((event) {
-      _selectTab(2);
-    });
-    eventBus.onSticky<MSXMarketTabSelectEvent>().listen((event) {
-      // 检查是否在时间窗口内从web3wallet切换回来
-      bool shouldSkipJump = false;
-      if (_lastWeb3SwitchTime != null) {
-        final timeDiff = DateTime.now().difference(_lastWeb3SwitchTime!);
-        shouldSkipJump = timeDiff.inMilliseconds < _antiJumpTimeWindow;
-      }
-
-      // 如果用户刚刚从web3wallet切换回来，则不自动跳转到市场tab
-      if (_justSwitchedFromWeb3 && shouldSkipJump) {
-        return;
-      }
-
-      // 如果当前已经在市场tab，也不需要跳转
-      if (_pageIndex == 1) {
-        return;
-      }
-      _selectTab(1);
-    });
+    listenToTradeTabEvents();
     eventBus.onSticky<MSXHomeTabSelectEvent>().listen((event) {
       _selectTab(0);
       // 通过事件切换到首页时，也会触发数据刷新
@@ -558,52 +467,6 @@ class MSXHomeViewState extends State<MSXMainPage>
     eventBus.onSticky<MSXXcardTabSelectEvent>().listen((event) {
       _selectTab(_xcardPageIndex);
     });
-    eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
-      final isRwaFutures =
-          event.type == MSXKlineMarketType.rwaFutures.futuresMarketKey();
-      if (!_showFuturesTab && !isRwaFutures) return;
-
-      // 检查是否在时间窗口内从web3wallet切换回来
-      bool shouldSkipJump = false;
-      if (_lastWeb3SwitchTime != null) {
-        final timeDiff = DateTime.now().difference(_lastWeb3SwitchTime!);
-        shouldSkipJump = timeDiff.inMilliseconds < _antiJumpTimeWindow;
-      }
-
-      // 如果用户刚刚从web3wallet切换回来，则不自动跳转到市场tab
-      if (_justSwitchedFromWeb3 && shouldSkipJump) {
-        return;
-      }
-
-      /// 跳转合约是否有交易对
-      String? symbol = event.symbol;
-      String? type = event.type;
-      final coinType = isRwaFutures
-          ? MSXKlineMarketType.rwaFutures
-          : (MSXKlineMarketType.fromString(type) ?? MSXKlineMarketType.uType);
-      if (symbol.isNotNullOrEmpty) {
-        // LocalDataStore localDataStore = LocalDataStore();
-        // 缓存选中的交易对名字
-        // localDataStore.setString(keyFuturesSymbolName(coinType), symbol ?? "");
-        MSXMMKVUtil.setString(keyFuturesSymbolName(coinType), symbol ?? "");
-      }
-      _selectTab(_tradePageIndex);
-
-      /// 币本位需要发送通知进行切换
-      if (coinType == MSXKlineMarketType.cType) {
-        eventBus.fire(MSXFuturesPageTabSelectEvent(type: type, symbol: symbol), sticky: true);
-      }
-    });
-
-    // 监听Web3模式切换事件
-    eventBus.on<MSXWeb3SwitchEvent>().listen((event) {
-      if (event.fromWeb3) {
-        // 用户从web3wallet切换回exchange，设置标志避免自动跳转
-        _justSwitchedFromWeb3 = true;
-        _lastWeb3SwitchTime = DateTime.now(); // 记录时间戳
-      } else {}
-    });
-
     ///监听限时任务
     eventBus.on<MSXLimitTimeDepositEvent>().listen((event) {
       if (mounted) {
@@ -615,19 +478,40 @@ class MSXHomeViewState extends State<MSXMainPage>
     });
   }
 
-  /// 构建单个底部导航图标
-  BottomNavigationBarItem _buildNavBarRiveItem({
-    required MSXHomeTabRiveType type,
-    required label,
-    required isCheck,
-  }) {
-    return BottomNavigationBarItem(
-      icon: Padding(
-        padding: const EdgeInsets.only(bottom: 2.0),
-        child: MSXHomeTabRiveWidget(type: type, isCheck: isCheck),
-      ),
-      label: label,
-    );
+  /// 处理交易、行情和合约入口发来的主 Tab 跳转。普通合约仍受渠道配置限制，
+  /// RWA 可独立进入交易页，币本位继续把子 Tab 事件转交给合约页。
+  @protected
+  void listenToTradeTabEvents() {
+    eventBus.onSticky<MSXTradeTabSelectEvent>().listen((_) {
+      _selectTab(kMSXMainTradeTabIndex);
+    });
+    eventBus.onSticky<MSXSpotTabSelectEvent>().listen((_) {
+      _selectTab(kMSXMainTradeTabIndex);
+    });
+    eventBus.onSticky<MSXMarketTabSelectEvent>().listen((_) {
+      if (_pageIndex != 1) _selectTab(1);
+    });
+    eventBus.onSticky<MSXFuturesTabSelectEvent>().listen((event) {
+      final isRwaFutures =
+          event.type == MSXKlineMarketType.rwaFutures.futuresMarketKey();
+      if (!_showFuturesTab && !isRwaFutures) return;
+
+      final coinType = isRwaFutures
+          ? MSXKlineMarketType.rwaFutures
+          : (MSXKlineMarketType.fromString(event.type) ?? MSXKlineMarketType.uType);
+      final symbol = event.symbol;
+      if (symbol != null && symbol.isNotEmpty) {
+        MSXMMKVUtil.setString(keyFuturesSymbolName(coinType), symbol);
+      }
+      _selectTab(kMSXMainTradeTabIndex);
+
+      if (coinType == MSXKlineMarketType.cType) {
+        eventBus.fire(
+          MSXFuturesPageTabSelectEvent(type: event.type, symbol: symbol),
+          sticky: true,
+        );
+      }
+    });
   }
 
   @override

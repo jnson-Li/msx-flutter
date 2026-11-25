@@ -194,42 +194,4 @@ class MSXOnChainHeaderWidget extends StatelessWidget {
       ],
     );
   }
-
-  Widget infoColumn(BuildContext context, String left, String right,
-      {bool showAlert = false}) {
-    return SizedBox(
-      height: 14,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: Text(
-              left,
-              style: context.cvColors().textThird.s10W400,
-              maxLines: 1,
-            ),
-          ),
-          const SizedBox(
-            width: 12,
-          ),
-          Row(
-            children: [
-              if (showAlert)
-                Image.asset(
-                        width: 14,
-                        height: 14,
-                        fit: BoxFit.contain,
-                        context.assetNoDark(MsximageAsset.assetPngMsxKAlert))
-                    .marginOnly(right: 2),
-              Text(
-                right,
-                style: context.cvColors().textFirst.s10W500,
-                maxLines: 1,
-              ),
-            ],
-          )
-        ],
-      ),
-    );
-  }
 }
