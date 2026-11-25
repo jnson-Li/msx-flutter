@@ -1,7 +1,7 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_36_7434)">
-<path d="M13.3334 7.33398V8.66732H2.66669V7.33398H13.3334Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
-<path d="M7.33331 2.66602H8.66665V13.3327H7.33331V2.66602Z" fill="#535963" style="fill:#535963;fill:color(display-p3 0.3255 0.3490 0.3882);fill-opacity:1;"/>
+<path d="M13.3334 7.33398V8.66732H2.66669V7.33398H13.3334Z" fill="#535963" style="fill:#535963;fill-opacity:1;"/>
+<path d="M7.33331 2.66602H8.66665V13.3327H7.33331V2.66602Z" fill="#535963" style="fill:#535963;fill-opacity:1;"/>
 </g>
 <defs>
 <clipPath id="clip0_36_7434">

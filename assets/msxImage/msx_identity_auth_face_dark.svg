@@ -1,11 +1,11 @@
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_36_6377)">
-<path d="M18.75 5H15V3H20.75V8.75H18.75V5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M3 15H5V18.75H8.75V20.75H3V15Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M18.75 15H20.75V20.75H15V18.75H18.75V15Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M3 3H8.75V5H5V8.75H3V3Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M14 9.75C14 8.64543 13.1046 7.75 12 7.75C10.8954 7.75 10 8.64543 10 9.75C10 10.8546 10.8954 11.75 12 11.75C13.1046 11.75 14 10.8546 14 9.75ZM16 9.75C16 11.9591 14.2091 13.75 12 13.75C9.79086 13.75 8 11.9591 8 9.75C8 7.54086 9.79086 5.75 12 5.75C14.2091 5.75 16 7.54086 16 9.75Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M15 16C15 15.1169 14.1302 14 12 14C9.86985 14 9 15.1169 9 16V17H7V16C7 13.5831 9.25015 12 12 12C14.7498 12 17 13.5831 17 16V17H15V16Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
+<path d="M18.75 5H15V3H20.75V8.75H18.75V5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M3 15H5V18.75H8.75V20.75H3V15Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M18.75 15H20.75V20.75H15V18.75H18.75V15Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M3 3H8.75V5H5V8.75H3V3Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M14 9.75C14 8.64543 13.1046 7.75 12 7.75C10.8954 7.75 10 8.64543 10 9.75C10 10.8546 10.8954 11.75 12 11.75C13.1046 11.75 14 10.8546 14 9.75ZM16 9.75C16 11.9591 14.2091 13.75 12 13.75C9.79086 13.75 8 11.9591 8 9.75C8 7.54086 9.79086 5.75 12 5.75C14.2091 5.75 16 7.54086 16 9.75Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M15 16C15 15.1169 14.1302 14 12 14C9.86985 14 9 15.1169 9 16V17H7V16C7 13.5831 9.25015 12 12 12C14.7498 12 17 13.5831 17 16V17H15V16Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
 </g>
 <defs>
 <clipPath id="clip0_36_6377">

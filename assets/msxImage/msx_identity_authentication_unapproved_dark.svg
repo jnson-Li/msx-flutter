@@ -1,11 +1,11 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M42.8906 20.25V24.75H29.3906V20.25H42.8906Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M42.75 29.25V33.75H31.5V29.25L42.75 29.25Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M49.5 9V45H4.5V9H49.5ZM9 40.5H45V13.5H9V40.5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M22.5 22.5C22.5 21.2574 21.4926 20.25 20.25 20.25C19.0074 20.25 18 21.2574 18 22.5C18 23.7426 19.0074 24.75 20.25 24.75C21.4926 24.75 22.5 23.7426 22.5 22.5ZM27 22.5C27 26.2279 23.9779 29.25 20.25 29.25C16.5221 29.25 13.5 26.2279 13.5 22.5C13.5 18.7721 16.5221 15.75 20.25 15.75C23.9779 15.75 27 18.7721 27 22.5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M24.75 36C24.75 33.4396 23.0362 31.5 20.25 31.5C17.4638 31.5 15.75 33.4396 15.75 36V38.25H11.25V36C11.25 31.1354 14.8012 27 20.25 27C25.6988 27 29.25 31.1354 29.25 36V38.25H24.75V36Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
+<path d="M42.8906 20.25V24.75H29.3906V20.25H42.8906Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M42.75 29.25V33.75H31.5V29.25L42.75 29.25Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M49.5 9V45H4.5V9H49.5ZM9 40.5H45V13.5H9V40.5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M22.5 22.5C22.5 21.2574 21.4926 20.25 20.25 20.25C19.0074 20.25 18 21.2574 18 22.5C18 23.7426 19.0074 24.75 20.25 24.75C21.4926 24.75 22.5 23.7426 22.5 22.5ZM27 22.5C27 26.2279 23.9779 29.25 20.25 29.25C16.5221 29.25 13.5 26.2279 13.5 22.5C13.5 18.7721 16.5221 15.75 20.25 15.75C23.9779 15.75 27 18.7721 27 22.5Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M24.75 36C24.75 33.4396 23.0362 31.5 20.25 31.5C17.4638 31.5 15.75 33.4396 15.75 36V38.25H11.25V36C11.25 31.1354 14.8012 27 20.25 27C25.6988 27 29.25 31.1354 29.25 36V38.25H24.75V36Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
 <g clip-path="url(#clip0_100_1907)">
-<path d="M48 46L58 56M58 46L48 56" stroke-width="3" stroke-linecap="square" stroke="#EF4444" style="stroke:#EF4444;stroke:color(display-p3 0.9373 0.2667 0.2667);stroke-opacity:1;"/>
+<path d="M48 46L58 56M58 46L48 56" stroke-width="3" stroke-linecap="square" stroke="#EF4444" style="stroke:#EF4444;stroke-opacity:1;"/>
 </g>
 <defs>
 <clipPath id="clip0_100_1907">

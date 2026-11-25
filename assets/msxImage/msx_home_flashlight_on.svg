@@ -5,7 +5,7 @@
 <path d="M38 14H14V38H38V14Z" fill="white" style="fill:white;fill-opacity:1;"/>
 </mask>
 <g mask="url(#mask0_100_1869)">
-<path d="M23.5 27.5303H28.5V29.0303H23.5V27.5303Z" fill="#F79009" style="fill:#F79009;fill:color(display-p3 0.9686 0.5647 0.0353);fill-opacity:1;"/>
+<path d="M23.5 27.5303H28.5V29.0303H23.5V27.5303Z" fill="#F79009" style="fill:#F79009;fill-opacity:1;"/>
 <path d="M26 21C28.35 21 30.25 22.9 30.25 25.25C30.25 26.615 29.6 27.885 28.5 28.685V32.015H23.5V28.685C22.4 27.885 21.75 26.615 21.75 25.25C21.75 22.9 23.65 21 26 21ZM26 22.5C24.48 22.5 23.25 23.73 23.25 25.25C23.25 26.285 23.82 27.195 25 27.865V30.515H27V27.865C28.18 27.195 28.75 26.285 28.75 25.25C28.75 23.73 27.52 22.5 26 22.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="white" style="fill:white;fill-opacity:1;"/>
 <path d="M16 16H35.5V35.5H16V16ZM17.5 17.5V34H34V17.5H17.5Z" fill-rule="evenodd" clip-rule="evenodd" fill="white" style="fill:white;fill-opacity:1;"/>
 </g>

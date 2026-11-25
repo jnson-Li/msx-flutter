@@ -1,24 +1,24 @@
 <svg width="57" height="56" viewBox="0 0 57 56" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g clip-path="url(#clip0_121_1831)">
-<rect x="19.5358" y="33.7373" width="5.25684" height="12.8512" fill="#95CD21" style="fill:#95CD21;fill:color(display-p3 0.5860 0.8050 0.1302);fill-opacity:1;"/>
-<rect x="13.3439" y="33.7441" width="12.8441" height="12.8441" rx="6.42205" fill="#95CD21" style="fill:#95CD21;fill:color(display-p3 0.5860 0.8050 0.1302);fill-opacity:1;"/>
-<path d="M36.6969 34.0354C31.7959 29.1344 25.276 26.8502 18.8499 27.1849L18.391 18.3735C27.2078 17.9144 36.1942 21.0546 42.9359 27.7964C45.1155 29.976 46.9229 32.3953 48.3536 34.9725C49.5953 37.2095 50.5512 39.5617 51.2216 41.9749L42.7201 44.3363C42.2331 42.583 41.5393 40.8765 40.6392 39.2549C39.6029 37.3882 38.2903 35.6288 36.6969 34.0354Z" fill-rule="evenodd" clip-rule="evenodd" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M29.7274 26.585C22.7964 26.585 16.5709 29.5802 12.2636 34.3607L5.70856 28.4546C11.6183 21.8955 20.1931 17.7617 29.7274 17.7617C40.7637 17.7617 50.5063 23.2971 56.331 31.7229L49.073 36.7402C44.8255 30.5957 37.7443 26.585 29.7274 26.585Z" fill-rule="evenodd" clip-rule="evenodd" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M6.62329 46.5889L50.3773 46.5888" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
+<rect x="19.5358" y="33.7373" width="5.25684" height="12.8512" fill="#95CD21" style="fill:#95CD21;fill-opacity:1;"/>
+<rect x="13.3439" y="33.7441" width="12.8441" height="12.8441" rx="6.42205" fill="#95CD21" style="fill:#95CD21;fill-opacity:1;"/>
+<path d="M36.6969 34.0354C31.7959 29.1344 25.276 26.8502 18.8499 27.1849L18.391 18.3735C27.2078 17.9144 36.1942 21.0546 42.9359 27.7964C45.1155 29.976 46.9229 32.3953 48.3536 34.9725C49.5953 37.2095 50.5512 39.5617 51.2216 41.9749L42.7201 44.3363C42.2331 42.583 41.5393 40.8765 40.6392 39.2549C39.6029 37.3882 38.2903 35.6288 36.6969 34.0354Z" fill-rule="evenodd" clip-rule="evenodd" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M29.7274 26.585C22.7964 26.585 16.5709 29.5802 12.2636 34.3607L5.70856 28.4546C11.6183 21.8955 20.1931 17.7617 29.7274 17.7617C40.7637 17.7617 50.5063 23.2971 56.331 31.7229L49.073 36.7402C44.8255 30.5957 37.7443 26.585 29.7274 26.585Z" fill-rule="evenodd" clip-rule="evenodd" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M6.62329 46.5889L50.3773 46.5888" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
 <use xlink:href="#stroke0_121_1831" fill="white" style="fill:white;fill-opacity:1;"/>
 <mask id="stroke1_121_1831" fill="white">
 <use xlink:href="#stroke0_121_1831"/>
 </mask>
-<path d="M27.1445 23.0925C19.8746 23.0925 13.3448 26.2341 8.82701 31.2484L1.95149 25.0535C8.15015 18.1738 17.1441 13.8379 27.1445 13.8379C38.7204 13.8379 48.9392 19.6438 55.0486 28.4816L47.4359 33.7441C42.9807 27.2993 35.5534 23.0925 27.1445 23.0925Z" stroke-width="1.16667" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;" mask="url(#stroke1_121_1831)"/>
+<path d="M27.1445 23.0925C19.8746 23.0925 13.3448 26.2341 8.82701 31.2484L1.95149 25.0535C8.15015 18.1738 17.1441 13.8379 27.1445 13.8379C38.7204 13.8379 48.9392 19.6438 55.0486 28.4816L47.4359 33.7441C42.9807 27.2993 35.5534 23.0925 27.1445 23.0925Z" stroke-width="1.16667" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;" mask="url(#stroke1_121_1831)"/>
 <use xlink:href="#stroke2_121_1831" fill="white" style="fill:white;fill-opacity:1;"/>
 <mask id="stroke3_121_1831" fill="white">
 <use xlink:href="#stroke2_121_1831"/>
 </mask>
-<path d="M31.0748 35.0154C25.9342 29.8748 19.0955 27.479 12.3554 27.83L11.874 18.5879C21.1219 18.1063 30.5475 21.4 37.6188 28.4714C39.905 30.7575 41.8007 33.2951 43.3013 35.9983C44.6038 38.3447 45.6064 40.8118 46.3095 43.3431L37.3925 45.8199C36.8816 43.9808 36.154 42.191 35.2098 40.4901C34.1229 38.5321 32.7461 36.6867 31.0748 35.0154Z" stroke-width="1.16667" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;" mask="url(#stroke3_121_1831)"/>
-<rect x="18.9023" y="34.0358" width="12.2608" height="12.2608" rx="6.13038" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;" stroke-width="0.583333" stroke="#0D0E0F"/>
-<path d="M39.3783 5.99023L39.3783 18.557" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
-<path d="M19.7659 6.91992L19.7659 11.3188" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
-<path d="M35.6322 13.0225L35.6322 20.757" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
+<path d="M31.0748 35.0154C25.9342 29.8748 19.0955 27.479 12.3554 27.83L11.874 18.5879C21.1219 18.1063 30.5475 21.4 37.6188 28.4714C39.905 30.7575 41.8007 33.2951 43.3013 35.9983C44.6038 38.3447 45.6064 40.8118 46.3095 43.3431L37.3925 45.8199C36.8816 43.9808 36.154 42.191 35.2098 40.4901C34.1229 38.5321 32.7461 36.6867 31.0748 35.0154Z" stroke-width="1.16667" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;" mask="url(#stroke3_121_1831)"/>
+<rect x="18.9023" y="34.0358" width="12.2608" height="12.2608" rx="6.13038" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;stroke:#0D0E0F;stroke-opacity:1;" stroke-width="0.583333" stroke="#0D0E0F"/>
+<path d="M39.3783 5.99023L39.3783 18.557" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
+<path d="M19.7659 6.91992L19.7659 11.3188" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
+<path d="M35.6322 13.0225L35.6322 20.757" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
 </g>
 <defs>
 <clipPath id="clip0_121_1831">

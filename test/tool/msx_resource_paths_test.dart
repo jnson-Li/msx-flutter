@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,35 @@ import 'package:msx/msx_common/msx_asset_cache.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  const svgIcons = [
+    'msx_icons_icon_back',
+    'msx_user_scan',
+    'msx_user_settings',
+    'msx_futures_share_icon',
+    'msx_wallets_btc',
+    'msx_wallets_usdt',
+  ];
+  for (final icon in svgIcons) {
+    test('$icon 从 Flutter 资产包绘制出非透明像素', () async {
+      final graphic = await vg.loadPicture(
+        SvgAssetLoader('assets/msxImage/$icon.svg'),
+        null,
+      );
+      addTearDown(graphic.picture.dispose);
+      final image = await graphic.picture.toImage(
+        graphic.size.width.ceil(),
+        graphic.size.height.ceil(),
+      );
+      addTearDown(image.dispose);
+      final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      var visiblePixels = 0;
+      for (var offset = 3; offset < pixels.lengthInBytes; offset += 4) {
+        if (pixels.getUint8(offset) != 0) visiblePixels++;
+      }
+      expect(visiblePixels, greaterThan(0));
+    });
+  }
 
   test('迁移后的资源进入 Flutter 资产清单并可加载，旧路径不再打包', () async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);

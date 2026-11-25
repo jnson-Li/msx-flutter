@@ -1,11 +1,11 @@
 <svg width="57" height="56" viewBox="0 0 57 56" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g clip-path="url(#clip0_36_5880)">
-<circle cx="6.19931" cy="20.3003" r="4.0259" fill="#95CD21" style="fill:#95CD21;fill:color(display-p3 0.5860 0.8050 0.1302);fill-opacity:1;"/>
-<path d="M7.86169 13.3948L8.3717 16.8069" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
-<path d="M12.5715 15.0254L11.0968 17.7508" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
-<path d="M3.70833 16.042L5.74998 18.667" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
-<path d="M41.625 43.0908L15.3892 43.0908L7.36438 19.6195L51.2426 19.6195L41.625 43.0908Z" fill="#F2F4F6" style="fill:#F2F4F6;fill:color(display-p3 0.9490 0.9569 0.9647);fill-opacity:1;"/>
-<path d="M15.3269 42.6969L23.3156 22.9474L54.8266 22.9474L43.9531 47.3574L11.7763 47.3574L2.79773 24.3318L8.089 24.3318" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke:color(display-p3 0.0510 0.0549 0.0588);stroke-opacity:1;"/>
+<circle cx="6.19931" cy="20.3003" r="4.0259" fill="#95CD21" style="fill:#95CD21;fill-opacity:1;"/>
+<path d="M7.86169 13.3948L8.3717 16.8069" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
+<path d="M12.5715 15.0254L11.0968 17.7508" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
+<path d="M3.70833 16.042L5.74998 18.667" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
+<path d="M41.625 43.0908L15.3892 43.0908L7.36438 19.6195L51.2426 19.6195L41.625 43.0908Z" fill="#F2F4F6" style="fill:#F2F4F6;fill-opacity:1;"/>
+<path d="M15.3269 42.6969L23.3156 22.9474L54.8266 22.9474L43.9531 47.3574L11.7763 47.3574L2.79773 24.3318L8.089 24.3318" stroke-width="0.583333" stroke="#0D0E0F" style="stroke:#0D0E0F;stroke-opacity:1;"/>
 </g>
 <defs>
 <clipPath id="clip0_36_5880">
