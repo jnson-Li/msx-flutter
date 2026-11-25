@@ -139,10 +139,14 @@
 	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>
+	<!-- iOS 27 起使用真实可调整窗口，避免 Duo 将竖屏 App 缩放居中；旧系统保持原配置。 -->
+	<key>UIRequiresFullScreenIgnoredStartingWithVersion</key>
+	<string>27.0</string>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleDefault</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>

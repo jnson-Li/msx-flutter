@@ -127,8 +127,10 @@ void main() {
     await expectLater(load(true), throwsStateError);
     expect(calls, 2);
     expect(repository.peek(market).single.symbol, 'aapl_usdt');
-    expect(shouldRefreshFuturesDirectory(MSXKlineMarketType.uType,
-        forceRefresh: false), isTrue);
+    expect(
+        shouldRefreshFuturesDirectory(MSXKlineMarketType.uType,
+            forceRefresh: false),
+        isTrue);
   });
 
   // 仅验证恢复器与目录策略的组合及失败重试；页面刷新接线由

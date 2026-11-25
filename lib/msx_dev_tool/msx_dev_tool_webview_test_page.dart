@@ -55,7 +55,8 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
     super.initState();
     _controller = WebViewController();
     if (_syncDebugSession) {
-      _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+      _loginSubscription =
+          eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
         _loggedOut = !event.isLogin;
         if (mounted && _syncDebugSession) unawaited(_load());
       });
@@ -123,8 +124,8 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
     if (token != null && token.isNotEmpty) {
       await MSXUserInfoManager.queueWebViewSessionCookie(() async {
         if (!canWrite() || token != _sessionToken) return;
-        await WebViewCookieManager().setCookie(
-            WebViewCookie(name: 'token', value: token, domain: widget.uri.host));
+        await WebViewCookieManager().setCookie(WebViewCookie(
+            name: 'token', value: token, domain: widget.uri.host));
       });
     }
     return canWrite() && token == _sessionToken;
@@ -137,7 +138,9 @@ class _MSXDevToolWebViewTestPageState extends State<MSXDevToolWebViewTestPage> {
       return '';
     }
     final source = Uri.tryParse(request.url);
-    final token = mounted && _syncDebugSession && source != null &&
+    final token = mounted &&
+            _syncDebugSession &&
+            source != null &&
             MSXWebViewController.sessionCookieHost(source) != null &&
             source.origin == widget.uri.origin
         ? _sessionToken

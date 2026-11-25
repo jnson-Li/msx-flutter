@@ -153,13 +153,22 @@ void main() {
     });
 
     test('host placeholders are not resolved as internal market links', () {
-      for (final placeholder in ['__msxHost__', '__h5Host__', '__financeHost__']) {
+      for (final placeholder in [
+        '__msxHost__',
+        '__h5Host__',
+        '__financeHost__'
+      ]) {
         final res = MSXNewsPointUrlInterceptor.resolve(
             'https://$placeholder/stock-details/NVDA');
         expect(res.type, MSXNewsPointLinkType.web, reason: placeholder);
       }
-      for (final placeholder in ['__jchost__', '__h5host__', '__financehost__',
-          '__msxhost__', '__MSXHOST__']) {
+      for (final placeholder in [
+        '__jchost__',
+        '__h5host__',
+        '__financehost__',
+        '__msxhost__',
+        '__MSXHOST__'
+      ]) {
         final res = MSXNewsPointUrlInterceptor.resolve(
             'https://$placeholder/stock-details/NVDA');
         expect(res.type, MSXNewsPointLinkType.web, reason: placeholder);

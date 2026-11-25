@@ -347,7 +347,8 @@ void main() {
   test('实际导航按脱敏路径分组，动态标识不进入五个属性或 Trace 名', () async {
     for (final path in ['detail', 'list']) {
       final suffix = path == 'detail' ? '/fixture-private-id' : '';
-      final url = 'https://h5.example/zh-CN/preipo/$path$suffix?token=fixture-secret';
+      final url =
+          'https://h5.example/zh-CN/preipo/$path$suffix?token=fixture-secret';
       platform.navigation.started(url);
       platform.navigation.finished(url);
     }
@@ -408,22 +409,29 @@ void main() {
     controller = MSXWebViewController(
       sourceUrl: entry,
       platformCreationParams: const PlatformWebViewControllerCreationParams(),
-      pageLoadTracker: MSXWebLoadTracker(
-          performance: fake.performance, entryUrl: entry),
+      pageLoadTracker:
+          MSXWebLoadTracker(performance: fake.performance, entryUrl: entry),
     );
-    for (final url in [entry, 'https://example.com/private-route',
-      'https://external.example/community']) {
+    for (final url in [
+      entry,
+      'https://example.com/private-route',
+      'https://external.example/community'
+    ]) {
       platform.navigation.started(url);
       platform.navigation.finished(url);
     }
     await flushPerformance();
     expect(fake.traces.map((trace) => trace.name), [
-      'page_web_community', 'page_web_community', 'page_web_external',
+      'page_web_community',
+      'page_web_community',
+      'page_web_external',
     ]);
     expect(fake.traces.every((trace) => trace.attributes.length == 5), isTrue);
-    expect(fake.traces.every((trace) =>
-        trace.attributes['outcome'] == 'success' &&
-        trace.metrics.keys.single == 'load_time_ms'), isTrue);
+    expect(
+        fake.traces.every((trace) =>
+            trace.attributes['outcome'] == 'success' &&
+            trace.metrics.keys.single == 'load_time_ms'),
+        isTrue);
     controller.onClose();
   });
 

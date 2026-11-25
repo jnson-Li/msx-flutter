@@ -38,8 +38,8 @@ class MSXWebLoadTracker {
     if (_closed) return;
     final page = msxSanitizedWebPerformancePath(url);
     _entry = page == '/_invalid' ? null : Uri.tryParse(url ?? '');
-    _entryPage = page == '/unknown' || page == '/_invalid' || page == '/'
-        ? null : page;
+    _entryPage =
+        page == '/unknown' || page == '/_invalid' || page == '/' ? null : page;
   }
 
   String _pageFor(String url, Uri uri) {
@@ -50,18 +50,23 @@ class MSXWebLoadTracker {
     // 入口相同不等于受信任。只读取 App 自有站点配置，第三方 URL 不自行授信。
     var trusted = false;
     try {
-      trusted = uri.scheme == 'https' && _trustedOrigins().any((value) {
-        final configured = Uri.tryParse(value);
-        return configured != null && configured.scheme == 'https' &&
-            configured.hasAuthority && configured.userInfo.isEmpty &&
-            configured.host.isNotEmpty && configured.origin == uri.origin;
-      });
+      trusted = uri.scheme == 'https' &&
+          _trustedOrigins().any((value) {
+            final configured = Uri.tryParse(value);
+            return configured != null &&
+                configured.scheme == 'https' &&
+                configured.hasAuthority &&
+                configured.userInfo.isEmpty &&
+                configured.host.isNotEmpty &&
+                configured.origin == uri.origin;
+          });
     } catch (error) {
       // 统计配置不可用时降级，不让监控阻断主文档回调或输出配置中的 URL。
       MSXPagePerformance.reportFailure(error);
     }
     if (trusted) {
-      final fallback = msxSanitizedWebPerformancePath(url, allowUrlFallback: true);
+      final fallback =
+          msxSanitizedWebPerformancePath(url, allowUrlFallback: true);
       if (fallback != '/unknown' && fallback != '/_invalid') return fallback;
     }
     return _entryPage ?? (webGame ? '/web-game' : '/unknown');
@@ -69,8 +74,11 @@ class MSXWebLoadTracker {
 
   void started(String? url) {
     final uri = Uri.tryParse(url ?? '');
-    if (_closed || uri == null || !['http', 'https'].contains(uri.scheme) ||
-        !uri.hasAuthority || uri.host.isEmpty) {
+    if (_closed ||
+        uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty) {
       return;
     }
     if (_currentUrl != url) _domReady = null;

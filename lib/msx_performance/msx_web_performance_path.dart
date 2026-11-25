@@ -1,19 +1,46 @@
 /// 仅用于页面性能命名；不改变导航、鉴权或全局日志脱敏。
 const msxWebPerformanceLocales = {
-  'zh-CN', 'zh-TW', 'zh-HK', 'zh-cn', 'zh-tw', 'zh_CN', 'zh_TW',
-  'en', 'es', 'id', 'ja', 'ko', 'ms', 'th', 'tr', 'vi', 'hi', 'pt',
-  'zh', 'cn', 'tw', 'en-us', 'en-001', 'id-id', 'ko-kr', 'ja-jp',
-  'es-us', 'vi-vn', 'ms-my',
+  'zh-CN',
+  'zh-TW',
+  'zh-HK',
+  'zh-cn',
+  'zh-tw',
+  'zh_CN',
+  'zh_TW',
+  'en',
+  'es',
+  'id',
+  'ja',
+  'ko',
+  'ms',
+  'th',
+  'tr',
+  'vi',
+  'hi',
+  'pt',
+  'zh',
+  'cn',
+  'tw',
+  'en-us',
+  'en-001',
+  'id-id',
+  'ko-kr',
+  'ja-jp',
+  'es-us',
+  'vi-vn',
+  'ms-my',
 };
 
-final _performanceLocales = msxWebPerformanceLocales.map(RegExp.escape).join('|');
+final _performanceLocales =
+    msxWebPerformanceLocales.map(RegExp.escape).join('|');
 final _localePrefix = RegExp('^/(?:$_performanceLocales)(?=/|\$)');
 final _hashLocalePrefix = RegExp('(/_hash)/(?:$_performanceLocales)(?=/|\$)');
 
 /// 输入为已经脱敏的统计路径。仅移除路由的语言前缀。
 String msxWebPerformancePathWithoutLocale(String path) {
-  final route = path.replaceFirst(_localePrefix, '').replaceAllMapped(
-      _hashLocalePrefix, (match) => match[1]!);
+  final route = path
+      .replaceFirst(_localePrefix, '')
+      .replaceAllMapped(_hashLocalePrefix, (match) => match[1]!);
   return route.isEmpty ? '/' : route;
 }
 
@@ -21,22 +48,55 @@ String msxWebPerformancePathWithoutLocale(String path) {
 // 纯数字编号，:articleNumber 也接受「编号-标题」。:id 和 :rest 保持脱敏。
 // 具体入口见 common_url、社区、合伙人、股票开户、名人持仓及帮助中心。
 const _routeTemplates = [
-  'community', 'community/post/:publicNumber',
-  'affiliate/application', 'affiliate/console', 'bd/backend',
-  'msx-privileges-page', 'accounts/equity/open-account', 'accounts/register',
-  'market/chance-list', 'market/chance-details/:publicNumber',
-  'benefit-center', 'preipo', 'preipo/list', 'preipo/detail',
+  'community',
+  'community/post/:publicNumber',
+  'affiliate/application',
+  'affiliate/console',
+  'bd/backend',
+  'msx-privileges-page',
+  'accounts/equity/open-account',
+  'accounts/register',
+  'market/chance-list',
+  'market/chance-details/:publicNumber',
+  'benefit-center',
+  'preipo',
+  'preipo/list',
+  'preipo/detail',
   'preipo/detail/:publicNumber',
-  'activity/coupon', 'futures/hash-rate', 'rate', 'deposit-guide',
-  'about', 'about-us', 'dsAuth', 'jupay-bindcard', 'jupay-order',
-  'help-center', 'help_center', 'help-center/announcement/:rest',
-  'agent-h5', 'help/forgot-password', 'search/click', 'launchpad', 'app',
-  'research', 'research/:id/:articleNumber', 'research/:rest',
+  'activity/coupon',
+  'futures/hash-rate',
+  'rate',
+  'deposit-guide',
+  'about',
+  'about-us',
+  'dsAuth',
+  'jupay-bindcard',
+  'jupay-order',
+  'help-center',
+  'help_center',
+  'help-center/announcement/:rest',
+  'agent-h5',
+  'help/forgot-password',
+  'search/click',
+  'launchpad',
+  'app',
+  'research',
+  'research/:id/:articleNumber',
+  'research/:rest',
   'agreements/rwa-futures-service/en.html',
   'agreements/rwa-futures-service/zh.html',
-  'agreements/futures-service/en.html', 'agreements/futures-service/zh.html',
-  'privacy-protection', 'privacy', 'term-service', 'terms', 'agreement',
-  'contact-us', 'game', 'games', 'open-api', 'open-api-dev',
+  'agreements/futures-service/en.html',
+  'agreements/futures-service/zh.html',
+  'privacy-protection',
+  'privacy',
+  'term-service',
+  'terms',
+  'agreement',
+  'contact-us',
+  'game',
+  'games',
+  'open-api',
+  'open-api-dev',
 ];
 
 final _publicNumber = RegExp(r'^[0-9]+$');
@@ -58,7 +118,8 @@ List<String>? _matchRoute(List<String> segments) {
   for (final template in _routeTemplates) {
     final parts = template.split('/');
     final tail = parts.last == ':rest';
-    if (tail ? rest.length < parts.length : rest.length != parts.length) continue;
+    if (tail ? rest.length < parts.length : rest.length != parts.length)
+      continue;
     var matches = true;
     final safe = <String>[];
     for (var i = 0; i < rest.length; i++) {
@@ -87,9 +148,27 @@ List<String>? _matchRoute(List<String> segments) {
 // 连字符短词仍可能是动态值，因此此规则不能代替服务端路由模板的确定性。
 List<String>? _fallbackRoute(List<String> segments) {
   const sensitive = {
-    'user', 'users', 'profile', 'token', 'session', 'signature', 'email',
-    'phone', 'address', 'uid', 'invite', 'invitation', 'referral', 'ticket',
-    'auth', 'sso', 'callback', 'password', 'secret', 'key', 'code',
+    'user',
+    'users',
+    'profile',
+    'token',
+    'session',
+    'signature',
+    'email',
+    'phone',
+    'address',
+    'uid',
+    'invite',
+    'invitation',
+    'referral',
+    'ticket',
+    'auth',
+    'sso',
+    'callback',
+    'password',
+    'secret',
+    'key',
+    'code',
   };
   final result = <String>[];
   var protectedTail = false;
@@ -105,7 +184,9 @@ List<String>? _fallbackRoute(List<String> segments) {
         segment.toLowerCase().split('-').any(sensitive.contains);
     // 未登记的后续层级无法证明是 ID，只尝试识别业务首段，其余归为 unknown。
     final first = routeIndex++ == 0;
-    final readable = first && !protectedTail && segment.length <= 32 &&
+    final readable = first &&
+        !protectedTail &&
+        segment.length <= 32 &&
         RegExp(r'^[a-z]{2,}(?:-[a-z]{2,}){1,3}$').hasMatch(segment) &&
         !RegExp(r'^[a-f-]+$').hasMatch(segment);
     result.add(readable ? segment : 'unknown');
@@ -120,13 +201,16 @@ String msxSanitizedWebPerformancePath(String? url,
     {bool allowUrlFallback = false}) {
   try {
     final uri = Uri.tryParse(url ?? '');
-    if (uri == null || !['http', 'https'].contains(uri.scheme) ||
-        !uri.hasAuthority || uri.host.isEmpty) {
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty) {
       return '/_invalid';
     }
     List<String> clean(Iterable<String> parts) => parts
         .map((part) => part.split(';').first)
-        .where((part) => part.isNotEmpty).toList();
+        .where((part) => part.isNotEmpty)
+        .toList();
     final path = clean(uri.pathSegments);
     final fragment = uri.fragment;
     List<String>? safe;
@@ -135,16 +219,18 @@ String msxSanitizedWebPerformancePath(String? url,
           fragment.startsWith('!') ? fragment.substring(1) : fragment);
       if (route != null && !route.hasAuthority && !route.hasScheme) {
         // 只接受已知的容器壳；未知主路径不能借合法 hash 页面名被放行。
-        final shell = path.isEmpty || (path.length == 1 &&
-            const ['app', 'h5', 'web', 'index.html', 'index.htm'].contains(path.first));
+        final shell = path.isEmpty ||
+            (path.length == 1 &&
+                const ['app', 'h5', 'web', 'index.html', 'index.htm']
+                    .contains(path.first));
         final routeSegments = clean(route.pathSegments);
         final matched = _matchRoute(routeSegments) ??
             (allowUrlFallback ? _fallbackRoute(routeSegments) : null);
         if (shell && matched != null) safe = [...path, '_hash', ...matched];
       }
     } else {
-      safe = _matchRoute(path) ??
-          (allowUrlFallback ? _fallbackRoute(path) : null);
+      safe =
+          _matchRoute(path) ?? (allowUrlFallback ? _fallbackRoute(path) : null);
     }
     if (safe == null) return '/unknown';
     final bounded = <String>[];

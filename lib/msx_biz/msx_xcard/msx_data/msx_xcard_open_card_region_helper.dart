@@ -27,7 +27,8 @@ class MSXXCardCountryOption {
 
   /// 根据完整语言编码返回本地化国家/地区名称（对齐 Web `Intl.DisplayNames` 覆盖全部 11 种应用语言）
   String displayNameForLanguage(String langCode) {
-    final canonicalLang = MSXXCardOpenCardStrings.normalizeLanguageTag(langCode);
+    final canonicalLang =
+        MSXXCardOpenCardStrings.normalizeLanguageTag(langCode);
     if (canonicalLang == 'zh_TW') {
       return nameZhTw;
     }
@@ -287,10 +288,9 @@ class MSXXCardOpenCardRegionHelper {
         .where((e) => e.isNotEmpty)
         .toList(growable: false);
 
-    final targetCodes =
-        (normalizedAllowed == null || normalizedAllowed.isEmpty)
-            ? MSXXCardIsoRegionsData.webTelPhoneOrder
-            : normalizedAllowed;
+    final targetCodes = (normalizedAllowed == null || normalizedAllowed.isEmpty)
+        ? MSXXCardIsoRegionsData.webTelPhoneOrder
+        : normalizedAllowed;
 
     final result = <MSXXCardCountryOption>[];
     final seen = <String>{};

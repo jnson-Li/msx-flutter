@@ -83,11 +83,15 @@ void main() {
   test('页面标识保留脱敏路径，WebGame 同样按路径而不是容器归类', () {
     expect(msxWebPerformancePage('https://h5.example/en/preipo?id=fixture'),
         '/en/preipo');
-    expect(msxWebPerformancePage('https://h5.example/#/activity/coupon?token=fixture'),
+    expect(
+        msxWebPerformancePage(
+            'https://h5.example/#/activity/coupon?token=fixture'),
         '/_hash/activity/coupon');
     expect(msxWebPerformancePage('https://h5.example/users/fixture-private-id'),
         '/unknown');
-    expect(msxWebPerformancePage('https://h5.example/game?token=fixture', webGame: true),
+    expect(
+        msxWebPerformancePage('https://h5.example/game?token=fixture',
+            webGame: true),
         '/game');
   });
 
@@ -106,14 +110,22 @@ void main() {
     await flushPerformance();
     expect(fake.traces, hasLength(2));
     expect(fake.traces.first.name, fake.traces.last.name);
-    expect(fake.traces.every((t) => t.attributes['page'] == '/preipo/detail/:id'), isTrue);
+    expect(
+        fake.traces.every((t) => t.attributes['page'] == '/preipo/detail/:id'),
+        isTrue);
     tracker.dispose();
   });
 
   test('非网页 URL 不创建 Trace', () {
     final fake = FakePagePerformance();
     final tracker = MSXWebLoadTracker(performance: fake.performance);
-    for (final url in [null, '', 'about:blank', 'msxpro://app.com/home', 'https:/preipo']) {
+    for (final url in [
+      null,
+      '',
+      'about:blank',
+      'msxpro://app.com/home',
+      'https:/preipo'
+    ]) {
       tracker.started(url);
     }
     expect(fake.traces, isEmpty);

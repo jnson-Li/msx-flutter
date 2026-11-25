@@ -52,9 +52,7 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    testWidgets(
-        '首页充值提示在${dark ? '深' : '浅'}色下保持图片比例及内容顺序',
-        (tester) async {
+    testWidgets('首页充值提示在${dark ? '深' : '浅'}色下保持图片比例及内容顺序', (tester) async {
       tester.view.physicalSize = const Size(375, 812);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

@@ -2,7 +2,6 @@ import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_market/msx_module/msx_quota_on_chain/msx_on_chain_tracker.dart';
 
 import 'package:msx/msx_tracker/msx_user_tracker.dart';
@@ -104,99 +103,71 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
       }
     }
 
-    List<Widget> firstLineList = [];
-    List<Widget> secondLineList = [];
-    List<Widget> thirdLineList = [];
-    for (int index = 0; index < itemList.length; index++) {
-      MSXJCFuturesMoreType futuresMoreType = itemList[index];
-      if (index < 4) {
-        firstLineList.add(
-          _itemWidget(futuresMoreType: futuresMoreType, index: index),
-        );
-      } else if (index < 8) {
-        secondLineList.add(
-          _itemWidget(futuresMoreType: futuresMoreType, index: index),
-        );
-      } else {
-        thirdLineList.add(
-          _itemWidget(futuresMoreType: futuresMoreType, index: index),
-        );
-      }
-    }
-
-    List<Widget> columnChildren = [];
-    if (firstLineList.isNotEmpty) {
-      columnChildren.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: firstLineList,
-      ));
-    }
-    if (secondLineList.isNotEmpty) {
-      columnChildren.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: secondLineList,
-      ));
-    }
-    if (thirdLineList.isNotEmpty) {
-      columnChildren.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: thirdLineList,
-      ));
-    }
+    final bottomPadding = MediaQuery.paddingOf(context).bottom > 0 ? 0.0 : 12.0;
     return SafeArea(
-      child: Wrap(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-                12, 0, 12, kJCScreenUtil.sheetBottomPadding),
-            child: Column(
-              children: [
-                Column(
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPadding),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // 弹窗可在折叠和旋转时保持打开，按安全区内当前约束重新分列。
+                const spacing = 6.0;
+                final scale =
+                    MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+                final width = constraints.maxWidth;
+                final columns =
+                    ((width + spacing) / (80 * scale + spacing))
+                        .floor()
+                        .clamp(1, 4);
+                final itemWidth =
+                    (width - (columns - 1) * spacing) / columns;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(
-                      height: MSXUIConstants.px_8,
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: context.cvColors().divideSecondLine,
-                        borderRadius: const BorderRadius.all(
-                            Radius.circular(MSXUIConstants.px_2)),
+                    const SizedBox(height: MSXUIConstants.px_8),
+                    Center(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: context.cvColors().divideSecondLine,
+                          borderRadius: const BorderRadius.all(
+                              Radius.circular(MSXUIConstants.px_2)),
+                        ),
+                        height: MSXUIConstants.px_4,
+                        width: MSXUIConstants.px_33,
                       ),
-                      height: MSXUIConstants.px_4,
-                      width: MSXUIConstants.px_33,
                     ),
-                    const SizedBox(
-                      height: 16,
+                    const SizedBox(height: 16),
+                    Text(
+                      context.l10n().common_used_fuction,
+                      style: context.cvColors().textFirst.s18W600,
                     ),
-                    Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Text(
-                        context.l10n().common_used_fuction,
-                        style: context.cvColors().textFirst.s18W600,
-                      ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: spacing,
+                      children: [
+                        for (final item in itemList)
+                          _itemWidget(futuresMoreType: item, width: itemWidth),
+                      ],
                     ),
                   ],
-                ),
-                const SizedBox(
-                  height: 5,
-                ),
-                ...columnChildren
-              ],
+                );
+              },
             ),
-          )
-        ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _itemWidget({
     required MSXJCFuturesMoreType futuresMoreType,
-    required int index,
+    required double width,
   }) {
-    double left =
-        (index == 0 || index == 4 || index == 8) ? 0 : _itemMiddleSpace();
-    String iconName = futuresMoreType.iconName;
-    double width = (kJCScreenUtil.screenWidth - 42) / 4;
+    final iconName = futuresMoreType.iconName;
     return InkWell(
       onTap: () {
         Navigator.of(context).pop();
@@ -218,12 +189,11 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
         children: [
           Container(
             width: width,
-            height: 96,
-            margin: EdgeInsets.only(left: left),
-            padding: const EdgeInsets.only(top: 16),
+            constraints: const BoxConstraints(minHeight: 96),
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
             alignment: Alignment.center,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   width: _itemWidth,
@@ -244,27 +214,22 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
                         _getIconColor(futuresMoreType), BlendMode.srcATop),
                   ),
                 ),
-                Container(
-                    // width: double.infinity,
-                    // height: _itemHeight - _itemWidth - 8,
-                    alignment: Alignment.topCenter,
-                    margin: const EdgeInsets.only(top: 8),
-                    // padding: const EdgeInsets.only(left: 10, right: 10),
-                    child: Text(
-                      futuresMoreType.title(context),
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: context.font12().copyWith(
-                            color: context.cvColors().textFirst,
-                          ),
-                    )),
+                const SizedBox(height: 8),
+                Text(
+                  futuresMoreType.title(context),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: context.font12().copyWith(
+                        color: context.cvColors().textFirst,
+                      ),
+                ),
               ],
             ),
           ),
-          Visibility(
-            visible: futuresMoreType.isNewType,
-            child: Positioned(
-              right: (width - 44) / 2 - 6,
+          if (futuresMoreType.isNewType)
+            Positioned(
+              right: (width - _itemWidth) / 2 - 6,
               top: 8,
               child: Container(
                 width: 25,
@@ -275,7 +240,6 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
                   borderRadius: BorderRadius.circular(20),
                 ),
                 clipBehavior: Clip.hardEdge,
-                // padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
                   'New',
                   textAlign: TextAlign.center,
@@ -283,17 +247,9 @@ class MSXJCFuturesMoreDialogState extends ConsumerState<MSXJCFuturesMoreDialog>
                 ),
               ),
             ),
-          )
         ],
       ),
     );
-  }
-
-  double _itemMiddleSpace() {
-    // return (MediaQuery.of(context).size.width -
-    //         (_itemWidth + _itemMarginsSpace * 2) * 4) /
-    //     3.0;
-    return 6;
   }
 
   Color _getIconColor(MSXJCFuturesMoreType futuresMoreType) {

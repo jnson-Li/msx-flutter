@@ -131,8 +131,8 @@ void main() {
       find.byKey(ValueKey('personal_center_${type.name}'));
 
   testWidgets('首页已预加载时，个人中心首帧同时展示UID和安全等级且不重复请求', (tester) async {
-    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(
-        token: 'fixture', userId: 88, userAccountLevel: 1);
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(token: 'fixture', userId: 88, userAccountLevel: 1);
     await tester.runAsync(() => security.state.refreshIfNeeded());
     security.expectLoaded();
     expect(
@@ -163,8 +163,8 @@ void main() {
   });
 
   testWidgets('首次加载等待配置时保留UID，等级返回后徽标宽度不变且复用预加载请求', (tester) async {
-    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(
-        token: 'fixture', userId: 88, userAccountLevel: 1);
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(token: 'fixture', userId: 88, userAccountLevel: 1);
     late Completer<void> gate;
     late Future<void> preload;
     await tester.runAsync(() async {
@@ -187,7 +187,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Medium Safety'), findsOneWidget);
     final loaded = find
-        .ancestor(of: find.text('Medium Safety'), matching: find.byType(Container))
+        .ancestor(
+            of: find.text('Medium Safety'), matching: find.byType(Container))
         .first;
     expect(tester.getSize(loaded).width, width);
     expect(tester.getSize(find.text('Medium Safety')).height, lessThan(24));
@@ -408,9 +409,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.location, MSXRouterManifest.webViewPage);
       // IPO 仅使用原有入口 URL，用户资料刷新由 H5 自行处理。
-      expect(webRequest!.url, MSXAppInfoManager().getBaseH5('preipo?hidNav=true'));
-      expect(Uri.parse(webRequest!.url).queryParameters
-          .containsKey('appUserInfoRefresh'), isFalse);
+      expect(
+          webRequest!.url, MSXAppInfoManager().getBaseH5('preipo?hidNav=true'));
+      expect(
+          Uri.parse(webRequest!.url)
+              .queryParameters
+              .containsKey('appUserInfoRefresh'),
+          isFalse);
       router.pop();
       await tester.pumpAndSettle();
     }

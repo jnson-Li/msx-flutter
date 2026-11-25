@@ -1,3 +1,4 @@
+import 'package:msx/msx_quota/msx_duo_market_browser.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -228,12 +229,10 @@ class _MSXFavRwaFuturesListState extends State<MSXFavRwaFuturesList>
     if (symbol == null || symbol.isEmpty) {
       return;
     }
-    context.push(
-      MSXRouterManifest.kLineMainPage(
+    msxOpenQuotaDetail(context,
         type: MSXKlineMarketType.rwaFutures,
         symbol: symbol,
-      ),
-    );
+      );
   }
 
   /// 自选长按：取消收藏、置顶、进入编辑页。
@@ -309,10 +308,8 @@ class _MSXFavRwaFuturesEmptyState extends State<_MSXFavRwaFuturesEmpty> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    final screenWidth = MediaQuery.of(context).size.width;
     const spacing = MSXUIConstants.px_8;
     const hPadding = MSXUIConstants.px_16;
-    final itemWidth = (screenWidth - hPadding * 2 - spacing) / 2;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -320,11 +317,12 @@ class _MSXFavRwaFuturesEmptyState extends State<_MSXFavRwaFuturesEmpty> {
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(hPadding),
           shrinkWrap: true,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          // 与现货推荐卡片保持相同高度，嵌套容器或安全区收窄时不按全屏宽高比压缩。
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: spacing,
             mainAxisSpacing: spacing,
-            childAspectRatio: itemWidth / MSXUIConstants.px_86,
+            mainAxisExtent: MSXUIConstants.px_86,
           ),
           itemCount: controller.listData.length,
           itemBuilder: (context, index) {

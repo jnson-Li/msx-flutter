@@ -2,6 +2,7 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_auth_transactions_widget.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_records_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_preview.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_cashback_records_widget.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
@@ -79,7 +80,10 @@ class MSXXCardTabsWidget extends StatelessWidget {
 }
 
 class MSXXCardTabsViewWidget extends StatelessWidget {
-  const MSXXCardTabsViewWidget({Key? key}) : super(key: key);
+  const MSXXCardTabsViewWidget({Key? key, this.onTransactionSelected})
+      : super(key: key);
+
+  final ValueChanged<MSXXCardTransactionPreviewData>? onTransactionSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +128,7 @@ class MSXXCardTabsViewWidget extends StatelessWidget {
       return MSXXCardTransactionRecordsWidget(
         key: ValueKey('transaction_records_$cardNo'),
         cardNo: cardNo,
+        onTransactionSelected: onTransactionSelected,
       );
     });
   }

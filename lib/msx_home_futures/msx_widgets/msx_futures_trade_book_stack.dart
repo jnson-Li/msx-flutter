@@ -403,41 +403,45 @@ class MSXJCFuturesTradeBookStackWidgetState
 
   // 卖盘
   Widget _askDepthView(int count) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final list = ref.watch(_listSellProvider);
-        return MSXJCFuturesTradeBookCellWidget(
-        coinType: _coinType,
-          formWidth: widget.width,
-          // formHeight: _getFormHeight(),
-          listShowCount: min(count, _listShowCount),
-          isSell: true,
-          depthList: list,
-          depthChoose: _currentDepthChoose,
-          isShowForbid: widget.isShowForbid,
-          isShowValidCoupons: widget.isShowValidCoupons,
-        );
-      },
+    return LayoutBuilder(
+      builder: (context, constraints) => Consumer(
+        builder: (context, ref, child) {
+          final list = ref.watch(_listSellProvider);
+          return MSXJCFuturesTradeBookCellWidget(
+            coinType: _coinType,
+            formWidth: constraints.maxWidth,
+            // formHeight: _getFormHeight(),
+            listShowCount: min(count, _listShowCount),
+            isSell: true,
+            depthList: list,
+            depthChoose: _currentDepthChoose,
+            isShowForbid: widget.isShowForbid,
+            isShowValidCoupons: widget.isShowValidCoupons,
+          );
+        },
+      ),
     );
   }
 
   // 买盘
   Widget _bidDepthView(int count) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final list = ref.watch(_listBuyProvider);
-        return MSXJCFuturesTradeBookCellWidget(
-        coinType: _coinType,
-          formWidth: widget.width,
-          // formHeight: _getFormHeight(),
-          listShowCount: min(count, _listShowCount),
-          isSell: false,
-          depthList: list,
-          depthChoose: _currentDepthChoose,
-          isShowForbid: widget.isShowForbid,
-          isShowValidCoupons: widget.isShowValidCoupons,
-        );
-      },
+    return LayoutBuilder(
+      builder: (context, constraints) => Consumer(
+        builder: (context, ref, child) {
+          final list = ref.watch(_listBuyProvider);
+          return MSXJCFuturesTradeBookCellWidget(
+            coinType: _coinType,
+            formWidth: constraints.maxWidth,
+            // formHeight: _getFormHeight(),
+            listShowCount: min(count, _listShowCount),
+            isSell: false,
+            depthList: list,
+            depthChoose: _currentDepthChoose,
+            isShowForbid: widget.isShowForbid,
+            isShowValidCoupons: widget.isShowValidCoupons,
+          );
+        },
+      ),
     );
   }
 
@@ -629,6 +633,9 @@ class MSXJCFuturesTradeBookStackWidgetState
           // 盘口按实际约束分配行数，兼容单双边模式及下单面板高度变化。
           Expanded(
             child: MSXOrderBookDepthArea(
+              sideBySide: MediaQuery.sizeOf(context).width >= 440,
+              bidHeader: Text(context.l10n().k_line_depth_buy),
+              askHeader: Text(context.l10n().k_line_depth_sell),
               ticker: _tickerView(),
               askBuilder: _askDepthView,
               bidBuilder: _bidDepthView,

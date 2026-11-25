@@ -1,7 +1,7 @@
+import 'package:msx/msx_quota/msx_duo_market_browser.dart';
 import 'dart:async';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_env_config.dart';
@@ -703,13 +703,11 @@ class MSX_JuSpotQuotaListState extends State<MSXSpotQuotaList> {
 
   void _handleTap(BuildContext context, MSXSpotQuotaListModel bean) {
     controller.onLongPressedIndex = null;
-    bean.symbol?.let((self) => context.push(
-          MSXRouterManifest.kLineMainPage(
+    bean.symbol?.let((self) => msxOpenQuotaDetail(context,
             type: MSXKlineMarketType.spot,
             symbol: self,
             initPrice: bean.close ?? '--',
-          ),
-        ));
+          ));
   }
 
   Widget? _itemBuilderPopup(BuildContext context, int index) {

@@ -18,6 +18,7 @@ import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 class _Repository extends MSXNotificationsRepository {
   int loads = 0;
   int unread = 3;
+  int? systemCreateTime;
   final writes = <Completer<bool?>>[];
   final listCalls = <Map<String, Object?>>[];
   bool includeDynamicGroup = false;
@@ -50,6 +51,7 @@ class _Repository extends MSXNotificationsRepository {
         typeCode: '1',
         unreadNum: unread,
         content: 'system preview',
+        createTime: systemCreateTime,
       ),
       if (includeDynamicGroup)
         MSXUserLetterGroupModel(
@@ -108,6 +110,47 @@ void main() {
 
   int unread(WidgetTester tester, MSXNotificationType type) =>
       tester.widget<MSXNotificationTypeItemWidget>(row(type)).unreadCount;
+
+  testWidgets('消息中心列表避让 Duo 右侧，展开后更新边距且分类仍可打开',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(466, 678);
+    tester.view.padding = const FakeViewPadding(right: 84, bottom: 34);
+    addTearDown(tester.view.reset);
+    final sentAt = DateTime(2025, 1, 1, 12).millisecondsSinceEpoch;
+    final repository = _Repository()..systemCreateTime = sentAt;
+    await open(tester, repository);
+
+    final list = find.byType(ListView);
+    final listState = tester.state(find.byType(Scrollable));
+    final systemRow = row(MSXNotificationType.system);
+    expect(tester.getRect(list).right, 382);
+    expect(tester.getRect(systemRow).right, 382);
+    expect(tester.getRect(readAll).right, lessThanOrEqualTo(382));
+    final timestamp =
+        tester.widget<MSXNotificationTypeItemWidget>(systemRow).formatTime(sentAt);
+    final time = find.descendant(of: systemRow, matching: find.text(timestamp));
+    final badge = find.descendant(of: systemRow, matching: find.text('3'));
+    expect(tester.getRect(time).right, lessThanOrEqualTo(382 - 16));
+    expect(tester.getRect(badge).right, lessThanOrEqualTo(382 - 16));
+
+    tester.view.physicalSize = const Size(951, 669);
+    tester.view.padding = const FakeViewPadding(left: 64, right: 20);
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(Scrollable)), same(listState));
+    expect(tester.getRect(list).left, 64);
+    expect(tester.getRect(systemRow).right, 931);
+    expect(repository.loads, 1);
+    await tester.tap(systemRow);
+    await tester.pumpAndSettle();
+    final category = find.byType(MSXNotificationsPage);
+    expect(category, findsOneWidget);
+    final categoryList =
+        find.descendant(of: category, matching: find.byType(Scrollable));
+    expect(tester.getRect(categoryList).right, 931);
+    expect(repository.listCalls.single['typeCode'], '1');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('全部已读失败保留计数，重试成功后清除计数', (tester) async {
     final repository = _Repository();

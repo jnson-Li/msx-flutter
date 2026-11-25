@@ -68,11 +68,13 @@ void main() {
     for (final limit in ['', '--', 'NaN', '-1']) {
       final formatter = MSXMaxValueTextInputFormatter(limit);
       expect(formatter.formatEditUpdate(previous, empty), empty);
-      expect(formatter.formatEditUpdate(empty,
-          const TextEditingValue(text: '1')), empty);
-      expect(formatter.formatEditUpdate(previous,
-          const TextEditingValue(text: '2')), previous);
+      expect(
+          formatter.formatEditUpdate(empty, const TextEditingValue(text: '1')),
+          empty);
+      expect(
+          formatter.formatEditUpdate(
+              previous, const TextEditingValue(text: '2')),
+          previous);
     }
   });
-
 }

@@ -6,6 +6,7 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_user_center/msx_widget/msx_message_center_tab_page.dart';
 import 'package:msx/msx_user_center/msx_widget/msx_personal_data_tab_page.dart';
@@ -14,8 +15,20 @@ import '../msx_model/msx_avatar_model.dart';
 
 /// 账号信息页
 class MSXUserAccountInfoPage extends StatefulWidget {
-  const MSXUserAccountInfoPage({super.key, this.showLoginOutBtn = true,this.pageIndex = 0});
+  const MSXUserAccountInfoPage({
+    super.key,
+    this.showLoginOutBtn = true,
+    this.pageIndex = 0,
+    this.embedded = false,
+    this.userInfo,
+    this.tabContentBuilder,
+  });
 
+  final bool embedded;
+  final MSXUserInfoModel? userInfo;
+
+  /// 保留账户页面的真实 TabController，允许隔离各 Tab 的网络/原生依赖。
+  final Widget Function(int index, MSXUserInfoModel? user)? tabContentBuilder;
   final bool showLoginOutBtn;
   final int pageIndex;
 
@@ -40,15 +53,38 @@ class MSXUserAccountInfoPageState extends State<MSXUserAccountInfoPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this, initialIndex: widget.pageIndex);
+    _tabController =
+        TabController(length: 3, vsync: this, initialIndex: widget.pageIndex);
 
+    _userInfoModel = widget.userInfo ?? _userInfoModel;
     _cachedPages = [
-      MSXPersonalDataTabPage(showLoginOutBtn: widget.showLoginOutBtn, userInfoModel: _userInfoModel),
-      const MSXSecurityCenterTabPage(),
-      const MSXMessageCenterTabPage(),
+      widget.tabContentBuilder?.call(0, _userInfoModel) ??
+          MSXPersonalDataTabPage(
+              showLoginOutBtn: widget.showLoginOutBtn,
+              userInfoModel: _userInfoModel),
+      widget.tabContentBuilder?.call(1, _userInfoModel) ??
+          const MSXSecurityCenterTabPage(),
+      widget.tabContentBuilder?.call(2, _userInfoModel) ??
+          const MSXMessageCenterTabPage(),
     ];
 
-    getUserInfo();
+    // 嵌入个人中心时复用父页面的资料刷新，避免展开时额外请求相同账户。
+    if (!widget.embedded) getUserInfo();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXUserAccountInfoPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pageIndex != widget.pageIndex) {
+      _tabController.index = widget.pageIndex;
+    }
+    if (widget.embedded) {
+      _userInfoModel = widget.userInfo;
+      _cachedPages[0] = widget.tabContentBuilder?.call(0, _userInfoModel) ??
+          MSXPersonalDataTabPage(
+              showLoginOutBtn: widget.showLoginOutBtn,
+              userInfoModel: _userInfoModel);
+    }
   }
 
   @override
@@ -66,51 +102,70 @@ class MSXUserAccountInfoPageState extends State<MSXUserAccountInfoPage>
     ];
 
     return Scaffold(
-      appBar: MSXJCAppBar(title: context.l10n().user_center_title),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            child: _buildUserProfileSection(),
-          ),
-          SizedBox(
-            height: 44,
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: TabBar(
-                key: _tabBarKey,
+      appBar: widget.embedded
+          ? null
+          : MSXJCAppBar(title: context.l10n().user_center_title),
+      body: MSXHorizontalSafeArea(
+        child: Column(
+          children: [
+            // 宽屏由左栏负责账户摘要和栏目切换；折叠后的详情沿用同一个 Tab State。
+            if (widget.embedded)
+              Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(tabTitles[_tabController.index],
+                          style: context.cvColors().textFirst.s18W600)))
+            else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: _buildUserProfileSection(),
+              ),
+              SizedBox(
+                height: 44,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: TabBar(
+                    key: _tabBarKey,
+                    controller: _tabController,
+                    dividerHeight: 0,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    indicatorWeight: 2,
+                    labelPadding: const EdgeInsets.only(left: 16),
+                    labelColor: context.cvColors().textFirst,
+                    unselectedLabelColor: context.cvColors().textThird,
+                    labelStyle: context.cvColors().textFirst.s16W500,
+                    unselectedLabelStyle: context.cvColors().textThird.s16W500,
+                    indicator: const MSXJCCustomIndicator(radius: 1),
+                    physics: const ClampingScrollPhysics(),
+                    onTap: (index) {
+                      _handleTabTap(index, tabTitles.length);
+                    },
+                    tabs: tabTitles.map((title) => Tab(text: title)).toList(),
+                  ),
+                ),
+              ),
+              // Padding(
+              //   padding: const EdgeInsets.only(bottom: 8),
+              //   child: MSXCommonDividerLine(color: context.cvColors().borderSubtle),
+              // ),
+              const SizedBox(
+                height: 15,
+              ),
+            ],
+            Expanded(
+              child: TabBarView(
                 controller: _tabController,
-                dividerHeight: 0,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorWeight: 2,
-                labelPadding: const EdgeInsets.only(left: 16),
-                labelColor: context.cvColors().textFirst,
-                unselectedLabelColor: context.cvColors().textThird,
-                labelStyle: context.cvColors().textFirst.s16W500,
-                unselectedLabelStyle: context.cvColors().textThird.s16W500,
-                indicator: const MSXJCCustomIndicator(radius: 1),
-                physics: const ClampingScrollPhysics(),
-                onTap: (index) {
-                  _handleTabTap(index, tabTitles.length);
-                },
-                tabs: tabTitles.map((title) => Tab(text: title)).toList(),
+                physics: widget.embedded
+                    ? const NeverScrollableScrollPhysics()
+                    : const ClampingScrollPhysics(),
+                // 新的列表快照让 TabBarView 识别资料更新，同时沿原位置保留子页 State。
+                children: widget.embedded ? List<Widget>.of(_cachedPages) : _cachedPages,
               ),
             ),
-          ),
-          // Padding(
-          //   padding: const EdgeInsets.only(bottom: 8),
-          //   child: MSXCommonDividerLine(color: context.cvColors().borderSubtle),
-          // ),
-          const SizedBox(height: 15,),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              physics: const ClampingScrollPhysics(),
-              children: _cachedPages,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -14,7 +14,12 @@ void main() {
   }
 
   Future<ProcessResult> cache(String action, {String branch = 'branch-a'}) =>
-      Process.run('python3', [script, action, '--root', root.path], environment: {
+      Process.run('python3', [
+        script,
+        action,
+        '--root',
+        root.path
+      ], environment: {
         'CI_COMMIT_REF_SLUG': branch,
         'CI_COMMIT_REF_NAME': branch,
       });
@@ -79,7 +84,12 @@ void main() {
   });
 
   for (final change in [
-    'none', 'source', 'sdk', 'dependency', 'config', 'kernel'
+    'none',
+    'source',
+    'sdk',
+    'dependency',
+    'config',
+    'kernel'
   ]) {
     test('跨分支恢复仍校验编译输入和内核完整性：$change', () async {
       expect((await cache('save', branch: 'branch-a')).exitCode, 0);
@@ -88,19 +98,24 @@ void main() {
       if (change == 'source') {
         await write('lib/value.dart', 'int value() => 2;');
       } else if (change == 'sdk') {
-        await write('.fvm/flutter_sdk/bin/cache/flutter.version.json',
-            jsonEncode({'frameworkVersion': '3.38.10', 'engineRevision': 'new'}));
+        await write(
+            '.fvm/flutter_sdk/bin/cache/flutter.version.json',
+            jsonEncode(
+                {'frameworkVersion': '3.38.10', 'engineRevision': 'new'}));
       } else if (change == 'dependency') {
-        await write('.dart_tool/package_config.json', jsonEncode({
-          'configVersion': 2,
-          'packages': [
-            {'name': 'local', 'rootUri': '../local/', 'packageUri': 'lib/'}
-          ],
-        }));
+        await write(
+            '.dart_tool/package_config.json',
+            jsonEncode({
+              'configVersion': 2,
+              'packages': [
+                {'name': 'local', 'rootUri': '../local/', 'packageUri': 'lib/'}
+              ],
+            }));
       } else if (change == 'config') {
         await write('.gitlab-ci.yml', 'flutter-test: changed-compile-command');
       } else if (change == 'kernel') {
-        await write('.ci-test-cache/kernels/build/fixture.cache.dill.track.dill',
+        await write(
+            '.ci-test-cache/kernels/build/fixture.cache.dill.track.dill',
             'corrupted');
       }
 
@@ -139,8 +154,12 @@ void main() {
     await Directory('${other.path}/.fvm').create();
     await Link('${other.path}/.fvm/flutter_sdk')
         .create('${root.path}/.fvm/flutter_sdk');
-    final result = await Process.run(
-        'python3', [script, 'restore', '--root', other.path], environment: {
+    final result = await Process.run('python3', [
+      script,
+      'restore',
+      '--root',
+      other.path
+    ], environment: {
       'CI_COMMIT_REF_SLUG': 'branch-b',
       'CI_COMMIT_REF_NAME': 'branch-b',
     });

@@ -273,7 +273,8 @@ void main() {
       await controller.onBridgeMessage(ready,
           checkCurrentDocument: (_) async => fail('主文档未开始时不得验证'));
       controller.onWebLoadStart(url: url);
-      await controller.onBridgeMessage(ready, checkCurrentDocument: (script) async {
+      await controller.onBridgeMessage(ready,
+          checkCurrentDocument: (script) async {
         expect(script, contains('performance.timeOrigin'));
         expect(script, contains(url));
         return true;

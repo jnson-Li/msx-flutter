@@ -346,7 +346,9 @@ void main() {
       expect(secondAfter1Min.popup?.id, '15');
     });
 
-    test('仅返回 coolingDown=true 但无 nextAvailableTime 或缺失 fetchedAtMs 时不臆造冷却起点或永久拦截', () {
+    test(
+        '仅返回 coolingDown=true 但无 nextAvailableTime 或缺失 fetchedAtMs 时不臆造冷却起点或永久拦截',
+        () {
       const int nowMs = 1710000000000;
       const popupNoUntil = MSXPopupResource(
         id: 'A',

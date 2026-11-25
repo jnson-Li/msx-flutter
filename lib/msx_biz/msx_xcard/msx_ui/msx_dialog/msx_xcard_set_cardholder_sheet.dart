@@ -52,7 +52,8 @@ class MSXXCardHolderNameHelper {
   ///        2. Widget 树 `Localizations.maybeLocaleOf(context)`
   ///        3. `MSXGlobalTransferStrings.getCurrentLanguageCode` 归一化语言码兜底
   static bool isSurnameFirstLocale([BuildContext? context]) {
-    final appLang = MSXAppInfoManager().appInfo?.lang?.trim().toLowerCase() ?? '';
+    final appLang =
+        MSXAppInfoManager().appInfo?.lang?.trim().toLowerCase() ?? '';
     if (appLang.isNotEmpty) {
       return appLang == 'cn' ||
           surnameFirstLocales.any((prefix) => appLang.startsWith(prefix));

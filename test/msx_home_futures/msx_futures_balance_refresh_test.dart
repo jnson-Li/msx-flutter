@@ -55,8 +55,7 @@ void main() {
     MSXKlineMarketType.uType,
     MSXKlineMarketType.rwaFutures,
   ]) {
-    testWidgets('${market.name} 可开数量与保证金校验保留循环小数边界',
-        (tester) async {
+    testWidgets('${market.name} 可开数量与保证金校验保留循环小数边界', (tester) async {
       final h = await _Harness.mount(tester, market);
       final notifier = h.container.read(h.provider.notifier);
       h.state.select('btc_usdt', {
@@ -88,8 +87,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('${market.name} 面值和费率保留接口精度，整数边界不进位',
-        (tester) async {
+    testWidgets('${market.name} 面值和费率保留接口精度，整数边界不进位', (tester) async {
       final h = await _Harness.mount(tester, market);
       final notifier = h.container.read(h.provider.notifier);
       const direction = MSXLongShortDirection.LONG;
@@ -113,15 +111,22 @@ void main() {
         h.details.last.complete(_balance('1'));
         await request;
         final state = h.container.read(h.provider);
-        expect(state.getMaxOpenOrCloseZhang(direction), Decimal.fromInt(maximum));
+        expect(
+            state.getMaxOpenOrCloseZhang(direction), Decimal.fromInt(maximum));
         expect(state.hasOpeningMargin(direction), coversMargin);
       }
 
       await check(face: '1', fee: '0', maximum: 1, coversMargin: true);
       await check(
-          face: '1.0000000000000000001', fee: '0', maximum: 0, coversMargin: false);
+          face: '1.0000000000000000001',
+          fee: '0',
+          maximum: 0,
+          coversMargin: false);
       await check(
-          face: '1', fee: '0.0000000000000000001', maximum: 0, coversMargin: true);
+          face: '1',
+          fee: '0.0000000000000000001',
+          maximum: 0,
+          coversMargin: true);
 
       await check(face: '1', fee: '0', maximum: 1, coversMargin: true);
       notifier.updateUnitType(MSXUnitType.costValue);
@@ -133,8 +138,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('${market.name} 风险档位和挂单保证金按精确值限制可开数量',
-        (tester) async {
+    testWidgets('${market.name} 风险档位和挂单保证金按精确值限制可开数量', (tester) async {
       final h = await _Harness.mount(tester, market);
       final notifier = h.container.read(h.provider.notifier);
       h.state.select('btc_usdt', {
@@ -298,8 +302,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('${market.name} 诊断关联 WS、HTTP 丢弃原因与结算窗口，不泄露余额',
-        (tester) async {
+    testWidgets('${market.name} 诊断关联 WS、HTTP 丢弃原因与结算窗口，不泄露余额', (tester) async {
       final lines = <String>[];
       final oldPrint = debugPrint;
       debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
@@ -315,14 +318,23 @@ void main() {
         h.respond(1, '90.123456789012345678');
         await tester.pump();
         if (MSXFuturesRefreshDiagnostics.enabled) {
-          expect(lines.any((line) => line.contains('balance.websocket.page.applied') &&
-              line.contains('wsTrace=balance-ws-fixture') &&
-              line.contains('availableBalanceBaseChanged=true')), isTrue);
-          expect(lines.any((line) => line.contains('balance.http.detail.ignored') &&
-              line.contains('reason=newer-balance-event')), isTrue);
-          expect(lines.any((line) => line.contains('balance.settlement.confirmation') &&
-              line.contains('balanceWsReceived=true') &&
-              line.contains('balanceWsCount=1')), isTrue);
+          expect(
+              lines.any((line) =>
+                  line.contains('balance.websocket.page.applied') &&
+                  line.contains('wsTrace=balance-ws-fixture') &&
+                  line.contains('availableBalanceBaseChanged=true')),
+              isTrue);
+          expect(
+              lines.any((line) =>
+                  line.contains('balance.http.detail.ignored') &&
+                  line.contains('reason=newer-balance-event')),
+              isTrue);
+          expect(
+              lines.any((line) =>
+                  line.contains('balance.settlement.confirmation') &&
+                  line.contains('balanceWsReceived=true') &&
+                  line.contains('balanceWsCount=1')),
+              isTrue);
           expect(lines.join(), isNot(contains('90.123456789012345678')));
           expect(lines.join(), isNot(contains('99.987654321098765432')));
         }
@@ -335,9 +347,12 @@ void main() {
         h.respond(3, '80');
         await tester.pump();
         if (MSXFuturesRefreshDiagnostics.enabled) {
-          expect(lines.any((line) => line.contains('balance.settlement.confirmation') &&
-              line.contains('balanceWsReceived=false') &&
-              line.contains('balanceWsCount=0')), isTrue);
+          expect(
+              lines.any((line) =>
+                  line.contains('balance.settlement.confirmation') &&
+                  line.contains('balanceWsReceived=false') &&
+                  line.contains('balanceWsCount=0')),
+              isTrue);
         }
         expect(h.available, '80.00');
         await h.dispose();
@@ -346,8 +361,7 @@ void main() {
       }
     });
 
-    testWidgets('${market.name} WS 已更新后仍补查最终余额，后续手动刷新保持可用',
-        (tester) async {
+    testWidgets('${market.name} WS 已更新后仍补查最终余额，后续手动刷新保持可用', (tester) async {
       final h = await _Harness.mount(tester, market);
       h.state.submitted();
       h.state.didReceiveFuturesUserTradeData(MSXFuturesTradeOrder());
@@ -374,8 +388,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('${market.name} 会话在合并窗口内变化，新刷新不会被旧定时器吞掉',
-        (tester) async {
+    testWidgets('${market.name} 会话在合并窗口内变化，新刷新不会被旧定时器吞掉', (tester) async {
       final h = await _Harness.mount(tester, market);
       h.state.submitted();
       await tester.pump(const Duration(milliseconds: 100));
@@ -391,8 +404,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('${market.name} 较晚成交重新安排最终补查，近期刷新不被持续顺延',
-        (tester) async {
+    testWidgets('${market.name} 较晚成交重新安排最终补查，近期刷新不被持续顺延', (tester) async {
       final h = await _Harness.mount(tester, market);
       h.state.submitted();
       await tester.pump(const Duration(milliseconds: 200));
@@ -414,8 +426,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('${market.name} 真实账户门禁阻止未登录及未开通 RWA 的余额请求和旧响应',
-        (tester) async {
+    testWidgets('${market.name} 真实账户门禁阻止未登录及未开通 RWA 的余额请求和旧响应', (tester) async {
       final h = await _Harness.mount(tester, market);
       h.state.loggedIn = false;
       await h.state.refresh(includeList: true);
@@ -425,12 +436,14 @@ void main() {
       expect(h.lists, isEmpty);
       h.state.loggedIn = true;
       if (market == MSXKlineMarketType.rwaFutures) {
-        h.container.read(openFutureProvider.notifier).updateIsOpen(
-            coinType: market, isOpen: false);
+        h.container
+            .read(openFutureProvider.notifier)
+            .updateIsOpen(coinType: market, isOpen: false);
         await h.state.refresh(includeList: true);
         expect(h.details, isEmpty);
-        h.container.read(openFutureProvider.notifier).updateIsOpen(
-            coinType: market, isOpen: true);
+        h.container
+            .read(openFutureProvider.notifier)
+            .updateIsOpen(coinType: market, isOpen: true);
       }
       final current = h.state.refresh(includeList: true);
       h.respond(0, '90');
@@ -439,8 +452,9 @@ void main() {
       expect(h.available, '90.00');
       final stale = h.state.refresh(includeList: true);
       if (market == MSXKlineMarketType.rwaFutures) {
-        h.container.read(openFutureProvider.notifier).updateIsOpen(
-            coinType: market, isOpen: false);
+        h.container
+            .read(openFutureProvider.notifier)
+            .updateIsOpen(coinType: market, isOpen: false);
       } else {
         h.state.loggedIn = false;
       }
@@ -497,8 +511,7 @@ void main() {
       {'coin': 'btc', 'availableBalanceBase': '0'},
       {'coin': 'usdt', 'availableBalanceBase': ' '},
     ]) {
-      testWidgets(
-          '${market.name} 无有效余额详情时清除旧余额，真实零正常显示 $payload',
+      testWidgets('${market.name} 无有效余额详情时清除旧余额，真实零正常显示 $payload',
           (tester) async {
         final h = await _Harness.mount(tester, market);
         final empty = h.state.refresh();
@@ -521,8 +534,7 @@ void main() {
       });
     }
 
-    testWidgets('${market.name} 对应币种收到新 WS 余额后清除刷新失败状态',
-        (tester) async {
+    testWidgets('${market.name} 对应币种收到新 WS 余额后清除刷新失败状态', (tester) async {
       final h = await _Harness.mount(tester, market);
       final refresh = h.state.refresh();
       h.details.single.completeError(StateError('fixture detail failure'));
@@ -535,8 +547,7 @@ void main() {
       await h.dispose();
     });
   }
-  testWidgets('普通合约成功空列表清掉缓存及旧详情，请求失败不阻断空快照',
-      (tester) async {
+  testWidgets('普通合约成功空列表清掉缓存及旧详情，请求失败不阻断空快照', (tester) async {
     final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
     final request = h.state.refresh(includeList: true);
     h.details.single.completeError(StateError('fixture detail failure'));
@@ -568,8 +579,7 @@ void main() {
   });
 
   for (final listFirst in [true, false]) {
-    testWidgets('普通合约空列表和真实零详情可按任意顺序返回 listFirst=$listFirst',
-        (tester) async {
+    testWidgets('普通合约空列表和真实零详情可按任意顺序返回 listFirst=$listFirst', (tester) async {
       final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
       final request = h.state.refresh(includeList: true);
       if (listFirst) {
@@ -590,8 +600,7 @@ void main() {
       await h.dispose();
     });
 
-    testWidgets('普通合约空详情不影响同轮列表确认的零余额 listFirst=$listFirst',
-        (tester) async {
+    testWidgets('普通合约空详情不影响同轮列表确认的零余额 listFirst=$listFirst', (tester) async {
       final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
       final request = h.state.refresh(includeList: true);
       if (listFirst) {
@@ -654,8 +663,9 @@ class _Harness {
     addTearDown(h.container.dispose);
     addTearDown(h.controller.dispose);
     addTearDown(h.observer.dispose);
-    h.container.read(openFutureProvider.notifier).updateIsOpen(
-        coinType: market, isOpen: true);
+    h.container
+        .read(openFutureProvider.notifier)
+        .updateIsOpen(coinType: market, isOpen: true);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,
       child: MaterialApp(

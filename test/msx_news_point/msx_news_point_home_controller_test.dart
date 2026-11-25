@@ -361,13 +361,16 @@ void main() {
 
     test('关闭页面后丢弃在途行情和首次加载结果', () async {
       final response = Completer<List<Map<String, String>>>();
-      handlers[MSXNewsPointRepository.tickerSymbolsPath] = (_) => response.future;
+      handlers[MSXNewsPointRepository.tickerSymbolsPath] =
+          (_) => response.future;
       final controller = build(tickerPollInterval: null);
       controller.onInit();
       expect(controller.isTickerInitialLoading.value, isTrue);
 
       controller.onClose();
-      response.complete([{'symbol': 'NVDA'}]);
+      response.complete([
+        {'symbol': 'NVDA'}
+      ]);
       await Future<void>.delayed(Duration.zero);
 
       expect(controller.tickerSymbols, isEmpty);

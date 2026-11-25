@@ -45,6 +45,9 @@ class MSXKChartMainWidget extends ConsumerStatefulWidget {
     this.onFullScreen,
     this.onSortIntervals,
     this.priceFormat,
+    this.onCrossLinePriceChange,
+    this.buyer1stPrice,
+    this.seller1stPrice,
   });
 
   /// 市场类型
@@ -108,6 +111,11 @@ class MSXKChartMainWidget extends ConsumerStatefulWidget {
 
   /// 价格格式化方法
   final I18nNumFormat? priceFormat;
+
+  /// 交易图表沿用既有买卖一价与十字线回填入口；详情页不传时保持原行为。
+  final double? buyer1stPrice;
+  final double? seller1stPrice;
+  final ValueChanged<double?>? onCrossLinePriceChange;
 
   @override
   ConsumerState<MSXKChartMainWidget> createState() => MSX_KChartMainWidgetState();
@@ -342,12 +350,15 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
             drawingLineController: widget.controller,
             pricePrecision: widget.pricePrecision,
             klineDatas: widget.klineDatas,
-            buyer1stPrice: widget.bidEntitys?.lastOrNull?.price,
-            seller1stPrice: widget.askEntitys?.firstOrNull?.price,
+            buyer1stPrice:
+                widget.bidEntitys?.lastOrNull?.price ?? widget.buyer1stPrice,
+            seller1stPrice:
+                widget.askEntitys?.firstOrNull?.price ?? widget.seller1stPrice,
             historyOrders: widget.historyOrders,
             currentOrders: widget.currentOrders,
             currentPositions: widget.currentPositions,
             onLoadMore: widget.onLoadMore,
+            onCrossLinePriceChange: widget.onCrossLinePriceChange,
             priceFormat: widget.priceFormat,
           ),
           Positioned(
@@ -356,7 +367,10 @@ class MSX_KChartMainWidgetState extends ConsumerState<MSXKChartMainWidget> {
             child: InkWell(
               onTap: widget.onFullScreen,
               child: SvgPicture.asset(
-                context.asset(MsximageAsset.assetSvgMsxKFullScreen, noDark: true),
+                context.asset(
+                  MsximageAsset.assetSvgMsxKFullScreen,
+                  noDark: true,
+                ),
                 width: 24,
                 height: 24,
               ),

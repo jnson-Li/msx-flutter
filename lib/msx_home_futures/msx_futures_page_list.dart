@@ -1,3 +1,4 @@
+import 'package:msx/msx_widgets/msx_duo_layout.dart';
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_balance_diagnostics.dart';
 import 'package:msx/msx_home_futures/msx_services/msx_perpetual_funding_refresh.dart';
@@ -3428,7 +3429,11 @@ class MSX_JCHomeFuturesPageListState
               onSettingsChanged: () {
                 if (mounted) _localAllDataStore();
               },
-              jcMiniKlinePosition: _jcMiniKlinePosition,
+              // 内屏固定展示完整图表，不显示只控制单屏迷你图表的开合按钮。
+              jcMiniKlinePosition: !MSXDuoLayout.twoPane(
+                      context, BoxConstraints.tight(MediaQuery.sizeOf(context)))
+                  ? _jcMiniKlinePosition
+                  : MSXJCMiniKlinePosition.none,
               miniKlineExpand: miniKlineExpand,
               onMiniKlineClick: (expand) {
                 MSXUserBehaviorTracker()
@@ -3471,43 +3476,6 @@ class MSX_JCHomeFuturesPageListState
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.start,
                                     children: [
-                                      // 配置有效后再创建图表，避免布局重建时用空币对加载 K 线。
-                                      if (_hasUsableConfig) MSXTradeKlineSlot(
-                                        position: _jcMiniKlinePosition,
-                                        slot: MSXJCMiniKlinePosition.top,
-                                        expanded: miniKlineExpand,
-                                        builder: (initiallyOpen) => MSXMiniKlineWidget(
-                                          controller: _miniKlineController!,
-                                          marketType: widget.coinType.value,
-                                          symbol: _symbol,
-                                          isOpen: initiallyOpen,
-                                          isTop: true,
-                                          onCrossLinePriceChange: (value) {
-                                            if (_canClickInputPrice &&
-                                                value != null) {
-                                              Future.delayed(const Duration(
-                                                      milliseconds: 100))
-                                                  .then((_) {
-                                                String price = value.decimal
-                                                    .formatString(
-                                                        digits: _symbolM
-                                                                ?.pricePrecision ??
-                                                            1)
-                                                    .removeGroupingSeparator()
-                                                    .toString();
-                                                _stateNotifier
-                                                    .updatePriceInputFillValue(
-                                                        price, true);
-                                              });
-                                            }
-                                          },
-                                          onMiniKlineClose: () {
-                                            setState(() {
-                                              miniKlineExpand = false;
-                                            });
-                                          },
-                                        ),
-                                      ),
                                       // 交易区
                                       _getOrderFormAndBookStackView(),
                                       // 市场提示
@@ -3575,13 +3543,59 @@ class MSX_JCHomeFuturesPageListState
 
   /// 获取合约下面的列表
   /// 底部布局收起时保留 K 线标题栏，展开时展示图表内容。
+  final _duoMiniChartKey = GlobalKey();
+
+  Widget _buildDuoChart(bool wide) {
+    if (!_hasUsableConfig) return const SizedBox.shrink();
+    return MSXTradeKlineSlot(
+      position: _jcMiniKlinePosition,
+      slot: MSXJCMiniKlinePosition.top,
+      expanded: miniKlineExpand,
+      expandedTrading: wide,
+      builder: (initiallyOpen) => MSXMiniKlineWidget(
+        key: _duoMiniChartKey,
+        controller: _miniKlineController!,
+        marketType: widget.coinType.value,
+        symbol: _symbol,
+        isOpen: initiallyOpen,
+        expandedTrading: wide,
+        expandedPricePrecision: _symbolM?.pricePrecision,
+        isTop: true,
+        onCrossLinePriceChange: (value) {
+          if (_canClickInputPrice && value != null) {
+            Future.delayed(const Duration(milliseconds: 100)).then((_) {
+              if (!mounted) return;
+              String price = value.decimal
+                  .formatString(digits: _symbolM?.pricePrecision ?? 1)
+                  .removeGroupingSeparator()
+                  .toString();
+              _stateNotifier.updatePriceInputFillValue(price, true);
+            });
+          }
+        },
+        onMiniKlineClose: () {
+          setState(() {
+            miniKlineExpand = false;
+          });
+        },
+      ),
+    );
+  }
+
   Widget _buildBottomMiniKline() {
+    if (MSXDuoLayout.twoPane(
+      context,
+      BoxConstraints.tight(MediaQuery.sizeOf(context)),
+    )) {
+      return const SizedBox.shrink();
+    }
     if (!_hasUsableConfig) return const SizedBox.shrink();
     return MSXTradeKlineSlot(
       position: _jcMiniKlinePosition,
       slot: MSXJCMiniKlinePosition.bottom,
       expanded: miniKlineExpand,
       builder: (initiallyOpen) => MSXMiniKlineWidget(
+        key: _duoMiniChartKey,
         isOpen: initiallyOpen,
         onMiniKlineClose: () => setState(() => miniKlineExpand = false),
         controller: _miniKlineController!,
@@ -3767,6 +3781,7 @@ class MSX_JCHomeFuturesPageListState
     // 两个保活的合约 Tab 直接监听同一偏好，避免各自缓存旧布局。
     return MSXFuturesOrderLayout(
       preference: MSXFuturesOrderLayoutPreference.instance,
+      chartBuilder: _buildDuoChart,
       formBuilder: (width, layout) => _orderLeftWidget(
         tradeFormStackWidth: width,
         orderLayoutType: layout,

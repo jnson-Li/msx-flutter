@@ -123,6 +123,7 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
             color: context.cvColors().bgFirst,
             child: PageViewLifecycleWrapper(
               child: MSXJCTabController(
+                  duoSidebar: true,
                   titles: tabs,
                   canScroll: true,
                   control: jcTabControl,

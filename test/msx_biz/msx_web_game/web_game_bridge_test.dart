@@ -56,7 +56,8 @@ void main() {
           parseFirstScreenReadyDocument(
               jsonEncode({'type': 'firstScreenReady', 'document': document})),
           document);
-      expect(parseFirstScreenReadyDocument('{"type":"firstScreenReady"}'), isNull);
+      expect(
+          parseFirstScreenReadyDocument('{"type":"firstScreenReady"}'), isNull);
       expect(parseFirstScreenReadyDocument('not json'), isNull);
     });
 

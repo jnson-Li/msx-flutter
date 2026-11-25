@@ -25,7 +25,8 @@ class PersonalCenterSecurityFixture {
     messenger.setMockMethodCallHandler(connectivity, (_) async => null);
     addTearDown(() => messenger.setMockMethodCallHandler(connectivity, null));
     final dio = MSXRequest().dioForTesting;
-    final interceptor = InterceptorsWrapper(onRequest: (options, handler) async {
+    final interceptor =
+        InterceptorsWrapper(onRequest: (options, handler) async {
       final path = options.uri.path;
       requestedPaths.add(path);
       // 未预期的请求也不能访问外网；在清理时断言，避免被业务异常处理吞掉。

@@ -8,7 +8,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_risk_limits_model.dart';
 import 'package:msx/msx_futures/msx_information/msx_futures_information_tab_page_risk_limits.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -121,7 +120,7 @@ class MSX_JCFuturesRiskLimitsListState extends ConsumerState<MSXJCFuturesRiskLim
                         },
                         controller: _refreshController,
                         child: ListView.builder(
-                            padding: EdgeInsets.only(bottom: kJCScreenUtil.bottomBarHeight),
+                            padding: EdgeInsets.zero,
                             controller: _controller,
                             physics: const AlwaysScrollableScrollPhysics(),
                             itemCount: _riskLimitList.length + 1,

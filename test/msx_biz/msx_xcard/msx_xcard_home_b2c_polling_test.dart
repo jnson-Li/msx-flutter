@@ -106,7 +106,8 @@ void main() {
       ctrl.onClose();
     });
 
-    test('b2c-auth-status 入参严格互斥：有 id 仅传 id，无 id 且 16 位纯数字卡号才传 cardNumber，脱敏掩码无 id 不发请求',
+    test(
+        'b2c-auth-status 入参严格互斥：有 id 仅传 id，无 id 且 16 位纯数字卡号才传 cardNumber，脱敏掩码无 id 不发请求',
         () async {
       final b2cPayloads = <Map<String, dynamic>?>[];
       final repo = MSXXCardRepository(

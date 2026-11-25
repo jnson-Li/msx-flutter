@@ -161,8 +161,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (_, __) =>
-                const MSXNewsPointPage(),
+            builder: (_, __) => const MSXNewsPointPage(),
           ),
           ...MSXNewsPointRouters.routersList,
         ],
@@ -239,8 +238,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (_, __) =>
-                const MSXNewsPointPage(),
+            builder: (_, __) => const MSXNewsPointPage(),
           ),
           ...MSXNewsPointRouters.routersList,
         ],

@@ -112,8 +112,7 @@ void main() {
       adapter.data = {
         'xxx_usdt': {'halted': false, 'error': 'CA_003'},
       };
-      final status =
-          (await repository.getHaltStatus('xxx_usdt'))['xxx_usdt']!;
+      final status = (await repository.getHaltStatus('xxx_usdt'))['xxx_usdt']!;
       expect(status.halted, isFalse);
       expect(status.error, 'CA_003');
       expect(status.showsBanner, isFalse);

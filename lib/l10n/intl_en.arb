@@ -10650,5 +10650,7 @@
     "corporate_action_shares_unit": "shares",
     "corporate_action_filter_event_type": "Event type",
     "corporate_action_filter_dividend": "Dividend",
-    "corporate_action_detail_withholding_rate_unknown": "Withholding tax"
+    "corporate_action_detail_withholding_rate_unknown": "Withholding tax",
+    "market_preview_select_hint": "Select a trading pair on the left to view its chart",
+    "xcard_transaction_preview_hint": "Select a transaction from the list to view its details."
 }

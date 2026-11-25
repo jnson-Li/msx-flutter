@@ -1,12 +1,10 @@
 
-import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_apis/msx_futures_api_repository.dart';
 import 'package:msx/msx_widgets/msx_back_to_top_widget.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_funding_rates_model.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -120,7 +118,7 @@ class MSX_JCFuturesFundingRateListState extends ConsumerState<MSXJCFuturesFundin
                         },
                         controller: _refreshController,
                         child: ListView.builder(
-                            padding: EdgeInsets.only(bottom: kJCScreenUtil.bottomBarHeight),
+                            padding: EdgeInsets.zero,
                             controller: _controller,
                             physics: const AlwaysScrollableScrollPhysics(),
                             itemCount: _dataArray.length + 1,
@@ -141,7 +139,28 @@ class MSX_JCFuturesFundingRateListState extends ConsumerState<MSXJCFuturesFundin
     if (_dataArray.isEmpty) {
       return const MSXEmptyDataWidget();
     }
+    return LayoutBuilder(builder: (context, constraints) {
+      final showTable =
+          constraints.maxWidth >= MSXFuturesFundingRateTableRow.minWidth;
+      return _buildListItem(context, index, showTable: showTable);
+    });
+  }
+
+  Widget _buildListItem(BuildContext context, int index,
+      {required bool showTable}) {
     if (index == 0) {
+      final strings = context.l10n();
+      if (showTable) {
+        return MSXFuturesFundingRateTableRow(
+          isHeader: true,
+          values: [
+            strings.k_line_chart_date,
+            strings.home_futures,
+            strings.flutter_charging_interval,
+            strings.flutter_funding_rates,
+          ],
+        );
+      }
       // "时间\n/合约"
       final leftTitle = "${context.l10n().k_line_chart_date}\n/${context.l10n().home_futures}";
       // "收取间隔\n/资金费率",
@@ -152,9 +171,12 @@ class MSX_JCFuturesFundingRateListState extends ConsumerState<MSXJCFuturesFundin
       );
     }
     final model = _dataArray[index-1];
-    return _allSymbolList.isEmpty ? const SizedBox() : MSXJCFuturesFundingRateCell(
+    return MSXJCFuturesFundingRateCell(
       model: model,
-      infoItem: _allSymbolList.lastWhere((element) => element.symbol == model.symbol),
+      infoItem: _allSymbolList.lastWhereOrNull(
+        (element) => element.symbol == model.symbol,
+      ),
+      showTable: showTable,
     );
   }
 
@@ -186,15 +208,8 @@ class MSX_JCFuturesFundingRateListState extends ConsumerState<MSXJCFuturesFundin
       _dataArray.clear();
     }
     MSXLoading.show();
-    late String symbol = _symbol;
-    if (_allSymbolList.isNotEmpty) {
-      final infoItem = _allSymbolList.lastWhere((element) => element.symbol == _symbol);
-      if (infoItem.symbol.isNotNullOrEmpty) {
-        symbol = infoItem.symbol;
-      }
-    }
     _apiServer.getFundingRateRecordList(
-      symbol: symbol,
+      symbol: _symbol,
       pageId: isRefresh ? null : _dataArray.last.id,
     ).then((value) {
       MSXLoading.dismiss();

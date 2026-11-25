@@ -3,14 +3,22 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_navigation_safe_area.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 
 class MSXWebViewAppBar extends AppBar {
   final VoidCallback? onClose;
+  final bool expandedPreIpoNavigation;
 
+  // 外层预留高度必须与真实公共导航一致，避免正文覆盖返回按钮底部点击区。
   MSXWebViewAppBar({
     Key? key,
     this.onClose,
+    this.expandedPreIpoNavigation = false,
   }) : super(key: key);
+
+  @override
+  Size get preferredSize => Size.fromHeight(MSXNavigationSafeArea.toolbarExtent);
 
   @override
   State<MSXWebViewAppBar> createState() => MSX_DAppAppBarState();
@@ -31,8 +39,16 @@ class MSX_DAppAppBarState extends State<MSXWebViewAppBar> {
 
   @override
   Widget build(BuildContext context) {
+    // 展开/折叠只改变展示，不覆盖 H5 原本的导航声明。
+    MediaQuery.sizeOf(context);
     return Obx(() {
-      if (webViewController.needHideNav.value) {
+      final showExpandedNavigation = widget.expandedPreIpoNavigation &&
+          shouldShowExpandedPreIpoNavigation(
+            webViewController.currentVisibleUri.value ??
+                webViewController.currentProcessUri.value ?? webViewController.sourceUrl,
+            fullScreen: webViewController.needFullScreen.value,
+          );
+      if (webViewController.needHideNav.value && !showExpandedNavigation) {
         return const SizedBox();
       }
 

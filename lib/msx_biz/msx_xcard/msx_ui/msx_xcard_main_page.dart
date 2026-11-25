@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+// import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_controller.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -10,12 +11,14 @@ import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_activation_wid
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_show_cards_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_action_buttons_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_preview.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_dialog/msx_xcard_activation_bottom_sheet.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_open_card_result_page.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+// import 'package:msx/msx_widgets/msx_duo_layout.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MSXXcardMainPage extends StatefulWidget {
@@ -51,9 +54,10 @@ class MSXXcardMainPage extends StatefulWidget {
 }
 
 class _MSXXcardMainPageState extends State<MSXXcardMainPage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   late final MSXXcardController _controller;
   bool _ownsController = false;
+  double? _logicalWidth;
   StreamSubscription<MSXAppTabSelectEvent>? _appTabSelectSubscription;
 
   /// 作为主页底部 PageView Tab 嵌入时开启保活，避免切离 Tab 后销毁控制器导致每次切回重走骨架屏；独立路由打开时不保活
@@ -63,6 +67,7 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // 控制器所有权管理：仅当前页面创建并注册的控制器在销毁时执行 Get.delete，避免路由与底部 Tab 共存时误删
     if (widget.controller != null) {
       _controller = widget.controller!;
@@ -106,7 +111,26 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _logicalWidth ??=
+        View.of(context).physicalSize.width / View.of(context).devicePixelRatio;
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final view = View.of(context);
+    final width = view.physicalSize.width / view.devicePixelRatio;
+    if (_logicalWidth != null && (width - _logicalWidth!).abs() > 1) {
+      _controller.clearPrivacyInfo();
+    }
+    _logicalWidth = width;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appTabSelectSubscription?.cancel();
     _appTabSelectSubscription = null;
     if (_ownsController && Get.isRegistered<MSXXcardController>()) {
@@ -739,6 +763,35 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
   }
 
   Widget _buildCardContent(BuildContext context, MSXColors colors) {
+    // 暂停已绑卡双列。恢复时启用此分支、下方布局类和对应导入。
+    /*
+    final index = _controller.activeCardIndex.value;
+    final activeCard = index < _controller.cardList.length
+        ? _controller.cardList[index]
+        : null;
+    return _BoundCardLayout(
+      cardNo: activeCard?['card_no']?.toString(),
+      walletBuilder: (onSelected) =>
+          _buildWalletScrollView(context, colors, onSelected),
+    );
+    */
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _buildWalletScrollView(context, colors, null),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWalletScrollView(
+    BuildContext context,
+    MSXColors colors,
+    ValueChanged<MSXXCardTransactionPreviewData>? onSelected,
+  ) {
     return DefaultTabController(
       length: 3,
       child: NestedScrollView(
@@ -770,11 +823,88 @@ class _MSXXcardMainPageState extends State<MSXXcardMainPage>
             ),
           ];
         },
-        body: const MSXXCardTabsViewWidget(),
+        body: MSXXCardTabsViewWidget(onTransactionSelected: onSelected),
       ),
     );
   }
 }
+
+/*
+class _BoundCardLayout extends StatefulWidget {
+  const _BoundCardLayout({required this.cardNo, required this.walletBuilder});
+
+  final String? cardNo;
+  final Widget Function(ValueChanged<MSXXCardTransactionPreviewData>?)
+      walletBuilder;
+
+  @override
+  State<_BoundCardLayout> createState() => _BoundCardLayoutState();
+}
+
+class _BoundCardLayoutState extends State<_BoundCardLayout> {
+  MSXXCardTransactionPreviewData? _transaction;
+  late final StreamSubscription<MSXUserLoginStatusEvent> _loginSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // 登录态变更即失效，包括新会话重新拿到相同卡片列表的情况。
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((_) {
+      if (mounted && _transaction != null) {
+        setState(() => _transaction = null);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(_BoundCardLayout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cardNo != oldWidget.cardNo) _transaction = null;
+  }
+
+  @override
+  void dispose() {
+    _loginSubscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = MSXDuoLayout.twoPane(context, constraints);
+            // 左栏始终位于同一位置，折叠时保留嵌套滚动和当前记录 Tab。
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: MSXDuoPane(
+                    overrideWidth: wide,
+                    child: widget.walletBuilder(
+                      wide
+                          ? (transaction) =>
+                              setState(() => _transaction = transaction)
+                          : null,
+                    ),
+                  ),
+                ),
+                if (wide) ...[
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    flex: 2,
+                    child: MSXXCardTransactionPreview(transaction: _transaction),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      );
+}
+*/
 
 class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   _SliverAppBarDelegate({required this.child});

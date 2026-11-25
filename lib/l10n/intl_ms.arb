@@ -10688,5 +10688,7 @@
     "corporate_action_shares_unit": "saham",
     "corporate_action_filter_event_type": "Jenis acara",
     "corporate_action_filter_dividend": "Dividen",
-    "corporate_action_detail_withholding_rate_unknown": "Cukai pegangan"
+    "corporate_action_detail_withholding_rate_unknown": "Cukai pegangan",
+    "market_preview_select_hint": "Pilih pasangan dagangan di sebelah kiri untuk melihat cartanya",
+    "xcard_transaction_preview_hint": "Pilih transaksi daripada senarai untuk melihat butirannya."
 }

@@ -97,15 +97,21 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(title: context.l10n().about_us),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: _body(),
+      // 标志、版本和设置列表共用左右安全边界，背景仍铺满窗口；
+      // 顶部由导航栏处理，保持原有滚动与底部间距。
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: _body(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

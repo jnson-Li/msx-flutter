@@ -6,6 +6,7 @@ import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_biz/msx_main/msx_pages/msx_main_trade_page.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
@@ -17,6 +18,79 @@ import 'package:msx/msx_widgets/msx_modal.dart';
 
 void main() {
   setUp(() async => Lokalise.initMock());
+
+  testWidgets('Duo 左右横屏和外屏现货 Tab 左对齐且两侧都可点击', (tester) async {
+    final previousConfig = Global.channelConfigModel;
+    addTearDown(() => Global.channelConfigModel = previousConfig);
+    Global.channelConfigModel = MSXChannelConfigModel(
+      appConfig: MSXAppConfig(
+        hideFutures: false,
+        hideStock: true,
+        hideOnChain: true,
+      ),
+    );
+    final symbolController = MSXSymbolChangeController();
+    addTearDown(symbolController.dispose);
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    const spotPage = ValueKey('duo-spot-page');
+
+    // 保留交易页、安全区和可点击的市场 Tab，仅替换需要请求的市场子页。
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers: [defaultLifecycleObserver],
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Scaffold(
+        body: MSXMainTradeLayout(
+          child: MSXMainSpotTradePage(
+            openSpotDrawer: (_) {},
+            symbolChangeController: symbolController,
+            stockNoticeRepository:
+                MSXKlineStockNoticeRepository(fetcher: () async => []),
+            tabPagesOverride: (_) => const [
+              ColoredBox(key: spotPage, color: Colors.white),
+              SizedBox(),
+              SizedBox(),
+              SizedBox(),
+            ],
+          ),
+        ),
+      ),
+    ));
+
+    final tabs = find.byType(TabBar);
+    final spotTab = find.ancestor(
+      of: find.descendant(of: tabs, matching: find.text('现货')),
+      matching: find.byType(InkWell),
+    ).first;
+    for (final window in const [
+      MapEntry(Size(951, 669), FakeViewPadding(top: 24, left: 64, right: 20)),
+      MapEntry(Size(951, 669), FakeViewPadding(top: 24, left: 20, right: 64)),
+      MapEntry(Size(466, 678), FakeViewPadding(top: 24, right: 84, bottom: 34)),
+    ]) {
+      final size = window.key;
+      final insets = window.value;
+      tester.view.physicalSize = size;
+      tester.view.padding = insets;
+      tester.view.viewPadding = insets;
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(spotTab);
+      expect(rect.left, insets.left + 16);
+      expect(rect.top, greaterThanOrEqualTo(insets.top));
+      expect(rect.right, lessThanOrEqualTo(size.width - insets.right));
+      for (final x in [rect.left + 2, rect.right - 2]) {
+        await tester.tap(find.text('RWA合约'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TabBar>(tabs).controller!.index, 3);
+        await tester.tapAt(Offset(x, rect.center.dy));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TabBar>(tabs).controller!.index, 0);
+        expect(find.byKey(spotPage).hitTestable(), findsOneWidget);
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('旧配置开启法币时仍可切到最后一个 RWA 合约 Tab', (tester) async {
     final previousConfig = Global.channelConfigModel;

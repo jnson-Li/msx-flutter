@@ -88,8 +88,9 @@ void main() {
     });
   });
 
-  void login() {
-    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture');
+  void login({int userId = 1}) {
+    MSXUserInfoCase().setUserInfoCase =
+        MSXUserInfoModel(token: 'fixture', userId: userId);
   }
 
   void logout() {
@@ -247,19 +248,43 @@ void main() {
     await refresh(tester);
     expect(badge, findsOneWidget);
 
-    // 退出登录：不再展示上一个账号的角标，也不再请求
-    logout();
+    // 退出事件可以先于全局账号清理，角标应在事件到达时消失。
     final callsBeforeLogout = repository.calls;
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
     await tester.pumpAndSettle();
     expect(badge, findsNothing);
     expect(repository.calls, callsBeforeLogout);
+    await refresh(tester);
+    expect(repository.calls, callsBeforeLogout);
+    logout();
 
     // 重新登录：登录事件触发重新请求，角标恢复
     login();
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
     await tester.pumpAndSettle();
     expect(repository.calls, greaterThan(callsBeforeLogout));
+    expect(badge, findsOneWidget);
+  });
+
+  testWidgets('直接换号时立即清掉旧角标，等待新账号结果', (tester) async {
+    login();
+    final repository = _FakeSummaryRepository(
+        summary: const MSXCorporateActionSummary(hasOngoing: true));
+    await pumpPage(tester, repository);
+    await refresh(tester);
+    expect(badge, findsOneWidget);
+
+    final gate = Completer<void>();
+    repository.gate = gate;
+    final callsBeforeSwitch = repository.calls;
+    login(userId: 2);
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
+    await tester.pumpAndSettle();
+    expect(repository.calls, callsBeforeSwitch + 1);
+    expect(badge, findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
     expect(badge, findsOneWidget);
   });
 

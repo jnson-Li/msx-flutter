@@ -10674,5 +10674,7 @@
     "corporate_action_shares_unit": "股",
     "corporate_action_filter_event_type": "事件類型",
     "corporate_action_filter_dividend": "派息",
-    "corporate_action_detail_withholding_rate_unknown": "預扣稅率"
+    "corporate_action_detail_withholding_rate_unknown": "預扣稅率",
+    "market_preview_select_hint": "從左側選擇交易對，查看 K 線",
+    "xcard_transaction_preview_hint": "選擇一筆交易紀錄，查看詳情。"
 }

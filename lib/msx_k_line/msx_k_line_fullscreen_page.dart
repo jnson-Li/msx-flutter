@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:msx/msx_k_line/msx_widget/msx_kline_fullscreen_view.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,6 +48,7 @@ class MSXKLineFullscreenPage extends ConsumerStatefulWidget {
     required this.marketType,
     required this.symbol,
     this.klineSymbolController,
+    this.onExitFullscreen,
   });
 
   /// 市场类型 1:现货、2:U本位、3:U本位交割、4:预测合约、5:币本位、6:币本位交割、7:U本位模拟、8:币本位模拟、9:杠杆
@@ -58,6 +58,7 @@ class MSXKLineFullscreenPage extends ConsumerStatefulWidget {
   final String symbol;
 
   final MSXKlineSymbolController? klineSymbolController;
+  final VoidCallback? onExitFullscreen;
 
   @override
   ConsumerState<MSXKLineFullscreenPage> createState() =>
@@ -68,6 +69,14 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
     with WidgetsBindingObserver, LifecycleAware, LifecycleMixin
     implements MSXKlineDataListener {
   final _hostAppInfoApi = HostAppInfoApi();
+  late final VoidCallback _symbolListener;
+  final MSXKlineDataRepository? _providedRepository;
+
+  // 仓储可注入，生命周期回归无需真实网络、缓存或原生插件。
+  MSX_KLineFullscreenPageState({MSXKlineDataRepository? repository})
+      : _providedRepository = repository {
+    if (repository != null) _klineDataRepository = repository;
+  }
 
   /// 市场类型
   late MSXKlineMarketType _marketType;
@@ -169,21 +178,23 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     hostAppRepository.disableNativePopGestureIOS();
-    _marketType =
-        MSXKlineMarketType.fromString(widget.marketType) ?? MSXKlineMarketType.spot;
+    _marketType = MSXKlineMarketType.fromString(widget.marketType) ??
+        MSXKlineMarketType.spot;
     _symbol = widget.klineSymbolController?.symbol ?? widget.symbol;
-    widget.klineSymbolController?.addListener(() {
+    _symbolListener = () {
       final symbol = widget.klineSymbolController?.symbol;
       if (symbol != null) {
         _changeSymbol(symbol: symbol);
       }
-    });
+    };
+    widget.klineSymbolController?.addListener(_symbolListener);
     _updateMarketConfig();
     _updateDrawingConfig();
     _setupDrawController();
 
-    _klineDataRepository = MSXKlineDataRepository(
-        delegate: this, marketType: _marketType, symbol: _symbol);
+    _klineDataRepository = _providedRepository ??
+        MSXKlineDataRepository(
+            delegate: this, marketType: _marketType, symbol: _symbol);
     // 横屏没有价格切换。币币 U 本位和 RWA 合约沿用竖屏保存的标记价，首屏就订标记价 K 线。
     _klineDataRepository.updatePriceBasis(msxKlineFullscreenSeries(
       marketType: _marketType,
@@ -222,68 +233,48 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
 
   @override
   void dispose() {
-    forcePortrait();
+    // 显式退出不再等待方向变化，离开当前图表时立即解除其订阅和监听。
+    _stopWsFollow();
+    widget.klineSymbolController?.removeListener(_symbolListener);
+    _currentLineProgressOverlay.remove();
+    _overlayUtil.remove();
+    _drawingLineController.dispose();
+    _currentLineController.dispose();
+    forcePortrait().catchError((Object error) {
+      logger.w('Kline portrait restore failed: ${error.runtimeType}');
+      return false;
+    });
+    if (widget.onExitFullscreen == null) {
+      hostAppRepository.enableNativePopGestureIOS();
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final safePadding = MediaQuery.of(context).padding;
-
     final mKlineDrawParamsWatcher = ref.watch(klineDrawParamsProvider);
     final isDrawing = mKlineDrawParamsWatcher.isDrawing;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
-          return;
-        }
-        if (Platform.isAndroid) {
-          _onClosed();
-        }
-      },
-      child: Scaffold(
-        body: Container(
-          padding: EdgeInsets.fromLTRB(
-              safePadding.left + 10,
-              safePadding.top,
-              Platform.isAndroid
-                  ? 10
-                  : safePadding.right == 0
-                      ? 10
-                      : 24,
-              safePadding.bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _headerWidget(context),
-              _timeIntervalWidget(context),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      width: 0.5,
-                      color: context.cvColors().inputBackground,
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _klineChartWidget(),
-                      ),
-                      isDrawing
-                          ? _drawToolWidget(context)
-                          : _indicatorWidget(context),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return MSXKlineFullscreenView(
+      onBeforeExit: _prepareExit,
+      onExitFullscreen: widget.onExitFullscreen,
+      header: _headerWidget(context),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _timeIntervalWidget(context),
+          Expanded(
+              child: Container(
+            decoration: BoxDecoration(
+                border: Border.all(
+                    width: 0.5, color: context.cvColors().inputBackground)),
+            child: Row(children: [
+              Expanded(child: _klineChartWidget()),
+              isDrawing ? _drawToolWidget(context) : _indicatorWidget(context),
+            ]),
+          )),
+        ],
       ),
     );
   }
@@ -306,21 +297,6 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
             child: MSXMarketCurrentFullscreenHeaderWidget(
               symbolName: marketName,
               model: _ticker,
-            ),
-          ),
-          InkWell(
-            onTap: _onClosed,
-            child: Container(
-              width: 42,
-              height: 42,
-              alignment: Alignment.center,
-              child: Image.asset(
-                width: 15,
-                height: 15,
-                context.assetNoDark(MsximageAsset.assetWebpMsxIconsSearchCleanIcon),
-                color: context.cvColors().iconFillColor,
-                colorBlendMode: BlendMode.srcATop,
-              )
             ),
           ),
         ],
@@ -595,23 +571,13 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
   }
 
   /// 关闭界面
-  void _onClosed() {
+  void _prepareExit() {
     _currentLineProgressOverlay.remove();
     _overlayUtil.remove();
     final paramsState = ref.read(klineDrawParamsProvider.notifier);
     paramsState.updateDrawState(false);
     _drawingLineController.updateDrawingStatus(false);
-
     _saveDrawLines();
-
-    _hostAppInfoApi.setApplicationRotation(false).then((value) =>
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
-            .then((value) {
-          logger.d("Succeed");
-        }).onError((error, stackTrace) {
-          logger.e(error);
-        })
-    );
   }
 
   /// 保存绘制的线
@@ -629,6 +595,7 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
   /// 更新drawing配置
   void _updateDrawingConfig() {
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+      if (!mounted) return;
       final mKlineDrawParamsWatcher = ref.read(klineDrawParamsProvider);
       final isDrawing = mKlineDrawParamsWatcher.isDrawing;
       final enableMagnet = mKlineDrawParamsWatcher.enableMagnet;
@@ -697,7 +664,7 @@ class MSX_KLineFullscreenPageState extends ConsumerState<MSXKLineFullscreenPage>
 
   /// 停止订阅
   void _stopWsFollow() {
-    _klineDataRepository.startWsFollow();
+    _klineDataRepository.stopWsFollow();
   }
 
   /// 更新市场配置

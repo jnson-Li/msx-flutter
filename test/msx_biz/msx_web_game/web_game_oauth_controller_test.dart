@@ -144,7 +144,8 @@ void main() {
 
     test('新请求覆盖旧请求：旧请求的应用详情晚到，不会再换码或回调 H5', () async {
       final slow = Completer<MSXWebGameAppInfo>();
-      final c = build((appId) => appId == 'old' ? slow.future : Future.value(appInfo));
+      final c = build(
+          (appId) => appId == 'old' ? slow.future : Future.value(appInfo));
       c.handleBridgeMessage(oauthMessage(appId: 'old'));
       c.handleBridgeMessage(oauthMessage(appId: 'new'));
       await settleAsync();
@@ -162,7 +163,8 @@ void main() {
     test('旧请求的应用详情加载失败，不会拒绝新请求', () async {
       final slow = Completer<MSXWebGameAppInfo>();
       appInfo = sampleAppInfo(extraInfo: {'autoLogin': false});
-      final c = build((appId) => appId == 'old' ? slow.future : Future.value(appInfo));
+      final c = build(
+          (appId) => appId == 'old' ? slow.future : Future.value(appInfo));
       c.handleBridgeMessage(oauthMessage(appId: 'old'));
       c.handleBridgeMessage(oauthMessage(appId: 'new'));
       await settleAsync();

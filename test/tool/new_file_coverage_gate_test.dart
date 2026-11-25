@@ -61,18 +61,19 @@ void _registerGateTests() {
     await git(['add', '.']);
     await commit();
     base = await git(['rev-parse', 'HEAD']);
-    await write('bin/fvm',
+    await write(
+        'bin/fvm',
         '#!/bin/sh\n'
-        'if [ "\$1" = dart ]; then\n'
-        '  case "\${CLASSIFIER_MODE:-}" in\n'
-        '    fail) exit 3 ;;\n'
-        '    invalid) echo invalid; exit 0 ;;\n'
-        '    missing) echo "{}"; exit 0 ;;\n'
-        '  esac\n'
-        '  shift\n  shift\n'
-        '  exec "$dart" --packages="$packages" "\$@"\n'
-        'fi\n'
-        'exec python3 "${root.path}/bin/runner.py" "\$@"\n');
+            'if [ "\$1" = dart ]; then\n'
+            '  case "\${CLASSIFIER_MODE:-}" in\n'
+            '    fail) exit 3 ;;\n'
+            '    invalid) echo invalid; exit 0 ;;\n'
+            '    missing) echo "{}"; exit 0 ;;\n'
+            '  esac\n'
+            '  shift\n  shift\n'
+            '  exec "$dart" --packages="$packages" "\$@"\n'
+            'fi\n'
+            'exec python3 "${root.path}/bin/runner.py" "\$@"\n');
     await write('bin/runner.py', r'''
 import json,os,sys
 from pathlib import Path
@@ -97,7 +98,9 @@ if mode == 'fail': sys.exit(3)
   });
   tearDown(() => root.delete(recursive: true));
 
-  Future<void> add({String path = 'lib/new.dart', bool withTest = true,
+  Future<void> add(
+      {String path = 'lib/new.dart',
+      bool withTest = true,
       String source = 'void sample() {}\n'}) async {
     await write(path, source);
     await git(['add', path]);
@@ -210,7 +213,8 @@ if mode == 'fail': sys.exit(3)
   test('一个文件解析失败不跳过其他逻辑文件的检查', () async {
     await add(source: 'class Broken {', withTest: false);
     await add(path: 'lib/second.dart');
-    final result = await gate(env: {'GATE_TARGET': 'lib/second.dart', 'GATE_HITS': '2'});
+    final result =
+        await gate(env: {'GATE_TARGET': 'lib/second.dart', 'GATE_HITS': '2'});
     expect(result.exitCode, isNot(0));
     expect(result.stdout, contains('无法解析或分类 lib/new.dart'));
     expect(result.stdout, contains('合并覆盖率：2/20 = 10.00%'));
@@ -246,19 +250,52 @@ if mode == 'fail': sys.exit(3)
 
   // 合并使用总行数加权：允许个别文件低于 15%，但不能用小文件抬高简单平均。
   for (final scenario in [
-    {'firstTotal': 100, 'firstHits': 40, 'secondTotal': 100, 'secondHits': 0, 'pass': true},
-    {'firstTotal': 10, 'firstHits': 10, 'secondTotal': 90, 'secondHits': 0, 'pass': false},
-    {'firstTotal': 100, 'firstHits': 30, 'secondTotal': 100, 'secondHits': 0, 'pass': true},
-    {'firstTotal': 100, 'firstHits': 29, 'secondTotal': 100, 'secondHits': 0, 'pass': false},
+    {
+      'firstTotal': 100,
+      'firstHits': 40,
+      'secondTotal': 100,
+      'secondHits': 0,
+      'pass': true
+    },
+    {
+      'firstTotal': 10,
+      'firstHits': 10,
+      'secondTotal': 90,
+      'secondHits': 0,
+      'pass': false
+    },
+    {
+      'firstTotal': 100,
+      'firstHits': 30,
+      'secondTotal': 100,
+      'secondHits': 0,
+      'pass': true
+    },
+    {
+      'firstTotal': 100,
+      'firstHits': 29,
+      'secondTotal': 100,
+      'secondHits': 0,
+      'pass': false
+    },
   ]) {
     test('新增多文件合并覆盖率判断：$scenario', () async {
       await add();
       await add(path: 'lib/second.dart');
-      final result = await gate(env: {'GATE_RECORDS': jsonEncode({
-        'lib/new.dart': {'total': scenario['firstTotal'], 'hits': scenario['firstHits']},
-        'lib/second.dart': {'total': scenario['secondTotal'], 'hits': scenario['secondHits']},
-      })});
-      expect(result.exitCode, scenario['pass'] == true ? 0 : isNot(0), reason: '${result.stderr}');
+      final result = await gate(env: {
+        'GATE_RECORDS': jsonEncode({
+          'lib/new.dart': {
+            'total': scenario['firstTotal'],
+            'hits': scenario['firstHits']
+          },
+          'lib/second.dart': {
+            'total': scenario['secondTotal'],
+            'hits': scenario['secondHits']
+          },
+        })
+      });
+      expect(result.exitCode, scenario['pass'] == true ? 0 : isNot(0),
+          reason: '${result.stderr}');
       expect(result.stdout, contains('合并覆盖率：'));
       expect(result.stdout, contains('lib/second.dart: 0/'));
     });
@@ -335,10 +372,12 @@ if mode == 'fail': sys.exit(3)
     await add();
     await add(path: 'lib/second.dart');
     await commit();
-    final result = await gate(ci: true, env: {'GATE_RECORDS': jsonEncode({
-      'lib/new.dart': {'total': 100, 'hits': 40},
-      'lib/second.dart': {'total': 100, 'hits': 0},
-    })});
+    final result = await gate(ci: true, env: {
+      'GATE_RECORDS': jsonEncode({
+        'lib/new.dart': {'total': 100, 'hits': 40},
+        'lib/second.dart': {'total': 100, 'hits': 0},
+      })
+    });
     expect(result.exitCode, 0, reason: '${result.stderr}');
     expect(result.stdout, contains('合并覆盖率：40/200 = 20.00%'));
     expect((await command()).where((v) => v.toString().endsWith('_test.dart')),
@@ -349,7 +388,8 @@ if mode == 'fail': sys.exit(3)
     await add(withTest: false);
     await commit();
     final result = await gate(ci: true, env: {
-      'CLASSIFIER_MODE': 'fail', 'GATE_TARGET': 'lib/old.dart',
+      'CLASSIFIER_MODE': 'fail',
+      'GATE_TARGET': 'lib/old.dart',
     });
     expect(result.exitCode, 0, reason: '${result.stderr}');
     expect(result.stdout, contains('按前期规则跳过覆盖率门禁'));

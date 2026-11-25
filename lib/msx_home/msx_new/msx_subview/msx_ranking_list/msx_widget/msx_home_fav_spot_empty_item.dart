@@ -98,34 +98,24 @@ class MSX_HomeFavSpotEmptyItemState extends State<MSXHomeFavSpotEmptyItem> {
     );
   }
 
-  /// 沿用原有 BTC / USDT 展示，不改写接口下发的币种名
+  /// 保留名称与报价币样式，在安全区收窄时整行省略，防止报价币独占宽度挤出卡片。
   Widget _buildPairName(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Flexible(
-          child: Text(
-            widget.bean?.baseCurrencyDisplayName ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: widget.bean?.baseCurrencyDisplayName ?? '',
             style: context.cvColors().textFirst.s14W600.copyWith(height: 1),
-            strutStyle: const StrutStyle(
-              fontSize: 14,
-              height: 1,
-              forceStrutHeight: true,
-            ),
           ),
-        ),
-        Text(
-          ' / ${widget.bean?.quoteCurrency?.toUpperCase() ?? ''}',
-          style: context.cvColors().textSecond.s12W400.copyWith(height: 1),
-          strutStyle: const StrutStyle(
-            fontSize: 14,
-            height: 1,
-            forceStrutHeight: true,
+          TextSpan(
+            text: ' / ${widget.bean?.quoteCurrency?.toUpperCase() ?? ''}',
+            style: context.cvColors().textSecond.s12W400.copyWith(height: 1),
           ),
-        ),
-      ],
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      strutStyle: const StrutStyle(fontSize: 14, height: 1, forceStrutHeight: true),
     );
   }
 

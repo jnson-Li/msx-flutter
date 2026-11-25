@@ -12,9 +12,9 @@ class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,properties: {
-          MSXCommonEvent.pageId.name : 'asset_spot',
-          MSXCommonEvent.objId.name : 'convert_small_asset_entrance',
+        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name, properties: {
+          MSXCommonEvent.pageId.name: 'asset_spot',
+          MSXCommonEvent.objId.name: 'convert_small_asset_entrance',
         });
         context.push(MSXWalletMainRouters.walletSmallAssetsExchangePagePath);
       },
@@ -25,12 +25,14 @@ class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: context.cvColors().borderSubtle, width: 0.5),
+          border:
+              Border.all(color: context.cvColors().borderSubtle, width: 0.5),
         ),
         child: Row(
           children: [
             SvgPicture.asset(
-                context.assetNoDark(MsximageAsset.assetSvgMsxHomeVajraPlaceholder),
+                context
+                    .assetNoDark(MsximageAsset.assetSvgMsxHomeVajraPlaceholder),
                 width: 24,
                 height: 24,
                 fit: BoxFit.fill),
@@ -38,7 +40,9 @@ class MSXWalletSmallAssetsToJuInWidget extends StatelessWidget {
             Expanded(
                 child: Text(context.l10n().wallet_small_assets_exchange,
                     style: context.cvColors().textFirst.s12W500)),
-            SvgPicture.asset(context.assetNoDark(MsximageAsset.assetSvgMsxWalletsIconArrowRight),
+            SvgPicture.asset(
+                context.assetNoDark(
+                    MsximageAsset.assetSvgMsxWalletsIconArrowRight),
                 colorFilter: ColorFilter.mode(
                     context.cvColors().textThird, BlendMode.srcATop)),
           ],

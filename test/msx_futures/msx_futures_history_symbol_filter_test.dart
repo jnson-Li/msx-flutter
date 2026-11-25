@@ -114,8 +114,8 @@ void main() {
       final interceptor = InterceptorsWrapper(onRequest: (request, handler) {
         if (request.uri.path == futuresMarketSymbolListPath(_rwa)) {
           configQueries.add(request);
-          handler.resolve(_gzipResponse(
-              request, [_contract(first), _contract(second)]));
+          handler.resolve(
+              _gzipResponse(request, [_contract(first), _contract(second)]));
         } else if (request.uri.path.endsWith('/symbol/coins')) {
           handler.resolve(_response(request, []));
         } else if (request.uri.path.endsWith('/account/info')) {

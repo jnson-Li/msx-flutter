@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:msx/msx_k_line/msx_widget/msx_kline_page_layout.dart';
 import 'package:dartx/dartx.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +95,11 @@ class MSXKLineMainPage extends ConsumerStatefulWidget {
     this.klineSymbolController,
     this.initPrice,
     this.enterFrom,
+    this.onEnterFullscreen,
   });
+
+  /// 同一路由内进入全屏，避免以窗口宽高代替用户的显示模式选择。
+  final VoidCallback? onEnterFullscreen;
 
   /// 市场类型 1:现货、2:U本位、3:U本位交割、4:预测合约、5:币本位、6:币本位交割、7:U本位模拟、8:币本位模拟、9:杠杆、11:股票
   final String marketType;
@@ -530,7 +535,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                 ),
               ),
         // K 线详情页主干区域：状态栏安全区下方依次放置可关闭的休市提醒横幅、顶部交易对导航栏、Tab 栏与 K 线内容区
-        body: Column(
+        body: MSXKlinePageLayout(child: Column(
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
             if (!_isStockNoticeDismissed &&
@@ -547,7 +552,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
             MSXJCAppBar(
               spaceBar: false,
               titleLeft: true,
-              titleWidth: kJCScreenUtil.screenWidth - 140,
+              titleWidth: msxKlineTitleWidth(context),
               titleWidget: _buildTitleWidget(),
               actions: [
                 MSXFavoriteButton(
@@ -584,7 +589,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
             ),
             _bottomWidget(),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -593,7 +598,6 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   Widget _buildTitleWidget() {
     final title = Row(
       children: [
-        const SizedBox(width: 12),
         Flexible(
           child:         Text(
             _marketName,
@@ -1020,30 +1024,33 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
             onDrawLine: () {
               final paramsState = ref.read(klineDrawParamsProvider.notifier);
               paramsState.updateDrawState(true);
-              _hostAppInfoApi.setApplicationRotation(true).then((value) =>
-                  SystemChrome.setPreferredOrientations([
-                    Platform.isAndroid
-                        ? DeviceOrientation.landscapeLeft
-                        : DeviceOrientation.landscapeRight
-                  ])
-              );
+              _enterFullscreen();
             },
           );
         },
         onFullScreen: () {
-          _hostAppInfoApi.setApplicationRotation(true).then((value) =>
-              SystemChrome.setPreferredOrientations([
-                Platform.isAndroid
-                    ? DeviceOrientation.landscapeLeft
-                    : DeviceOrientation.landscapeRight
-              ])
-          );
+          _enterFullscreen();
         },
         onSortIntervals: () {
           context.push(MSXRouterManifest.kLineIntervalSortPage(marketType: _marketType));
         },
       ),
     );
+  }
+
+  void _enterFullscreen() {
+    widget.onEnterFullscreen?.call();
+    // 普通手机仍请求横屏；Duo 即使忽略方向请求，也已通过父页面进入全屏。
+    _hostAppInfoApi
+        .setApplicationRotation(true)
+        .then((_) => SystemChrome.setPreferredOrientations([
+              Platform.isAndroid
+                  ? DeviceOrientation.landscapeLeft
+                  : DeviceOrientation.landscapeRight,
+            ]))
+        .onError((error, stackTrace) {
+      logger.w('Kline rotation request failed: ${error.runtimeType}');
+    });
   }
 
   /// 精度设置

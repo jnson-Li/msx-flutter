@@ -1287,9 +1287,8 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                         color: isLongTerm ? checkedColor : Colors.transparent,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isLongTerm
-                              ? checkedColor
-                              : uncheckedBorderColor,
+                          color:
+                              isLongTerm ? checkedColor : uncheckedBorderColor,
                           width: 1.2,
                         ),
                       ),
@@ -1388,10 +1387,12 @@ class _MSXXCardOpenCardPageState extends State<MSXXCardOpenCardPage> {
                     leadingCountryCode.trim().isNotEmpty) ...[
                   // 选择国籍/居住国后优先渲染本地 PNG 国旗（含 TW.png），对 XK/YT 等未内置地区对齐 Web 端 flagcdn.com 兜底加载
                   MSXCountryFlagWidget(
-                    shortName: MSXXCardOpenCardRegionHelper.resolveFlagShortName(
+                    shortName:
+                        MSXXCardOpenCardRegionHelper.resolveFlagShortName(
                       leadingCountryCode,
                     ),
-                    flagUrl: MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(
+                    flagUrl:
+                        MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(
                       leadingCountryCode,
                     ),
                     width: 20,

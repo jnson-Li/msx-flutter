@@ -144,9 +144,17 @@ void main() {
     });
 
     test('最高返佣比例以整数下发时可解析', () {
-      expect(MSXCommissionLevelHigh.fromJson({'highCommissionRate': 1}).getStringRate(), '100%');
-      expect(MSXCommissionLevelHigh.fromJson({'highCommissionRate': 0}).getStringRate(), '0%');
-      expect(MSXProfileInfo.fromJson({'highCommissionRate': 1}).highCommissionRate, 1);
+      expect(
+          MSXCommissionLevelHigh.fromJson({'highCommissionRate': 1})
+              .getStringRate(),
+          '100%');
+      expect(
+          MSXCommissionLevelHigh.fromJson({'highCommissionRate': 0})
+              .getStringRate(),
+          '0%');
+      expect(
+          MSXProfileInfo.fromJson({'highCommissionRate': 1}).highCommissionRate,
+          1);
     });
 
     test('接口未返回最高返佣时按 0% 展示', () {
@@ -379,8 +387,14 @@ void main() {
       expect(limit.spotMaxRate, isNull);
       expect(limit.futureMaxRate, isNull);
 
-      expect(MSXCommissionLimit.fromJson({'spotMaxCommissionRate': '30'}).spotMaxRate, isNull);
-      expect(MSXCommissionLimit.fromJson({'spotMaxCommissionRate': '-0.1'}).spotMaxRate, isNull);
+      expect(
+          MSXCommissionLimit.fromJson({'spotMaxCommissionRate': '30'})
+              .spotMaxRate,
+          isNull);
+      expect(
+          MSXCommissionLimit.fromJson({'spotMaxCommissionRate': '-0.1'})
+              .spotMaxRate,
+          isNull);
       expect(MSXCommissionLimit.fromJson({}).futureMaxRate, isNull);
     });
   });

@@ -55,6 +55,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
+    /// 折叠可能只改变窗口尺寸而不改变尺寸类别，仍需让当前场景重新评估方向。
+    func windowScene(_ windowScene: UIWindowScene, didUpdate previousCoordinateSpace: UICoordinateSpace,
+                     interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation,
+                     traitCollection previousTraitCollection: UITraitCollection) {
+        if #available(iOS 27.0, *),
+           (previousCoordinateSpace.bounds.size != windowScene.coordinateSpace.bounds.size ||
+            previousTraitCollection.horizontalSizeClass != windowScene.traitCollection.horizontalSizeClass ||
+            previousTraitCollection.verticalSizeClass != windowScene.traitCollection.verticalSizeClass) {
+            window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+    }
+
     /// 热启动 URL 处理：响应 Scheme 外部跳转、第三方授权回跳（如 Google SignIn）
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         for context in URLContexts {

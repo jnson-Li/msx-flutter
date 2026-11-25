@@ -383,7 +383,9 @@ class MSXJCFuturesHeadMarketWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // 币对标题按正文约束分配宽度，预留合约标签和右侧操作；
+          // 父层避让侧边状态区后不再使用全屏缓存宽度，普通手机保持原尺寸。
+          LayoutBuilder(builder: (context, constraints) => Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               /// 左侧市场名称以其图表
@@ -403,7 +405,8 @@ class MSXJCFuturesHeadMarketWidgetState
                           text: _getSymbolText(),
                           style: context.cvColors().textFirst.s18W600,
                           maxLines: 1,
-                          maxWidth: kJCScreenUtil.screenWidth - 220,
+                          maxWidth: (constraints.maxWidth - 204)
+                              .clamp(0.0, double.infinity),
                         ),
                       ),
                     ),
@@ -565,7 +568,7 @@ class MSXJCFuturesHeadMarketWidgetState
                 ),
               )
             ],
-          ),
+          )),
           // RWA 合约复用 K 线的时段文案和图标，后接涨跌幅；没有状态时仅显示涨跌幅。
           Container(
             margin: const EdgeInsets.only(top: 2),

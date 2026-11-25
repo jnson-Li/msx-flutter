@@ -10,16 +10,25 @@ class MSXTradeKlineSlot extends StatelessWidget {
     required this.builder,
     this.expanded = false,
     this.enabled = true,
+    this.expandedTrading = false,
   });
 
   final MSXJCMiniKlinePosition position;
   final MSXJCMiniKlinePosition slot;
   final bool expanded;
   final bool enabled;
+  final bool expandedTrading;
   final Widget Function(bool initiallyOpen) builder;
 
   @override
   Widget build(BuildContext context) {
+    // 展开内屏固定挂载一份完整图表，单屏偏好只影响折叠后的入口。
+    // 底部槽不再重复创建图表，也不修改调用方保存的隐藏/开合偏好。
+    if (expandedTrading) {
+      return enabled && slot == MSXJCMiniKlinePosition.top
+          ? builder(true)
+          : const SizedBox.shrink();
+    }
     // 顶部收起时隐藏整个入口；底部收起时保留标题栏，便于再次展开。
     // 不展示或市场不可用时不构建图表，切换位置后按新的入口重新初始化。
     if (!enabled ||

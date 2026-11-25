@@ -235,8 +235,7 @@ void main() {
       expect(find.text('Back'), findsOneWidget);
     });
 
-    testWidgets(
-        '审核通过后底部按钮文案为「返回」，点击会一并弹出中间绑卡路由直达保活 XCard 首页并刷新展示已绑定卡片',
+    testWidgets('审核通过后底部按钮文案为「返回」，点击会一并弹出中间绑卡路由直达保活 XCard 首页并刷新展示已绑定卡片',
         (tester) async {
       final repo = _ResultFlowFakeXCardRepository();
       Get.put(
@@ -346,8 +345,7 @@ void main() {
       expect(find.textContaining('9191'), findsOneWidget);
     });
 
-    testWidgets(
-        'MSXSimpleBindCardPage 绑卡成功点击「查看卡片」同样清空中间路由并重置选中第 1 张新卡',
+    testWidgets('MSXSimpleBindCardPage 绑卡成功点击「查看卡片」同样清空中间路由并重置选中第 1 张新卡',
         (tester) async {
       final repo = _ResultFlowFakeXCardRepository()
         ..b2cStatus = 'passed'
@@ -576,7 +574,8 @@ void main() {
                   state.extra as Map<String, dynamic>? ?? <String, dynamic>{};
               return Scaffold(
                 body: Center(
-                  child: Text('open_card_target:${openCardExtra?['cardNumber']}'),
+                  child:
+                      Text('open_card_target:${openCardExtra?['cardNumber']}'),
                 ),
               );
             },
@@ -641,8 +640,7 @@ void main() {
       expect(find.text('open_card_target:4096360000007549'), findsOneWidget);
     });
 
-    testWidgets(
-        '审核中页面底部按钮文案为「返回」，点击后弹出中间绑卡路由回到 XCard 首页并刷新展示审核中卡片与横幅',
+    testWidgets('审核中页面底部按钮文案为「返回」，点击后弹出中间绑卡路由回到 XCard 首页并刷新展示审核中卡片与横幅',
         (tester) async {
       final repo = _ResultFlowFakeXCardRepository()..b2cStatus = 'reviewing';
       Get.put(

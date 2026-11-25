@@ -140,7 +140,8 @@ void main() {
 
     expect(find.text('Fallback Title'), findsOneWidget);
     expect(find.byType(Html), findsOneWidget);
-    final detailContext = tester.element(find.byType(MSXNotificationDetailPage));
+    final detailContext =
+        tester.element(find.byType(MSXNotificationDetailPage));
     expect(find.text(Lt.of(detailContext).see_more), findsNothing);
   });
 

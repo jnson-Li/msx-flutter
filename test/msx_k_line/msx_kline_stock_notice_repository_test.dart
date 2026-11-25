@@ -134,7 +134,8 @@ void main() {
     });
 
     test('支持解析 JSON 字符串格式的 i18nContent 与 ISO 时间，并在异常或空响应时安全返回 null', () async {
-      final nowMs = DateTime.parse('2026-11-10T12:00:00Z').millisecondsSinceEpoch;
+      final nowMs =
+          DateTime.parse('2026-11-10T12:00:00Z').millisecondsSinceEpoch;
       final item = MSXKlineStockNoticeRepository.parseActiveNotice(
         <String, dynamic>{
           'records': <Map<String, dynamic>>[

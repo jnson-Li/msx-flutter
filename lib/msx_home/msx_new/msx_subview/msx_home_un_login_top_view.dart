@@ -116,48 +116,52 @@ class MSXHomeUnLoginTopViewState extends State<MSXHomeUnLoginTopView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () {
-                        _trackGuidedTasksSignupClick('LogIn');
-                        pushToLogin();
-                      },
-                      child: Container(
-                        width: 157,
-                        alignment: AlignmentDirectional.center,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: MSXColors.light().bgInput,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          context.l10n().partner_jc_login,
-                          style: context.cvColors().colorBlack.s14W500,
+                    Flexible(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () {
+                          _trackGuidedTasksSignupClick('LogIn');
+                          pushToLogin();
+                        },
+                        child: Container(
+                          width: 157,
+                          alignment: AlignmentDirectional.center,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: MSXColors.light().bgInput,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            context.l10n().partner_jc_login,
+                            style: context.cvColors().colorBlack.s14W500,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 21),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () {
-                        _trackSignUpHintClick();
-                        _trackGuidedTasksSignupClick('SignUp');
-                        MSXLoginRouters.startRegisterPage(context);
-                      },
-                      child: Container(
-                        width: 157,
-                        alignment: AlignmentDirectional.center,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: context.cvColors().main,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          context.l10n().jc_register,
-                          style: context.cvColors().colorBlack.s14W500,
+                    Flexible(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () {
+                          _trackSignUpHintClick();
+                          _trackGuidedTasksSignupClick('SignUp');
+                          MSXLoginRouters.startRegisterPage(context);
+                        },
+                        child: Container(
+                          width: 157,
+                          alignment: AlignmentDirectional.center,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: context.cvColors().main,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            context.l10n().jc_register,
+                            style: context.cvColors().colorBlack.s14W500,
+                          ),
                         ),
                       ),
-                    )
+                    ),
                   ],
                 ),
               ],

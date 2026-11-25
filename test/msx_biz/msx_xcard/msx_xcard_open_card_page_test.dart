@@ -615,7 +615,8 @@ void main() {
       expect(ctrl.isSubmitting.value, isFalse);
       expect(step2LoadingFinder, findsNothing);
       expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
-      expect(tester.widget<ElevatedButton>(submitBtnFinder).onPressed, isNotNull);
+      expect(
+          tester.widget<ElevatedButton>(submitBtnFinder).onPressed, isNotNull);
       expect(submittedCard, isNull);
 
       // 3. 再次点击提交并成功返回：loading 结束后触发成功回调
@@ -682,8 +683,7 @@ void main() {
       );
     });
 
-    testWidgets('证件到期时间右侧“长期”勾选支持浅色/深色双主题样式、禁用日期选择并顺延 30 年提交',
-        (tester) async {
+    testWidgets('证件到期时间右侧“长期”勾选支持浅色/深色双主题样式、禁用日期选择并顺延 30 年提交', (tester) async {
       Map<String, dynamic>? capturedPayload;
       String? submittedCard;
       final repo = MSXXCardRepository(
@@ -840,8 +840,7 @@ void main() {
       expect(capturedPayload!.containsKey('expiryLongTerm'), isFalse);
     });
 
-    testWidgets('选择中国台湾(TW)国籍与居住国后，表单选择框使用内置 TW.png 展示国旗图标',
-        (tester) async {
+    testWidgets('选择中国台湾(TW)国籍与居住国后，表单选择框使用内置 TW.png 展示国旗图标', (tester) async {
       final repo = MSXXCardRepository(
         postHandler: (
             {required String path, Map<String, dynamic>? data}) async {
@@ -912,7 +911,8 @@ void main() {
       );
     });
 
-    testWidgets('选择 Kosovo(XK) 与 Mayotte(YT) 后，开卡页国籍与居住国选择框均挂载 Web 同源 flagcdn 国旗兜底',
+    testWidgets(
+        '选择 Kosovo(XK) 与 Mayotte(YT) 后，开卡页国籍与居住国选择框均挂载 Web 同源 flagcdn 国旗兜底',
         (tester) async {
       final repo = MSXXCardRepository(
         postHandler: (

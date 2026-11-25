@@ -78,6 +78,41 @@ void main() {
       expect(top, closeTo(tops.first, 0.01));
     }
   });
+  testWidgets('Duo账户侧栏使用自然行高，中文英文名称不受固定Tab行高裁切', (tester) async {
+    const titles = ['现货', '合约', 'RWA现货', 'RWA合约'];
+    await _mount(
+      tester,
+      MSXJCTabController(
+        duoSidebar: true,
+        titles: titles,
+        tabPages: [for (final _ in titles) const SizedBox.shrink()],
+        callback: (_) {},
+      ),
+      size: const Size(1100, 700),
+      height: 600,
+    );
+    expect(find.byType(ListTile), findsNWidgets(4));
+    for (final title in titles) {
+      final text = tester.widget<Text>(find.text(title));
+      expect(text.strutStyle, isNull, reason: title);
+      expect(text.maxLines, isNull, reason: title);
+      expect(text.softWrap, isTrue, reason: title);
+      expect(text.style?.fontSize, 16, reason: title);
+      expect(text.style?.height, 1.4, reason: title);
+      final rect = tester.getRect(find.text(title));
+      final tile = tester.getRect(find.ancestor(
+          of: find.text(title), matching: find.byType(ListTile)));
+      expect(rect.top, greaterThanOrEqualTo(tile.top));
+      expect(rect.bottom, lessThanOrEqualTo(tile.bottom));
+    }
+    await tester.tap(find.text('RWA合约'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ListTile>(find.byType(ListTile).last).selected,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 /// 行情文字 Tab 需要 TabController，用最小宿主承载。
@@ -107,24 +142,35 @@ class _QuotaTabHostState extends State<_QuotaTabHost>
   }
 }
 
-Future<void> _mount(WidgetTester tester, Widget child) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<void> _mount(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(390, 844),
+  double height = 120,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(MSXAppTheme(
-    theme: MSXAppThemeData.light(),
-    child: MaterialApp(
-      theme: MSXJCThemeData.light,
-      locale: const Locale('zh', 'CN'),
-      localizationsDelegates: Lt.localizationsDelegates,
-      supportedLocales: Lt.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-        child: child!,
+  await tester.pumpWidget(
+    MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        theme: MSXJCThemeData.light,
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.noScaling),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SizedBox(height: height, child: child),
+        ),
       ),
-      home: Scaffold(body: SizedBox(height: 120, child: child)),
     ),
-  ));
+  );
   await tester.pump();
 }

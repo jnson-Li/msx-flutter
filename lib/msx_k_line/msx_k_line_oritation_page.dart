@@ -20,10 +20,21 @@ class MSXKlineSymbolController extends ChangeNotifier {
   }
 }
 
-/// 支持横竖屏样式
+/// 显式切换详情与全屏；窗口旋转和折叠不替代用户的模式选择。
 class MSXKlineOrientationPage extends StatefulWidget {
-  const MSXKlineOrientationPage(
-      {super.key, required this.marketType, required this.symbol, this.initPrice, this.enterFrom});
+  const MSXKlineOrientationPage({
+    super.key,
+    required this.marketType,
+    required this.symbol,
+    this.initPrice,
+    this.enterFrom,
+    this.mainPageBuilder,
+    this.fullscreenPageBuilder,
+  });
+
+  /// 页面组合边界：测试保留真实模式切换，隔离行情及原生绘图依赖。
+  final Widget Function(VoidCallback enterFullscreen)? mainPageBuilder;
+  final Widget Function(VoidCallback exitFullscreen)? fullscreenPageBuilder;
 
   /// 市场类型 1:现货、2:U本位、3:U本位交割、4:预测合约、5:币本位、6:币本位交割、7:U本位模拟、8:币本位模拟、9:杠杆
   final String marketType;
@@ -42,6 +53,7 @@ class MSXKlineOrientationPage extends StatefulWidget {
 
 class MSX_KlineOrientationPageState extends State<MSXKlineOrientationPage> {
   final MSXKlineSymbolController _symbolController = MSXKlineSymbolController();
+  bool _fullscreen = false;
 
   @override
   void initState() {
@@ -51,29 +63,33 @@ class MSX_KlineOrientationPageState extends State<MSXKlineOrientationPage> {
 
   @override
   void dispose() {
-    super.dispose();
+    _symbolController.dispose();
     hostAppRepository.enableNativePopGestureIOS();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return OrientationBuilder(
-      builder: (BuildContext context, Orientation orientation) {
-        if (orientation == Orientation.portrait) {
-          return MSXKLineMainPage(
-              marketType: widget.marketType,
-              symbol: widget.symbol,
-              initPrice: widget.initPrice,
-              enterFrom: widget.enterFrom,
-              klineSymbolController: _symbolController,
+    // Duo 的窗口可能始终宽于高。全屏是用户选择，进入/退出均不依赖系统旋转成功。
+    void enter() => setState(() => _fullscreen = true);
+    void exit() => setState(() => _fullscreen = false);
+    if (_fullscreen) {
+      return widget.fullscreenPageBuilder?.call(exit) ??
+          MSXKLineFullscreenPage(
+            marketType: widget.marketType,
+            symbol: widget.symbol,
+            klineSymbolController: _symbolController,
+            onExitFullscreen: exit,
           );
-        } else {
-          return MSXKLineFullscreenPage(
-              marketType: widget.marketType,
-              symbol: widget.symbol,
-              klineSymbolController: _symbolController);
-        }
-      },
-    );
+    }
+    return widget.mainPageBuilder?.call(enter) ??
+        MSXKLineMainPage(
+          marketType: widget.marketType,
+          symbol: widget.symbol,
+          initPrice: widget.initPrice,
+          enterFrom: widget.enterFrom,
+          klineSymbolController: _symbolController,
+          onEnterFullscreen: enter,
+        );
   }
 }

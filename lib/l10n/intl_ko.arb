@@ -10674,5 +10674,7 @@
     "corporate_action_shares_unit": "주",
     "corporate_action_filter_event_type": "이벤트 유형",
     "corporate_action_filter_dividend": "배당",
-    "corporate_action_detail_withholding_rate_unknown": "원천징수세율"
+    "corporate_action_detail_withholding_rate_unknown": "원천징수세율",
+    "market_preview_select_hint": "왼쪽에서 거래쌍을 선택하면 차트가 표시됩니다",
+    "xcard_transaction_preview_hint": "목록에서 거래를 선택하면 상세 내용을 볼 수 있습니다."
 }

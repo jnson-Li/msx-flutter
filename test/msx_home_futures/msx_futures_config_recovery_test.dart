@@ -149,11 +149,18 @@ void main() {
         .readAsStringSync();
     expect(source, contains('await refreshTradingData();'));
     expect(source, contains('_connectivitySubscription?.cancel()'));
-    expect(source, contains('if (_hasUsableConfig) MSXTradeKlineSlot('));
-    final chartStart = source.indexOf('Widget _buildBottomMiniKline()');
-    final chartEnd = source.indexOf('\n  }\n', chartStart);
-    expect(source.substring(chartStart, chartEnd),
-        contains('if (!_hasUsableConfig) return const SizedBox.shrink();'));
+    for (final chart in ['_buildDuoChart', '_buildBottomMiniKline']) {
+      final chartStart = source.indexOf('Widget $chart(');
+      final chartEnd = source.indexOf('\n  }\n', chartStart);
+      expect(
+        source.substring(chartStart, chartEnd),
+        matches(RegExp(
+          r'if\s*\(!_hasUsableConfig\)\s*return const SizedBox\.shrink\(\);'
+          r'\s*return MSXTradeKlineSlot\(',
+        )),
+        reason: chart,
+      );
+    }
     final fundingStart = source.indexOf('void _fetchFundRate()');
     final fundingEnd = source.indexOf('\n  }\n', fundingStart);
     expect(source.substring(fundingStart, fundingEnd),

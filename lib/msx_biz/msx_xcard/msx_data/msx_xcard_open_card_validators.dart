@@ -232,9 +232,8 @@ class MSXXCardOpenCardValidators {
     final targetYear = current.year + 30;
     final targetMonth = current.month;
     final maxDayInTargetMonth = DateTime(targetYear, targetMonth + 1, 0).day;
-    final targetDay = current.day <= maxDayInTargetMonth
-        ? current.day
-        : maxDayInTargetMonth;
+    final targetDay =
+        current.day <= maxDayInTargetMonth ? current.day : maxDayInTargetMonth;
     final y = targetYear.toString().padLeft(4, '0');
     final m = targetMonth.toString().padLeft(2, '0');
     final d = targetDay.toString().padLeft(2, '0');

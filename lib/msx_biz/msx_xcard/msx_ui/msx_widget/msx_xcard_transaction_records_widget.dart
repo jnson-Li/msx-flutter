@@ -5,14 +5,17 @@ import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_transaction_recor
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_pagination_widget.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_tabs_widget.dart';
+import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_transaction_preview.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 class MSXXCardTransactionRecordsWidget extends StatefulWidget {
   final String cardNo;
+  final ValueChanged<MSXXCardTransactionPreviewData>? onTransactionSelected;
 
   const MSXXCardTransactionRecordsWidget({
     Key? key,
     required this.cardNo,
+    this.onTransactionSelected,
   }) : super(key: key);
 
   @override
@@ -62,7 +65,16 @@ class _MSXXCardTransactionRecordsWidgetState
               itemCount: _controller.records.length,
               itemBuilder: (context, index) {
                 final record = _controller.records[index];
-                return _buildTransactionRecordItem(context, record);
+                final preview =
+                    MSXXCardTransactionPreviewData.fromRecord(record);
+                final item =
+                    _buildTransactionRecordItem(context, record, preview);
+                final onSelected = widget.onTransactionSelected;
+                if (onSelected == null) return item;
+                return Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(onTap: () => onSelected(preview), child: item),
+                );
               },
             ),
           ),
@@ -79,31 +91,31 @@ class _MSXXCardTransactionRecordsWidgetState
   }
 
   Widget _buildTransactionRecordItem(
-      BuildContext context, Map<String, dynamic> record) {
-    final status = record['status']?.toString() ?? 'success';
-    String statusText;
+    BuildContext context,
+    Map<String, dynamic> record,
+    MSXXCardTransactionPreviewData preview,
+  ) {
+    final status = preview.status;
+    final statusText = preview.statusLabel(context);
     Color statusBgColor;
     Color statusTextColor;
     final isDark = Get.isDarkMode;
 
     if (status == 'processing') {
-      statusText = context.l10n().msx_pay_in_progress;
       statusBgColor =
           isDark ? const Color(0xFF33373D) : const Color(0xFFF2F4F6);
       statusTextColor = const Color(0xFF87909F);
     } else if (status == 'fail') {
-      statusText = context.l10n().failed;
       statusBgColor =
           isDark ? const Color(0xFF381015) : const Color(0xFFFEF2F2);
       statusTextColor = const Color(0xFFEF4444);
     } else {
-      statusText = context.l10n().xcard_success;
       statusBgColor =
           isDark ? const Color(0xFF022B1B) : const Color(0xFFF0FDF4);
       statusTextColor = const Color(0xFF22C55E);
     }
 
-    final typeText = _getTypeText(context, record['type']);
+    final typeText = preview.typeLabel(context);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 0.0),
@@ -320,22 +332,6 @@ class _MSXXCardTransactionRecordsWidgetState
       if (parts.isEmpty) return '-';
       if (parts.length == 1) return parts[0];
       return '* ${parts[parts.length - 1]}';
-    }
-  }
-
-  String _getTypeText(BuildContext context, dynamic type) {
-    final typeInt = int.tryParse(type?.toString() ?? '');
-    switch (typeInt) {
-      case 1:
-        return context.l10n().xcard_apply_title;
-      case 2:
-        return context.l10n().commonall_column_tab_receive;
-      case 4:
-        return context.l10n().futures_deduction;
-      case 7:
-        return context.l10n().send;
-      default:
-        return '-';
     }
   }
 }

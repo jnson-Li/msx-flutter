@@ -693,12 +693,8 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
   Widget _buildEmptyView(int tabIndex) {
     // 推荐币网格：与行情自选空态一致，2 列、卡片高 86、间距 8
     const col = 2;
-    final screenWidth = MediaQuery.of(context).size.width;
-    const hPadding = 0.0;
     const spacing = MSXUIConstants.px_8;
     const fixedHeight = MSXUIConstants.px_86;
-    final itemWidth = (screenWidth - 16 * 2 - hPadding * 2 - spacing) / col;
-    final aspectRatio = itemWidth / fixedHeight;
     int count;
     if (tabIndex == 0) {
       count = logic.spotOptionListData.length;
@@ -722,11 +718,12 @@ class MSX_RankingListFavoritesState extends State<MSXRankingListFavorites>
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
             shrinkWrap: true,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            // 与行情推荐卡片一致：宽度适应正文，高度不随侧边安全区收窄而压缩。
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: col,
               crossAxisSpacing: spacing,
               mainAxisSpacing: spacing,
-              childAspectRatio: aspectRatio,
+              mainAxisExtent: fixedHeight,
             ),
             itemCount: count,
             itemBuilder: (context, index) {

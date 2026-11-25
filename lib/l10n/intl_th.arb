@@ -10688,5 +10688,7 @@
     "corporate_action_shares_unit": "หุ้น",
     "corporate_action_filter_event_type": "ประเภทเหตุการณ์",
     "corporate_action_filter_dividend": "เงินปันผล",
-    "corporate_action_detail_withholding_rate_unknown": "ภาษี ณ ที่จ่าย"
+    "corporate_action_detail_withholding_rate_unknown": "ภาษี ณ ที่จ่าย",
+    "market_preview_select_hint": "เลือกคู่เทรดทางด้านซ้ายเพื่อดูกราฟ",
+    "xcard_transaction_preview_hint": "เลือกรายการธุรกรรมจากรายการเพื่อดูรายละเอียด"
 }

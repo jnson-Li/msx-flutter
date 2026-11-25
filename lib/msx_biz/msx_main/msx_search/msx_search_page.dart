@@ -144,6 +144,11 @@ class MSXSearchPageState extends State<MSXSearchPage>
 
   List<String> tabTitles = [];
 
+  /// 行情仓库统一从此处创建，布局测试可替换为离线仓库，避免触发真实 WS。
+  @protected
+  MSXTickersRepo createSpotTickersRepository({String? scope}) =>
+      MSXSpotTickersRepos(delegate: this, scope: scope);
+
   void _startWsFollow() {
     _tickersSpotRepository.startTickerFollow();
     _tickersRwaRepository.startTickerFollow();
@@ -160,9 +165,8 @@ class MSXSearchPageState extends State<MSXSearchPage>
   @override
   void initState() {
     super.initState();
-    _tickersSpotRepository = MSXSpotTickersRepos(delegate: this);
-    _tickersRwaRepository = MSXSpotTickersRepos(
-      delegate: this,
+    _tickersSpotRepository = createSpotTickersRepository();
+    _tickersRwaRepository = createSpotTickersRepository(
       scope: msxRwaSpotTickersScope,
     );
     _futuresTickers = MSXSearchFuturesTickers(onChanged: _refreshFuturesQuotes);
@@ -237,8 +241,13 @@ class MSXSearchPageState extends State<MSXSearchPage>
             onChanged: (text) => _searchTextChanged(text),
           ),
         ),
-        body:
-            controller.text.trim().isEmpty ? _buildSearchTop() : _buildSearchResult(),
+        // 热门列表与搜索结果共用左右安全边界，避免报价和收藏被侧边状态区遮挡；
+        // 顶部由 AppBar 处理，底部及键盘行为沿用原布局。
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: controller.text.trim().isEmpty ? _buildSearchTop() : _buildSearchResult(),
+        ),
       ),
     );
   }

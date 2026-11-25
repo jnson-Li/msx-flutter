@@ -55,8 +55,7 @@ void main() {
       expect(confirmed, isTrue);
     });
 
-    testWidgets('证件类型选择弹窗对齐 Web 四类枚举，未预选时确定按钮禁用且仅香港籍开放 HKID',
-        (tester) async {
+    testWidgets('证件类型选择弹窗对齐 Web 四类枚举，未预选时确定按钮禁用且仅香港籍开放 HKID', (tester) async {
       String? selectedResult;
       String currentNationality = 'HK';
       await tester.pumpWidget(

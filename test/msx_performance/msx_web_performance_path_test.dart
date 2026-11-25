@@ -64,8 +64,9 @@ void main() {
         msxSanitizedWebPerformancePath(
             'https://h5.example/token/home/preipo;session=fixture'),
         '/unknown');
-    expect(msxSanitizedWebPerformancePath(
-        'https://h5.example/preipo;session=fixture/detail/123'),
+    expect(
+        msxSanitizedWebPerformancePath(
+            'https://h5.example/preipo;session=fixture/detail/123'),
         '/preipo/detail/123');
     expect(msxSanitizedWebPerformancePath('https://h5.example/fixture-name'),
         '/unknown');

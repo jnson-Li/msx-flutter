@@ -5,7 +5,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_repository/msx_glo
 
 void main() {
   group('MSXXCardOpenCardValidators 字段格式化与校验单元测试', () {
-    test('englishNameError、asciiTextError、streetError、mobileError、zipError 与证件号严格对齐 Web',
+    test(
+        'englishNameError、asciiTextError、streetError、mobileError、zipError 与证件号严格对齐 Web',
         () {
       // 1. 英文姓/名：必填 + 字母开头 + 字母/空格/'/- + 最长 50 位
       expect(
@@ -94,7 +95,8 @@ void main() {
       );
 
       // 3. 街道地址：必填 + 长度 1-40 位
-      expect(MSXXCardOpenCardValidators.streetError(''), 'error_street_required');
+      expect(
+          MSXXCardOpenCardValidators.streetError(''), 'error_street_required');
       expect(MSXXCardOpenCardValidators.streetError('Short'), isNull);
       expect(
         MSXXCardOpenCardValidators.streetError('123 Nathan Road Kowloon'),
@@ -107,14 +109,16 @@ void main() {
       );
 
       // 4. 手机区号与国家/地区手机号格式
-      expect(MSXXCardOpenCardValidators.areaCodeError(''), 'error_area_required');
+      expect(
+          MSXXCardOpenCardValidators.areaCodeError(''), 'error_area_required');
       expect(
         MSXXCardOpenCardValidators.areaCodeError('+12345'),
         'error_area_format',
       );
       expect(MSXXCardOpenCardValidators.areaCodeError('+852'), isNull);
 
-      expect(MSXXCardOpenCardValidators.mobileError(''), 'error_mobile_required');
+      expect(
+          MSXXCardOpenCardValidators.mobileError(''), 'error_mobile_required');
       expect(
         MSXXCardOpenCardValidators.mobileError('91234567', phoneRegion: 'HK'),
         isNull,
@@ -318,8 +322,7 @@ void main() {
       );
     });
 
-    test('normalizeFieldValue 对齐 Web：仅清洗手机号数字与截断证件号 64 位，其余字段保留原输入供实时报错',
-        () {
+    test('normalizeFieldValue 对齐 Web：仅清洗手机号数字与截断证件号 64 位，其余字段保留原输入供实时报错', () {
       expect(
         MSXXCardOpenCardValidators.normalizeFieldValue(
           'mobile',

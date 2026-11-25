@@ -21,6 +21,13 @@ import GoogleSignIn
 //import LeakEyeLib
 //#endif
 
+// 宽高均为 regular 的内屏允许自然旋转，紧凑窗口沿用竖屏策略。
+enum MSXAdaptiveWindowOrientation {
+    static func allowsAdaptiveRotation(isRegularWidth: Bool, isRegularHeight: Bool) -> Bool {
+        return isRegularWidth && isRegularHeight
+    }
+}
+
 var newUserInfo = [AnyHashable: Any]();
 public let PushNoticationHandlerName = "PushNoticationHandlerName"
 
@@ -168,9 +175,15 @@ class AppDelegate: FlutterAppDelegate {
     override func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         if self.allowRotation {
             return UIInterfaceOrientationMask.landscapeRight
-        } else {
-            return UIInterfaceOrientationMask.portrait
         }
+        // 显式全屏横屏仍优先；仅新系统可调整的宽内屏解除固定竖屏，避免展开后内容侧转。
+        if #available(iOS 27.0, *), let traits = window?.windowScene?.traitCollection,
+           MSXAdaptiveWindowOrientation.allowsAdaptiveRotation(
+               isRegularWidth: traits.horizontalSizeClass == .regular,
+               isRegularHeight: traits.verticalSizeClass == .regular) {
+            return .allButUpsideDown
+        }
+        return UIInterfaceOrientationMask.portrait
     }
 
     override func applicationDidBecomeActive(_ application: UIApplication) {

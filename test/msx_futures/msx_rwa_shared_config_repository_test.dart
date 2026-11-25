@@ -50,17 +50,20 @@ void main() {
   });
 
   for (final market in [_ordinary, MSXKlineMarketType.cType, _rwa]) {
-    test('directory ${market.name} shares TTL, replaces removed symbols and retries', () async {
+    test(
+        'directory ${market.name} shares TTL, replaces removed symbols and retries',
+        () async {
       var now = DateTime(2026);
       var calls = 0;
       var fail = false;
       var symbols = [_symbol()];
-      final repository = MSXFuturesMarketDataRepository(clock: () => now,
+      final repository = MSXFuturesMarketDataRepository(
+          clock: () => now,
           loader: (_) async {
-        calls++;
-        if (fail) throw StateError('offline');
-        return symbols;
-      });
+            calls++;
+            if (fail) throw StateError('offline');
+            return symbols;
+          });
       await repository.load(market);
       await repository.resolve(market, 'aapl_usdt');
       expect(calls, 1);

@@ -222,8 +222,7 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
     final precheck = state.precheckResult;
     final isBlocked = precheck != null && !precheck.canConfirm;
     // 未开启 2FA：设计稿以“未绑定谷歌验证器 + 去绑定”的禁用输入框展示，而不是整块阻断提示。
-    final gaNotBound =
-        isBlocked && _blockReason(precheck) == '2fa_not_enabled';
+    final gaNotBound = isBlocked && _blockReason(precheck) == '2fa_not_enabled';
     final verification = precheck?.securityVerification;
     final needs2FA = verification != null &&
         verification.required &&
@@ -319,7 +318,8 @@ class _MSXWebGameTransferSheetState extends State<MSXWebGameTransferSheet> {
                 ImagesIconAsset.assetSvgClose,
                 width: 16,
                 height: 16,
-                colorFilter: ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+                colorFilter:
+                    ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
               ),
             ),
           ),

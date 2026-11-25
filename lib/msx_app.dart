@@ -1,3 +1,4 @@
+import 'package:msx/msx_widgets/msx_page_spacing.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
@@ -137,26 +138,29 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
                 : ThemeMode.light,
             theme: MSXJCThemeData.light,
             builder: (context, child) {
-              return MSXAppRefreshWidget(
-                child: FlutterEasyLoading(
-                  child: MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: TextScaler.noScaling),
-                    child: ShowCaseWidget(builder: (context) {
-                      return Stack(
-                        children: [
-                          child ?? Container(),
-                          Visibility(
-                            visible: _showLottie,
-                            child: Container(
-                              alignment: Alignment.centerLeft,
-                              color: context.cvColors().bgFirst,
-                              child: _lottie,
+              // 在页面与弹层消费安全区前记录当前窗口侧边信息，不改变业务组件及其状态。
+              return MSXPageSpacingScope(
+                child: MSXAppRefreshWidget(
+                  child: FlutterEasyLoading(
+                    child: MediaQuery(
+                      data: MediaQuery.of(context)
+                          .copyWith(textScaler: TextScaler.noScaling),
+                      child: ShowCaseWidget(builder: (context) {
+                        return Stack(
+                          children: [
+                            child ?? Container(),
+                            Visibility(
+                              visible: _showLottie,
+                              child: Container(
+                                alignment: Alignment.centerLeft,
+                                color: context.cvColors().bgFirst,
+                                child: _lottie,
+                              ),
                             ),
-                          ),
-                        ],
-                      );
-                    }),
+                          ],
+                        );
+                      }),
+                    ),
                   ),
                 ),
               );

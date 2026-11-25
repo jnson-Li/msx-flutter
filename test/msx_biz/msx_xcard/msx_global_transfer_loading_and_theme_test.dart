@@ -558,7 +558,8 @@ void main() {
         final moreContainer = tester.widget<Container>(
           find.ancestor(of: moreFinder, matching: find.byType(Container)).first,
         );
-        expect((moreContainer.decoration as BoxDecoration).color, expectedMoreBg);
+        expect(
+            (moreContainer.decoration as BoxDecoration).color, expectedMoreBg);
 
         final approvedText = tester.widget<Text>(find.text('通过').first);
         expect(approvedText.style?.color, expectedApprovedText);

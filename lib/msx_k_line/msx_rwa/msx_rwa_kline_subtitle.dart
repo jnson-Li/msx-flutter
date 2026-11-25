@@ -36,38 +36,34 @@ class MSXRwaKlineSubtitleRow extends StatelessWidget {
     if (!sessionLoading && !nameLoading && !showSession && !showName) {
       return const SizedBox.shrink();
     }
-    // 和第二行正式内容对齐：左边距 12，时段和公司名间隔 4。
-    return Padding(
-      padding: const EdgeInsets.only(left: 12),
-      child: Row(
-        children: [
-          if (sessionLoading)
-            const _MSXRwaKlineSubtitleSkeleton(
-              key: sessionSkeletonKey,
-              width: 46,
-              height: 16,
-            )
-          else if (showSession)
-            session!,
-          if ((sessionLoading || showSession) && (nameLoading || showName))
-            const SizedBox(width: 4),
-          if (nameLoading)
-            const _MSXRwaKlineSubtitleSkeleton(
-              key: nameSkeletonKey,
-              width: 36,
-              height: 12,
-            )
-          else if (showName)
-            Flexible(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.cvColors().textSecond.s10W400,
-              ),
+    return Row(
+      children: [
+        if (sessionLoading)
+          const _MSXRwaKlineSubtitleSkeleton(
+            key: sessionSkeletonKey,
+            width: 46,
+            height: 16,
+          )
+        else if (showSession)
+          session!,
+        if ((sessionLoading || showSession) && (nameLoading || showName))
+          const SizedBox(width: 4),
+        if (nameLoading)
+          const _MSXRwaKlineSubtitleSkeleton(
+            key: nameSkeletonKey,
+            width: 36,
+            height: 12,
+          )
+        else if (showName)
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.cvColors().textSecond.s10W400,
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

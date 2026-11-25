@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
+import 'package:msx/msx_single_webview/msx_widget/msx_webview_appbar.dart';
 import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 
 const _contentKey = ValueKey('web-content');
@@ -111,6 +114,135 @@ void main() {
 
     expect(tester.getRect(find.byKey(_contentKey)),
         const Rect.fromLTRB(59, 0, 741, 600));
+  });
+
+  testWidgets('普通单屏网页关闭横向安全区时保持原铺满布局', (tester) async {
+    await tester.pumpWidget(_host(
+      platform: TargetPlatform.iOS,
+      padding: const EdgeInsets.only(left: 59, right: 59),
+      horizontalSafeArea: false,
+    ));
+    expect(tester.getRect(find.byKey(_contentKey)),
+        const Rect.fromLTRB(0, 0, 800, 600));
+  });
+
+  testWidgets('H5自绘返回完整点击区避让Duo圆角，显隐和全屏切换保留网页挂载', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    for (final size in [const Size(1100, 700), const Size(390, 844)]) {
+      tester.view.physicalSize = size;
+      for (final inset in [
+        EdgeInsets.zero,
+        const EdgeInsets.only(top: 59, bottom: 34),
+        const EdgeInsets.only(left: 64, right: 84)
+      ]) {
+        var hidden = true;
+        var full = false;
+        late StateSetter update;
+        await tester.pumpWidget(
+            MaterialApp(home: StatefulBuilder(builder: (context, setState) {
+          update = setState;
+          return MediaQuery(
+            data:
+                MediaQueryData(size: size, padding: inset, viewPadding: inset),
+            child: ClipRRect(
+                borderRadius: BorderRadius.circular(size.width >= 840 || inset.top >= 44 ? 64 : 0),
+                child: MSXWebViewScaffold(
+                  hideNavigationBar: hidden, fullScreen: full,
+                  horizontalSafeArea: true,
+                  resizeToAvoidBottomInset: false,
+                  appBar: AppBar(),
+                  // 仅隔离原生网页，验证同一容器对左上角 H5 按钮的可用矩形。
+                  child: SizedBox.expand(
+                      key: _contentKey,
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: GestureDetector(
+                            key: const ValueKey('h5-back'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => taps++,
+                            child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(Icons.arrow_back))),
+                      )),
+                )),
+          );
+        })));
+        final element = tester.element(find.byKey(_contentKey));
+        final back = tester.getRect(find.byKey(const ValueKey('h5-back')));
+        expect(back.left, inset.left + (size.width >= 840 ? 24 : 0));
+        expect(back.top, inset.top + (size.width >= 840 ? 16 : 0));
+        final before = taps;
+        for (final point in [
+          back.topLeft + const Offset(2, 2),
+          back.topRight + const Offset(-2, 2),
+          back.bottomLeft + const Offset(2, -2),
+          back.bottomRight - const Offset(2, 2)
+        ]) {
+          await tester.tapAt(point);
+          await tester.pump();
+        }
+        expect(taps, before + 4);
+        update(() => hidden = false);
+        await tester.pump();
+        expect(tester.element(find.byKey(_contentKey)), same(element));
+        expect(tester.getTopLeft(find.byKey(_contentKey)),
+            Offset(inset.left, inset.top + kToolbarHeight));
+        update(() {
+          hidden = true;
+          full = true;
+        });
+        await tester.pump();
+        expect(tester.element(find.byKey(_contentKey)), same(element));
+        expect(
+            tester.getTopLeft(find.byKey(_contentKey)), Offset(inset.left, 0));
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('真实WebView原生导航高度与公共导航一致，正文不覆盖返回点击区', (tester) async {
+    final controller = MSXWebViewController.withoutPlatformView();
+    Get.put<MSXWebViewController>(controller);
+    addTearDown(Get.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 700);
+    addTearDown(tester.view.reset);
+    for (final safe in [true, false]) {
+      controller.safeArea.value = safe;
+      const inset = EdgeInsets.only(top: 24, left: 64, right: 84);
+      await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+        data: const MediaQueryData(
+            size: Size(1100, 700), padding: inset, viewPadding: inset),
+        child: MSXWebViewScaffold(
+          hideNavigationBar: false,
+          fullScreen: false,
+          horizontalSafeArea: safe,
+          resizeToAvoidBottomInset: false,
+          appBar: MSXWebViewAppBar(),
+          child: const SizedBox.expand(key: _contentKey),
+        ),
+      )));
+      await tester.pumpAndSettle();
+      final back =
+          tester.getRect(find.byKey(const ValueKey('msx-app-bar-back')));
+      final body = tester.getRect(find.byKey(_contentKey));
+      expect(
+          tester
+              .widget<MSXWebViewAppBar>(find.byType(MSXWebViewAppBar))
+              .preferredSize
+              .height,
+          60);
+      expect(back.height, 44);
+      expect(back.top, inset.top + 16);
+      expect(back.left, greaterThanOrEqualTo(inset.left + 24));
+      expect(back.bottom, lessThanOrEqualTo(body.top));
+      expect(body.top, inset.top + 60);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   group('页面级状态栏样式', () {

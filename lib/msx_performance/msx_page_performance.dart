@@ -88,8 +88,8 @@ class MSXPagePerformance with WidgetsBindingObserver {
     }
     if (onFinished == null) return null;
     // 调试看板沿用同一计时和生命周期，可以独立于 Firebase 采集。
-    final load = MSXPageLoad._(this, page, kind,
-        onFinished: onFinished, upload: false);
+    final load =
+        MSXPageLoad._(this, page, kind, onFinished: onFinished, upload: false);
     _active.add(load);
     return load;
   }

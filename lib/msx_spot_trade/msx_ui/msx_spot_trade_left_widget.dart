@@ -932,48 +932,50 @@ class MSXSpotTradeLeftWidgetState
 
   //滑块
   Widget _customSlider() {
-    var screenWidth = (MediaQuery.of(context).size.width - 32) * 99 / 176;
-    var sliderWidth = screenWidth.toDecimalString(
-            minDigits: 0, scale: 0, isNeedGroupSeparator: false) ??
-        '0';
-    return Container(
-      height: 50,
-      color: context.cvColors().bgFirst,
-      child: MSXJCDiamondNodeSlisder(
-        key: _slisderStateKey,
-        isShowBubble: true,
-        bubbleUnit: '%',
-        width: double.parse(sliderWidth),
-        onTapEnd: (value) {
-          isSliding = false;
-        },
-        valueChanged: (value) {
-          isSliding = true;
-          FocusScope.of(context).unfocus();
-          if (value != 0) {
-            warehouseCalculation(value);
-          } else {
-            controllerAmount.text = '';
-            _mathEstimatedFee();
-          }
-          if (_orderType == MSXSpotDoOrderModel.limit ||
-              _orderType == MSXSpotDoOrderModel.profitLoss) {
-            _applyWhenCurrent(totalTransactionAmount(), (value) => value?.let((self) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Container(
+        height: 50,
+        color: context.cvColors().bgFirst,
+        child: MSXJCDiamondNodeSlisder(
+          key: _slisderStateKey,
+          isShowBubble: true,
+          bubbleUnit: '%',
+          width: constraints.maxWidth,
+          onTapEnd: (value) {
+            isSliding = false;
+          },
+          valueChanged: (value) {
+            isSliding = true;
+            FocusScope.of(context).unfocus();
+            if (value != 0) {
+              warehouseCalculation(value);
+            } else {
+              controllerAmount.text = '';
+              _mathEstimatedFee();
+            }
+            if (_orderType == MSXSpotDoOrderModel.limit ||
+                _orderType == MSXSpotDoOrderModel.profitLoss) {
+              _applyWhenCurrent(
+                totalTransactionAmount(),
+                (value) => value?.let((self) {
                   controllerVol.text = self;
                   controllerVol.selection = TextSelection(
-                      affinity: TextAffinity.downstream,
-                      extentOffset: controllerVol.text.length,
-                      baseOffset: controllerVol.text.length);
-                }));
-          }
-          if ((_orderType == MSXSpotDoOrderModel.market ||
-                  _orderType == MSXSpotDoOrderModel.tracking) &&
-              amountIndex == 1) {
-            return;
-          }
-          _tickerSizeConform = true;
-          _autoAdjustAmount = null;
-        },
+                    affinity: TextAffinity.downstream,
+                    extentOffset: controllerVol.text.length,
+                    baseOffset: controllerVol.text.length,
+                  );
+                }),
+              );
+            }
+            if ((_orderType == MSXSpotDoOrderModel.market ||
+                    _orderType == MSXSpotDoOrderModel.tracking) &&
+                amountIndex == 1) {
+              return;
+            }
+            _tickerSizeConform = true;
+            _autoAdjustAmount = null;
+          },
+        ),
       ),
     );
   }

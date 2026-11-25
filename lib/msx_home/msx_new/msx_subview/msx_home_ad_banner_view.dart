@@ -293,21 +293,19 @@ class MSXHomeAdBannerViewLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final width = screenWidth - 32;
     const height = 120.0;
     return Container(
       height: height,
-      width: width,
+      width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
         borderRadius: BorderRadius.circular(16),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
+      child: const SizedBox(
         height: height,
-        width: width,
+        width: double.infinity,
       ).intoShimmer(context),
     );
   }

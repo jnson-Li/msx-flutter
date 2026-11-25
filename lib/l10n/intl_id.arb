@@ -10688,5 +10688,7 @@
     "corporate_action_shares_unit": "saham",
     "corporate_action_filter_event_type": "Jenis peristiwa",
     "corporate_action_filter_dividend": "Dividen",
-    "corporate_action_detail_withholding_rate_unknown": "Pajak yang dipotong"
+    "corporate_action_detail_withholding_rate_unknown": "Pajak yang dipotong",
+    "market_preview_select_hint": "Pilih pasangan perdagangan di sebelah kiri untuk melihat grafiknya",
+    "xcard_transaction_preview_hint": "Pilih transaksi dari daftar untuk melihat detailnya."
 }

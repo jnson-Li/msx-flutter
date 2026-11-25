@@ -78,8 +78,7 @@ class MSXCorporateActionRepository {
       '/ex/spot/order/rwa/corporate-actions/cash-flows';
 
   /// C-3 入口角标摘要，需要登录态
-  static const summaryPath =
-      '/ex/spot/order/rwa/corporate-actions/summary';
+  static const summaryPath = '/ex/spot/order/rwa/corporate-actions/summary';
 
   /// C-4 公开接口，不需要登录态
   static const statusPath =

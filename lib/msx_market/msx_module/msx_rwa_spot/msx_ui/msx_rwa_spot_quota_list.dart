@@ -1,4 +1,4 @@
-import 'package:msx/msx_Routers.dart';
+import 'package:msx/msx_quota/msx_duo_market_browser.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_title.dart';
@@ -240,13 +240,11 @@ class _MSXRwaSpotQuotaListState extends State<MSXRwaSpotQuotaList>
     if (symbol == null || symbol.isEmpty) {
       return;
     }
-    context.push(
-      MSXRouterManifest.kLineMainPage(
+    msxOpenQuotaDetail(context,
         type: MSXKlineMarketType.stock,
         symbol: symbol,
         initPrice: bean.close ?? '--',
-      ),
-    );
+      );
   }
 
   /// 长按弹出收藏气泡。已收藏时再次点击改为取消，和现货行情列表一致。

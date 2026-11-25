@@ -106,7 +106,8 @@ class MSXRankingListSymbolView extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      _buildNameWidget(context),
+                      // 名称最多占一半可用宽度，短名称按内容收缩，价格始终保留空间。
+                      Flexible(child: _buildNameWidget(context)),
                       Expanded(child: _buildClosePrice(context)),
                     ],
                   ),
@@ -157,12 +158,27 @@ class MSXRankingListSymbolView extends StatelessWidget {
     if (isStocks) {
       return _buildStockSymbolWidget(context, symbolName, quoteName ?? '');
     }
-    return MSXPerpetualTagWidget(
-      leftTitle: symbolName,
-      leftTextStyle: context.cvColors().textFirst.s15W500,
-      shouldAddSizedBox: true,
-      rightTitle: typeName ?? '',
-    );
+    // 合约标签保留完整文案，长币对仅在名称区域省略，避免把右侧价格挤到零宽。
+    return LayoutBuilder(builder: (context, constraints) {
+      final badge = TextPainter(
+        text: TextSpan(
+            text: typeName ?? '',
+            style: DefaultTextStyle.of(context).style.merge(
+                context.cvColors().textFirst.s10W400.copyWith(height: 1.3))),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final badgeWidth = badge.width + 8;
+      badge.dispose();
+      return MSXPerpetualTagWidget(
+        leftTitle: symbolName,
+        leftTextStyle: context.cvColors().textFirst.s15W500,
+        nameMaxWidth: (constraints.maxWidth - badgeWidth - 4)
+            .clamp(0.0, double.infinity),
+        shouldAddSizedBox: true,
+        rightTitle: typeName ?? '',
+      );
+    });
   }
 
   Widget _buildOnChainSymbolWidget(BuildContext context, String baseName) {
@@ -170,15 +186,17 @@ class MSXRankingListSymbolView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: kJCScreenUtil.screenWidth - 220,
-          ),
-          child: Text(
-            baseName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.cvColors().textFirst.s15W500,
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: kJCScreenUtil.screenWidth - 220,
+            ),
+            child: Text(
+              baseName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.cvColors().textFirst.s15W500,
+            ),
           ),
         ),
         if (nameSuffixWidget != null) nameSuffixWidget!,

@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enu
 import 'package:msx/msx_biz/msx_security_center/msx_model/msx_security_center_model.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_code_main_page.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_security_authentication_main_page.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 
 class MSXSecurityAuthenticationRouters {
   /// 2FA验证页面
@@ -129,13 +130,16 @@ class MSXSecurityAuthenticationRouters {
           var loginType =
               MSXLoginType.fromString(state.queryParams['loginType']) ??
                   MSXLoginType.email;
-          return MSXSecurityAuthenticationMainPage(
+          return MSXHorizontalSafeArea(
+            child: MSXSecurityAuthenticationMainPage(
               faBizType: faBizType,
               securityResp: securityResp,
               puzzleValidateString: puzzleValidateString,
               ifCloseLastPage: ifCloseLastPage.toBool(),
               withdrawData: withdrawData,
-              loginType:loginType);
+              loginType: loginType,
+            ),
+          );
         }),
     GoRoute(
         path: MSXSecurityAuthenticationRouters.securityAuthenticationCodePath,
@@ -157,7 +161,8 @@ class MSXSecurityAuthenticationRouters {
           var faCheckId = state.queryParams['faCheckId'] ?? '';
           var ifCloseLastPage = state.queryParams['ifCloseLastPage'] ?? "false";
           var withdrawData = state.queryParams['withdrawData'] ?? '';
-          return MSXSecurityAuthenticationCodeMainPage(
+          return MSXHorizontalSafeArea(
+            child: MSXSecurityAuthenticationCodeMainPage(
               securityResp: securityResp,
               item: securityItem,
               type: type,
@@ -166,8 +171,10 @@ class MSXSecurityAuthenticationRouters {
               faCheckId: faCheckId,
               userName: userName,
               ifCloseLastPage: ifCloseLastPage.toBool(),
-              withdrawData:withdrawData,
-              loginType: MSXLoginType.fromString(state.queryParams['loginType']));
+              withdrawData: withdrawData,
+              loginType: MSXLoginType.fromString(state.queryParams['loginType']),
+            ),
+          );
         }),
   ];
 }

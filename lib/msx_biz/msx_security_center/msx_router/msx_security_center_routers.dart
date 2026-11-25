@@ -13,6 +13,7 @@ import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_main
 import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_set_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_success_page.dart';
 import 'package:msx/msx_user_center/msx_ui/msx_link_account_page.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_biz/msx_security_center/msx_close_account/msx_close_account_page.dart';
@@ -271,8 +272,22 @@ class MSXSecurityCenterRouters {
     }
   }
 
+  // 各安全页在路由入口消费侧边 inset，嵌套 SafeArea 继续负责上下边距。
+  // 这样旧表单读取的是安全区以内的实际可用宽度。
+  static GoRoute _safeRoute({
+    required String path,
+    required Widget Function(BuildContext, GoRouterState) builder,
+  }) {
+    return GoRoute(
+      path: path,
+      builder: (context, state) => MSXHorizontalSafeArea(
+        child: builder(context, state),
+      ),
+    );
+  }
+
   static final routersList = [
-    GoRoute(
+    _safeRoute(
       path: faItemManagement,
       builder: (context, state) {
         final faType =
@@ -287,7 +302,7 @@ class MSXSecurityCenterRouters {
             faType: faType, configs: configs);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: faItemCheck,
       builder: (context, state) {
         final faBizType =
@@ -314,14 +329,14 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: googleAuthenticatorDownload,
       builder: (context, state) {
         final faResultId = state.queryParams['faResultId'];
         return MSXGoogleAuthenticatorDownloadPage(faResultId: faResultId);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: googleAuthenticatorSecretKey,
       builder: (context, state) {
         final faResultId = state.queryParams['faResultId'];
@@ -336,7 +351,7 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: googleAuthenticatorVerification,
       builder: (context, state) {
         final arguments = state.extra;
@@ -346,14 +361,14 @@ class MSXSecurityCenterRouters {
         return const SizedBox.shrink();
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemMain,
       builder: (context, state) {
         final faCheckId = state.queryParams['faCheckId'];
         return MSXResetFaItemMainPage(faCheckId: faCheckId);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemConfirm,
       builder: (context, state) {
         final faBizType =
@@ -366,7 +381,7 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemSet,
       builder: (context, state) {
         final faBizType =
@@ -383,7 +398,7 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemAnswer,
       builder: (context, state) {
         final faBizType =
@@ -400,7 +415,7 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemKyc,
       builder: (context, state) {
         final faBizType =
@@ -424,7 +439,7 @@ class MSXSecurityCenterRouters {
         );
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: resetFaItemSuccess,
       builder: (context, state) {
         final faBizType =
@@ -433,7 +448,7 @@ class MSXSecurityCenterRouters {
         return MSXResetFaItemSuccessPage(faBizType: faBizType);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: passkeysManager,
       builder: (context, state) {
         var status = MSXSecurityFaStatus.notConnected;
@@ -444,7 +459,7 @@ class MSXSecurityCenterRouters {
         return MSXPasskeysManagerPage(status: status);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: gesturePassword,
       builder: (context, state) {
         var type = MSXGesturePasswordType.open;
@@ -457,13 +472,13 @@ class MSXSecurityCenterRouters {
             type: type, isLoginForGuide: isLoginForGuide);
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: fastWithdrawSettings,
       builder: (context, state) {
         return const MSXFastWithdrawSettingsPage();
       },
     ),
-    GoRoute(
+    _safeRoute(
       path: createPasswordPage,
       builder: (context, state) {
         int pushType = state.queryParams['pushType']?.toIntOrNull() ?? 0;
@@ -477,12 +492,12 @@ class MSXSecurityCenterRouters {
             setPwdId: setPwdId);
       },
     ),
-    GoRoute(
+    _safeRoute(
         path: linkAccount,
         builder: (context, state) {
           return const MSXLinkAccountPage();
         }),
-    GoRoute(
+    _safeRoute(
       path: closeAccount,
       builder: (context, state) {
         return const MSXCloseAccountPage();

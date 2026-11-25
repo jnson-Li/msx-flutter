@@ -231,7 +231,6 @@ void main() {
       expect(find.textContaining('空'), findsOneWidget);
       expect(find.text('-50.00'), findsOneWidget);
     });
-
   });
 
   group('MSXFuturesSharePage 弹窗整体交互测试', () {

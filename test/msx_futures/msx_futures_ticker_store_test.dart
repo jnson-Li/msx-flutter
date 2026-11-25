@@ -96,7 +96,9 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(rows.map((row) => row.close), ['100', '101']);
     expect(otherMarket, hasLength(1));
-    expect(MSXFuturesTickerStore.matchesSymbol(rows.first.symbol, rows.last.symbol),
+    expect(
+        MSXFuturesTickerStore.matchesSymbol(
+            rows.first.symbol, rows.last.symbol),
         isTrue);
     expect(store.peek(ordinary).single.symbol, 'btc_usdt');
 

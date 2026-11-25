@@ -11,6 +11,7 @@ class MSXJCFuturesFundingRateCell extends ConsumerStatefulWidget {
     super.key,
     required this.model,
     required this.infoItem,
+    this.showTable = false,
   });
 
   //
@@ -18,6 +19,7 @@ class MSXJCFuturesFundingRateCell extends ConsumerStatefulWidget {
 
   //
   final MSXFuturesSymbolModel? infoItem;
+  final bool showTable;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -40,6 +42,11 @@ class MSX_JCFuturesFundingRateCellState
 
   @override
   Widget build(BuildContext context) {
+    if (widget.showTable) {
+      return MSXFuturesFundingRateTableRow(
+        values: [_createdTime, _contractName, _collectionInterval, _rate],
+      );
+    }
     return _buildContextWidget();
   }
 
@@ -60,14 +67,27 @@ class MSX_JCFuturesFundingRateCellState
     );
   }
 
+  String get _createdTime => _defaultDft
+      .format(DateTime.fromMillisecondsSinceEpoch(_model.createdTime ?? 0));
+
+  String get _contractName =>
+      _infoItem?.historyShowName(context) ?? _model.symbol ?? '--';
+
+  String get _collectionInterval {
+    final hours = (_model.collectionInternal ?? 0) / 3600;
+    return context.l10n().copytrade_hold_time.format([
+      hours.decimal.scaleString(digits: 0),
+    ]);
+  }
+
+  String get _rate {
+    final rate = Decimal.tryParse(_model.fundingRate ?? '');
+    if (rate == null) return '--';
+    final value = (rate * 100.decimal).scaleString(digits: 4);
+    return '$value%';
+  }
+
   Widget _firstRow() {
-    final createdTime = _defaultDft
-        .format(DateTime.fromMillisecondsSinceEpoch(_model.createdTime ?? 0));
-    final collectionInternal = (_model.collectionInternal ?? 0) / 3600;
-    final collectionInternalScale =
-        collectionInternal.decimal.scaleString(digits: 0);
-    final collectionInternalText =
-        context.l10n().copytrade_hold_time.format([collectionInternalScale]);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -75,7 +95,7 @@ class MSX_JCFuturesFundingRateCellState
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(createdTime,
+            Text(_createdTime,
                 style: titleTextStyle2(context),
                 strutStyle: const StrutStyle(
                   forceStrutHeight: true,
@@ -85,7 +105,7 @@ class MSX_JCFuturesFundingRateCellState
         const Expanded(child: SizedBox()),
         Row(
           children: [
-            Text(collectionInternalText, //"8小时",
+            Text(_collectionInterval,
                 style: titleTextStyle2(context),
                 strutStyle: const StrutStyle(
                   forceStrutHeight: true,
@@ -98,22 +118,67 @@ class MSX_JCFuturesFundingRateCellState
   }
 
   Widget _secondRow() {
-    final showName = _infoItem?.historyShowName(context) ?? "--";
-    final fundingRate =
-        (_model.fundingRate!.decimal * 100.decimal).scaleString(digits: 4);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          showName, //"BTC_USDT SWAP",
+          _contractName,
           style: valueTextStyle(context),
         ),
         const Expanded(child: SizedBox()),
         Text(
-          "$fundingRate%",
+          _rate,
           style: valueTextStyle(context),
         ),
       ],
+    );
+  }
+}
+
+/// 资金费率表头和明细共用列宽，文字和数值分别对齐。
+class MSXFuturesFundingRateTableRow extends StatelessWidget {
+  const MSXFuturesFundingRateTableRow({
+    super.key,
+    required this.values,
+    this.isHeader = false,
+  });
+
+  static const double minWidth = 600;
+
+  final List<String> values;
+  final bool isHeader;
+
+  @override
+  Widget build(BuildContext context) {
+    const columnFlex = [30, 28, 21, 21];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: isHeader ? context.cvColors().bgSecond : null,
+        border: Border(
+          bottom: BorderSide(color: context.cvColors().borderSubtle, width: 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          for (var index = 0; index < columnFlex.length; index++)
+            Expanded(
+              flex: columnFlex[index],
+              child: Text(
+                values[index],
+                textAlign: index < 2 ? TextAlign.start : TextAlign.end,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: isHeader
+                    ? valueTextStyle(context)
+                        .copyWith(color: context.cvColors().textSecond)
+                    : index == 0 || index == 2
+                        ? titleTextStyle2(context)
+                        : valueTextStyle(context),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

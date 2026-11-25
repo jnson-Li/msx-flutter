@@ -7,6 +7,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/generated/jc_assets.dart';
+import 'package:msx/msx_widgets/msx_navigation_safe_area.dart';
 
 typedef BoolCallback = bool Function();
 
@@ -54,13 +55,7 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (actions != null && actions!.isNotEmpty) {
       actionWidget = getActionWidget(actions!);
     }
-    if (bottom != null) {
-      return Column(
-        children: <Widget>[customBar(context, actionWidget, isDark), bottom!],
-      );
-    } else {
-      return customBar(context, actionWidget, isDark);
-    }
+    return customBar(context, actionWidget, isDark);
   }
 
   @override
@@ -69,7 +64,7 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (bottom != null) {
       bottomHeight += bottom!.preferredSize.height;
     }
-    return Size.fromHeight(44 + bottomHeight);
+    return Size.fromHeight(MSXNavigationSafeArea.toolbarExtent + bottomHeight);
   }
 
   Widget customBar(BuildContext context, Widget? actionWidget, bool? isDark) {
@@ -84,23 +79,40 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
           color: backgroundColor ?? context.cvColors().bgFirst,
           child: Semantics(
             explicitChildNodes: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // 背景铺满窗口，系统安全区仅消费一次；额外留白保护圆角内的完整点击区。
+            child: Stack(
               children: [
-                spaceBar!
-                    ? Container(
-                        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-                        color: spaceBarBackgroupColor,
-                      )
-                    : Container(),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: Stack(
-                    alignment: AlignmentDirectional.centerStart,
-                    children: getChildrenList(context, backIconShow, actionWidget, isDark),
+                if (spaceBar == true)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: MediaQuery.of(context).padding.top,
+                    child: ColoredBox(
+                      color: spaceBarBackgroupColor ?? Colors.transparent,
+                    ),
                   ),
-                )
+                MSXNavigationSafeArea(
+                  includeTop: spaceBar == true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: MSXNavigationSafeArea.toolbarHeight,
+                        child: Stack(
+                          alignment: AlignmentDirectional.centerStart,
+                          children: getChildrenList(
+                            context,
+                            backIconShow,
+                            actionWidget,
+                            isDark,
+                          ),
+                        ),
+                      ),
+                      if (bottom != null) bottom!,
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -110,76 +122,98 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   //获取整体appBar的元素列表
-  List<Widget> getChildrenList(BuildContext context, bool backIconShow, Widget? actionWidget, bool? isDark) {
-    var resultDark = isDark ?? MSXAppInfoManager().appInfo?.themeMode == 'dark';
-    var widgetList = <Widget>[];
-    if (titleWidget != null) {
-      widgetList.add(Container(
-        padding: titleLeft ?? true ? const EdgeInsets.only(left: 40,) : EdgeInsets.zero,
-        alignment: titleLeft ?? true ? Alignment.centerLeft : Alignment.center,
-        child: titleWidgetCenter?titleWidget:ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: titleWidth ?? kJCScreenUtil.screenWidth - 210),
-          child: titleWidget,
-        ),
-      ));
-      // widgetList.add(ConstrainedBox(
-      //   constraints: BoxConstraints(maxWidth: kJCScreenUtil.screenWidth - 220),
-      //   child: Center(
-      //     child: titleWidget,
-      //   ),
-      // ));
-    }
-    if (title.isNotNullOrEmpty) {
-      widgetList.add(Center(
-        child: appBarTitle(context: context, title: title ?? "", isDark: isDark, noDark: noDark),
-      ));
-    }
-    if (actionWidget != null) {
-      widgetList.add(actionWidget);
-    }
-    if (backIconShow) {
-      widgetList.add(InkWell(
-        onTap: () {
-          final canPop = onWillPop?.call() ?? true;
-          if (canPop) {
-            context.popHybrid();
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MSXUIConstants.px_16),
-          child: isBackText
-              ? Text(
-                  context.l10n().back,
-                  style: context.font16().copyWith(
-                        fontWeight: FontWeight.w500,
+  List<Widget> getChildrenList(
+    BuildContext context,
+    bool backIconShow,
+    Widget? actionWidget,
+    bool? isDark,
+  ) {
+    final expanded = MSXNavigationSafeArea.isExpandedWindow;
+    final leftAlignedWidget = !title.isNotNullOrEmpty &&
+        titleWidget != null &&
+        titleLeft == true &&
+        !titleWidgetCenter;
+    final compactBack = !expanded && leftAlignedWidget && !isBackText;
+    // NavigationToolbar 按按钮的实际宽度分配标题空间，长币对名不能覆盖返回入口。
+    final middle = title.isNotNullOrEmpty
+        ? appBarTitle(
+            context: context,
+            title: title!,
+            isDark: isDark,
+            noDark: noDark,
+          )
+        : titleWidget == null
+        ? null
+        : ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: titleWidth ?? double.infinity,
+            ),
+            child: leftAlignedWidget && expanded
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 12),
+                    child: titleWidget,
+                  )
+                : titleWidget,
+          );
+    return [
+      NavigationToolbar(
+        centerMiddle: titleWidgetCenter || titleLeft != true,
+        middleSpacing: expanded || compactBack ? 8 : 12,
+        middle: middle,
+        trailing: actionWidget,
+        leading: backIconShow
+            ? Tooltip(
+                message: MaterialLocalizations.of(context).backButtonTooltip,
+                child: InkWell(
+                  key: const ValueKey('msx-app-bar-back'),
+                  onTap: () {
+                    final canPop = onWillPop?.call() ?? true;
+                    if (canPop) context.popHybrid();
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    child: Padding(
+                      // 左对齐标题在紧凑窗口从 52 开始，返回图标仍距边缘 16。
+                      padding: compactBack
+                          ? const EdgeInsetsDirectional.only(start: 16, end: 4)
+                          : EdgeInsets.symmetric(horizontal: expanded ? 10 : 16),
+                      child: Center(
+                        widthFactor: 1,
+                        child: isBackText
+                            ? Text(
+                                context.l10n().back,
+                                style: context.font16().copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                MsximageAsset.assetSvgMsxIconsIconBack,
+                                colorFilter: ColorFilter.mode(
+                                  context.cvColors().textFirst,
+                                  BlendMode.srcATop,
+                                ),
+                                width: MSXUIConstants.px_24,
+                                height: MSXUIConstants.px_24,
+                              ),
                       ),
-                )
-              : SvgPicture.asset(
-                  MsximageAsset.assetSvgMsxIconsIconBack,
-                  colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcATop),
-                  width: MSXUIConstants.px_24,
-                  height: MSXUIConstants.px_24,
+                    ),
+                  ),
                 ),
-        ),
-      ));
-    }
-
-    return widgetList;
+              )
+            : null,
+      ),
+    ];
   }
 
-  //获取右侧action布局元素
+  // 右侧操作由导航布局分配空间，与返回按钮共享安全区。
   Widget getActionWidget(List<Widget> actionsList) {
-    var widgetList = <Widget>[];
-    actionsList.forEachIndexed((index, element) {
-      widgetList.add(element);
-    });
-    return Positioned(
-      right: 16,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        mainAxisSize: MainAxisSize.min,
-        children: widgetList,
-      ),
+    return Padding(
+      padding: EdgeInsets.only(
+          right: MSXNavigationSafeArea.isExpandedWindow ? 0 : 16),
+      child: Row(mainAxisSize: MainAxisSize.min, children: actionsList),
     );
   }
 }

@@ -20,7 +20,8 @@ class MSXWalletSmallAssetsToJuHistoryPage extends StatefulWidget {
 
 class MSXWalletSmallAssetsToJuHistoryPageState
     extends State<MSXWalletSmallAssetsToJuHistoryPage> {
-  final RefreshController _refreshController = RefreshController(initialRefresh: false);
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
   late MSXWalletSmallAssetsToJuHistoryController _controller;
 
   @override
@@ -56,7 +57,8 @@ class MSXWalletSmallAssetsToJuHistoryPageState
         onRefresh: () async {
           await _controller.getSmallAssetExchangeList(isRefresh: true);
           _refreshController.refreshCompleted();
-          if(controller.smallAssetExchangeList.length % controller.pageSize ==0) {
+          if (controller.smallAssetExchangeList.length % controller.pageSize ==
+              0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
@@ -65,7 +67,8 @@ class MSXWalletSmallAssetsToJuHistoryPageState
         onLoading: () async {
           await _controller.getSmallAssetExchangeList();
           _refreshController.loadComplete();
-          if(controller.smallAssetExchangeList.length % controller.pageSize ==0) {
+          if (controller.smallAssetExchangeList.length % controller.pageSize ==
+              0) {
             _refreshController.resetNoData();
           } else {
             _refreshController.loadNoData();
@@ -78,7 +81,8 @@ class MSXWalletSmallAssetsToJuHistoryPageState
             : ListView.builder(
                 itemCount: _controller.smallAssetExchangeList.length,
                 itemBuilder: (context, index) {
-                  return _buildRecordItem(context, _controller.smallAssetExchangeList[index]);
+                  return _buildRecordItem(
+                      context, _controller.smallAssetExchangeList[index]);
                 },
               ),
       ),
@@ -86,7 +90,8 @@ class MSXWalletSmallAssetsToJuHistoryPageState
   }
 
   /// 构建记录项
-  Widget _buildRecordItem(BuildContext context, MSXSmallAssetToJuExchangeRecord record) {
+  Widget _buildRecordItem(
+      BuildContext context, MSXSmallAssetToJuExchangeRecord record) {
     return Padding(
       padding: const EdgeInsets.all(MSXUIConstants.px_16),
       child: Column(
@@ -156,6 +161,7 @@ class MSXWalletSmallAssetsToJuHistoryPageState
   }
 
   String _formatDateTime(int longTime) {
-    return DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(longTime));
+    return DateFormat('yyyy-MM-dd HH:mm:ss')
+        .format(DateTime.fromMillisecondsSinceEpoch(longTime));
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_page_layout.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
@@ -184,11 +185,11 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
           backgroundColor: context.cvColors().bgFirst,
           appBar: MSXJCAppBar(
             titleLeft: true,
+            titleWidth: msxKlineTitleWidth(context),
             titleWidget: InkWell(
               onTap: _onOpenSymbolDrawer,
               child: Row(
                 children: [
-                  const SizedBox(width: 12),
                   Obx(() {
                     MSXOnChainTokenDetailModel? detail =
                         controller.tokenDetail.value;
@@ -206,14 +207,16 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
                       ),
                     );
                   }),
-                  Obx(() {
+                  Flexible(child: Obx(() {
                     return Text(
                       controller.symbol.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: context
                           .h10()
                           .copyWith(color: context.cvColors().textFirst),
                     );
-                  }),
+                  })),
                   const SizedBox(width: 4),
                   SvgPicture.asset(
                     MsximageAsset.assetSvgMsxKLineDownArrow,
@@ -282,7 +285,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
           //     controller.getFavorites();
           //   }
           // },
-          body: Column(
+          body: MSXKlinePageLayout(child: Column(
             children: [
               if (!_isStockNoticeDismissed &&
                   (_stockNotice?.displayTitle.isNotEmpty ?? false))
@@ -307,7 +310,7 @@ class MSX_OnChainKLineMainPageState extends ConsumerState<MSXOnChainKLineMainPag
               ),
               _bottomWidget(),
             ],
-          ),
+          )),
         ),
       );
     });

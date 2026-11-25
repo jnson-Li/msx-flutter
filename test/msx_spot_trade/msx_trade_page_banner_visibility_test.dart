@@ -14,8 +14,7 @@ void main() {
   setUp(() async => Lokalise.initMock());
 
   group('底部交易页（现货 + 合约）轮播图展示与未登录态兼容测试', () {
-    test('MSXTradePageBannerUtils 在现货(1)与合约(2)场景均拉取对应轮播图且支持空结果兜底',
-        () async {
+    test('MSXTradePageBannerUtils 在现货(1)与合约(2)场景均拉取对应轮播图且支持空结果兜底', () async {
       final requestedActTypes = <int>[];
       final requestedCoordinates = <int>[];
       final utils = MSXTradePageBannerUtils(
@@ -55,8 +54,8 @@ void main() {
 
       // fetcher 返回 null 时安全兜底为空列表
       final emptyUtils = MSXTradePageBannerUtils(
-        bannerFetcher: ({required int actType, required int coordinate}) async =>
-            null,
+        bannerFetcher:
+            ({required int actType, required int coordinate}) async => null,
       );
       expect(await emptyUtils.getBannerList(1), isEmpty);
     });

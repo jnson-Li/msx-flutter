@@ -323,8 +323,7 @@ void main() {
   });
 
   group('RWA 合约未开通不请求余额', () {
-    testWidgets('转出 RWA 合约未开通：不请求余额，轮询也不请求，黄条仍展示',
-        (tester) async {
+    testWidgets('转出 RWA 合约未开通：不请求余额，轮询也不请求，黄条仍展示', (tester) async {
       final balances = _Wallet()..rwaOpened = false;
       final strings = await _mount(
         tester,

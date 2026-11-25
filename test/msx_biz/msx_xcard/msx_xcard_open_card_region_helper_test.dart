@@ -6,7 +6,8 @@ import 'package:msx/msx_biz/msx_xcard/msx_data/msx_xcard_open_card_strings.dart'
 
 void main() {
   group('MSXXCardOpenCardRegionHelper 国家区号、红区与省市级联测试', () {
-    test('isRedMarket 与 documentTypesForNationality 对齐 Web 端 17 国红区及香港证件规则', () {
+    test('isRedMarket 与 documentTypesForNationality 对齐 Web 端 17 国红区及香港证件规则',
+        () {
       const expectedRedMarkets = <String>[
         'BD',
         'BY',
@@ -114,7 +115,8 @@ void main() {
       }
     });
 
-    test('countryCodesInTowns 递归提取合法两位国家码，statesForCountry 与 cityOptionsForState 级联解析正确',
+    test(
+        'countryCodesInTowns 递归提取合法两位国家码，statesForCountry 与 cityOptionsForState 级联解析正确',
         () {
       final sampleTowns = [
         {
@@ -196,7 +198,8 @@ void main() {
       expect(sgCities.map((e) => e.name).toList(), ['Central Region']);
     });
 
-    test('resolveFlagShortName 与 resolveFlagFallbackUrl 对齐 Web flagcdn 兜底并兼容历史保留码',
+    test(
+        'resolveFlagShortName 与 resolveFlagFallbackUrl 对齐 Web flagcdn 兜底并兼容历史保留码',
         () {
       // 1. 本地未内置 PNG 的现行地区（Kosovo XK、Mayotte YT、Cuba CU）生成 Web 同源 flagcdn URL
       final nonLocalOptions = MSXXCardOpenCardRegionHelper.buildCountryOptions(
@@ -204,11 +207,14 @@ void main() {
       );
       expect(nonLocalOptions[0].code, 'XK');
       expect(nonLocalOptions[0].flagShortName, 'XK');
-      expect(nonLocalOptions[0].flagFallbackUrl, 'https://flagcdn.com/w40/xk.png');
+      expect(
+          nonLocalOptions[0].flagFallbackUrl, 'https://flagcdn.com/w40/xk.png');
       expect(nonLocalOptions[1].code, 'YT');
       expect(nonLocalOptions[1].flagShortName, 'YT');
-      expect(nonLocalOptions[1].flagFallbackUrl, 'https://flagcdn.com/w40/yt.png');
-      expect(nonLocalOptions[2].flagFallbackUrl, 'https://flagcdn.com/w40/cu.png');
+      expect(
+          nonLocalOptions[1].flagFallbackUrl, 'https://flagcdn.com/w40/yt.png');
+      expect(
+          nonLocalOptions[2].flagFallbackUrl, 'https://flagcdn.com/w40/cu.png');
       expect(
         MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(' xk '),
         'https://flagcdn.com/w40/xk.png',
@@ -237,7 +243,8 @@ void main() {
       // 3. 全量 274 个 ISO 地区记录均具备规范二字码与合法 flagcdn.com 远程兜底地址
       final urlPattern = RegExp(r'^https://flagcdn\.com/w40/[a-z]{2}\.png$');
       for (final iso2 in MSXXCardIsoRegionsData.regionsByIso2.keys) {
-        final shortName = MSXXCardOpenCardRegionHelper.resolveFlagShortName(iso2);
+        final shortName =
+            MSXXCardOpenCardRegionHelper.resolveFlagShortName(iso2);
         final fallbackUrl =
             MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(iso2);
         expect(shortName.length, 2, reason: 'shortName invalid for $iso2');
@@ -254,11 +261,13 @@ void main() {
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(null), isNull);
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl(''), isNull);
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('12'), isNull);
-      expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('USA'), isNull);
+      expect(
+          MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('USA'), isNull);
       expect(MSXXCardOpenCardRegionHelper.resolveFlagFallbackUrl('ZZ'), isNull);
     });
 
-    test('displayNameForLanguage 与 matchesSearchKeyword 支持亚太语种(ja/ko/id/ms)全量 274 国映射与搜索',
+    test(
+        'displayNameForLanguage 与 matchesSearchKeyword 支持亚太语种(ja/ko/id/ms)全量 274 国映射与搜索',
         () {
       final opts = MSXXCardOpenCardRegionHelper.buildCountryOptions(
         allowedIso2Codes: ['JP', 'KR', 'HK', 'US', 'XK'],
@@ -320,7 +329,8 @@ void main() {
         for (final lang in MSXXCardOpenCardStrings.appSupportedLanguageCodes) {
           final name = opt.displayNameForLanguage(lang);
           expect(name, isNotEmpty, reason: 'empty $lang name for $iso2');
-          expect(name, isNot(equals(iso2)), reason: 'raw code fallback for $iso2/$lang');
+          expect(name, isNot(equals(iso2)),
+              reason: 'raw code fallback for $iso2/$lang');
         }
       }
     });

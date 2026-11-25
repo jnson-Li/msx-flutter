@@ -86,6 +86,7 @@ class MSXHomeVajraView extends StatefulWidget {
 }
 
 class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
+  double? _lastLayoutWidth;
   late MSXVajraCardController controller;
 
   @override
@@ -133,52 +134,57 @@ class MSXHomeVajraViewState extends State<MSXHomeVajraView> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      if (controller.isLoaded.value && controller.customVajras.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      const horizontal = 0.0;
-      const crossAxisCount = 5;
-      const itemHeight = 60.0;
-      final screenWidth = MediaQuery.of(context).size.width;
-      const margin = 4.0;
-      final itemCount = controller.customVajras.isEmpty ? 5 : controller.customVajras.length;
-      var itemWidth = (screenWidth - 24 - margin * itemCount) / itemCount;
-      final crossAxisSpacing =
-          (MediaQuery.of(context).size.width - horizontal * 2 - itemWidth * crossAxisCount) /
-              (crossAxisCount - 1);
-      if (controller.textMaxLineCount < 1) {
-        final style = context.font12().copyWith(
-              fontWeight: MSXFontWeightXT.regular,
-              height: 16 / 12,
-              color: context.cvColors().textFirst,
-            );
-        for (var item in controller.customVajras) {
-          final tmp = _calculateLineCount(text: item.name ?? '', maxWidth: itemWidth, style: style);
-          controller.textMaxLineCount =
-              controller.textMaxLineCount > tmp ? controller.textMaxLineCount : tmp;
+    return LayoutBuilder(builder: (context, constraints) {
+      return Obx(() {
+        if (controller.isLoaded.value && controller.customVajras.isEmpty) {
+          return const SizedBox.shrink();
         }
-        controller.textMaxLineCount = controller.textMaxLineCount.clamp(1, 2);
-      }
-      return Container(
-        margin: const EdgeInsets.only(bottom: 16, top: 0, left: 12, right: 12),
-        width: screenWidth,
-        height: controller.textMaxLineCount == 1 ? 70 : 86,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: controller.customVajras.isEmpty ? 5 : controller.customVajras.length,
-          itemBuilder: (context, index) {
-            return SizedBox(
-                // width: index == 0 ? itemWidth + 2 * margin : itemWidth + margin,
-                width: itemWidth + margin,
-                child: Padding(
-                    padding: index == 0
-                        ? const EdgeInsets.only(left: margin, right: margin, top: 4, bottom: 4)
-                        : const EdgeInsets.only(right: margin, top: 4, bottom: 4),
-                    child: _buildItem(context, index, itemWidth, itemHeight, crossAxisSpacing)));
-          },
-        ),
-      );
+        const horizontal = 0.0;
+        const crossAxisCount = 5;
+        const itemHeight = 60.0;
+        // 快捷入口按正文宽度分配；安全区变化后重新测量文案，避免缓存旧行高。
+        final screenWidth = constraints.maxWidth;
+        const margin = 4.0;
+        final itemCount = controller.customVajras.isEmpty ? 5 : controller.customVajras.length;
+        var itemWidth = (screenWidth - 24 - margin * itemCount) / itemCount;
+        final crossAxisSpacing =
+            (screenWidth - horizontal * 2 - itemWidth * crossAxisCount) /
+                (crossAxisCount - 1);
+        if (controller.textMaxLineCount < 1 || _lastLayoutWidth != screenWidth) {
+          _lastLayoutWidth = screenWidth;
+          controller.textMaxLineCount = 1;
+          final style = context.font12().copyWith(
+                fontWeight: MSXFontWeightXT.regular,
+                height: 16 / 12,
+                color: context.cvColors().textFirst,
+              );
+          for (var item in controller.customVajras) {
+            final tmp = _calculateLineCount(text: item.name ?? '', maxWidth: itemWidth, style: style);
+            controller.textMaxLineCount =
+                controller.textMaxLineCount > tmp ? controller.textMaxLineCount : tmp;
+          }
+          controller.textMaxLineCount = controller.textMaxLineCount.clamp(1, 2);
+        }
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16, top: 0, left: 12, right: 12),
+          width: screenWidth,
+          height: controller.textMaxLineCount == 1 ? 70 : 86,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: controller.customVajras.isEmpty ? 5 : controller.customVajras.length,
+            itemBuilder: (context, index) {
+              return SizedBox(
+                  // width: index == 0 ? itemWidth + 2 * margin : itemWidth + margin,
+                  width: itemWidth + margin,
+                  child: Padding(
+                      padding: index == 0
+                          ? const EdgeInsets.only(left: margin, right: margin, top: 4, bottom: 4)
+                          : const EdgeInsets.only(right: margin, top: 4, bottom: 4),
+                      child: _buildItem(context, index, itemWidth, itemHeight, crossAxisSpacing)));
+            },
+          ),
+        );
+      });
     });
   }
 

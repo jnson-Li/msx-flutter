@@ -39,6 +39,8 @@ import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_duo_layout.dart';
+import 'package:msx/msx_user_center/msx_ui/msx_user_account_info_page.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
 import 'package:msx/msx_corporate_action/msx_corporate_action_routers.dart';
@@ -53,10 +55,13 @@ class MSXPersonalCenterPage extends ConsumerStatefulWidget {
   const MSXPersonalCenterPage({
     super.key,
     this.securityState,
+    this.accountTabContentBuilder,
     this.corporateActionRepository,
   });
 
   final MSXSecurityLevelState? securityState;
+  final Widget Function(int index, MSXUserInfoModel? user)?
+      accountTabContentBuilder;
 
   /// 公司行动入口角标使用的仓库；为空时走真实 C-3 接口，测试可注入假仓库隔离网络
   final MSXCorporateActionRepository? corporateActionRepository;
@@ -200,6 +205,24 @@ enum MSXUserCenterRowType {
 
 class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     with LifecycleAware, LifecycleMixin {
+  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoSubscription;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+  GlobalKey _duoAccountKey = GlobalKey();
+  int _duoSelectedTab = 0;
+  bool _duoAccountVisible = false;
+  bool _wide = false;
+  bool _openingWide = false;
+  bool _wasLoggedIn = false;
+  String? _accountOwner;
+
+  // 退出事件可能早于全局异步清理完成；本页立即关闭私有内容，避免重排时重新挂载。
+  bool get _isLoggedIn => _wasLoggedIn && MSXUserInfoManager().isLogin();
+
+  String? get _currentOwner {
+    final user = MSXUserInfoManager().getUserInfo();
+    return user == null ? null : '${user.userId}:${user.accountId}';
+  }
+
   // 网络请求
   final _repository = MSXHomeRepository();
 
@@ -245,8 +268,6 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.ai_quant,
     MSXUserCenterRowType.company_action,
   ];
-  StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoSubscription;
-  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
   bool isShowUpgradeRed = false; //小红点
   String? bottomVersionTip;
@@ -263,13 +284,27 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   @override
   void initState() {
     super.initState();
+    _wasLoggedIn = MSXUserInfoManager().isLogin();
+    _accountOwner = _currentOwner;
     _userInfoSubscription = eventBus.on<MSXUserInfoUpdateEvent>().listen((event) {
       if (mounted) setState(() {});
     });
-    // 登录、退出和资料刷新后重建入口资格，页面释放时取消订阅。
-    // 登录状态变化同时刷新公司行动角标：退出登录立即清掉，登录后重新请求。
+    // 退出或切换账户时清除私有面板和角标；同一账户刷新时保留当前栏目。
     _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      final owner = _currentOwner;
+      final resetAccount =
+          !event.isLogin || !_wasLoggedIn || _accountOwner != owner;
+      setState(() {
+        if (resetAccount) {
+          _duoAccountKey = GlobalKey();
+          _duoSelectedTab = 0;
+          _duoAccountVisible = false;
+        }
+        _wasLoggedIn = event.isLogin;
+        _accountOwner = owner;
+      });
+      if (resetAccount) _corporateActionBadge.value = false;
       _refreshCorporateActionBadge();
     });
     MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name,
@@ -303,7 +338,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   Future<void> _refreshCorporateActionBadge() async {
     final requestId = ++_corporateActionBadgeRequestId;
-    if (!MSXUserInfoManager().isLogin()) {
+    if (!_isLoggedIn) {
       _corporateActionBadge.value = false;
       return;
     }
@@ -311,8 +346,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
       final summary = await _corporateActionRepository.getSummary();
       if (!mounted || requestId != _corporateActionBadgeRequestId) return;
       // 请求期间用户可能已退出登录，此时不能再展示上一个账号的角标
-      _corporateActionBadge.value =
-          MSXUserInfoManager().isLogin() && summary.hasOngoing;
+      _corporateActionBadge.value = _isLoggedIn && summary.hasOngoing;
     } catch (error) {
       if (!mounted || requestId != _corporateActionBadgeRequestId) return;
       // 角标只是辅助提示，失败时保留上一次状态，不影响入口进入
@@ -344,61 +378,185 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: MSXJCAppBar(
-          title: '  ',
-          actions: [
-            InkWell(
+    return LayoutBuilder(builder: (context, constraints) {
+      // 分栏按系统安全区内的实际宽度计算；左栏承载两张卡片和四列入口，
+      // 不再固定为 300。空间不足时恢复单屏，避免挤占右侧资料区。
+      final availableWidth = (constraints.maxWidth -
+              MediaQuery.of(context).padding.horizontal)
+          .clamp(0.0, constraints.maxWidth);
+      _wide = MSXDuoLayout.twoPane(
+        context,
+        BoxConstraints(
+            maxWidth: availableWidth, maxHeight: constraints.maxHeight),
+      );
+      final navigationWidth = (availableWidth * .42).clamp(380.0, 460.0);
+      final loggedIn = _isLoggedIn;
+      // 首次展开默认展示个人资料。延后记录当前面板，折叠后保持详情及其 State。
+      if (_wide && loggedIn && !_duoAccountVisible && !_openingWide) {
+        _openingWide = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _openingWide = false;
+          if (mounted && _wide && _isLoggedIn) {
+            setState(() => _duoAccountVisible = true);
+          }
+        });
+      }
+      final compactDetail = !_wide && loggedIn && _duoAccountVisible;
+      return PopScope(
+        canPop: !compactDetail,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && compactDetail) {
+            setState(() => _duoAccountVisible = false);
+          }
+        },
+        child: Scaffold(
+          appBar: MSXJCAppBar(
+            title: _wide || _duoAccountVisible
+                ? context.l10n().user_center_title
+                : '  ',
+            onWillPop: () {
+              if (!_wide && _duoAccountVisible) {
+                setState(() => _duoAccountVisible = false);
+                return false;
+              }
+              return true;
+            },
+            actions: [
+              InkWell(
+                  onTap: () {
+                    _onScan();
+                    MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
+                        properties: {
+                          MSXCommonEvent.pageId.name: 'my_account',
+                          MSXCommonEvent.objId.name: 'scanQRcode',
+                        });
+                  },
+                  child: Visibility(
+                    visible: _isLoggedIn,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: SvgPicture.asset(MsximageAsset.assetSvgMsxUserScan,
+                          width: 20,
+                          height: 20,
+                          colorFilter: ColorFilter.mode(
+                              context.cvColors().textFirst, BlendMode.srcATop)),
+                    ),
+                  )),
+              InkWell(
                 onTap: () {
-                  _onScan();
+                  context.push(MSXRouterManifest.preferenceSetting);
                   MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
                       properties: {
                         MSXCommonEvent.pageId.name: 'my_account',
-                        MSXCommonEvent.objId.name: 'scanQRcode',
+                        MSXCommonEvent.objId.name: 'settings',
                       });
                 },
-                child: Visibility(
-                  visible: MSXUserInfoManager().isLogin(),
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: SvgPicture.asset(MsximageAsset.assetSvgMsxUserScan,
-                        width: 20,
-                        height: 20,
-                        colorFilter: ColorFilter.mode(
-                            context.cvColors().textFirst, BlendMode.srcATop)),
-                  ),
-                )),
-            InkWell(
-              onTap: () {
-                context.push(MSXRouterManifest.preferenceSetting);
-                MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
-                    properties: {
-                      MSXCommonEvent.pageId.name: 'my_account',
-                      MSXCommonEvent.objId.name: 'settings',
-                    });
-              },
-              child: SvgPicture.asset(
-                MsximageAsset.assetSvgMsxUserSettings,
-                width: 20,
-                height: 20,
-                colorFilter: ColorFilter.mode(
-                    context.cvColors().textFirst, BlendMode.srcATop),
+                child: SvgPicture.asset(
+                  MsximageAsset.assetSvgMsxUserSettings,
+                  width: 20,
+                  height: 20,
+                  colorFilter: ColorFilter.mode(
+                      context.cvColors().textFirst, BlendMode.srcATop),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: _wide && loggedIn
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                        width: navigationWidth, child: _buildDuoNavigation()),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: _buildDuoAccount()),
+                  ])
+                : compactDetail
+                    ? _buildDuoAccount()
+                    : _wide
+                        ? Center(
+                            child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 560),
+                                child: _buildCompactMenu()))
+                        : _buildCompactMenu(),
+          ),
         ),
-        body: Stack(children: [
-          Positioned.fill(
-            bottom: 68,
-            child: SingleChildScrollView(child: _body()),
+      );
+    });
+  }
+
+  Widget _buildCompactMenu() => Stack(children: [
+        Positioned.fill(
+          bottom: 68,
+          child: SingleChildScrollView(child: _body()),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: _buildAboutUs(context),
+        ),
+      ]);
+
+  void _openAccount({int pageIndex = 0, bool showLoginOutBtn = true}) {
+    if (_wide && _isLoggedIn) {
+      setState(() {
+        _duoSelectedTab = pageIndex;
+        _duoAccountVisible = true;
+      });
+      return;
+    }
+    MSXUserCenterRouters.toAccountInfoPage(context,
+        pageIndex: pageIndex, showLoginOutBtn: showLoginOutBtn);
+  }
+
+  Widget _buildDuoAccount() => KeyedSubtree(
+        key: _duoAccountKey,
+        child: MSXDuoPane(
+          child: MSXUserAccountInfoPage(
+            embedded: true,
+            pageIndex: _duoSelectedTab,
+            userInfo: MSXUserInfoManager().getUserInfo(),
+            tabContentBuilder: widget.accountTabContentBuilder,
           ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: _buildAboutUs(context),
+        ),
+      );
+
+  Widget _buildDuoNavigation() {
+    final titles = [
+      context.l10n().personal_data,
+      context.l10n().center_security_center,
+      context.l10n().message_center
+    ];
+    final user = MSXUserInfoManager().getUserInfo();
+    // 账户摘要和栏目导航独立滚动；功能入口仍使用原路由/鉴权，避免复制交易流程。
+    return MSXDuoPane(
+        child: Column(children: [
+      Expanded(
+          child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          ListTile(
+            leading: MSXUserHeadWidget(imageUrl: user?.headImgUrl, size: 40),
+            title: Text(user?.nickName ?? '',
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(context.l10n().user_center_title),
           ),
-        ]));
+          for (var index = 0; index < titles.length; index++)
+            ListTile(
+              key: ValueKey('personal_duo_nav_$index'),
+              selected: _duoSelectedTab == index,
+              selectedColor: context.cvColors().main,
+              title: Text(titles[index]),
+              onTap: () => _openAccount(pageIndex: index),
+            ),
+          const Divider(),
+          ..._buildFeatureSections(),
+        ],
+      )),
+      _buildAboutUs(context),
+    ]));
   }
 
   MSXSecurityLevelState get _securityState =>
@@ -413,7 +571,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MSXUserInfoManager().isLogin()
+        _isLoggedIn
             ? _userInfoWidget()
             : MSXUserCenterUnloginWidget(
                 onLogin: () {
@@ -436,20 +594,23 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                 },
               ),
         _enhanceSecurityTipWidget(),
-        SizedBox(height: MSXUserInfoManager().isLogin() ? 24 : 0),
+        SizedBox(height: _isLoggedIn ? 24 : 0),
         MSXCommonDividerLine(color: context.cvColors().borderSubtle),
+        ..._buildFeatureSections(),
+        const SizedBox(height: MSXUIConstants.px_20),
+      ],
+    );
+  }
+
+  List<Widget> _buildFeatureSections() => [
         _headerWidget(),
-        // 三组四列网格共用布局，游客也能发现公开入口，私有能力点击时走统一登录。
         _buildSectionTitle(context.l10n().personal_center_common_features),
         _buildListWidget(generalList),
         _buildSectionTitle(context.l10n().personal_center_trading_tools),
         _tradingListWidget(),
         _buildSectionTitle(context.l10n().personal_center_main_features),
         _supportListWidget(),
-        const SizedBox(height: MSXUIConstants.px_20),
-      ],
-    );
-  }
+      ];
 
   /// 福利中心和邀请好友顶部卡片区域
   Widget _headerWidget() {
@@ -461,7 +622,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   /// 点击福利中心：未登录先跳转登录，已登录打开福利中心并上报点击埋点
   void _onTapRewardsHub() {
-    if (!MSXUserInfoManager().isLogin()) {
+    if (!_isLoggedIn) {
       pushToLogin();
       return;
     }
@@ -530,9 +691,8 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
             Expanded(
               child: InkWell(
                 onTap: () {
-                  if (MSXUserInfoManager().isLogin()) {
-                    MSXUserCenterRouters.toAccountInfoPage(context,
-                        showLoginOutBtn: true);
+                  if (_isLoggedIn) {
+                    _openAccount(showLoginOutBtn: true);
                     MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
                         properties: {
                           MSXCommonEvent.pageId.name: 'my_account',
@@ -549,7 +709,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        MSXUserInfoManager().isLogin()
+                        _isLoggedIn
                             ? '${context.l10n().user_center_hi},$userName'
                             : context.l10n().home_login_regiser,
                         style: context.cvColors().textFirst.s18W500,
@@ -587,7 +747,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                         ),
                       ),
                       Visibility(
-                          visible: MSXUserInfoManager().isLogin(),
+                          visible: _isLoggedIn,
                           child: Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Wrap(
@@ -627,11 +787,10 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
               ),
             ),
             const SizedBox(width: 8),
-            MSXUserInfoManager().isLogin()
+            _isLoggedIn
                 ? InkWell(
                     onTap: () {
-                      MSXUserCenterRouters.toAccountInfoPage(context,
-                          showLoginOutBtn: true);
+                      _openAccount(showLoginOutBtn: true);
                     },
                     child: SvgPicture.asset(
                       context
@@ -708,7 +867,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                   isVisible,
               child: InkWell(
                 onTap: () {
-                  MSXUserCenterRouters.toAccountInfoPage(context, pageIndex: 1);
+                  _openAccount(pageIndex: 1);
                 },
                 child: Container(
                   decoration: BoxDecoration(
@@ -1247,7 +1406,7 @@ extension on MSXPersonalCenterPageState {
         context.push(MSXRouterManifest.jcPlanPath);
         break;
       case MSXUserCenterRowType.safe_center:
-        MSXUserCenterRouters.toAccountInfoPage(context, pageIndex: 1);
+        _openAccount(pageIndex: 1);
         break;
       case MSXUserCenterRowType.share_app:
         showJcAppShareWidget(context);

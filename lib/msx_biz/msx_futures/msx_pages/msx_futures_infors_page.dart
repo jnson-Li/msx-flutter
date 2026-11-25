@@ -1,8 +1,8 @@
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_futures_contract_index_list.dart';
 import 'package:msx/msx_biz/msx_futures/msx_pages/msx_futures_funding_rate_list.dart';
@@ -54,8 +54,8 @@ class MSX_JCFuturesInforsPageState extends ConsumerState<MSXJCFuturesInforsPage>
 
   @override
   void dispose() {
-    super.dispose();
     _tabController.dispose();
+    super.dispose();
   }
 
   void _initUI() {
@@ -70,12 +70,7 @@ class MSX_JCFuturesInforsPageState extends ConsumerState<MSXJCFuturesInforsPage>
 
   @override
   Widget build(BuildContext context) {
-    double tabHeight = 30;
-    double indicatorWeight = 8;
-    double contentHeight = kJCScreenUtil.screenHeight -
-        tabHeight -
-        kJCScreenUtil.navBarHeight -
-        indicatorWeight;
+    const double tabHeight = 30;
     final List<Widget> tabs = [];
     for (var element in MSXJCFuturesInforsPageType.values) {
       tabs.add(Tab(
@@ -83,72 +78,68 @@ class MSX_JCFuturesInforsPageState extends ConsumerState<MSXJCFuturesInforsPage>
         height: tabHeight,
       ));
     }
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        appBar: MSXJCAppBar(
-            // 合约信息
-            title: context.l10n().futures_information,
-            bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(42),
-                child: Container(
-                  alignment: Alignment.centerLeft,
-                  child: TabBar(
-                      onTap: (index) {},
-                      controller: _tabController,
-                      isScrollable: true,
-                      indicator: const MSXJCCustomIndicator(),
-                      padding: const EdgeInsets.fromLTRB(10, 10, 0, 0),
-                      labelPadding: const EdgeInsets.fromLTRB(11, 0, 11, 0),
-                      labelColor: context.cvColors().textFirst,
-                      unselectedLabelColor: context.cvColors().textDisable,
-                      labelStyle: context.font14().copyWith(
-                            fontWeight: MSXFontWeightXT.w500,
-                          ),
-                      unselectedLabelStyle: context.font14().copyWith(
-                            fontWeight: MSXFontWeightXT.w500,
-                          ),
-                      tabs: tabs),
-                )),
-        ),
-        body: Column(
-          children: [
-            SizedBox(
-              width: kJCScreenUtil.screenWidth,
-              height: contentHeight,
-              child: TabBarView(
-                controller: _tabController,
+    final tabBar = TabBar(
+      controller: _tabController,
+      isScrollable: true,
+      indicator: const MSXJCCustomIndicator(),
+      padding: const EdgeInsetsDirectional.only(start: 9, top: 10),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 11),
+      labelColor: context.cvColors().textFirst,
+      unselectedLabelColor: context.cvColors().textDisable,
+      labelStyle: context.font14().copyWith(
+            fontWeight: MSXFontWeightXT.w500,
+          ),
+      unselectedLabelStyle: context.font14().copyWith(
+            fontWeight: MSXFontWeightXT.w500,
+          ),
+      tabs: tabs,
+    );
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      appBar: MSXJCAppBar(title: context.l10n().futures_information),
+      // 导航栏以下共用同一内容宽度，让标签、筛选栏和表格对齐。
+      // Tab 内容占用剩余高度，底部和侧边安全区由页面统一处理。
+      body: MSXHorizontalSafeArea(
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 资金费率
-                  MSXJCFuturesFundingRateList(
-                    coinType: _coinType,
-                    symbol: _symbol,
-                  ),
-                  // 风险保障基金
-                  MSXJCFuturesRiskFundList(
-                    coinType: _coinType,
-                    symbol: _symbol,
-                  ),
-                  // 合约指数
-                  MSXJCFuturesContractIndexList(
-                    coinType: _coinType,
-                    symbol: _symbol,
-                  ),
-                  // 交易规则
-                  MSXJCFuturesTradingRulesList(
-                    coinType: _coinType,
-                    symbol: _symbol,
-                  ),
-                  // 风险限额
-                  MSXJCFuturesRiskLimitsList(
-                    coinType: _coinType,
-                    symbol: _symbol,
+                  SizedBox(height: 42, child: tabBar),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        MSXJCFuturesFundingRateList(
+                          coinType: _coinType,
+                          symbol: _symbol,
+                        ),
+                        MSXJCFuturesRiskFundList(
+                          coinType: _coinType,
+                          symbol: _symbol,
+                        ),
+                        MSXJCFuturesContractIndexList(
+                          coinType: _coinType,
+                          symbol: _symbol,
+                        ),
+                        MSXJCFuturesTradingRulesList(
+                          coinType: _coinType,
+                          symbol: _symbol,
+                        ),
+                        MSXJCFuturesRiskLimitsList(
+                          coinType: _coinType,
+                          symbol: _symbol,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

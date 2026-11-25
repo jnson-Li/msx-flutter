@@ -77,13 +77,15 @@ void main() {
   });
 
   test('iTrace 脚本全部位于同一块注释内', () async {
-    final script = await rootBundle.loadString('assets/webview/itrace_browser.js');
+    final script =
+        await rootBundle.loadString('assets/webview/itrace_browser.js');
     final trimmed = script.trim();
     expect(trimmed, startsWith('/*'));
     expect(trimmed.indexOf('*/'), trimmed.length - 2);
     expect(
       trimmed,
-      contains("script.src = 'https://g.alicdn.com/woodpeckerx/jssdk??wpkReporter.js'"),
+      contains(
+          "script.src = 'https://g.alicdn.com/woodpeckerx/jssdk??wpkReporter.js'"),
     );
   });
 }

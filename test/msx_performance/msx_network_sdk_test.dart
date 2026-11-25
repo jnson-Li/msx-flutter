@@ -38,10 +38,18 @@ class _Adapter implements HttpClientAdapter {
       '/api/gzip-http-error': {'code': 1002},
       '/api/gateway-error': {'code': 502},
       '/api/unsafe-code': {'code': 'person@example.invalid'},
-      '/api/download-error': {'error': {'code': 'EXPORT_FAILED'}},
-      '/api/success': {'code': 0, 'data': {'code': 1003}},
+      '/api/download-error': {
+        'error': {'code': 'EXPORT_FAILED'}
+      },
+      '/api/success': {
+        'code': 0,
+        'data': {'code': 1003}
+      },
     };
-    const errorStatuses = {'/api/gzip-http-error': 422, '/api/gateway-error': 502};
+    const errorStatuses = {
+      '/api/gzip-http-error': 422,
+      '/api/gateway-error': 502
+    };
     final path = options.uri.path;
     final data = bodies[path];
     final status = errorStatuses[path] ?? 200;
@@ -56,6 +64,7 @@ class _Adapter implements HttpClientAdapter {
       },
     );
   }
+
   @override
   void close({bool force = false}) {}
 }
@@ -186,11 +195,12 @@ void main() {
     expect(metricFor('/api/gzip-http-error').httpResponseCode, 422);
     expect(metricFor('/api/gzip-http-error').attributes!['business_error_code'],
         '1002');
-    await expectLater(request.get(path: '/api/gateway-error'),
-        throwsA(isA<DioException>()));
+    await expectLater(
+        request.get(path: '/api/gateway-error'), throwsA(isA<DioException>()));
     expect(metricFor('/api/gateway-error').attributes!['business_error_code'],
         isNull);
     expect(await request.get(path: '/api/success'), {'code': 1003});
-    expect(metricFor('/api/success').attributes!['business_error_code'], isNull);
+    expect(
+        metricFor('/api/success').attributes!['business_error_code'], isNull);
   });
 }

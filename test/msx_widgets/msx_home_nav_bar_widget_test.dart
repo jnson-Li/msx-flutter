@@ -27,6 +27,77 @@ void main() {
     await Lokalise.initMock();
   });
 
+  testWidgets('五个 Tab 在左右安全区变化时仍按全宽均分，底部间距及上探点击保持不变', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final tappedIndices = <int>[];
+    final tabs = List.generate(
+      5,
+      (index) => MSXNavItemData(
+        path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
+        activePath: MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
+        label: 'Tab $index',
+        iconSize: index == 2 ? kMSXMainTradeIconSize : 24,
+      ),
+    );
+
+    // 侧边状态区不压缩底部导航项，左右或双侧 inset 变化后仍按窗口均分；
+    // padding.bottom 为零时仍保留 viewPadding 的底部留白。
+    for (final padding in const [
+      EdgeInsets.only(right: 80, bottom: 34),
+      EdgeInsets.only(left: 60, bottom: 34),
+      EdgeInsets.only(left: 20, right: 60),
+      EdgeInsets.only(bottom: 34),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(
+            padding: padding,
+            viewPadding: padding.copyWith(bottom: 34),
+          ),
+          child: Scaffold(
+            body: const SizedBox.expand(),
+            bottomNavigationBar: MSXHomeNavBarWidget(
+              tabs: tabs,
+              currentIndex: 0,
+              onTap: tappedIndices.add,
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final navRect = tester.getRect(find.byType(MSXHomeNavBarWidget));
+      final tabWidth = navRect.width / 5;
+      expect(navRect.left, 0);
+      expect(navRect.width, 400);
+      expect(navRect.height, 52 + 34);
+      for (var index = 0; index < 5; index++) {
+        final tab = find.byType(MSXHomeTabWidget).at(index);
+        final rect = tester.getRect(tab);
+        expect(rect.width, closeTo(tabWidth, 0.001));
+        expect(rect.left, closeTo(navRect.left + index * tabWidth, 0.001));
+        expect(rect.bottom, navRect.bottom - 34 - 4);
+        await tester.tap(tab);
+        await tester.pump();
+        expect(tappedIndices.last, index);
+      }
+
+      final tradeRect = tester.getRect(find.byType(MSXHomeTabWidget).at(2));
+      expect(tradeRect.top, navRect.top - kMSXMainTradeOverflow);
+      await tester.tapAt(Offset(tradeRect.center.dx, navRect.top - 1));
+      await tester.pump();
+      expect(tappedIndices.last, 2);
+      expect(tester.takeException(), isNull);
+    }
+    expect(
+      tappedIndices,
+      List.generate(4, (_) => [0, 1, 2, 3, 4, 2])
+          .expand((indices) => indices)
+          .toList(),
+    );
+  });
+
   testWidgets('导航栏仅占标准高度，Trade 上探区域仍可点击', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));

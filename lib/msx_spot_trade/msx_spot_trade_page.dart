@@ -1,3 +1,5 @@
+import 'package:msx/msx_widgets/msx_duo_trade_layout.dart';
+import 'package:msx/msx_widgets/msx_duo_layout.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_controller.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
@@ -547,7 +549,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               await _openSpotDrawer();
               getOptionList();
             },
-            jcMiniKlinePosition: isOpened ? _jcMiniKlinePosition : MSXJCMiniKlinePosition.none,
+            // 内屏固定展示完整图表，不显示只控制单屏迷你图表的开合按钮。
+            jcMiniKlinePosition: isOpened &&
+                    !MSXDuoLayout.twoPane(context,
+                        BoxConstraints.tight(MediaQuery.sizeOf(context)))
+                ? _jcMiniKlinePosition
+                : MSXJCMiniKlinePosition.none,
             miniKlineExpand: miniKlineExpand,
             onMiniKlineClick: (expand) {
               setState(() {
@@ -590,39 +597,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
                             SliverToBoxAdapter(
                               child: Column(
                                 children: <Widget>[
-                                  MSXTradeKlineSlot(
-                                    position: _jcMiniKlinePosition,
-                                    slot: MSXJCMiniKlinePosition.top,
-                                    expanded: miniKlineExpand,
-                                    enabled: isOpened,
-                                    builder: (initiallyOpen) => MSXMiniKlineWidget(
-                                      controller: _miniKlineController,
-                                      spotMarketConfig: currentSymbolConfig,
-                                      onCrossLinePriceChange: (value) {
-                                        if (canClickInputPrice && value != null) {
-                                          var price = value.toDecimalString(
-                                              scale: currentSymbolConfig?.pricePrecision ?? 16,
-                                              minDigits: currentSymbolConfig?.pricePrecision ?? 16,
-                                              isNeedGroupSeparator: false);
-                                          setLastPriceAmountValue(
-                                              price, currentSymbolConfig?.symbol, true);
-                                        }
-                                      },
-                                      marketType: widget.bizType == MSXBizType.lever ? '9' : '1',
-                                      // symbol: currentSymbolConfig?.symbol ??
-                                      //     (tabIndex == 1
-                                      //         ? 'btc3l_usdt'
-                                      //         : 'btc_usdt'),
-                                      symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
-                                      isOpen: initiallyOpen,
-                                      isTop: true,
-                                      onMiniKlineClose: () {
-                                        setState(() {
-                                          miniKlineExpand = false;
-                                        });
-                                      },
-                                    ),
-                                  ),
+
                                   _mainBody(showRisk),
                                   // 优先级入口（在 mainBody 下边）
                                   _buildPriorityEntrance(),
@@ -848,15 +823,11 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
           currentSymbolConfig: currentSymbolConfig,
           systemTime: systemTime,
         ),
-        Padding(
-          padding: EdgeInsets.only(
-              left: spotOrderLayout == 'left' ? MSXUIConstants.px_16 : MSXUIConstants.px_14,
-              right: MSXUIConstants.px_16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            textDirection: spotOrderLayout == 'left' ? ui.TextDirection.ltr : ui.TextDirection.rtl,
-            children: [getLeftLayout(), getRightLayout()],
-          ),
+        MSXDuoTradeLayout(
+          chartBuilder: _buildDuoChart,
+          formFirst: spotOrderLayout == 'left',
+          formBuilder: (_) => (getLeftLayout() as Expanded).child,
+          bookBuilder: (_) => (getRightLayout() as Expanded).child,
         ),
         const SizedBox(height: 16), // 到底部委托 tab 的间距
       ],
@@ -875,13 +846,61 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   }
 
   /// 底部布局将迷你 K 线放在委托/资产区域之后，收起时保留标题栏。
+  final _duoMiniChartKey = GlobalKey();
+
+  Widget _buildDuoChart(bool wide) {
+    return MSXTradeKlineSlot(
+      position: _jcMiniKlinePosition,
+      slot: MSXJCMiniKlinePosition.top,
+      expanded: miniKlineExpand,
+      expandedTrading: wide,
+      enabled: isOpened,
+      builder: (initiallyOpen) => MSXMiniKlineWidget(
+        key: _duoMiniChartKey,
+        controller: _miniKlineController,
+        spotMarketConfig: currentSymbolConfig,
+        onCrossLinePriceChange: (value) {
+          if (canClickInputPrice && value != null) {
+            var price = value.toDecimalString(
+              scale: currentSymbolConfig?.pricePrecision ?? 16,
+              minDigits: currentSymbolConfig?.pricePrecision ?? 16,
+              isNeedGroupSeparator: false,
+            );
+            setLastPriceAmountValue(price, currentSymbolConfig?.symbol, true);
+          }
+        },
+        marketType: widget.bizType == MSXBizType.lever ? '9' : '1',
+        // symbol: currentSymbolConfig?.symbol ??
+        //     (tabIndex == 1
+        //         ? 'btc3l_usdt'
+        //         : 'btc_usdt'),
+        symbol: currentSymbolConfig?.symbol ?? 'btc_usdt',
+        isOpen: initiallyOpen,
+        expandedTrading: wide,
+        isTop: true,
+        onMiniKlineClose: () {
+          setState(() {
+            miniKlineExpand = false;
+          });
+        },
+      ),
+    );
+  }
+
   Widget _buildBottomMiniKline() {
+    if (MSXDuoLayout.twoPane(
+      context,
+      BoxConstraints.tight(MediaQuery.sizeOf(context)),
+    )) {
+      return const SizedBox.shrink();
+    }
     return MSXTradeKlineSlot(
       position: _jcMiniKlinePosition,
       slot: MSXJCMiniKlinePosition.bottom,
       expanded: miniKlineExpand,
       enabled: isOpened,
       builder: (initiallyOpen) => MSXMiniKlineWidget(
+        key: _duoMiniChartKey,
         spotMarketConfig: currentSymbolConfig,
         isOpen: initiallyOpen,
         onMiniKlineClose: () => setState(() => miniKlineExpand = false),

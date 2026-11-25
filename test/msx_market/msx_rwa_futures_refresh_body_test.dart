@@ -7,7 +7,8 @@ import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_ui/msx_rwa_futures
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 void main() {
-  Widget body(Future<MSXRwaFuturesRefreshResult> Function() refresh, {Key? key}) =>
+  Widget body(Future<MSXRwaFuturesRefreshResult> Function() refresh,
+          {Key? key}) =>
       MSXRwaFuturesRefreshBody(
         key: key,
         onRefresh: refresh,
@@ -28,10 +29,13 @@ void main() {
           tester.widget<SmartRefresher>(find.byType(SmartRefresher));
       refresher.onRefresh!();
       await tester.pump();
-      expect(refresher.controller.headerStatus,
-          result == MSXRwaFuturesRefreshResult.success ? RefreshStatus.completed
-              : result == MSXRwaFuturesRefreshResult.cancelled ? RefreshStatus.idle
-              : RefreshStatus.failed);
+      expect(
+          refresher.controller.headerStatus,
+          result == MSXRwaFuturesRefreshResult.success
+              ? RefreshStatus.completed
+              : result == MSXRwaFuturesRefreshResult.cancelled
+                  ? RefreshStatus.idle
+                  : RefreshStatus.failed);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
@@ -50,7 +54,10 @@ void main() {
       old.onRefresh!();
       await tester.pumpWidget(const SizedBox());
       expect(() => oldHeader.addListener(() {}), throwsFlutterError);
-      await mount(tester, body(() async => MSXRwaFuturesRefreshResult.success, key: const ValueKey('new')));
+      await mount(
+          tester,
+          body(() async => MSXRwaFuturesRefreshResult.success,
+              key: const ValueKey('new')));
       final current =
           tester.widget<SmartRefresher>(find.byType(SmartRefresher));
       expect(current.controller, isNot(same(old.controller)));

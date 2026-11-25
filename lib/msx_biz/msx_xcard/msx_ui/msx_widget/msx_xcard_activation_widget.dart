@@ -3,9 +3,11 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_activation_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_controller/msx_xcard_recharge_controller.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_global_transfer/msx_data/msx_global_transfer_strings.dart';
+// import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_widget/msx_xcard_introduction.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:msx/msx_widgets/msx_duo_layout.dart';
 
 class MSXXCardActivationWidget extends StatefulWidget {
   const MSXXCardActivationWidget({
@@ -47,6 +49,7 @@ class MSXXCardActivationWidget extends StatefulWidget {
 
 class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
   late PageController _pageController;
+  final _activationContentKey = GlobalKey();
   int _currentIndex = 0;
 
   late final MSXXCardActivationController _controller;
@@ -248,143 +251,198 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
                   ?.toString() ??
               'Visa';
 
-      // 页面主体纵向布局：顶部 KYC 状态横幅（对齐 Web 端已注释） + 中间可滚动的卡片详情区（固定展示对齐 Web 端的 4 张实体卡） + 底部固定绑定按钮
-      return Column(
-        children: [
-          // _buildKycBanner(context),
+      // 宽窄屏共用整套绑卡内容，切换时保留轮播位置和滚动状态。
+      Widget buildActivation(bool wide) => KeyedSubtree(
+        key: _activationContentKey,
+        child: Column(children: [
           Expanded(
             child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 16),
-                  // SwitchCards：对齐 Web 端 SwitchCards.jsx 的 4 张固定卡片顺序
-                  AspectRatio(
-                    aspectRatio: 343 / 216,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: displayCards.length,
-                      onPageChanged: (index) {
-                        setState(() {
-                          _currentIndex = index;
-                          _controller.selectedCardLevel.value =
-                              displayCards[index]['card_level'] as String;
-                        });
-                      },
-                      itemBuilder: (context, index) {
-                        final card = displayCards[index];
-                        final asset =
-                            _getCardAsset(card['card_level'] as String?);
-
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              image: DecorationImage(
-                                image: AssetImage(asset),
-                                fit: BoxFit.fill,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildPagination(context, displayCards.length, colors),
-
-                  // 卡片类型标签和组织Logo：对齐 Web 端 CardActivation.jsx，优先结合当前选中卡片默认属性展示实体卡与 Visa/MasterCard 标识
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              cardType == 'Physical'
-                                  ? context.l10n().jccard_entity_card
-                                  : (cardType == 'Subscribe'
-                                      ? MSXGlobalTransferStrings.tr(
-                                          context,
-                                          'xcard_subscribe_card',
-                                        )
-                                      : MSXGlobalTransferStrings.tr(
-                                          context,
-                                          'xcard_virtual_card',
-                                        )),
-                              style: context.font16().copyWith(
-                                    fontWeight: FontWeight.w500,
-                                    color: colors.textFirst,
-                                  ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            if (cardOrganization.contains('Visa'))
-                              Image.asset(
-                                isDark
-                                    ? ImagesXcardAsset.assetPngVisaDark
-                                    : ImagesXcardAsset.assetPngVisa,
-                                height: 40,
-                              ),
-                            if (cardOrganization.contains('Visa') &&
-                                cardOrganization.contains('MasterCard'))
-                              const SizedBox(width: 8),
-                            if (cardOrganization.contains('MasterCard'))
-                              Image.asset(
-                                isDark
-                                    ? ImagesXcardAsset.assetPngMastercardDark
-                                    : ImagesXcardAsset.assetPngMastercard,
-                                height: 40,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Info Section
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      children: [
-                        _buildInfoRow(
-                            context,
-                            context.l10n().xcard_country_currency,
-                            '${selectedBin?['country'] ?? '--'}/${selectedBin?['cardPriceCurrency'] ?? '--'}',
-                            colors),
-                        const SizedBox(height: 16),
-                        _buildInfoRow(
-                            context,
-                            context.l10n().xcard_recharge_range,
-                            _buildRechargeRangeStr(currentExt, selectedBin),
-                            colors),
-                        const SizedBox(height: 16),
-                        _buildInfoRow(
-                            context,
-                            context.l10n().xcard_recharge_fee,
-                            _buildRechargeFeeStr(currentExt),
-                            colors),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-                ],
-              ),
+              primary: false,
+              child: Column(children: [
+                SizedBox(height: wide ? 0 : 16),
+                _buildCardCarousel(context, displayCards, colors, wide: wide),
+                _buildCardDetails(context, cardType, cardOrganization,
+                    selectedBin, currentExt, colors, isDark: isDark, wide: wide),
+                const SizedBox(height: 24),
+              ]),
             ),
           ),
-          // 底部固定操作栏：将“绑定”按钮固定在滚动容器外部底部，距离底部 40
           Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 40.0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
             child: _buildActionButtons(context, selectedBin, colors),
           ),
-        ],
+        ]),
+      );
+      return SafeArea(
+        top: false,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final scale =
+              MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+          // 在安全区内选择宽屏间距，保留紧凑卡图和首屏参数展示。
+          final wide = constraints.maxWidth >=
+                  MSXDuoLayout.expandedWidth * scale &&
+              constraints.maxHeight + MediaQuery.viewInsetsOf(context).bottom >=
+                  360;
+          final activation = buildActivation(wide);
+          // 暂停未绑卡双列。恢复时启用上方的产品介绍导入与此分支。
+          /*
+          if (wide) {
+            final activationWidth =
+                (constraints.maxWidth * .46).clamp(300.0, 420.0);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: activationWidth, child: activation),
+                  const SizedBox(width: 24),
+                  Expanded(child: MSXXCardIntroduction(isDark: isDark)),
+                ],
+              ),
+            );
+          }
+          */
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 400 : 420),
+              child: Padding(
+                padding: EdgeInsets.only(top: wide ? 16 : 0),
+                child: activation,
+              ),
+            ),
+          );
+        }),
       );
     });
+  }
+
+  // 轮播限宽后完整显示卡图，使用 contain 保留图片比例，指示器继续跟随已选卡种。
+  Widget _buildCardCarousel(
+    BuildContext context,
+    List<Map<String, dynamic>> displayCards,
+    MSXColors colors, {
+    required bool wide,
+  }) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      // SwitchCards：对齐 Web 端 SwitchCards.jsx 的 4 张固定卡片顺序
+      AspectRatio(
+        // 宽屏将卡面高度缩小约 15%，图片等比缩放，轮播仍占满左栏。
+        aspectRatio: (343 / 216) / (wide ? .85 : 1),
+        child: PageView.builder(
+          controller: _pageController,
+          itemCount: displayCards.length,
+          onPageChanged: (index) {
+            setState(() {
+              _currentIndex = index;
+              _controller.selectedCardLevel.value =
+                  displayCards[index]['card_level'] as String;
+            });
+          },
+          itemBuilder: (context, index) {
+            final card = displayCards[index];
+            final asset = _getCardAsset(card['card_level'] as String?);
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage(asset),
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      SizedBox(height: wide ? 8 : 12),
+      _buildPagination(context, displayCards.length, colors),
+    ]);
+  }
+
+  // 同一组实体卡属性在两种布局中复用；原始数值和格式化规则不随布局改变。
+  Widget _buildCardDetails(
+    BuildContext context,
+    String cardType,
+    String cardOrganization,
+    Map<String, dynamic>? selectedBin,
+    Map<String, dynamic>? currentExt,
+    MSXColors colors, {
+    required bool isDark,
+    required bool wide,
+  }) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      // 卡片类型标签和组织Logo：对齐 Web 端 CardActivation.jsx，优先结合当前选中卡片默认属性展示实体卡与 Visa/MasterCard 标识
+      Padding(
+        padding: EdgeInsets.fromLTRB(16, wide ? 8 : 16, 16, 0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Text(
+                  cardType == 'Physical'
+                      ? context.l10n().jccard_entity_card
+                      : MSXGlobalTransferStrings.tr(
+                          context,
+                          cardType == 'Subscribe'
+                              ? 'xcard_subscribe_card'
+                              : 'xcard_virtual_card',
+                        ),
+                  style: context.font16().copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: colors.textFirst,
+                      ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                if (cardOrganization.contains('Visa'))
+                  Image.asset(
+                    isDark
+                        ? ImagesXcardAsset.assetPngVisaDark
+                        : ImagesXcardAsset.assetPngVisa,
+                    height: 40,
+                  ),
+                if (cardOrganization.contains('Visa') &&
+                    cardOrganization.contains('MasterCard'))
+                  const SizedBox(width: 8),
+                if (cardOrganization.contains('MasterCard'))
+                  Image.asset(
+                    isDark
+                        ? ImagesXcardAsset.assetPngMastercardDark
+                        : ImagesXcardAsset.assetPngMastercard,
+                    height: 40,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+
+      // 宽屏收紧卡片类型和参数之间的留白，为固定按钮上方的手续费留出空间。
+      SizedBox(height: wide ? 16 : 24),
+
+      // Info Section
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Column(
+          children: [
+            _buildInfoRow(context, context.l10n().xcard_country_currency,
+                '${selectedBin?['country'] ?? '--'}/${selectedBin?['cardPriceCurrency'] ?? '--'}',
+                colors),
+            const SizedBox(height: 16),
+            _buildInfoRow(context, context.l10n().xcard_recharge_range,
+                _buildRechargeRangeStr(currentExt, selectedBin), colors),
+            const SizedBox(height: 16),
+            _buildInfoRow(context, context.l10n().xcard_recharge_fee,
+                _buildRechargeFeeStr(currentExt), colors),
+          ],
+        ),
+      ),
+    ]);
   }
 
   String _buildRechargeRangeStr(Map<String, dynamic>? ext, dynamic bin) {
@@ -406,6 +464,7 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
     return MSXXCardActivationWidget.formatRechargeFeeText(ext);
   }
 
+  // 参数文字允许按实际宽度换行，避免窄屏/大字号将费率或充值范围挤出屏幕。
   Widget _buildInfoRow(
     BuildContext context,
     String label,
@@ -414,15 +473,20 @@ class _MSXXCardActivationWidgetState extends State<MSXXCardActivationWidget> {
   ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        Expanded(
+            child: Text(
           label,
           style: context.font14().copyWith(color: colors.textThird),
-        ),
-        Text(
+        )),
+        const SizedBox(width: 12),
+        Flexible(
+            child: Text(
           value,
+          textAlign: TextAlign.right,
           style: context.font14().copyWith(color: colors.textFirst),
-        ),
+        )),
       ],
     );
   }

@@ -7,7 +7,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_common_tips_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_custom_dialogs.dart';
@@ -15,6 +14,7 @@ import 'package:msx/msx_widgets/msx_dialogs/msx_draggable_dialogs.dart';
 import 'package:msx/msx_widgets/msx_dialogs/msx_switch_dialogs.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:msx/msx_widgets/msx_toggle.dart';
 import 'package:msx/msx_widgets/msx_multi_underline_text.dart';
 
@@ -227,59 +227,80 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
   }
 
   @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(title: context.l10n().home_settings),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            height: 44,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                    color: context.cvColors().borderSubtle, width: 0.5),
-              ),
-            ),
-            child: TabBar(
-              dividerHeight: 0,
-              tabAlignment: TabAlignment.start,
-              controller: _tabController,
-              isScrollable: true,
-              indicator: const MSXJCCustomIndicator(radius: 1),
-              indicatorWeight: 0,
-              padding: const EdgeInsetsDirectional.only(
-                start: 16,
-              ),
-              labelPadding: const EdgeInsets.fromLTRB(0, 0, 24, 0),
-              labelColor: context.cvColors().textFirst,
-              unselectedLabelColor: context.cvColors().textThird,
-              labelStyle: context.cvColors().textFirst.s16W500,
-              unselectedLabelStyle: context.cvColors().textThird.s16W500,
-              tabs: [
-                Tab(
-                  text: context.l10n().transaction_config,
-                  height: 44,
-                ),
-                Tab(
-                  text: context.l10n().layout_config,
-                  height: 44,
-                ),
-              ],
+      // 让 Tab、设置行和开关共享安全区与内容宽度；两页继续各自滚动。
+      body: MSXHorizontalSafeArea(
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: _buildSettingsBody(),
             ),
           ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _firstSection(),
-                _secondSection(),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildSettingsBody() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          height: 44,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: context.cvColors().borderSubtle, width: 0.5),
+            ),
+          ),
+          child: TabBar(
+            dividerHeight: 0,
+            tabAlignment: TabAlignment.start,
+            controller: _tabController,
+            isScrollable: true,
+            indicator: const MSXJCCustomIndicator(radius: 1),
+            indicatorWeight: 0,
+            padding: const EdgeInsetsDirectional.only(
+              start: 16,
+            ),
+            labelPadding: const EdgeInsets.fromLTRB(0, 0, 24, 0),
+            labelColor: context.cvColors().textFirst,
+            unselectedLabelColor: context.cvColors().textThird,
+            labelStyle: context.cvColors().textFirst.s16W500,
+            unselectedLabelStyle: context.cvColors().textThird.s16W500,
+            tabs: [
+              Tab(
+                text: context.l10n().transaction_config,
+                height: 44,
+              ),
+              Tab(
+                text: context.l10n().layout_config,
+                height: 44,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _firstSection(),
+              _secondSection(),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -410,8 +431,19 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
     );
   }
 
-  /// 交易配置
+  /// 布局配置
   Widget _secondSection() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 预览卡按 Tab 的实际宽度分三列，展开后限制卡片高度和宽度。
+        const reservedWidth = 16.0 * 2 + 20.0 * 2;
+        final rowWidth = constraints.maxWidth.clamp(reservedWidth, 480.0);
+        return _buildLayoutSettings((rowWidth - reservedWidth) / 3);
+      },
+    );
+  }
+
+  Widget _buildLayoutSettings(double cardWidth) {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,6 +474,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   width: 16,
                 ),
                 _buildSettingIcon(
+                    cardWidth,
                     MsximageAsset.assetSvgMsxFuturesTradeMiniKlineTop,
                     context.l10n().preferrence_setting_minikline_top,
                     _jcMiniKlinePosition == MSXJCMiniKlinePosition.top, () {
@@ -452,6 +485,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   width: 20,
                 ),
                 _buildSettingIcon(
+                    cardWidth,
                     MsximageAsset.assetSvgMsxFuturesTradeMiniKlineBottom,
                     context.l10n().preferrence_setting_minikline_bottom,
                     _jcMiniKlinePosition == MSXJCMiniKlinePosition.bottom, () {
@@ -462,6 +496,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   width: 20,
                 ),
                 _buildSettingIcon(
+                    cardWidth,
                     MsximageAsset.assetSvgMsxFuturesTradeMiniKlineNone,
                     context.l10n().preferrence_setting_minikline_none,
                     _jcMiniKlinePosition == MSXJCMiniKlinePosition.none, () {
@@ -500,6 +535,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   width: 16,
                 ),
                 _buildSettingIcon(
+                    cardWidth,
                     MsximageAsset.assetSvgMsxFuturesTradeLayoutOrderLeft,
                     context.l10n().preferrence_setting_layout_order_left,
                     _orderLayoutType == MSXJCOrderLayoutType.left, () {
@@ -518,6 +554,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                   width: 20,
                 ),
                 _buildSettingIcon(
+                    cardWidth,
                     MsximageAsset.assetSvgMsxFuturesTradeLayoutOrderRight,
                     context.l10n().preferrence_setting_layout_order_right,
                     _orderLayoutType == MSXJCOrderLayoutType.right, () {
@@ -535,9 +572,7 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 const SizedBox(
                   width: 20,
                 ),
-                Container(
-                  width: (kJCScreenUtil.screenWidth - 16 * 2 - 20 * 2) / 3,
-                ),
+                SizedBox(width: cardWidth),
                 const SizedBox(
                   width: 16,
                 ),
@@ -561,13 +596,17 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
   }
 
   Widget _buildSettingIcon(
-      String icon, String name, bool isSelected, Function() onTap) {
-    double w = (kJCScreenUtil.screenWidth - 16 * 2 - 20 * 2) / 3;
-    double h = w * 1.44;
+    double width,
+    String icon,
+    String name,
+    bool isSelected,
+    VoidCallback onTap,
+  ) {
+    final height = width * 1.44;
     return InkWell(
       onTap: onTap,
       child: SizedBox(
-        width: w,
+        width: width,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
@@ -583,8 +622,8 @@ class MSX_FuturesSettingsPageState extends ConsumerState<MSXFuturesSettingsPage>
                 borderRadius: const BorderRadius.all(Radius.circular(6)),
                 child: SvgPicture.asset(
                   context.asset(icon),
-                  width: w,
-                  height: h,
+                  width: width,
+                  height: height,
                 ),
               ),
             ),

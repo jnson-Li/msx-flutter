@@ -3,6 +3,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_card_widget.dart';
+import 'package:msx/msx_widgets/msx_duo_card_flow.dart';
 
 /// 首页列表组件
 class MSXHomeContainerListWidget extends StatefulWidget {
@@ -70,7 +71,8 @@ class MSX_ErrorWidget extends StatelessWidget {
 /// 列表视图
 class MSX_HomeListView extends StatefulWidget {
   final List<MSXHomeCardModel> cards;
-  const MSX_HomeListView({required this.cards});
+  const MSX_HomeListView({required this.cards, this.cardBuilder});
+  final Widget Function(MSXHomeCardModel card)? cardBuilder;
 
   @override
   State<MSX_HomeListView> createState() => MSX_HomeListViewState();
@@ -83,27 +85,41 @@ class MSX_HomeListViewState extends State<MSX_HomeListView> with AutomaticKeepAl
   @override
   Widget build(BuildContext context) {
     super.build(context);
-      return Container(
-        padding: const EdgeInsets.only(bottom: 80), // 为底部导航栏留出空间
-        color: context.cvColors().whiteBlack,
-        child: ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: widget.cards.length,
-          itemBuilder: (context, index) {
-            final card = widget.cards[index];
-            try {
-              return MSXHomeCardWidget(
-                key: ValueKey('${card.id}'),
-                card: card,
-              );
-            } catch (e) {
-              logger.e('构建单个卡片失败 id=${card.id}: $e');
-              return const SizedBox(height: 50);
-            }
-          },
-        ),
-      );
+    return Container(
+      padding: const EdgeInsets.only(bottom: 80), // 为底部导航栏留出空间
+      color: context.cvColors().whiteBlack,
+      // 所有尺寸使用同一棵卡片树；跨两列的资产/快捷入口保留原顺序和状态。
+      child: ListView(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [
+          MSXDuoCardFlow(
+            fullWidth: widget.cards
+                .map(
+                  (card) => [
+                    MSXHomeCardType.search,
+                    MSXHomeCardType.balance,
+                    MSXHomeCardType.quickActions,
+                    MSXHomeCardType.vajra,
+                    MSXHomeCardType.unLoginGift,
+                    MSXHomeCardType.news,
+                    MSXHomeCardType.marketRanking,
+                  ].contains(card.type),
+                )
+                .toList(),
+            children: [
+              for (final card in widget.cards)
+                KeyedSubtree(
+                  key: ValueKey(card.id),
+                  child:
+                      widget.cardBuilder?.call(card) ??
+                      MSXHomeCardWidget(card: card),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
-} 
+}

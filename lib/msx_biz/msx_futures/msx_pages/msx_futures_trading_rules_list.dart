@@ -166,8 +166,7 @@ class MSX_JCFuturesTradingRulesListState
                           onLoading: null,
                           controller: _refreshController,
                           child: ListView.builder(
-                              padding: EdgeInsets.only(
-                                  bottom: kJCScreenUtil.bottomBarHeight),
+                              padding: EdgeInsets.zero,
                               controller: _controller,
                               physics: const AlwaysScrollableScrollPhysics(),
                               itemCount: _dataArray.length,

@@ -122,8 +122,8 @@ void main() {
       );
       final uri = Uri.parse(appendH5QueryParams('https://a.com/#/g',
           language: 'ja', theme: 'dark', nowMillis: 9));
-      expect(uri.queryParameters,
-          {'language': 'ja', 'theme': 'dark', 't': '9'});
+      expect(
+          uri.queryParameters, {'language': 'ja', 'theme': 'dark', 't': '9'});
       expect(uri.fragment, '/g');
     });
   });

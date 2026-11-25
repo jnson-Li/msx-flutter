@@ -12,19 +12,21 @@ class MSXSmallAssetToJuListModel {
     required this.balances,
   });
 
-  factory MSXSmallAssetToJuListModel.fromJson(Map<String, dynamic> json) => MSXSmallAssetToJuListModel(
+  factory MSXSmallAssetToJuListModel.fromJson(Map<String, dynamic> json) =>
+      MSXSmallAssetToJuListModel(
         maxSwapLimit: json["maxSwapLimit"] ?? 0,
         feeRate: json["feeRate"] ?? "",
         balances: json["balances"] == null
             ? null
-            : List<MSXSmallAssetToJuItemModel>.from(
-                json["balances"].map((x) => MSXSmallAssetToJuItemModel.fromJson(x)),
-            ),
+            : List<MSXSmallAssetToJuItemModel>.from(json["balances"]
+                .map((x) => MSXSmallAssetToJuItemModel.fromJson(x))),
       );
 
   toJson() => {
         "maxSwapLimit": maxSwapLimit,
-        "balances": balances == null ? null : List<dynamic>.from(balances!.map((x) => x.toJson())),
+        "balances": balances == null
+            ? null
+            : List<dynamic>.from(balances!.map((x) => x.toJson())),
       };
 }
 
@@ -47,7 +49,8 @@ class MSXSmallAssetToJuItemModel {
     required this.convertJUAmount,
   });
 
-  factory MSXSmallAssetToJuItemModel.fromJson(Map<String, dynamic> json) => MSXSmallAssetToJuItemModel(
+  factory MSXSmallAssetToJuItemModel.fromJson(Map<String, dynamic> json) =>
+      MSXSmallAssetToJuItemModel(
         currencyId: json["currencyId"],
         currency: json["currency"]?.toUpperCase() ?? '',
         availableAmount: json["availableAmount"] ?? '0',

@@ -232,8 +232,10 @@ void main() {
         'partnerFutureSelfCommissionRate': '0.1',
       });
       // 合伙人不得混入普通双份额或旧单字段
-      expect(request.lastCall.data!.keys,
-          isNot(contains(anyOf('selfCommissionRate', 'spotSelfCommissionRate', 'futureSelfCommissionRate'))));
+      expect(
+          request.lastCall.data!.keys,
+          isNot(contains(anyOf('selfCommissionRate', 'spotSelfCommissionRate',
+              'futureSelfCommissionRate'))));
     });
 
     test('getCommissionLimit 请求可分配上限并解析现货/合约总率', () async {
@@ -245,7 +247,8 @@ void main() {
       final limit = await repository.getCommissionLimit();
 
       expect(request.lastCall.method, 'GET');
-      expect(request.lastCall.path, '/ex/invite/partner/common/commission-limit');
+      expect(
+          request.lastCall.path, '/ex/invite/partner/common/commission-limit');
       expect(limit?.spotMaxRate, Decimal.parse('0.3'));
       expect(limit?.futureMaxRate, Decimal.parse('0.45'));
     });

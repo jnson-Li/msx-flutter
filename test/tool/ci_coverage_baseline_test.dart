@@ -200,12 +200,14 @@ void main() {
   });
 
   test('保存失败记录阶段和原因类别，不输出缓存路径', () async {
-    final occupied =
-        File('${fixture.path}/private-cache-path')..writeAsStringSync('x');
-    final result = await run('save', {'MSX_COVERAGE_CACHE_ROOT': occupied.path});
+    final occupied = File('${fixture.path}/private-cache-path')
+      ..writeAsStringSync('x');
+    final result =
+        await run('save', {'MSX_COVERAGE_CACHE_ROOT': occupied.path});
 
     expectUnavailable(result);
-    expect(result.stdout, matches(r'WARNING save 失败（(?:NotADirectoryError|FileExistsError)）'));
+    expect(result.stdout,
+        matches(r'WARNING save 失败（(?:NotADirectoryError|FileExistsError)）'));
     expect(result.stdout, contains('读写权限'));
     expect(result.stdout, isNot(contains(occupied.path)));
   });
@@ -224,7 +226,8 @@ void main() {
         }
         final ci =
             loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
-        final commands = (ci['flutter-coverage']['script'] as YamlList).join('\n');
+        final commands =
+            (ci['flutter-coverage']['script'] as YamlList).join('\n');
         final result = await Process.run('bash', ['-euc', commands],
             workingDirectory: project.path,
             environment: {

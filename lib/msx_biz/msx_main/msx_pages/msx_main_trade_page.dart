@@ -1,5 +1,7 @@
+import 'package:msx/msx_widgets/msx_page_spacing.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
@@ -41,16 +43,33 @@ class MSXMainTradePageState extends State<MSXMainTradePage> {
         if (event == LifecycleEvent.visible) {
           try {
             MSXCurrencyConfigRepository().updateCurrencyConfig();
-          } catch (e) {}
+          } catch (e) {
+            logger.w('Trade currency config refresh failed: ${e.runtimeType}');
+          }
         }
       },
-      child: MSXMainSpotTradePage(
-        openSpotDrawer: widget.openSpotDrawer,
-        openFuturesDrawer: widget.openFuturesDrawer,
-        symbolChangeController: widget.symbolChangeController,
-        futureBanned: widget.futureBanned,
-        ip: widget.ip,
+      child: MSXMainTradeLayout(
+        child: MSXMainSpotTradePage(
+          openSpotDrawer: widget.openSpotDrawer,
+          openFuturesDrawer: widget.openFuturesDrawer,
+          symbolChangeController: widget.symbolChangeController,
+          futureBanned: widget.futureBanned,
+          ip: widget.ip,
+        ),
       ),
     );
+  }
+}
+
+/// 主交易内容统一避让侧边系统区域；背景铺满，顶部和底部仍由原布局负责。
+/// 单独约束交易子树，避免影响外层全宽 TabBar、调试工具及活动资源位。
+class MSXMainTradeLayout extends StatelessWidget {
+  const MSXMainTradeLayout({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MSXPageSafeArea(top: false, bottom: false, child: child);
   }
 }

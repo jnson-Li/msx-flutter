@@ -115,7 +115,8 @@ void main() {
   });
 
   test('自定义排除项保留真实规则并提示补充用途，不影响统计', () async {
-    File('${root.path}/tool/custom.txt').writeAsStringSync('lib/orders/a.g.dart\n');
+    File('${root.path}/tool/custom.txt')
+        .writeAsStringSync('lib/orders/a.g.dart\n');
     final result = await run('SF:lib/orders/a.dart\nDA:1,1\nend_of_record',
         arguments: ['--exclusions', 'tool/custom.txt']);
     expect(result.exitCode, 0, reason: '${result.stderr}');
@@ -129,7 +130,8 @@ void main() {
     // 用不同源码角色验证初筛输出；注释和接口不能被直接判定为漏测业务。
     final sources = {
       'lib/msx_market/index.dart': "export 'screen.dart';",
-      'lib/msx_market/screen.dart': 'class MarketWidget extends StatelessWidget {}',
+      'lib/msx_market/screen.dart':
+          'class MarketWidget extends StatelessWidget {}',
       'lib/msx_apis/market_repository.dart': 'class MarketRepository {}',
       'lib/msx_market/contract.dart': 'abstract class MarketContract {}',
       'lib/msx_market/empty.dart': '// class RemovedLogic {}',
@@ -150,8 +152,15 @@ void main() {
     for (final path in sources.keys) {
       expect(checklist, contains('| `$path` |'));
     }
-    for (final role in ['库导出或组合入口', '页面、弹窗或 UI 组件', '数据访问、服务或状态管理实现',
-      '接口、回调或枚举定义候选', '空文件或仅注释的候选文件', '数据模型或实体', '依赖绑定实现']) {
+    for (final role in [
+      '库导出或组合入口',
+      '页面、弹窗或 UI 组件',
+      '数据访问、服务或状态管理实现',
+      '接口、回调或枚举定义候选',
+      '空文件或仅注释的候选文件',
+      '数据模型或实体',
+      '依赖绑定实现'
+    ]) {
       expect(checklist, contains(role));
     }
     expect(checklist, contains('声明：MarketRepository'));
@@ -199,21 +208,31 @@ void main() {
     expect(job['extends'], '.flutter_check');
     final commands = (job['script'] as YamlList).cast<String>();
     expect(commands.first, 'python3 tool/coverage_report.py --clean');
-    expect(commands[1], contains(
-        r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
+    expect(
+        commands[1],
+        contains(
+            r'bundle _${MSX_BUNDLER_VERSION}_ exec fvm flutter test --no-pub --coverage --coverage-path=coverage/lcov.raw.info --concurrency="${MSX_TEST_CONCURRENCY:-12}" --no-dds --reporter expanded --file-reporter=json:coverage/flutter-tests.json'));
     expect(commands.join('\n'), isNot(contains('check_new_file_coverage')));
-    expect(commands[3], 'python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt');
+    expect(commands[3],
+        'python3 tool/coverage_report.py --exclusions=tool/coverage_exclusions.txt');
     expect(commands.last, 'python3 tool/ci_coverage_baseline.py save || true');
-    expect(commands.where((value) => value.contains('fvm flutter test')), hasLength(1));
+    expect(commands.where((value) => value.contains('fvm flutter test')),
+        hasLength(1));
     expect(job['coverage'], contains('FILTERED_LINE_COVERAGE='));
     expect(job['artifacts']['when'], 'always');
     expect(job['artifacts']['reports']['junit'], 'coverage/junit.xml');
     final artifacts = job['artifacts'];
     expect(artifacts['expire_in'], '1 day');
-    expect(artifacts['paths'], ['coverage/lcov.filtered.info', 'coverage/summary.json',
-      'coverage/单测覆盖率报告.md', 'coverage/模块覆盖率.csv']);
-    expect(artifacts['reports']['coverage_report']['coverage_format'], 'cobertura');
-    expect(artifacts['reports']['coverage_report']['path'], 'coverage/cobertura/coverage-*.xml');
+    expect(artifacts['paths'], [
+      'coverage/lcov.filtered.info',
+      'coverage/summary.json',
+      'coverage/单测覆盖率报告.md',
+      'coverage/模块覆盖率.csv'
+    ]);
+    expect(artifacts['reports']['coverage_report']['coverage_format'],
+        'cobertura');
+    expect(artifacts['reports']['coverage_report']['path'],
+        'coverage/cobertura/coverage-*.xml');
     expect(job['cache']['paths'], ['.ci-test-cache/']);
     expect(job['cache']['when'], 'on_success');
     expect(job['cache']['key']['files'], ['pubspec.lock', '.fvmrc']);
@@ -232,8 +251,7 @@ void main() {
   // 执行 CI 的真实命令顺序，仅替换测试进程；报告生成器处理本次 LCOV 和旧报告清理。
   for (final failed in [false, true]) {
     test('定时任务报告来自唯一一次测试，失败不保留旧覆盖率：failed=$failed', () async {
-      final ci =
-          loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
+      final ci = loadYaml(File('.gitlab-ci.yml').readAsStringSync()) as YamlMap;
       File(script).copySync('${root.path}/tool/coverage_report.py');
       File(
         'tool/flutter_test_junit.py',
@@ -306,14 +324,15 @@ void main() {
         'FILTERED_LINE_COVERAGE=66.67%');
     expect(Directory('${root.path}/not-created').existsSync(), isFalse);
     expect(File('${root.path}/coverage/summary.json').existsSync(), isFalse);
-    final invalid = await run('SF:lib/orders/a.dart\nDA:bad',
-        arguments: ['--print-only']);
+    final invalid =
+        await run('SF:lib/orders/a.dart\nDA:bad', arguments: ['--print-only']);
     expect(invalid.exitCode, isNot(0));
     expect(invalid.stdout, isNot(contains('FILTERED_LINE_COVERAGE=')));
   });
 
   test('简要模式输出最新覆盖率并仅生成两份摘要，不生成源码明细和 XML', () async {
-    final result = await run('SF:lib/orders/a.dart\nDA:1,1\nDA:2,0\nend_of_record\n'
+    final result = await run(
+        'SF:lib/orders/a.dart\nDA:1,1\nDA:2,0\nend_of_record\n'
         'SF:lib/l10n/generated/l10n.dart\nDA:1,1\nend_of_record',
         arguments: ['--summary-only']);
     expect(result.exitCode, 0, reason: '${result.stderr}');
@@ -327,7 +346,8 @@ void main() {
     expect(report, isNot(contains('排查')));
     expect(Directory('${root.path}/coverage/cobertura').existsSync(), isFalse);
     expect(File('${root.path}/coverage/模块覆盖率.csv').existsSync(), isFalse);
-    expect(File('${root.path}/coverage/lcov.filtered.info').existsSync(), isFalse);
+    expect(
+        File('${root.path}/coverage/lcov.filtered.info').existsSync(), isFalse);
     final zero = await run('SF:lib/orders/a.dart\nDA:1,0\nend_of_record',
         arguments: ['--summary-only']);
     expect(zero.exitCode, 0, reason: '${zero.stderr}');

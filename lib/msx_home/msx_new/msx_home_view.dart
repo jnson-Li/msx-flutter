@@ -27,6 +27,7 @@ import 'package:msx/msx_home/msx_new/msx_controller/msx_home_card_controller.dar
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_detail_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_module_init_service.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_container_list_widget.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_home_body_layout.dart';
 
 import '../../msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/main.dart';
@@ -248,9 +249,8 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
             // 设置 Scaffold 背景色，与列表背景色保持一致
             backgroundColor: context.cvColors().whiteBlack,
             extendBodyBehindAppBar: false,
-            appBar: PreferredSize(
-                preferredSize: const Size.fromHeight(kToolbarHeight),
-                child: MSXHomeNavigationBar(
+            // 直接读取导航自身的动态 preferredSize，展开/折叠后不保留旧高度快照。
+            appBar: MSXHomeNavigationBar(
                   bgOpacity: _appBarOpacity,
                   currentModeType: controller.currentModeType.value,
                   onUser: () {
@@ -290,7 +290,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                       pushToNotification(context);
                     } catch (e) {}
                   },
-                )),
+                ),
             body: Stack(
               children: [
                 // 主要内容
@@ -299,24 +299,26 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                   color: isDark
                       ? const Color(0xFF000000)
                       : const Color(0xFFFFFFFF),
-                  child: SmartRefresher(
-                    controller: _refreshController,
-                    scrollController: _scrollController,
-                    enablePullDown: true,
-                    enablePullUp: false,
-                    onRefresh: () async {
-                      try {
-                        await controller.refreshAllCardsData(context).timeout(
-                              const Duration(seconds: 8),
-                              onTimeout: () {},
-                            );
-                        _refreshController.refreshCompleted();
-                      } catch (e) {
-                        // 即使有异常，也标记刷新完成，避免一直显示刷新中
-                        _refreshController.refreshCompleted();
-                      }
-                    },
-                    child: const MSXHomeContainerListWidget(),
+                  child: MSXHomeBodyLayout(
+                    child: SmartRefresher(
+                      controller: _refreshController,
+                      scrollController: _scrollController,
+                      enablePullDown: true,
+                      enablePullUp: false,
+                      onRefresh: () async {
+                        try {
+                          await controller.refreshAllCardsData(context).timeout(
+                                const Duration(seconds: 8),
+                                onTimeout: () {},
+                              );
+                          _refreshController.refreshCompleted();
+                        } catch (e) {
+                          // 即使有异常，也标记刷新完成，避免一直显示刷新中
+                          _refreshController.refreshCompleted();
+                        }
+                      },
+                      child: const MSXHomeContainerListWidget(),
+                    ),
                   ),
                 ),
               ],

@@ -256,6 +256,9 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
                   // 使用标题、最新价和底栏布局后的实际剩余高度计算盘口档位。
                   Expanded(
                     child: MSXOrderBookDepthArea(
+                      sideBySide: MediaQuery.sizeOf(context).width >= 440,
+                      bidHeader: Text(context.l10n().k_line_depth_buy),
+                      askHeader: Text(context.l10n().k_line_depth_sell),
                       ticker: _getLastPriceWidget(),
                       askBuilder: _getSellDepth,
                       bidBuilder: _getBuyDepth,

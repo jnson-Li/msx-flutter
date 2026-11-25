@@ -10688,5 +10688,7 @@
     "corporate_action_shares_unit": "cổ phiếu",
     "corporate_action_filter_event_type": "Loại sự kiện",
     "corporate_action_filter_dividend": "Cổ tức",
-    "corporate_action_detail_withholding_rate_unknown": "Thuế khấu trừ tại nguồn"
+    "corporate_action_detail_withholding_rate_unknown": "Thuế khấu trừ tại nguồn",
+    "market_preview_select_hint": "Chọn cặp giao dịch bên trái để xem biểu đồ",
+    "xcard_transaction_preview_hint": "Chọn một giao dịch trong danh sách để xem chi tiết."
 }

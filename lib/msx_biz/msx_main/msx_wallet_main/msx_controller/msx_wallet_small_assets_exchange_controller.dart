@@ -22,7 +22,8 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
     if (showLoading) {
       MSXLoading.show();
     }
-    return MSXWalletSmallAssetsJuRepository.smallAssetsExchangeLit().then((value) {
+    return MSXWalletSmallAssetsJuRepository.smallAssetsExchangeLit()
+        .then((value) {
       if (value != null) {
         smallAssetExchangeListModel = value;
         final balances = smallAssetExchangeListModel!.balances ?? [];
@@ -36,7 +37,8 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
           final cpy = List.of(selectedAssets);
           selectedAssets.clear();
           for (var item in cpy) {
-            if (balances.any((element) => element.currencyId == item.currencyId)) {
+            if (balances
+                .any((element) => element.currencyId == item.currencyId)) {
               selectedAssets.add(item);
             }
           }
@@ -101,7 +103,8 @@ class MSXWalletSmallAssetsToJuController extends GetxController {
   /// 轮询查询状态
   void smallAssetsExchangeStatus(BuildContext context, String id) async {
     requestStatusNum++;
-    MSXWalletSmallAssetsJuRepository.smallAssetsExchangeStatus(id).then((isSucc) async {
+    MSXWalletSmallAssetsJuRepository.smallAssetsExchangeStatus(id)
+        .then((isSucc) async {
       if (isSucc == true) {
         XCMToast.success(context.l10n().wallet_small_assets_exchange_succ);
         selectedAssets.clear();

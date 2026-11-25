@@ -19,8 +19,7 @@ void main() {
   test('App 路由表移除旧 JuCard，保留新版 XCard 和国际汇款入口', () {
     final paths = _paths(routers.routeConfiguration.routes).toSet();
     expect(
-      paths.where(
-          (path) => path == '/jucard' || path.startsWith('/jucard/')),
+      paths.where((path) => path == '/jucard' || path.startsWith('/jucard/')),
       isEmpty,
     );
     expect(

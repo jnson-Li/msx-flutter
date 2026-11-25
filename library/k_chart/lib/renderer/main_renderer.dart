@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../flutter_k_chart.dart';
@@ -24,6 +26,9 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
   double scaleX;
   late Paint mLinePaint;
   final VerticalTextAlignment verticalTextAlignment;
+  static const double _axisEdgePadding = 5;
+  static const double _indicatorAxisGap = 4;
+  double _priceAxisWidth = 0;
   var hasMA = false, hasEma = false, hasBoll = false, hasSar = false;
 
   Paint sarPainter = Paint()
@@ -104,10 +109,25 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
     final spans = MainIndicatorUtils.createTextSpan(
         data, chartStyle.mainChartStyle, mainCharts, priceNumFormat);
     if (spans.isEmpty) return;
-    TextPainter tp = TextPainter(
-        text: TextSpan(children: spans), textDirection: TextDirection.ltr);
-    tp.layout(maxWidth: chartRect.width);
-    tp.paint(canvas, Offset(x, chartRect.top - topPadding + 5));
+
+    // 刻度先于指标绘制，按本帧实际字宽为价格轴腾出空间。
+    // MA 等指标在剩余宽度内换行，并裁掉可能越出图例区域的字形。
+    final axisInset = _priceAxisWidth == 0
+        ? 0.0
+        : _priceAxisWidth + _axisEdgePadding + _indicatorAxisGap;
+    final axisOnLeft = verticalTextAlignment == VerticalTextAlignment.left;
+    final left = axisOnLeft ? math.max(x, axisInset) : x;
+    final right = chartRect.width - (axisOnLeft ? 0.0 : axisInset);
+    if (right <= left) return;
+    final tp = TextPainter(
+        text: TextSpan(children: spans), textDirection: TextDirection.ltr)
+      ..layout(maxWidth: right - left);
+    final top = chartRect.top - topPadding + 5;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(left, top, right, top + tp.height));
+    tp.paint(canvas, Offset(left, top));
+    canvas.restore();
+    tp.dispose();
   }
 
   @override
@@ -352,6 +372,7 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
 
   @override
   void drawVerticalText(canvas, textStyle, int gridRows) {
+    _priceAxisWidth = 0;
     double rowSpace = drawRect.height / gridRows;
     for (var i = 0; i <= gridRows; ++i) {
       final dy = rowSpace * i + mDrawTopPadding;
@@ -361,17 +382,19 @@ class MainRenderer extends BaseChartRenderer<CandleEntity> {
       TextPainter tp =
           TextPainter(text: span, textDirection: TextDirection.ltr);
       tp.layout();
+      _priceAxisWidth = math.max(_priceAxisWidth, tp.width);
 
       double offsetX;
       switch (verticalTextAlignment) {
         case VerticalTextAlignment.left:
-          offsetX = 5;
+          offsetX = _axisEdgePadding;
           break;
         case VerticalTextAlignment.right:
-          offsetX = chartRect.width - tp.width - 5;
+          offsetX = chartRect.width - tp.width - _axisEdgePadding;
           break;
       }
       tp.paint(canvas, Offset(offsetX, dy - tp.height - 5));
+      tp.dispose();
     }
   }
 

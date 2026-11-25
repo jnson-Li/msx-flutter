@@ -1,5 +1,5 @@
+import 'package:msx/msx_quota/msx_duo_market_browser.dart';
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -289,14 +289,12 @@ class MSX_FavFutureListItemState extends State<MSXFavFutureListItem> {
     });
     //跳转到k线页面
     widget.bean?.symbol?.let(
-      (self) => context.push(
-        MSXRouterManifest.kLineMainPage(
+      (self) => msxOpenQuotaDetail(context,
           type: widget.bean?.isUcontract == true
               ? MSXKlineMarketType.uType
               : MSXKlineMarketType.cType,
           symbol: self,
         ),
-      ),
     );
   }
 }

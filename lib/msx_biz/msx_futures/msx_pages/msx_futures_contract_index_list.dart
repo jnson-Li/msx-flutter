@@ -6,7 +6,6 @@ import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_information/msx_api/msx_futures_information_index_model.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
-import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
@@ -127,7 +126,7 @@ class MSX_JCFuturesContractIndexListState extends ConsumerState<MSXJCFuturesCont
                         },
                         controller: _refreshController,
                         child: ListView.builder(
-                            padding: EdgeInsets.only(bottom: kJCScreenUtil.bottomBarHeight),
+                            padding: EdgeInsets.zero,
                             controller: _controller,
                             physics: const AlwaysScrollableScrollPhysics(),
                             itemCount: _dataArray.length + 1,

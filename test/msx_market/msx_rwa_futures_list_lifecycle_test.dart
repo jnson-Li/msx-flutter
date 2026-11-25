@@ -75,8 +75,10 @@ void main() {
       controller.onDelete();
       final deferred = _DeferredStars();
       controller = MSXRwaFuturesQuotaListController(
-        tabBean: MSXQuotaItemModel(name: 'All', id: 'all'), index: 1,
-        repository: repository, starRepository: deferred);
+          tabBean: MSXQuotaItemModel(name: 'All', id: 'all'),
+          index: 1,
+          repository: repository,
+          starRepository: deferred);
       final request = controller.refreshData();
       repository.requests.single.complete([_row('aapl_usdt')]);
       expect(await request, MSXRwaFuturesRefreshResult.success);
@@ -94,12 +96,15 @@ void main() {
     });
   }
 
-  test('late favorite flags cannot overwrite new refresh or closed list', () async {
+  test('late favorite flags cannot overwrite new refresh or closed list',
+      () async {
     controller.onDelete();
     final deferred = _DeferredStars();
     controller = MSXRwaFuturesQuotaListController(
-      tabBean: MSXQuotaItemModel(name: 'All', id: 'all'), index: 1,
-      repository: repository, starRepository: deferred);
+        tabBean: MSXQuotaItemModel(name: 'All', id: 'all'),
+        index: 1,
+        repository: repository,
+        starRepository: deferred);
     final first = controller.refreshData();
     repository.requests.last.complete([_row('aapl_usdt')]);
     await first;
@@ -120,14 +125,19 @@ void main() {
     expect(controller.listData.single.isOptional, isFalse);
   });
 
-  test('optional tab still waits for membership and only reads favorites once', () async {
+  test('optional tab still waits for membership and only reads favorites once',
+      () async {
     controller.onDelete();
     final deferred = _DeferredStars();
     controller = MSXRwaFuturesQuotaListController(
-      tabBean: MSXQuotaItemModel(name: 'Favorites', id: MSXQuotaItemIdEnum.optional.value),
-      index: 0, repository: repository, starRepository: deferred);
+        tabBean: MSXQuotaItemModel(
+            name: 'Favorites', id: MSXQuotaItemIdEnum.optional.value),
+        index: 0,
+        repository: repository,
+        starRepository: deferred);
     final request = controller.refreshData();
-    repository.requests.single.complete([_row('aapl_usdt'), _row('other_usdt')]);
+    repository.requests.single
+        .complete([_row('aapl_usdt'), _row('other_usdt')]);
     await Future<void>.delayed(Duration.zero);
     expect(controller.isLoading, isTrue);
     expect(controller.listData, isEmpty);
@@ -182,7 +192,8 @@ void main() {
       expect(await request, MSXRwaFuturesRefreshResult.cancelled);
       expect(controller.listData, isEmpty);
       expect(stars.reads, 0);
-      expect(await controller.refreshData(force: true), MSXRwaFuturesRefreshResult.cancelled);
+      expect(await controller.refreshData(force: true),
+          MSXRwaFuturesRefreshResult.cancelled);
       expect(repository.requests, hasLength(1));
     });
   }
@@ -208,7 +219,8 @@ void main() {
 
   test('duplicate non-force refresh is cancelled rather than failed', () async {
     final first = controller.refreshData();
-    expect(await controller.refreshData(), MSXRwaFuturesRefreshResult.cancelled);
+    expect(
+        await controller.refreshData(), MSXRwaFuturesRefreshResult.cancelled);
     expect(repository.requests, hasLength(1));
     repository.requests.single.complete([]);
     expect(await first, MSXRwaFuturesRefreshResult.success);
@@ -216,12 +228,16 @@ void main() {
 
   // 不人为切换 SmartRefresher 状态后再调用回调，避免重复启动刷新。
   // 最新请求成功后，旧下拉被取代只应收起指示器，不显示失败。
-  testWidgets('superseded pull stays idle after the latest request succeeds', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MSXRwaFuturesRefreshBody(
+  testWidgets('superseded pull stays idle after the latest request succeeds',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MSXRwaFuturesRefreshBody(
       onRefresh: () => controller.refreshData(force: true),
       child: ListView(children: const [Text('RWA')]),
     ))));
-    final refresher = tester.widget<SmartRefresher>(find.byType(SmartRefresher));
+    final refresher =
+        tester.widget<SmartRefresher>(find.byType(SmartRefresher));
     refresher.onRefresh!();
     final latest = controller.refreshData(force: true);
     repository.requests[1].complete([_row('new_usdt')]);
@@ -235,5 +251,4 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
-
 }

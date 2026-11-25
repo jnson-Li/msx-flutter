@@ -1,3 +1,4 @@
+import 'package:msx/msx_quota/msx_duo_market_browser.dart';
 import 'dart:async';
 
 import 'package:extended_tabs/extended_tabs.dart';
@@ -140,8 +141,8 @@ class MSXQuotaMainPageState extends State<MSXQuotaMainPage>
                       controller: tabController,
                       physics: const LessSpringClampingScrollPhysics(),
                       children: const [
-                        MSXUsStockQuotaPage(),
-                        MSXCryptoQuotaPage(),
+                        MSXDuoMarketBrowser(child: MSXUsStockQuotaPage()),
+                        MSXDuoMarketBrowser(child: MSXCryptoQuotaPage()),
                       ],
                     ),
                   ),

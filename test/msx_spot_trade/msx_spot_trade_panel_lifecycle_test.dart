@@ -154,8 +154,15 @@ void main() {
   });
 
   // 验证真实面板的七个输入都参与认证意图版本，改回原文也不恢复旧点击。
-  for (final field in ['price', 'amount', 'quote', 'trigger', 'amplitude',
-      'amplitudeValue', 'activation']) {
+  for (final field in [
+    'price',
+    'amount',
+    'quote',
+    'trigger',
+    'amplitude',
+    'amplitudeValue',
+    'activation'
+  ]) {
     testWidgets('认证意图追踪 $field 文本变化，忽略光标变化', (tester) async {
       final panel = SpotTradePanelFixture();
       await panel.mount(tester);
@@ -169,8 +176,9 @@ void main() {
         'activation': panel.state.controllerActivationPrice,
       };
       final controller = controllers[field]!;
-      Object? intent() => tester.widget<MSXTradeSubmitButton>(
-          find.byType(MSXTradeSubmitButton)).orderIntent!();
+      Object? intent() => tester
+          .widget<MSXTradeSubmitButton>(find.byType(MSXTradeSubmitButton))
+          .orderIntent!();
       final before = intent();
       final originalText = controller.text;
       controller.text = originalText == '123' ? '124' : '123';
@@ -178,12 +186,12 @@ void main() {
       controller.text = originalText;
       expect(intent(), isNot(before));
       final restored = intent();
-      controller.selection = TextSelection.collapsed(offset: originalText.length);
+      controller.selection =
+          TextSelection.collapsed(offset: originalText.length);
       expect(intent(), restored);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(panel.repository.orders, isEmpty);
     });
   }
-
 }

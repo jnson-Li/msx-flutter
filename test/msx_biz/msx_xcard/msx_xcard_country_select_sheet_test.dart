@@ -88,8 +88,7 @@ void main() {
       expect(selected?.areaCode, '65');
     });
 
-    testWidgets('全量 ISO 国家均展示对应简/繁/英文全称与手机区号，不出现两位英文缩写混排',
-        (tester) async {
+    testWidgets('全量 ISO 国家均展示对应简/繁/英文全称与手机区号，不出现两位英文缩写混排', (tester) async {
       final options = MSXXCardOpenCardRegionHelper.buildCountryOptions(
         allowedIso2Codes: ['HK', 'AR', 'PK', 'AT'],
       );
@@ -252,7 +251,8 @@ void main() {
       expect(find.text('AQ'), findsNothing);
     });
 
-    testWidgets('Kosovo(XK) 与 Mayotte(YT) 挂载 Web 同源 flagcdn 远程国旗兜底，历史保留码映射规范国旗且不改写选中业务码',
+    testWidgets(
+        'Kosovo(XK) 与 Mayotte(YT) 挂载 Web 同源 flagcdn 远程国旗兜底，历史保留码映射规范国旗且不改写选中业务码',
         (tester) async {
       MSXXCardCountryOption? selected;
       final options = MSXXCardOpenCardRegionHelper.buildCountryOptions(
@@ -320,7 +320,8 @@ void main() {
       final fxLocalImg = tester.widget<Image>(
         find.descendant(of: fxFlagFinder, matching: find.byType(Image)),
       );
-      expect(fxLocalImg.image, const AssetImage('assets/images/country/FR.png'));
+      expect(
+          fxLocalImg.image, const AssetImage('assets/images/country/FR.png'));
 
       await tester.tap(find.byKey(const Key('xcard_country_option_FX')));
       await tester.pumpAndSettle();
@@ -329,8 +330,7 @@ void main() {
       expect(selected?.code, 'FX');
     });
 
-    testWidgets(
-        '开卡第1步选国籍、第2步选区号与选居住国三个弹窗及回显框在日/韩/西/泰等非中英语种下均展示对应多语言国家名并支持母语搜索',
+    testWidgets('开卡第1步选国籍、第2步选区号与选居住国三个弹窗及回显框在日/韩/西/泰等非中英语种下均展示对应多语言国家名并支持母语搜索',
         (tester) async {
       final repo = MSXXCardRepository(
         postHandler: (
@@ -340,9 +340,24 @@ void main() {
           }
           if (path == '/api/xcard/card/v2/region-options') {
             return [
-              {'code': 'JP-13', 'name': 'Tokyo', 'country': 'JP', 'parentCode': '0'},
-              {'code': 'US-CA', 'name': 'California', 'country': 'US', 'parentCode': '0'},
-              {'code': 'XK-01', 'name': 'Pristina', 'country': 'XK', 'parentCode': '0'},
+              {
+                'code': 'JP-13',
+                'name': 'Tokyo',
+                'country': 'JP',
+                'parentCode': '0'
+              },
+              {
+                'code': 'US-CA',
+                'name': 'California',
+                'country': 'US',
+                'parentCode': '0'
+              },
+              {
+                'code': 'XK-01',
+                'name': 'Pristina',
+                'country': 'XK',
+                'parentCode': '0'
+              },
             ];
           }
           return const <dynamic>[];

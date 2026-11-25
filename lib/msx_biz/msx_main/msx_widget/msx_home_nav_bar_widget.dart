@@ -186,6 +186,8 @@ class MSX_HomeNavBarState extends State<MSXHomeNavBarWidget> {
             child: const SizedBox(height: 0.5, width: double.infinity),
           ),
         ),
+        // 底部五个导航项按窗口全宽均分，避免侧边状态区使导航整体偏左；
+        // 保留原有底部留白及交易图标上探高度，背景和分隔线继续铺满窗口。
         Positioned(
           left: 0,
           right: 0,

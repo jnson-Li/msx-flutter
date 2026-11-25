@@ -40,7 +40,8 @@ class MSXWebLoadDashboard extends StatelessWidget implements ManaPluggable {
       initialWidth: double.infinity,
       initialHeight: (media.size.height - media.padding.vertical) * 0.8,
       position: PositionType.bottom,
-      showModal: ManaPluginManager.instance.manaPluginManagerWindowMainVisibility,
+      showModal:
+          ManaPluginManager.instance.manaPluginManagerWindowMainVisibility,
       drag: false,
       body: Theme(
         data: theme.copyWith(colorScheme: colorScheme),

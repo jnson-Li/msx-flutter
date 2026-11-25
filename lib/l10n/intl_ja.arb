@@ -10674,5 +10674,7 @@
     "corporate_action_shares_unit": "株",
     "corporate_action_filter_event_type": "イベント種別",
     "corporate_action_filter_dividend": "配当",
-    "corporate_action_detail_withholding_rate_unknown": "源泉徴収税率"
+    "corporate_action_detail_withholding_rate_unknown": "源泉徴収税率",
+    "market_preview_select_hint": "左側の取引ペアを選択するとチャートが表示されます",
+    "xcard_transaction_preview_hint": "一覧から取引を選択すると、詳細を確認できます。"
 }

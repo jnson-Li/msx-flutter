@@ -90,7 +90,8 @@ void main() {
     expect(find.text('C2C'), findsNothing);
     expect(tester.widget<Table>(find.byType(Table)).children.length, 7);
     // 十二个图标保持原权限分配，并使用 Figma 的 16px 勾/叉资源。
-    final icons = tester.widgetList<SvgPicture>(find.byType(SvgPicture)).toList();
+    final icons =
+        tester.widgetList<SvgPicture>(find.byType(SvgPicture)).toList();
     expect(icons.length, 12);
     for (var index = 0; index < icons.length; index++) {
       final asset = icons[index].bytesLoader as SvgAssetLoader;

@@ -94,6 +94,8 @@ void main() {
     final finder = find.byType(MSXJCDiamondNodeSlisder);
     await tester.ensureVisible(finder);
     final rect = tester.getRect(finder);
+    final slider = tester.widget<MSXJCDiamondNodeSlisder>(finder);
+    expect(slider.width, rect.width);
     await tester.tapAt(rect.centerRight - const Offset(1, 0));
     await tester.pumpAndSettle();
     expect(panel.state.controllerAmount.text, '10');

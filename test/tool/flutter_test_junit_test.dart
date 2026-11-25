@@ -154,7 +154,8 @@ print(json.dumps(dict(root.attrib, cases=[dict(c.attrib,
         '#!/bin/sh\ncp "${source.path}" coverage/flutter-tests.json\nexit $status\n',
       );
       await Process.run('chmod', ['+x', bundle.path]);
-      final script = (ci['flutter-coverage']['script'] as YamlList)[1] as String;
+      final script =
+          (ci['flutter-coverage']['script'] as YamlList)[1] as String;
       final result = await Process.run(
         'bash',
         ['-euc', script],

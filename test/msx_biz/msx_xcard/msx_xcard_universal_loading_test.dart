@@ -114,7 +114,8 @@ void main() {
   });
 
   group('XCard 激活页去除二次 Loading 与底部列表通用 Loading 测试', () {
-    testWidgets('MSXXCardActivationWidget 加载卡片类型期间不展示二次 MSXLogoLoadingIndicator，直接渲染默认卡片结构',
+    testWidgets(
+        'MSXXCardActivationWidget 加载卡片类型期间不展示二次 MSXLogoLoadingIndicator，直接渲染默认卡片结构',
         (tester) async {
       final repo = _ControllableXCardRepository();
       final ctrl = Get.put(
@@ -488,8 +489,10 @@ void main() {
         (tester) async {
       const cardNo = 'CARD_EMPTY_001';
       final xcardRepo = _ControllableXCardRepository();
-      xcardRepo.transactionListCompleter.complete(<String, dynamic>{'list': []});
-      xcardRepo.authTransactionCompleter.complete(<String, dynamic>{'list': []});
+      xcardRepo.transactionListCompleter
+          .complete(<String, dynamic>{'list': []});
+      xcardRepo.authTransactionCompleter
+          .complete(<String, dynamic>{'list': []});
       xcardRepo.cashbackCompleter.complete(<String, dynamic>{'list': []});
 
       Get.put(

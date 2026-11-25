@@ -163,10 +163,13 @@ void main() {
         final context = await mount(tester);
         final container = ProviderScope.containerOf(context);
         final response = Completer<dynamic>();
-        final pending = check(context, market, MSXFuturesAccountRepository(market,
-          request: (_, __, ___, ____) => response.future));
-        MSXUserInfoCase().setUserInfoCase = action == 'logout'
-            ? null : MSXUserInfoModel(token: 'new-session');
+        final pending = check(
+            context,
+            market,
+            MSXFuturesAccountRepository(market,
+                request: (_, __, ___, ____) => response.future));
+        MSXUserInfoCase().setUserInfoCase =
+            action == 'logout' ? null : MSXUserInfoModel(token: 'new-session');
         response.complete({'open': true});
         expect(await pending, isFalse);
         await tester.pumpAndSettle();

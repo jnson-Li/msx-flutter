@@ -16,6 +16,7 @@ import 'package:msx/msx_notifications/msx_widget/msx_notification_type_item_widg
 import 'package:msx/msx_notifications/msx_widget/msx_notification_widget.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/generated/jc_assets.dart';
@@ -108,7 +109,8 @@ class MSX_NotificationsMainPageState extends State<MSXNotificationsMainPage> {
       ),
       body: widget.tag == MSXNotificationTag.copyTrading
           ? MSXNotificationsPage(type: MSXNotificationType.system, tag: widget.tag,hasTitle: false,)
-          : _buildGroupList(context),
+          // 导航栏已独立避让系统边缘，正文按剩余宽度渲染通知和未读角标。
+          : MSXHorizontalSafeArea(child: _buildGroupList(context)),
     );
   }
 

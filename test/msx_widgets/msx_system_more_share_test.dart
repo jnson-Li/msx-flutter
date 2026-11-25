@@ -146,12 +146,10 @@ void main() {
         inviteCodeLoader: () async => 'TEST123'),
     '持仓': () => MSXFuturesSharePage(
         MSXFuturesShareType.position, _bean(), '2026-11-17 10:00', '349', null,
-        moreImageCapture: () async => _png,
-        moreImageShare: shareImage),
+        moreImageCapture: () async => _png, moreImageShare: shareImage),
     '历史持仓': () => MSXFuturesSharePage(
         MSXFuturesShareType.history, _bean(), '2026-11-17 10:00', '349', null,
-        moreImageCapture: () async => _png,
-        moreImageShare: shareImage),
+        moreImageCapture: () async => _png, moreImageShare: shareImage),
   };
   for (final entry in entries.entries) {
     testWidgets('${entry.key} 更多发送图片、原有文案和链接', (tester) async {

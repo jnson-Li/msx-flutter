@@ -10688,5 +10688,7 @@
     "corporate_action_shares_unit": "hisse",
     "corporate_action_filter_event_type": "Olay türü",
     "corporate_action_filter_dividend": "Temettü",
-    "corporate_action_detail_withholding_rate_unknown": "Stopaj"
+    "corporate_action_detail_withholding_rate_unknown": "Stopaj",
+    "market_preview_select_hint": "Grafiği görüntülemek için soldan bir işlem çifti seçin",
+    "xcard_transaction_preview_hint": "Ayrıntılarını görüntülemek için listeden bir işlem seçin."
 }

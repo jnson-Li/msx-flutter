@@ -285,7 +285,9 @@ void main() {
       expect(skeleton, findsOneWidget);
       expect(find.text('AAPL.M'), findsNothing);
 
-      ticker.complete([{'symbol': 'AAPL', 'price': '100'}]);
+      ticker.complete([
+        {'symbol': 'AAPL', 'price': '100'}
+      ]);
       await tester.pump();
       await tester.pump();
 
@@ -296,8 +298,7 @@ void main() {
     });
 
     for (final fails in [false, true]) {
-      testWidgets('行情先返回时分类栏等待资讯，资讯结束后开放搜索，失败=$fails',
-          (tester) async {
+      testWidgets('行情先返回时分类栏等待资讯，资讯结束后开放搜索，失败=$fails', (tester) async {
         final firstSections = Completer<List<Object>>();
         final retrySections = Completer<List<Object>>();
         var sectionRequests = 0;
@@ -405,7 +406,9 @@ void main() {
         expect(skeleton, findsNothing);
         expect(tickerBar, findsNothing);
         expect(empty, findsNothing);
-        requests.last.complete([{'symbol': 'AAPL', 'price': '100'}]);
+        requests.last.complete([
+          {'symbol': 'AAPL', 'price': '100'}
+        ]);
         await tester.pump();
         await tester.pump();
         expect(find.text('AAPL.M'), findsOneWidget);
@@ -428,7 +431,9 @@ void main() {
         expect(requests, hasLength(4));
         expect(find.text('AAPL.M'), findsOneWidget);
         expect(skeleton, findsNothing);
-        requests.last.complete([{'symbol': 'NVDA', 'price': '110'}]);
+        requests.last.complete([
+          {'symbol': 'NVDA', 'price': '110'}
+        ]);
         await refresh;
         await tester.pump();
         expect(find.text('NVDA.M'), findsOneWidget);

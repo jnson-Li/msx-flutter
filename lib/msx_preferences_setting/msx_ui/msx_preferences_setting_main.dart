@@ -62,7 +62,7 @@ class MSXPreferencesSettingMainState
     setMethodCallHandler(context);
     // 从本地存储读取用户偏好，而不是从 appInfo 读取实际生效主题。
     _loadCurrentTheme();
-    MSXLocalizationUtils().getCurrentLan().then((value) {
+    loadLanguagePreference().then((value) {
       if (value == "cn") {
         currentLanKeyValue = "zh_CN";
         showLan = lanKeyShowContent();
@@ -76,8 +76,15 @@ class MSXPreferencesSettingMainState
     currentCurrency = MSXConvertRepository().currency;
   }
 
+  /// 偏好读取保留正式存储实现，布局测试可替换为离线数据，避免初始化原生 MMKV。
+  @protected
+  Future<String> loadThemePreference() => MSXAppThemeUtils().getAppTheme();
+
+  @protected
+  Future<String> loadLanguagePreference() => MSXLocalizationUtils().getCurrentLan();
+
   Future<void> _loadCurrentTheme() async {
-    final theme = await MSXAppThemeUtils().getAppTheme();
+    final theme = await loadThemePreference();
     if (!mounted) {
       return;
     }
@@ -102,7 +109,12 @@ class MSXPreferencesSettingMainState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MSXJCAppBar(title: context.l10n().user_center_settings),
-      body: SingleChildScrollView(
+      // 设置列表统一避让左右安全区，右侧选项和箭头随正文收窄；
+      // 导航栏独立处理安全区，顶部、底部及原有滚动行为保持不变。
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -233,6 +245,7 @@ class MSXPreferencesSettingMainState
             _debugWidget()
           ],
         ),
+      ),
       ),
     );
   }

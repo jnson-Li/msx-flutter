@@ -148,7 +148,9 @@ class MSXWalletSmallAssetsToJuDialog extends StatelessWidget {
             '${len.toString()} ${context.l10n().jc_unit}'),
         const SizedBox(height: 12),
         _buildInfoRow(
-            context, '${context.l10n().fee}(${stringToPercentValue(feeRate)})', '$fee JU'),
+            context,
+            '${context.l10n().fee}(${stringToPercentValue(feeRate)})',
+            '$fee JU'),
       ],
     );
   }

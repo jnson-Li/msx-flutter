@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:msx/msx_widgets/msx_navigation_safe_area.dart';
 
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
@@ -63,10 +64,10 @@ class MSXHomeNavigationBar extends StatefulWidget
   @override
   State<MSXHomeNavigationBar> createState() => MSXHomeBarState();
 
+  static double get navigationHeight => (Platform.isAndroid ? 50.0 : 44.0) + MSXNavigationSafeArea.cornerInsets.top;
+
   @override
-  Size get preferredSize {
-    return Size.fromHeight(Platform.isAndroid ? 50.0 : 44.0);
-  }
+  Size get preferredSize => Size.fromHeight(navigationHeight);
 }
 
 class MSXHomeBarState extends State<MSXHomeNavigationBar>
@@ -152,27 +153,13 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
             explicitChildNodes: true,
             child: Column(
               children: [
-                Container(
-                  padding:
-                      EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-                ),
-                // const MSXWeb3SwitchButton(fromWeb3: false),
-                SizedBox(
+                MSXHomeNavigationLayout(
                   height: navH,
-                  child: Padding(
-                      padding:
-                          const EdgeInsets.only(left: 16 - 4, right: 16 - 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildUserIconWidget(context),
-                          _buildSearchCard(context),
-                          _buildTrailingWidgets(
-                            widget.onNotice,
-                          ), // 右
-                        ],
-                      )),
+                  children: [
+                    _buildUserIconWidget(context),
+                    _buildSearchCard(context),
+                    _buildTrailingWidgets(widget.onNotice),
+                  ],
                 ),
               ],
             ),
@@ -183,33 +170,29 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
   }
 
   Widget _buildUserIconWidget(BuildContext context) {
-    return InkWell(
+    return MSXHomeAvatarButton(
+      imageUrl: MSXUserInfoManager().getUserInfo()?.headImgUrl ?? '',
       onTap: widget.onUser,
-      child: SizedBox(
-        width: 30,
-        height: 30,
-        child: Align(
-            alignment: Alignment.center,
-            child: MSXUserHeadWidget(
-              imageUrl: MSXUserInfoManager().getUserInfo()?.headImgUrl ?? '',
-              size: 30,
-            )),
-      ),
     );
   }
 
   /// 搜索卡片
   Widget _buildSearchCard(BuildContext context) {
-    // 搜索框点击埋点
-    return Expanded(child: MSXHomeSearchView(
-      onTap: () {
-        MSXHomeEventsTracker.trackSearchBoxClick(
-          subTab: MSXHomeEventProperties.subTabExchange,
-        );
-        context.push(
-            MSXWalletMainRouters.homeSearchPage(fromPageName: 'home_search'));
-      },
-    ));
+    void openSearch() {
+      MSXHomeEventsTracker.trackSearchBoxClick(
+        subTab: MSXHomeEventProperties.subTabExchange,
+      );
+      context.push(
+        MSXWalletMainRouters.homeSearchPage(fromPageName: 'home_search'),
+      );
+    }
+
+    return Expanded(
+      child: MSXHomeSearchSlot(
+        onTap: openSearch,
+        child: MSXHomeSearchView(onTap: openSearch),
+      ),
+    );
   }
 
   Widget _buildExchangeModeWidget(BuildContext context) {
@@ -275,7 +258,7 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
   Widget _buildTrailingWidgets(VoidCallback? onNotice) {
     final navH = Platform.isAndroid ? 50.0 : 44.0;
     return SizedBox(
-      width: 72,
+      width: 96,
       height: navH,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -285,12 +268,11 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
             onTap: () {
               //online customer service
               pushToIntercom();
-              //adjust 点击联系客服
               MSXEventsTrackUtil.track(futuresSupportClick);
             },
             child: SizedBox(
-              height: 32,
-              width: 32,
+              height: 44,
+              width: 44,
               child: Align(
                 alignment: Alignment.center,
                 child: SizedBox(
@@ -322,8 +304,8 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
           InkWell(
             onTap: onNotice,
             child: SizedBox(
-              height: 32,
-              width: 32,
+              height: 44,
+              width: 44,
               child: Align(
                 alignment: Alignment.center,
                 child: SizedBox(
@@ -371,6 +353,79 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 安全区挤压搜索位置时保留可点击搜索图标，避免旧搜索框的固定边距溢出。
+class MSXHomeSearchSlot extends StatelessWidget {
+  const MSXHomeSearchSlot({
+    super.key,
+    required this.onTap,
+    required this.child,
+  });
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 80) {
+        return Center(
+          child: IconButton(
+            key: const ValueKey('home-compact-search'),
+            onPressed: onTap,
+            icon: const Icon(Icons.search),
+          ),
+        );
+      }
+      return child;
+    },
+  );
+}
+
+/// 头像仍为 30，完整 44 点击区由首页操作行放入安全区内。
+class MSXHomeAvatarButton extends StatelessWidget {
+  const MSXHomeAvatarButton({super.key, this.imageUrl, this.onTap});
+  final String? imageUrl;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: const ValueKey('home-avatar'),
+    onTap: onTap,
+    child: SizedBox(
+      width: 44,
+      height: 44,
+      child: Center(child: MSXUserHeadWidget(imageUrl: imageUrl, size: 30)),
+    ),
+  );
+}
+
+/// 首页顶部操作行：头像和右侧按钮保留自身宽度，搜索框弹性使用剩余空间。
+/// 系统安全区与圆角留白在此统一消费，背景仍铺满窗口。
+class MSXHomeNavigationLayout extends StatelessWidget {
+  const MSXHomeNavigationLayout({
+    super.key,
+    required this.height,
+    required this.children,
+  });
+
+  final double height;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return MSXNavigationSafeArea(
+      compactPadding: const EdgeInsets.symmetric(horizontal: 12),
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: children,
+        ),
       ),
     );
   }

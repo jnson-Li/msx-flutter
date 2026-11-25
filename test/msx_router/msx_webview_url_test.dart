@@ -93,7 +93,7 @@ void main() {
       handleWebViewUrl('https://example.com/?uid=__userId__'
           '&path=__pathLang__&lang=__lang__&from=__from__&version=__version__'),
       'https://example.com/?uid=42'
-          '&path=${info.getWebLang()}&lang=${info.getJCLang()}&from=app&version=4.23.0',
+      '&path=${info.getWebLang()}&lang=${info.getJCLang()}&from=app&version=4.23.0',
     );
     session.setUserInfoCase = null;
     expect(handleWebViewUrl('https://example.com/?uid=__userId__'),
@@ -102,8 +102,12 @@ void main() {
 
   test('旧名称不再替换，也不把新名称当成不区分大小写的协议', () {
     for (final placeholder in [
-      '__jchost__', '__h5host__', '__financehost__', '__userid__',
-      '__msxhost__', '__MSXHOST__',
+      '__jchost__',
+      '__h5host__',
+      '__financehost__',
+      '__userid__',
+      '__msxhost__',
+      '__MSXHOST__',
       '__userID__',
     ]) {
       final url = 'https://example.com/$placeholder';

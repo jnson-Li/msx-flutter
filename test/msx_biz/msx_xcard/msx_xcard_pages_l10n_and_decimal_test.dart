@@ -110,7 +110,6 @@ void main() {
       expect(find.text('可用余额'), findsNothing);
       expect(find.text('单笔交易额度'), findsNothing);
     });
-
   });
 
   group('资金与费率纯 Decimal 精度边界回归测试', () {

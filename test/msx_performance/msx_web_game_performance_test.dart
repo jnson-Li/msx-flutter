@@ -36,7 +36,10 @@ void main() {
     await flushPerformance();
     expect(fake.traces.map((t) => t.attributes['outcome']),
         ['success', 'error', 'success', 'cancelled']);
-    expect(fake.traces.every((t) => t.name == MSXPageLoad.traceName('/game', 'web')), isTrue);
+    expect(
+        fake.traces
+            .every((t) => t.name == MSXPageLoad.traceName('/game', 'web')),
+        isTrue);
     expect(fake.traces.every((t) => t.attributes['page'] == '/game'), isTrue);
     controller.pageLoadTracker.started(url);
     expect(fake.traces, hasLength(4));

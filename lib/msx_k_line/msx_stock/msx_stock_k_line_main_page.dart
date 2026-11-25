@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:msx/msx_k_line/msx_widget/msx_kline_page_layout.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_Routers.dart';
@@ -148,7 +149,7 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
               .cvColors()
               .bgFirst,
           // 股票 K 线详情页主干区域：状态栏安全区下方依次展示可关闭休市提醒横幅、交易对导航栏、Tab 栏与图表区
-          body: Column(
+          body: MSXKlinePageLayout(child: Column(
             children: [
               SizedBox(height: MediaQuery.paddingOf(context).top),
               if (!_isStockNoticeDismissed &&
@@ -165,7 +166,7 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
               MSXJCAppBar(
                 spaceBar: false,
                 titleLeft: true,
-                titleWidth: kJCScreenUtil.screenWidth - 135,
+                titleWidth: msxKlineTitleWidth(context, reservedWidth: 135),
                 titleWidget: InkWell(
                   onTap: _onOpenSymbolDrawer,
                   child: Obx(() {
@@ -186,7 +187,6 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
                       children: [
                         Row(
                           children: [
-                            const SizedBox(width: 12),
                             Flexible(
                               child: Text(
                                 name,
@@ -240,15 +240,9 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
                                 }),
                           ],
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 12),
-                          child: Text(
-                            code,
-                            style: context
-                                .cvColors()
-                                .textThird
-                                .s12W400,
-                          ),
+                        Text(
+                          code,
+                          style: context.cvColors().textThird.s12W400,
                         ),
                       ],
                     );
@@ -287,7 +281,7 @@ class MSX_StockKLineMainPageState extends ConsumerState<MSXStockKLineMainPage>
               ),
               _bottomWidget(),
             ],
-          ),
+          )),
         ),
       );
     });

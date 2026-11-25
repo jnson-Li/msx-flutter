@@ -80,8 +80,9 @@ class MSXXCardOpenCardController extends GetxController {
       MSXXCardOpenCardRegionHelper.isRedMarket(countryCode.value);
 
   /// 手机区号可选国家列表（对齐 Web `areaCountries`：跟随国籍列表并过滤含有效国际区号的地区）
-  List<MSXXCardCountryOption> get areaCountries =>
-      countries.where((item) => item.areaCode.isNotEmpty).toList(growable: false);
+  List<MSXXCardCountryOption> get areaCountries => countries
+      .where((item) => item.areaCode.isNotEmpty)
+      .toList(growable: false);
 
   /// 当前居住国对应的一级州/省选项列表
   List<MSXXCardTownOption> get stateOptions =>

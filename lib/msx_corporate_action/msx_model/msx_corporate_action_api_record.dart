@@ -201,9 +201,8 @@ class MSXCorporateActionApiRecord {
     final isCompleted = status == MSXCorporateActionStatus.completed;
     final isExecuting = status == MSXCorporateActionStatus.executing;
     final isPending = status == MSXCorporateActionStatus.pendingDividend;
-    final showDividendBasis = isDividend &&
-        status != MSXCorporateActionStatus.processing &&
-        !isEnded;
+    final showDividendBasis =
+        isDividend && status != MSXCorporateActionStatus.processing && !isEnded;
     // 卡片标题会自行追加 `.M`，这里去掉接口展示码里的后缀
     final code = symbolCode.toUpperCase().replaceFirst(RegExp(r'\.M$'), '');
     final start = haltStartAt;

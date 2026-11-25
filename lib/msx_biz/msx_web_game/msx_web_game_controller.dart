@@ -48,8 +48,9 @@ class MSXWebGameController extends MSXBaseController {
     required this.getSession,
     this.onClosePage,
     MSXWebLoadTracker? pageLoadTracker,
-  }) : pageLoadTracker = pageLoadTracker ?? MSXWebLoadTracker(
-          webGame: true, trustedOrigins: msxWebPerformanceTrustedOrigins),
+  })  : pageLoadTracker = pageLoadTracker ??
+            MSXWebLoadTracker(
+                webGame: true, trustedOrigins: msxWebPerformanceTrustedOrigins),
         domainSelector = domainSelector ?? MSXWebGameDomainSelector.shared {
     oauth = MSXWebGameOAuthController(
       repository: repository,
