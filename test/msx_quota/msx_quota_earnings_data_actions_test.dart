@@ -494,17 +494,40 @@ void main() {
     expect(find.textContaining('亿'), findsNothing);
   });
 
-  testWidgets('财报和分红共用的清除按钮在西班牙语显示 Restablecer', (tester) async {
-    await tester.pumpWidget(
-      earningsTestHost(
-        MSXQuotaEarningsClearButton(onPressed: () {}),
-        locale: const Locale('es'),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets('财报和分红共用按钮沿用已有 reset 文案', (tester) async {
+    // 财报、派息的列表和详情共用这个按钮。文案改走已有 reset，各语言不再显示旧的清除翻译。
+    const locales = <Locale>[
+      Locale('zh', 'CN'),
+      Locale('zh', 'TW'),
+      Locale('en'),
+      Locale('es'),
+      Locale('ja'),
+      Locale('ko'),
+      Locale('id'),
+      Locale('ms'),
+      Locale('th'),
+      Locale('tr'),
+      Locale('vi'),
+    ];
+    for (final locale in locales) {
+      await tester.pumpWidget(
+        earningsTestHost(
+          MSXQuotaEarningsClearButton(onPressed: () {}),
+          locale: locale,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Restablecer'), findsOneWidget);
-    expect(find.text('Claro'), findsNothing);
+      final l10n = Lt.of(
+        tester.element(find.byType(MSXQuotaEarningsClearButton)),
+      );
+      expect(find.text(l10n.reset), findsOneWidget, reason: '$locale');
+      expect(
+        find.text(l10n.quota_earnings_clear),
+        findsNothing,
+        reason: '$locale',
+      );
+    }
   });
 
   testWidgets('长语言选中发布时间后筛选行不溢出', (tester) async {

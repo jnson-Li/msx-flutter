@@ -361,7 +361,7 @@ void main() {
     expect(find.byKey(MSXQuotaEarningsClearButton.buttonKey), findsOneWidget);
     final clearText = tester.widget<Text>(find.descendant(
       of: find.byKey(MSXQuotaEarningsClearButton.buttonKey),
-      matching: find.text('清除'),
+      matching: find.text('重置'),
     ));
     expect(clearText.style?.fontSize, 12);
     expect(clearText.style?.fontWeight, FontWeight.w400);

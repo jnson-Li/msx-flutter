@@ -297,7 +297,7 @@ class _MSXQuotaEarningsCalendarPageState
               unawaited(_load());
             },
           ),
-          // 筛选行高 44、左右 16。短文案按内容撑开，过长时省略，清除贴在最右侧。
+          // 筛选行高 44、左右 16。短文案按内容撑开，过长时省略，重置贴在最右侧。
           // 未登录没有范围和发布时间两枚筛选，整行不占位。
           if (_loggedIn)
             SizedBox(

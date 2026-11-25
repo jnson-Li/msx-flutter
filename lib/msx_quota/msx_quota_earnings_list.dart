@@ -121,7 +121,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n();
-    // 筛选行：高 44、左右 16。短文案按内容撑开，过长时省略，清除始终贴在右侧。
+    // 筛选行：高 44、左右 16。短文案按内容撑开，过长时省略，重置始终贴在右侧。
     return SizedBox(
       height: 44,
       child: Padding(
@@ -159,7 +159,7 @@ class _MSXQuotaEarningsFilterBarState extends State<MSXQuotaEarningsFilterBar> {
   }
 }
 
-/// 筛选行右侧的清除。12 Regular，品牌色。任一筛选项不是全部时才出现。
+/// 筛选行右侧的重置。12 Regular，品牌色。任一筛选项不是全部时才出现。
 class MSXQuotaEarningsClearButton extends StatelessWidget {
   const MSXQuotaEarningsClearButton({super.key, required this.onPressed});
 
@@ -183,7 +183,7 @@ class MSXQuotaEarningsClearButton extends StatelessWidget {
   static double preferredWidth(BuildContext context) {
     return _quotaFilterTextWidth(
       context,
-      context.l10n().quota_earnings_clear,
+      context.l10n().reset,
       textStyle(context.cvColors().textBrand),
     );
   }
@@ -195,7 +195,7 @@ class MSXQuotaEarningsClearButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onPressed,
       child: Text(
-        context.l10n().quota_earnings_clear,
+        context.l10n().reset,
         maxLines: 1,
         softWrap: false,
         style: textStyle(context.cvColors().textBrand),
@@ -204,8 +204,8 @@ class MSXQuotaEarningsClearButton extends StatelessWidget {
   }
 }
 
-/// 筛选胶囊和右侧清除排成一行。
-/// 宽度够时胶囊按文案撑开，清除贴在最右。不够时从更长的胶囊扣宽度并省略，短文案尽量保持完整。
+/// 筛选胶囊和右侧重置排成一行。
+/// 宽度够时胶囊按文案撑开，重置贴在最右。不够时从更长的胶囊扣宽度并省略，短文案尽量保持完整。
 class MSXQuotaEarningsFilterRow extends StatelessWidget {
   const MSXQuotaEarningsFilterRow({
     super.key,
