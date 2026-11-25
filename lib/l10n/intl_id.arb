@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Perdagangan dihentikan karena aksi korporasi",
+    "corporate_action_dividend_notice": "Pemberitahuan aksi korporasi: {company} ({symbol}) akan membagikan dividen tunai sebesar {amount} USD per saham, dengan tanggal ex-dividen pada {time} (waktu AS bagian timur).",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Aksi korporasi",
     "corporate_action_record_cash_dividend": "Dividen tunai",
     "corporate_action_record_fractional_compensation": "Kompensasi saham pecahan",

@@ -1,23 +1,56 @@
+/// C-4 返回里 `next`：该标的最近一条进行中的公司行动，用于停牌前的预告横幅。
+///
+/// 只保留横幅需要的字段：类型、比例和除权日。
+class MSXCorporateActionHaltNext {
+  const MSXCorporateActionHaltNext({
+    required this.type,
+    required this.ratioText,
+    required this.exDate,
+    this.dividendPerShare = '',
+  });
+
+  /// 接口原始类型，如 `SPLIT`（拆股）、`REVERSE_SPLIT`（合股）、`DIVIDEND`（现金派息），已转大写
+  final String type;
+
+  /// 每股派息金额（USD），十进制字符串原样保留不转浮点；仅派息有值，缺失时为空串
+  final String dividendPerShare;
+
+  /// 比例文本，如 `1:10`；缺失时为空串
+  final String ratioText;
+
+  /// 除权日 `yyyy-MM-dd`（美东）；缺失时为空串
+  final String exDate;
+
+  /// 解析 `next`；不是对象（含 null）时返回 null，表示没有进行中的事项。
+  static MSXCorporateActionHaltNext? tryParse(Object? json) {
+    if (json is! Map) return null;
+    String text(Object? value) => value?.toString().trim() ?? '';
+    return MSXCorporateActionHaltNext(
+      type: text(json['type']).toUpperCase(),
+      ratioText: text(json['ratioText']),
+      exDate: text(json['exDate']),
+      dividendPerShare: text(json['dividendPerShare']),
+    );
+  }
+}
+
 /// C-4 `/corporate-actions/status` 中单个标的的公司行动状态。
 ///
-/// 只保留交易页需要的字段：是否停牌和服务端生成的横幅文案。
-/// 停牌的真实状态以行情 `ss=HALTED` 为准，这里只补「原因 + 文案」。
+/// 只保留交易页需要的字段：是否停牌、最近一条进行中的事项 `next`。
+/// 停牌的真实状态以行情 `ss=HALTED` 为准，这里只补充横幅展示；横幅文案由客户端本地化生成，
+/// 不使用服务端下发的中文文案。
 class MSXCorporateActionHaltStatus {
   const MSXCorporateActionHaltStatus({
     required this.halted,
-    this.bannerText,
-    this.dismissible = true,
+    this.next,
     this.error,
   });
 
-  /// 是否因公司行动停牌；停牌时交易入口需要禁用
+  /// 是否因公司行动停牌
   final bool halted;
 
-  /// 服务端下发的横幅文案；为空或缺失时不展示横幅
-  final String? bannerText;
-
-  /// 横幅是否可关闭
-  final bool dismissible;
+  /// 最近一条进行中的事项；没有时为 null
+  final MSXCorporateActionHaltNext? next;
 
   /// 标的查不到时的错误码（如 `CA_003`），此时按未停牌处理
   final String? error;
@@ -25,21 +58,14 @@ class MSXCorporateActionHaltStatus {
   /// 没有任何公司行动：不停牌、不展示横幅
   static const none = MSXCorporateActionHaltStatus(halted: false);
 
-  /// 是否需要展示顶部横幅：停牌且有非空文案。
-  bool get showsBanner => halted && (bannerText?.trim().isNotEmpty ?? false);
-
   /// 解析单个标的的状态；结构不对时按未停牌处理，不让异常数据误禁用交易。
   factory MSXCorporateActionHaltStatus.fromJson(Object? json) {
     if (json is! Map) return none;
-    final banner = json['banner'];
-    final text = banner is Map ? banner['text']?.toString().trim() : null;
-    final dismissible = banner is Map ? banner['dismissible'] : null;
     final error = json['error']?.toString().trim();
     return MSXCorporateActionHaltStatus(
       // 只有明确为 true 才算停牌，字符串 "true" 等异常值不当作停牌
       halted: json['halted'] == true,
-      bannerText: text == null || text.isEmpty ? null : text,
-      dismissible: dismissible is bool ? dismissible : true,
+      next: MSXCorporateActionHaltNext.tryParse(json['next']),
       error: error == null || error.isEmpty ? null : error,
     );
   }

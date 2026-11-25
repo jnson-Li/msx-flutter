@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Giao dịch đang tạm dừng do hành động doanh nghiệp",
+    "corporate_action_dividend_notice": "Thông báo hành động doanh nghiệp: {company} ({symbol}) sẽ chi trả cổ tức bằng tiền mặt {amount} USD mỗi cổ phiếu, ngày giao dịch không hưởng quyền là {time} (giờ miền Đông Hoa Kỳ).",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Hành động doanh nghiệp",
     "corporate_action_record_cash_dividend": "Cổ tức tiền mặt",
     "corporate_action_record_fractional_compensation": "Bồi thường cổ phiếu lẻ",

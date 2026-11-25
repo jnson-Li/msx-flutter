@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "ระงับการซื้อขายจากการดำเนินการของบริษัท",
+    "corporate_action_dividend_notice": "การแจ้งเตือนการดำเนินการของบริษัท: {company} ({symbol}) จะจ่ายเงินปันผลเป็นเงินสด หุ้นละ {amount} USD โดยวัน XD คือ {time} (เวลาตะวันออกของสหรัฐฯ)",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "การดำเนินการของบริษัท",
     "corporate_action_record_cash_dividend": "เงินปันผลเป็นเงินสด",
     "corporate_action_record_fractional_compensation": "ค่าชดเชยหุ้นเศษ",

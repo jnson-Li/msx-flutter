@@ -10566,6 +10566,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "기업 이벤트로 거래 중단 중",
+    "corporate_action_dividend_notice": "기업 이벤트 알림: {company}({symbol})이(가) 미국 동부 시간 {time}에 현금 배당을 실행합니다. 주당 {amount} USD입니다.",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "기업 이벤트",
     "corporate_action_record_cash_dividend": "현금 배당",
     "corporate_action_record_fractional_compensation": "단주 보상",

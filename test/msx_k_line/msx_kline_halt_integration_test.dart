@@ -16,11 +16,16 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 
-const _bannerText = '公司行动提醒：AAPL（AAPL.M）将于美东时间 2026-11-20 执行 1:4 拆股。'
-    '期间将暂停交易，届时所有未成交挂单将自动撤销，请您提前做好安排。';
+const _bannerText = '公司行动停牌中';
 
-const _halted =
-    MSXCorporateActionHaltStatus(halted: true, bannerText: _bannerText);
+const _halted = MSXCorporateActionHaltStatus(halted: true);
+
+/// 未停牌但有拆股预告
+const _upcomingSplit = MSXCorporateActionHaltStatus(
+  halted: false,
+  next: MSXCorporateActionHaltNext(
+      type: 'SPLIT', ratioText: '1:10', exDate: '2026-11-20'),
+);
 
 /// 假的状态仓库：不访问网络，按交易对返回预置状态并记录请求参数。
 class _FakeHaltRepository extends MSXCorporateActionRepository {
@@ -52,6 +57,8 @@ void main() {
     WidgetTester tester, {
     required MSXCorporateActionHaltController controller,
     required String symbol,
+    String? companyName,
+    String? symbolCode,
   }) async {
     await tester.pumpWidget(MSXAppTheme(
       theme: MSXAppThemeData.light(),
@@ -62,7 +69,10 @@ void main() {
         home: Scaffold(
           body: Column(children: [
             MSXKlineCorporateActionBanner(
-                controller: controller, symbol: symbol),
+                controller: controller,
+                symbol: symbol,
+                companyName: companyName,
+                symbolCode: symbolCode),
             const Expanded(child: SizedBox()),
           ]),
         ),
@@ -78,7 +88,26 @@ void main() {
   }
 
   group('K 线公司行动横幅', () {
-    testWidgets('停牌且有文案：展示服务端 banner.text，高度 32', (tester) async {
+    testWidgets('未停牌但有拆股预告：用 next 与场景传入的公司名、代码生成文案', (tester) async {
+      final controller = MSXCorporateActionHaltController(
+          repository:
+              _FakeHaltRepository(statuses: {'aapl_usdt': _upcomingSplit}));
+      addTearDown(controller.dispose);
+      await controller.load('aapl_usdt');
+      await mountBanner(tester,
+          controller: controller,
+          symbol: 'aapl_usdt',
+          companyName: '苹果',
+          symbolCode: 'AAPL');
+
+      expect(
+          find.text('公司行动提醒：苹果（AAPL）将于美东时间 2026-11-20 执行 1:10 拆股。'
+              '拆股期间将暂停交易，届时所有未成交挂单将自动撤销，请您提前做好安排。'),
+          findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('停牌：展示「公司行动停牌中」，高度 32', (tester) async {
       final controller = MSXCorporateActionHaltController(
           repository: _FakeHaltRepository(statuses: {'aapl_usdt': _halted}));
       addTearDown(controller.dispose);
@@ -93,13 +122,10 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('未停牌、没有数据、没有文案：不占位', (tester) async {
+    testWidgets('未停牌且无预告、没有数据：不占位', (tester) async {
       final cases = <String, Map<String, MSXCorporateActionHaltStatus>>{
         '未停牌': {'aapl_usdt': const MSXCorporateActionHaltStatus(halted: false)},
         '没有该交易对': {},
-        '停牌但无文案': {
-          'aapl_usdt': const MSXCorporateActionHaltStatus(halted: true)
-        },
       };
       for (final entry in cases.entries) {
         final controller = MSXCorporateActionHaltController(

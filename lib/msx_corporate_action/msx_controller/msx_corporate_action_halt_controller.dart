@@ -32,15 +32,6 @@ class MSXCorporateActionHaltController extends ChangeNotifier {
   bool isHalted(Iterable<String?> symbols) =>
       symbols.any((symbol) => statusOf(symbol).halted);
 
-  /// 第一个需要展示横幅的交易对文案，没有时返回 null
-  String? bannerTextOf(Iterable<String?> symbols) {
-    for (final symbol in symbols) {
-      final status = statusOf(symbol);
-      if (status.showsBanner) return status.bannerText;
-    }
-    return null;
-  }
-
   /// 请求并更新状态。C-4 只接受一个交易对，[symbol] 为空时清空状态，不发请求。
   Future<void> load(String? symbol) async {
     final id = ++_requestId;

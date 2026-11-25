@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Dagangan dihentikan kerana tindakan korporat",
+    "corporate_action_dividend_notice": "Peringatan tindakan korporat: {company} ({symbol}) akan membayar dividen tunai {amount} USD sesaham, dengan tarikh ex-dividen pada {time} (waktu Timur AS).",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Tindakan korporat",
     "corporate_action_record_cash_dividend": "Dividen tunai",
     "corporate_action_record_fractional_compensation": "Pampasan saham pecahan",

@@ -10548,7 +10548,7 @@
     "dev_tool_test_default_url": "預設開啟",
     "dev_tool_test_fixed_close_url": "固定關閉按鈕",
     "dev_tool_open_fixed_app_bar_url": "固定導覽列",
-    "corporate_action_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間{time} 執行 {ratio} 拆股。拆股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
+    "corporate_action_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間 {time} 執行 {ratio} 拆股。拆股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
     "@corporate_action_split_notice": {
         "placeholders": {
             "company": {"type": "String"},
@@ -10557,13 +10557,23 @@
             "ratio": {"type": "String"}
         }
     },
-    "corporate_action_reverse_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間{time} 執行 {ratio} 合股。合股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
+    "corporate_action_reverse_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間 {time} 執行 {ratio} 合股。合股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
     "@corporate_action_reverse_split_notice": {
         "placeholders": {
             "company": {"type": "String"},
             "symbol": {"type": "String"},
             "time": {"type": "String"},
             "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_halting_banner": "公司行動停牌中",
+    "corporate_action_dividend_notice": "公司行動提醒：{company}（{symbol}）將於美東時間 {time} 執行現金派息，每股 {amount} USD。",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
         }
     },
     "wallet_new_funding_tab_corporate_action": "公司行動",

@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Trading suspendido por acción corporativa",
+    "corporate_action_dividend_notice": "Aviso de acción corporativa: {company} ({symbol}) pagará un dividendo en efectivo de {amount} USD por acción, con fecha ex-dividendo el {time} (hora del este de EE. UU.).",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Acciones corporativas",
     "corporate_action_record_cash_dividend": "Dividendo en efectivo",
     "corporate_action_record_fractional_compensation": "Compensación por fracciones de acción",

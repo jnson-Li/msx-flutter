@@ -11,6 +11,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_corporate_action/msx_controller/msx_corporate_action_halt_controller.dart';
 import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
+import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_halt_banner_text.dart';
 import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_notice_banner.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -144,8 +145,8 @@ class _MSXWalletRwaSpotDetailState extends State<MSXWalletRwaSpotDetail> {
       return Scaffold(
         appBar: MSXJCAppBar(title: title),
         body: Column(children: [
-          // 公司行动停牌提醒：紧贴标题栏下方，只在停牌且有服务端文案时展示
-          _buildHaltBanner(),
+          // 公司行动提醒：紧贴标题栏下方，停牌或有拆合股预告时展示
+          _buildHaltBanner(row?.fullName),
           Expanded(
               child: LifecycleWrapper(
             onLifecycleEvent: (event) {
@@ -270,13 +271,19 @@ class _MSXWalletRwaSpotDetailState extends State<MSXWalletRwaSpotDetail> {
     });
   }
 
-  /// 公司行动停牌横幅：文案取 C-4 返回的 banner.text，停牌且有文案才展示。
+  /// 公司行动横幅：停牌展示「公司行动停牌中」；未停牌但有拆合股预告时，
+  /// 用 C-4 的 next 加上本页的公司名（[companyName]）和 RWA 代码（币种大写）生成本地化文案。
   /// 只看当前交易对（与请求参数、交易按钮跳转的交易对一致）。
-  Widget _buildHaltBanner() {
+  Widget _buildHaltBanner(String? companyName) {
     return ListenableBuilder(
       listenable: _haltController,
       builder: (context, _) {
-        final text = _haltController.bannerTextOf([_tradeSymbol]);
+        final text = msxCorporateActionHaltBannerText(
+          context,
+          _haltController.statusOf(_tradeSymbol),
+          companyName: companyName,
+          symbolCode: _currency.toUpperCase(),
+        );
         if (text == null) return const SizedBox.shrink();
         return MSXCorporateActionNoticeBanner.text(
           key: const ValueKey('rwa_spot_detail_halt_banner'),

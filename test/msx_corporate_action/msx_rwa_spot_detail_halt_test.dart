@@ -22,12 +22,15 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 
-const _bannerText = '公司行动提醒：AAPL（AAPL.M）将于美东时间 2026-11-20 执行 1:4 拆股。'
-    '期间将暂停交易，届时所有未成交挂单将自动撤销，请您提前做好安排。';
+const _bannerText = '公司行动停牌中';
 
-const _halted = MSXCorporateActionHaltStatus(
-  halted: true,
-  bannerText: _bannerText,
+const _halted = MSXCorporateActionHaltStatus(halted: true);
+
+/// 未停牌但有拆股预告
+const _upcomingSplit = MSXCorporateActionHaltStatus(
+  halted: false,
+  next: MSXCorporateActionHaltNext(
+      type: 'SPLIT', ratioText: '1:10', exDate: '2026-11-20'),
 );
 
 /// 交易对列表直接返回，不发真实请求。
@@ -126,7 +129,19 @@ void main() {
   const bannerKey = ValueKey('rwa_spot_detail_halt_banner');
 
   group('RWA 现货详情：公司行动停牌', () {
-    testWidgets('停牌：顶部展示服务端 banner.text，交易按钮保持可点，不置灰', (tester) async {
+    testWidgets('未停牌但有拆股预告：展示本地化预告文案，代码取自币种', (tester) async {
+      final halt = _FakeHaltRepository(statuses: {'aapl_usdt': _upcomingSplit});
+      await mount(tester, halt: halt);
+
+      expect(find.byKey(bannerKey), findsOneWidget);
+      // 页面没有公司全称时公司名退回代码
+      expect(find.textContaining('AAPL（AAPL）将于美东时间 2026-11-20 执行 1:10 拆股'),
+          findsOneWidget);
+      expect(tradeEnabled(tester), isTrue);
+      await finish(tester);
+    });
+
+    testWidgets('停牌：顶部展示「公司行动停牌中」，交易按钮保持可点，不置灰', (tester) async {
       final halt = _FakeHaltRepository(statuses: {'aapl_usdt': _halted});
       await mount(tester, halt: halt);
 
@@ -148,7 +163,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('横幅位于标题栏下方、资产内容上方，文案取服务端返回值而不是本地化模板', (tester) async {
+    testWidgets('横幅位于标题栏下方、资产内容上方', (tester) async {
       final halt = _FakeHaltRepository(statuses: {'aapl_usdt': _halted});
       await mount(tester, halt: halt);
 
@@ -189,14 +204,33 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('停牌但服务端没有给文案：不展示横幅，交易按钮仍可点', (tester) async {
+    testWidgets('未停牌且预告类型未知：无法选择文案，不展示横幅', (tester) async {
       final halt = _FakeHaltRepository(statuses: {
-        'aapl_usdt': const MSXCorporateActionHaltStatus(halted: true),
+        'aapl_usdt': const MSXCorporateActionHaltStatus(
+          halted: false,
+          next: MSXCorporateActionHaltNext(
+              type: 'OTHER', ratioText: '', exDate: '2026-11-20'),
+        ),
       });
       await mount(tester, halt: halt);
 
       expect(find.byKey(bannerKey), findsNothing);
       expect(tradeEnabled(tester), isTrue);
+      await finish(tester);
+    });
+
+    testWidgets('未停牌的派息预告缺少每股金额：仍展示横幅，金额用 - 占位', (tester) async {
+      final halt = _FakeHaltRepository(statuses: {
+        'aapl_usdt': const MSXCorporateActionHaltStatus(
+          halted: false,
+          next: MSXCorporateActionHaltNext(
+              type: 'DIVIDEND', ratioText: '', exDate: '2026-11-20'),
+        ),
+      });
+      await mount(tester, halt: halt);
+
+      expect(find.byKey(bannerKey), findsOneWidget);
+      expect(find.textContaining('执行现金派息，每股 - USD'), findsOneWidget);
       await finish(tester);
     });
 
@@ -295,11 +329,11 @@ void main() {
       addTearDown(controller.dispose);
 
       await controller.load('aapl_usdt');
-      expect(controller.bannerTextOf(['aapl_usdt']), _bannerText);
+      expect(controller.isHalted(['aapl_usdt']), isTrue);
 
       repo.failing = true;
       await controller.load('aapl_usdt');
-      expect(controller.bannerTextOf(['aapl_usdt']), _bannerText);
+      expect(controller.isHalted(['aapl_usdt']), isTrue);
     });
 
     test('交易对为空时清空状态，不发请求', () async {
@@ -329,7 +363,6 @@ void main() {
       expect(controller.statusOf('AAPL_USDC').halted, isTrue);
       expect(controller.isHalted(['aapl_usdt']), isFalse);
       expect(controller.isHalted(['aapl_usdt', 'aapl_usdc']), isTrue);
-      expect(controller.bannerTextOf(['aapl_usdt', 'aapl_usdc']), _bannerText);
       expect(controller.isHalted([null, '']), isFalse);
     });
   });

@@ -10566,6 +10566,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "企業行動により取引停止中",
+    "corporate_action_dividend_notice": "企業行動のお知らせ：{company}（{symbol}）は米国東部時間{time}に現金配当を実施します。1株あたり{amount} USDです。",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "コーポレートアクション",
     "corporate_action_record_cash_dividend": "現金配当",
     "corporate_action_record_fractional_compensation": "端株補償",

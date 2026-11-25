@@ -872,12 +872,18 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                   ),
           ),
           // 公司行动提醒横幅（设计稿位置：行情摘要下方、K 线上方）：
-          // 仅 RWA 现货，停牌且服务端有文案时展示，文案直接取 C-4 的 banner.text。
+          // 仅 RWA 现货：C-4 停牌展示「公司行动停牌中」，未停牌但有拆合股预告时，
+          // 用 next 的类型、比例、日期加上本页的公司名和 RWA 代码生成本地化文案。
           if (_marketType == MSXKlineMarketType.stock)
             SliverToBoxAdapter(
               child: MSXKlineCorporateActionBanner(
                 controller: _haltController,
                 symbol: _symbol,
+                companyName: _rwaCompanyLoading ? '' : _rwaCompanyName(),
+                symbolCode: (_rwaSymbol?.config.baseCurrency ??
+                        _spotMarketConfig?.baseCurrency ??
+                        _symbol.split('_').first)
+                    .toUpperCase(),
               ),
             ),
           // K 线仍走现有仓库；失败时点按重试，不挡住上方行情摘要。

@@ -32,22 +32,20 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-const _bannerText = '公司行动提醒：AAPL（AAPL.M）将于美东时间 2026-11-20 执行 1:4 拆股。'
-    '期间将暂停交易，届时所有未成交挂单将自动撤销，请您提前做好安排。';
-
-Map<String, dynamic> _halted({Object? text = _bannerText}) => {
+Map<String, dynamic> _halted() => {
       'halted': true,
       'haltReason': 'CORPORATE_ACTION',
       'haltStartAt': 1763600000000,
       'haltEndAt': null,
       'actionType': 'SPLIT',
       'ratioText': '1:4',
-      'banner': {
-        'text': text,
-        'effectiveAt': 1763600000000,
-        'dismissible': true,
+      'next': {
+        'id': 2001,
+        'type': 'SPLIT',
+        'ratioText': '1:4',
+        'exDate': '2026-11-20',
+        'statusUser': 'HALTING',
       },
-      'next': {'id': 2001, 'type': 'SPLIT'},
     };
 
 void main() {
@@ -65,7 +63,7 @@ void main() {
   });
 
   group('C-4 请求参数', () {
-    test('请求公开接口，只带一个查询参数 symbols，值是小写的单个交易对名', () async {
+    test('请求公开接口，只带一个查询参数 symbol，值是小写的单个交易对名', () async {
       adapter.data = {};
       await repository.getHaltStatus(' AAPL_USDT ');
 
@@ -74,7 +72,7 @@ void main() {
       expect(request.uri.path,
           '/ex/spot/market/public/rwa/corporate-actions/status');
       // 后端只接受一个参数、一个交易对：不拼接多个，也没有其他查询参数
-      expect(request.queryParameters, {'symbols': 'aapl_usdt'});
+      expect(request.queryParameters, {'symbol': 'aapl_usdt'});
       expect(request.queryParameters.length, 1);
     });
 
@@ -86,26 +84,73 @@ void main() {
   });
 
   group('C-4 响应解析', () {
-    test('停牌：halted 为 true 且带 banner.text 时展示横幅', () async {
+    test('停牌：halted 为 true，同时解析 next 的类型、比例和除权日', () async {
       adapter.data = {'aapl_usdt': _halted()};
       final result = await repository.getHaltStatus('aapl_usdt');
 
       final status = result['aapl_usdt']!;
       expect(status.halted, isTrue);
-      expect(status.bannerText, _bannerText);
-      expect(status.showsBanner, isTrue);
-      expect(status.dismissible, isTrue);
+      expect(status.next?.type, 'SPLIT');
+      expect(status.next?.ratioText, '1:4');
+      expect(status.next?.exDate, '2026-11-20');
     });
 
-    test('没有公司行动：halted 为 false、banner 为 null，不展示横幅', () async {
+    test('没有公司行动：halted 为 false、next 为 null', () async {
       adapter.data = {
-        'aapl_usdt': {'halted': false, 'haltReason': null, 'banner': null},
+        'aapl_usdt': {'halted': false, 'haltReason': null, 'next': null},
       };
       final status =
           (await repository.getHaltStatus('aapl_usdt'))['aapl_usdt']!;
       expect(status.halted, isFalse);
-      expect(status.bannerText, isNull);
-      expect(status.showsBanner, isFalse);
+      expect(status.next, isNull);
+    });
+
+    test('未停牌但有 next：解析出合股事项，类型统一为大写', () {
+      final status = MSXCorporateActionHaltStatus.fromJson({
+        'halted': false,
+        'next': {
+          'type': 'reverse_split',
+          'ratioText': '10:1',
+          'exDate': ' 2026-11-20 '
+        },
+      });
+      expect(status.halted, isFalse);
+      expect(status.next?.type, 'REVERSE_SPLIT');
+      expect(status.next?.ratioText, '10:1');
+      expect(status.next?.exDate, '2026-11-20');
+    });
+
+    test('派息：解析 next 的 dividendPerShare，字符串原样保留', () {
+      final status = MSXCorporateActionHaltStatus.fromJson({
+        'halted': false,
+        'next': {
+          'type': 'DIVIDEND',
+          'exDate': '2026-11-20',
+          'dividendPerShare': '0.175',
+        },
+      });
+      expect(status.next?.type, 'DIVIDEND');
+      expect(status.next?.dividendPerShare, '0.175');
+      expect(status.next?.ratioText, isEmpty);
+    });
+
+    test('next 缺少比例或日期时对应字段为空串，不抛异常', () {
+      final status = MSXCorporateActionHaltStatus.fromJson({
+        'halted': false,
+        'next': {'type': 'SPLIT'},
+      });
+      expect(status.next?.ratioText, isEmpty);
+      expect(status.next?.exDate, isEmpty);
+    });
+
+    test('next 不是对象（字符串、数字）时按没有事项处理', () {
+      for (final value in ['oops', 1, <dynamic>[]]) {
+        expect(
+            MSXCorporateActionHaltStatus.fromJson(
+                {'halted': false, 'next': value}).next,
+            isNull,
+            reason: '$value');
+      }
     });
 
     test('标的查不到：halted 为 false 且带 CA_003，按未停牌处理', () async {
@@ -115,29 +160,7 @@ void main() {
       final status = (await repository.getHaltStatus('xxx_usdt'))['xxx_usdt']!;
       expect(status.halted, isFalse);
       expect(status.error, 'CA_003');
-      expect(status.showsBanner, isFalse);
-    });
-
-    test('停牌但 banner.text 为空或缺失：仍然停牌，但不展示横幅', () {
-      for (final text in [null, '', '   ']) {
-        final status =
-            MSXCorporateActionHaltStatus.fromJson(_halted(text: text));
-        expect(status.halted, isTrue, reason: '$text');
-        expect(status.bannerText, isNull, reason: '$text');
-        expect(status.showsBanner, isFalse, reason: '$text');
-      }
-      final noBanner = MSXCorporateActionHaltStatus.fromJson(
-          {'halted': true, 'haltReason': 'CORPORATE_ACTION'});
-      expect(noBanner.halted, isTrue);
-      expect(noBanner.showsBanner, isFalse);
-    });
-
-    test('未停牌时即使带了 banner 文案也不展示横幅', () {
-      final status = MSXCorporateActionHaltStatus.fromJson({
-        'halted': false,
-        'banner': {'text': '不应展示'},
-      });
-      expect(status.showsBanner, isFalse);
+      expect(status.next, isNull);
     });
 
     test('只有明确的 true 才算停牌，字符串和数字不当作停牌', () {
@@ -168,21 +191,6 @@ void main() {
       adapter.data = {'AAPL_USDT': _halted()};
       final result = await repository.getHaltStatus('aapl_usdt');
       expect(result['aapl_usdt']!.halted, isTrue);
-    });
-
-    test('横幅可关闭字段缺失时默认可关闭，显式 false 时不可关闭', () {
-      expect(
-          MSXCorporateActionHaltStatus.fromJson({
-            'halted': true,
-            'banner': {'text': 'x'},
-          }).dismissible,
-          isTrue);
-      expect(
-          MSXCorporateActionHaltStatus.fromJson({
-            'halted': true,
-            'banner': {'text': 'x', 'dismissible': false},
-          }).dismissible,
-          isFalse);
     });
   });
 

@@ -215,7 +215,7 @@ class MSXCorporateActionRepository {
   /// C-4 标的公司行动状态（公开接口，不依赖登录态，不带用户 Token 以外的任何用户参数）。
   ///
   /// 后端只接受一个交易对：[symbol] 为交易对名（如 `aapl_usdt`），会去空白并转小写，
-  /// 作为唯一的查询参数 `symbols` 传出，不再拼接多个。为空时不发请求，直接返回空 map。
+  /// 作为唯一的查询参数 `symbol` 传出，不再拼接多个。为空时不发请求，直接返回空 map。
   /// 返回以交易对名（小写）为 key 的状态，接口没有返回的标的不在 map 里，
   /// 调用方应按未停牌处理。
   /// 接口失败会抛出异常，调用方决定是否忽略；响应体异常按没有公司行动处理，不误禁用交易。
@@ -226,7 +226,7 @@ class MSXCorporateActionRepository {
     if (target.isEmpty) return const {};
     final result = await (_request ?? MSXRequest()).get(
       path: statusPath,
-      queryParameters: {'symbols': target},
+      queryParameters: {'symbol': target},
     );
     return MSXCorporateActionHaltStatus.parseMap(result);
   }

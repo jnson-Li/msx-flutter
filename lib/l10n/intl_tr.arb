@@ -10580,6 +10580,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Kurumsal işlem nedeniyle işlemler durduruldu",
+    "corporate_action_dividend_notice": "Kurumsal işlem bildirimi: {company} ({symbol}), hisse başına {amount} USD nakit temettü ödeyecek; temettü hakkı kesim tarihi ABD Doğu Saati ile {time}.",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Kurumsal işlemler",
     "corporate_action_record_cash_dividend": "Nakit temettü",
     "corporate_action_record_fractional_compensation": "Kesirli hisse tazminatı",

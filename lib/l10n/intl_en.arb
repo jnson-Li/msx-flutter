@@ -10542,6 +10542,16 @@
             "ratio": {"type": "String"}
         }
     },
+    "corporate_action_halting_banner": "Trading halted due to corporate action",
+    "corporate_action_dividend_notice": "Corporate action notice: {company} ({symbol}) will pay a cash dividend of {amount} USD per share, ex-dividend at {time} ET.",
+    "@corporate_action_dividend_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "amount": {"type": "String"}
+        }
+    },
     "wallet_new_funding_tab_corporate_action": "Corporate Actions",
     "corporate_action_record_cash_dividend": "Cash dividend",
     "corporate_action_record_fractional_compensation": "Fractional share compensation",
