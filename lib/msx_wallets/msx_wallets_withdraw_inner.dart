@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/gestures.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -960,9 +960,9 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
 
   Widget _buildInputAmount() {
     int maxPrecision = selectCoin?.maxPrecision ?? 1;
-    double min = 1.0 / pow(10, maxPrecision);
+    final min = msxMinUnitByPrecision(maxPrecision);
     String minPlacehold = context.l10n().min_amount +
-        (min.toDecimalString(scale: maxPrecision) ?? '');
+        (min.toString().toDecimalString(scale: maxPrecision) ?? '');
 
     return MSXWalletsWithdrawInput(
       title: '',
@@ -1058,23 +1058,23 @@ class MSX_WalletsWithdrawInner extends ConsumerState<MSXWalletsWithdrawInner> {
       });
     } else {
       int maxPrecision = selectCoin?.maxPrecision ?? 1;
-      double dValue = value.reverseFormat() ?? 0;
+      final amountText = value.reverseFormatNormalString();
+      final amountValue = msxMoneyDecimal(amountText);
       if (MSXNewFundingWithdraw.isInsufficient(
-          available: fundAvailable,
-          amount: value.reverseFormatNormalString())) {
+          available: fundAvailable, amount: amountText)) {
         setState(() {
           inputAmountErrorText = context.l10n().insufficient_balance;
         });
         return;
       }
-      // int maxPrecision = selectCoin?.maxPrecision ?? 1;
-      double min = 1.0 / pow(10, maxPrecision);
+      // 最小可提数量按币种精度用 Decimal 计算，避免 1.0/pow 的浮点误差。
+      final min = msxMinUnitByPrecision(maxPrecision);
 
-      if (dValue < min) {
+      if (amountValue == null || amountValue < min) {
         inputAmountErrorText = context
             .l10n()
             .wallet_cannot_less_minimum
-            .format([min.toDecimalString(scale: maxPrecision) ?? '']);
+            .format([min.toString().toDecimalString(scale: maxPrecision) ?? '']);
       } else {
         inputAmountErrorText = null;
       }

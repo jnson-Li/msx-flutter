@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_exact_money.dart';
 
 void main() {
+  test('按精度计算最小单位不走浮点除法', () {
+    expect(msxMinUnitByPrecision(0).toString(), '1');
+    expect(msxMinUnitByPrecision(1).toString(), '0.1');
+    expect(msxMinUnitByPrecision(8).toString(), '0.00000001');
+    expect(msxMinUnitByPrecision(-1).toString(), '1');
+  });
+
   // 字符串金额覆盖超出 double 整数精度的余额以及 18 位链上精度。
   test('主币预留 gas 时保留大额和极小数，Token 不扣减主币 gas', () {
     expect(

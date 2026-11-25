@@ -17,8 +17,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_m
 
 class MSXWalletSpotController extends MSXBaseGetxController {
   late BuildContext context;
-  RxList<MSXWalletSpotCoinModel?> _oldList =
-      <MSXWalletSpotCoinModel?>[].obs;
+  RxList<MSXWalletSpotCoinModel?> _oldList = <MSXWalletSpotCoinModel?>[].obs;
   RxList<MSXWalletSpotCoinModel?> list = <MSXWalletSpotCoinModel?>[].obs;
   RxList<MSXAsset?> coinAmountList = <MSXAsset?>[].obs;
   RxList<MSXCurrencyConfig?> coinConfigList = <MSXCurrencyConfig?>[].obs;
@@ -50,7 +49,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   final controller = ScrollController(keepScrollOffset: false);
 
   MSXWalletRepository _repository = MSXWalletRepository();
-
 
   void setContext(BuildContext ctx) {
     context = ctx;
@@ -92,7 +90,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
 
     refreshController.refreshCompleted();
   }
-
 
   //全部配置币种
   void _getAllCoinData() {
@@ -268,7 +265,7 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     //有资产排序
     if (amount != null && amount.isNotEmpty) {
       amount.sort((a, b) =>
-          b.convertedAmountAsDouble().compareTo(a.convertedAmountAsDouble()));
+          b.convertedAmountAsDecimal().compareTo(a.convertedAmountAsDecimal()));
       amount = amount.fold([], (previousValue, element) {
         if (!previousValue.any((item) => item.coinName == element.coinName)) {
           previousValue.add(element);
@@ -361,5 +358,4 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   searchCoin(value) {
     _searchSelectCoin(value);
   }
-
 }

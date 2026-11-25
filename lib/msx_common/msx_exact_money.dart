@@ -1,5 +1,14 @@
 import 'package:decimal/decimal.dart';
 
+/// 按币种精度计算最小可提交单位：`10^(-precision)`。
+///
+/// 例如 precision=8 返回 `0.00000001`。不使用 `1.0 / pow(10, n)`，避免浮点误差。
+Decimal msxMinUnitByPrecision(int precision) {
+  final digits = precision < 0 ? 0 : precision;
+  return (Decimal.one / Decimal.fromBigInt(BigInt.from(10).pow(digits)))
+      .toDecimal();
+}
+
 /// 金额从十进制字符串或协议整数进入计算；拒绝已经丢失精度的浮点值。
 Decimal? msxMoneyDecimal(Object? value) {
   if (value is Decimal) return value;

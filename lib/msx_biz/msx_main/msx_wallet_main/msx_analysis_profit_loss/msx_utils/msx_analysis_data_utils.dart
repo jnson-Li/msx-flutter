@@ -28,7 +28,8 @@ String getTotalAssetString(String? amount, {String? coinConvert}) {
     return zeroTotalAssetString(coinConvert: coinConvert);
   }
   int decimal = coinConvert?.toLowerCase() == 'usdt' ? 4 : 8;
-  return amount.toDecimalString(minDigits: decimal, mode: MSXRoundingMode.floor) ??
+  return amount.toDecimalString(
+          minDigits: decimal, mode: MSXRoundingMode.floor) ??
       zeroTotalAssetString(coinConvert: coinConvert);
 }
 
@@ -40,7 +41,7 @@ String profitLossZeroAmountString({String? fiatSymbol}) {
   final decimalSeparator = MSXAppInfoManager().decimalSeparator();
 
   return '0'.toDecimalString(
-      minDigits: decimal, symbol: getFiatSymbol(fiat), isNeedSign: true) ??
+          minDigits: decimal, symbol: getFiatSymbol(fiat), isNeedSign: true) ??
       '+${getFiatSymbol(fiat)}0${decimal > 0 ? decimalSeparator : ''}${'0' * decimal}';
 }
 
@@ -78,13 +79,13 @@ String getProfitLossAmountString(String? amount, {String? fiatSymbol}) {
 
   final result = MSXAssistPriceRepository()
       .calculateConvertPriceSting(coin: 'usdt', amount: amount, fiat: fiat);
-  final convertAmount = result?.reverseFormat() ?? 0;
-
-  final amountString = convertAmount.toDecimalString(
-          minDigits: decimal,
-          symbol: getFiatSymbol(fiat),
-          isNeedSign: true,
-          mode: MSXRoundingMode.floor) ??
+  // 折算法币后继续走字符串格式化，避免 reverseFormat() 的 double 精度损失。
+  final amountString = (result?.reverseFormatNormalString() ?? '0')
+          .toDecimalString(
+              minDigits: decimal,
+              symbol: getFiatSymbol(fiat),
+              isNeedSign: true,
+              mode: MSXRoundingMode.floor) ??
       profitLossZeroAmountString(fiatSymbol: fiatSymbol);
 
   return amountString;
@@ -96,12 +97,12 @@ String profitLossZeroString({String? fiatSymbol}) {
 }
 
 /// 盈亏总字符串
-String getProfitLossString(String? amountString,String? todayPnlRate,{String? fiatSymbol}) {
+String getProfitLossString(String? amountString, String? todayPnlRate,
+    {String? fiatSymbol}) {
   final rateString = getProfitLossRateString(todayPnlRate);
 
   return '$amountString($rateString)';
 }
-
 
 /// 盈亏率字符串
 String getProfitLossRateString(String? rate) {
@@ -110,13 +111,13 @@ String getProfitLossRateString(String? rate) {
   }
   final decimalSeparator = MSXAppInfoManager().decimalSeparator();
 
-  // rate默认小数，转换百分比要 x100
-  // 使用Decimal避免浮点数精度问题
+  // rate默认小数，转换百分比要 x100；全程 Decimal，不经 toDouble 再格式化。
   final rateDecimal = Decimal.tryParse(rate) ?? Decimal.zero;
   final percentageDecimal = rateDecimal * Decimal.fromInt(100);
-  final percentageValue = percentageDecimal.toDouble();
 
-  final rateString = percentageValue.toDecimalString(minDigits: 2, isNeedSign: true) ??
+  final rateString = percentageDecimal
+          .toString()
+          .toDecimalString(minDigits: 2, isNeedSign: true) ??
       '+0${decimalSeparator}00';
 
   return '$rateString%';

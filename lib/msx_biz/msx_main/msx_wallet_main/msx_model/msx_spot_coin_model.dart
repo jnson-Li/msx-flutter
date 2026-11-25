@@ -1,5 +1,6 @@
-
-import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:decimal/decimal.dart';
+import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 
 class MSXWalletSpotCoinModel {
   // 币种id
@@ -36,8 +37,12 @@ class MSXWalletSpotCoinModel {
   int? isListing;
 
   String? displayName;
-  double convertedAmountAsDouble() {
-    return coinConvertAmount?.reverseFormat() ?? 0;
+
+  /// 折合金额用精确十进制比较，避免资产排序受 double 误差影响。
+  Decimal convertedAmountAsDecimal() {
+    final normalized =
+        coinConvertAmount?.reverseFormatNormalString() ?? coinConvertAmount;
+    return msxMoneyDecimal(normalized) ?? Decimal.zero;
   }
 
   MSXWalletSpotCoinModel();

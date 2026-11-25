@@ -548,8 +548,11 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     if (feeList.isEmpty) {
       feeList = await MSXWithdrawRepository().getWithdrawFree(currencyId);
     }
-    maxFee = feeList.maxBy((element) => (element.fee ?? '').toDouble());
-    minFee = feeList.minBy((element) => (element.fee ?? '').toDouble());
+    // 手续费极值用 Decimal 比较，避免 double 误判高低费率。
+    maxFee = feeList.maxBy(
+        (element) => msxMoneyDecimal(element.fee) ?? Decimal.zero);
+    minFee = feeList.minBy(
+        (element) => msxMoneyDecimal(element.fee) ?? Decimal.zero);
     if (selectChain != null) {
       for (var element in feeList) {
         if (element.chain == selectChain?.chain) {

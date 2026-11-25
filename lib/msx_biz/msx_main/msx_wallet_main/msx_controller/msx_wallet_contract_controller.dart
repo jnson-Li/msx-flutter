@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_apis/msx_wallest/msx_wallets_profit_loss_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/msx_utils/msx_analysis_data_utils.dart';
@@ -508,8 +509,16 @@ class MSXWalletContractController extends MSXBaseGetxController {
     late List<MSXWalletContractCoinModel?> listTotal = [];
     listTotal.addAll(oldList);
     if (!isShowZeroAsset.value) {
-      listTotal.removeWhere((element) =>
-          (element?.convertBtcAmount?.reverseFormat() ?? 0) <= limitAmount.value.toDouble());
+      // 隐藏小额用 Decimal 比较折 BTC 与阈值，避免 double 边界误隐藏。
+      final limit =
+          msxMoneyDecimal(limitAmount.value) ?? Decimal.parse('0.0001');
+      listTotal.removeWhere((element) {
+        final amount = msxMoneyDecimal(
+                element?.convertBtcAmount?.reverseFormatNormalString() ??
+                    element?.convertBtcAmount) ??
+            Decimal.zero;
+        return amount <= limit;
+      });
     }
 
     // 查询数据

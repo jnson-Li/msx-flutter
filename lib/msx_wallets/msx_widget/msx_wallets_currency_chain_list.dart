@@ -10,6 +10,7 @@ import 'package:msx/msx_wallets/msx_widget/msx_wallets_tag.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
+import 'package:msx/msx_common/msx_exact_money.dart';
 
 import 'package:msx/msx_widgets/msx_shared/msx_security_center/msx_softnote_textfield_widget.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -91,8 +92,8 @@ class MSX_ShowCurrencyChainList extends State<MSXShowCurrencyChainListDialog> {
           fiat: MSXConvertRepository().currency);
 
       feeConvert = feeConvert?.removeGroupingSeparator() ?? '0';
-      double dFeeConvert = double.tryParse(feeConvert) ?? 0;
-      if (dFeeConvert < 1) {
+      final feeConvertDecimal = msxMoneyDecimal(feeConvert) ?? Decimal.zero;
+      if (feeConvertDecimal < Decimal.one) {
         fee.feeConvert = MSXAssistPriceRepository().calculateConvertPriceSting(
             coin: fee.feeCurrency ?? ' ',
             amount: fee.fee ?? '0',

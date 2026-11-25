@@ -86,5 +86,13 @@ void main() {
       expect(_names(sorted), ['usdt', 'btc']);
       expect(sorted.first.coinConvertAmount, '50');
     });
+
+    test('折合金额用 Decimal 比较，保留超出 double 可靠精度的微小差额次序', () {
+      final amount = [
+        _coin('low', convert: '1.000000000000000001'),
+        _coin('high', convert: '1.000000000000000002'),
+      ];
+      expect(_names(_sort(amount, [])), ['high', 'low']);
+    });
   });
 }
