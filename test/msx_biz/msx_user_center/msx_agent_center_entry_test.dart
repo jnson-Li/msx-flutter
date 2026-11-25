@@ -104,6 +104,34 @@ void main() {
       );
     });
 
+    test('个人中心三组入口顺序：常用功能、交易功能、更多服务', () {
+      final state = MSXPersonalCenterPageState();
+      expect(state.generalList, [
+        MSXUserCenterRowType.coin_deposit,
+        MSXUserCenterRowType.coin_withdraw,
+        MSXUserCenterRowType.news_point,
+        MSXUserCenterRowType.xcardApplication,
+      ]);
+      expect(state.tradingList, [
+        MSXUserCenterRowType.rwa_spot,
+        MSXUserCenterRowType.rwa_futures,
+        MSXUserCenterRowType.spot_trade,
+        MSXUserCenterRowType.future_trade,
+        MSXUserCenterRowType.celebrity_holdings,
+        MSXUserCenterRowType.pre_ipo,
+      ]);
+      expect(state.supportList, [
+        MSXUserCenterRowType.help_center,
+        MSXUserCenterRowType.msx_privileges,
+        MSXUserCenterRowType.jc_partner,
+        MSXUserCenterRowType.xcard_agentCenter,
+        MSXUserCenterRowType.safe_center,
+        MSXUserCenterRowType.share_app,
+        MSXUserCenterRowType.ai_quant,
+        MSXUserCenterRowType.company_action,
+      ]);
+    });
+
     test('免登中转页地址经 WebView 占位符处理后保持不变', () {
       final url = MSXAgentCenterConfig.buildSsoEntryUrl(
         baseUrl: 'https://x.xcard-global.com/agent-h5/',

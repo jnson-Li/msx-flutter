@@ -247,6 +247,8 @@ void main() {
     final expected = [
       MSXUserCenterRowType.coin_deposit,
       MSXUserCenterRowType.coin_withdraw,
+      MSXUserCenterRowType.news_point,
+      MSXUserCenterRowType.xcardApplication,
       MSXUserCenterRowType.rwa_spot,
       MSXUserCenterRowType.rwa_futures,
       MSXUserCenterRowType.spot_trade,
@@ -254,13 +256,11 @@ void main() {
       MSXUserCenterRowType.celebrity_holdings,
       MSXUserCenterRowType.pre_ipo,
       MSXUserCenterRowType.help_center,
-      MSXUserCenterRowType.news_point,
       MSXUserCenterRowType.msx_privileges,
       MSXUserCenterRowType.jc_partner,
+      MSXUserCenterRowType.xcard_agentCenter,
       MSXUserCenterRowType.safe_center,
       MSXUserCenterRowType.share_app,
-      MSXUserCenterRowType.xcardApplication,
-      MSXUserCenterRowType.xcard_agentCenter,
       MSXUserCenterRowType.ai_quant,
       MSXUserCenterRowType.company_action,
     ];
@@ -275,8 +275,8 @@ void main() {
         expected.map((type) => 'personal_center_${type.name}').toList());
     expect(entry(MSXUserCenterRowType.xcard_agentCenter), findsOneWidget);
     expect(find.text('Common Features'), findsOneWidget);
-    expect(find.text('Trading Tools'), findsOneWidget);
-    expect(find.text('Main Features'), findsOneWidget);
+    expect(find.text('Trading Features'), findsOneWidget);
+    expect(find.text('More Services'), findsOneWidget);
     expect(tester.getTopLeft(entry(expected[0])).dy,
         tester.getTopLeft(entry(expected[1])).dy);
     expect(tester.takeException(), isNull);

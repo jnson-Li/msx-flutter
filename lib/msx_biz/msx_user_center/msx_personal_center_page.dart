@@ -247,6 +247,8 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   final generalList = [
     MSXUserCenterRowType.coin_deposit,
     MSXUserCenterRowType.coin_withdraw,
+    MSXUserCenterRowType.news_point,
+    MSXUserCenterRowType.xcardApplication,
   ];
   final tradingList = [
     MSXUserCenterRowType.rwa_spot,
@@ -258,13 +260,11 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   ];
   final supportList = [
     MSXUserCenterRowType.help_center,
-    MSXUserCenterRowType.news_point,
     MSXUserCenterRowType.msx_privileges,
     MSXUserCenterRowType.jc_partner,
+    MSXUserCenterRowType.xcard_agentCenter,
     MSXUserCenterRowType.safe_center,
     MSXUserCenterRowType.share_app,
-    MSXUserCenterRowType.xcardApplication,
-    MSXUserCenterRowType.xcard_agentCenter,
     MSXUserCenterRowType.ai_quant,
     MSXUserCenterRowType.company_action,
   ];
