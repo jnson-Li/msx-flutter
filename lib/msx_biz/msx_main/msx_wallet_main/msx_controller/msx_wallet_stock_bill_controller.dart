@@ -158,7 +158,8 @@ class MSXWalletStockBillController extends GetxController
                 } else {
                   return b.time!.compareTo(a.time!);
                 }
-              });
+              },
+              );
             }
           } else {
             tempList.removeWhere((element) => element.orderId == data.orderId);

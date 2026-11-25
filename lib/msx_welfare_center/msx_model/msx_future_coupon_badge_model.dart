@@ -29,7 +29,8 @@ class MSXFutureCouponBadgeModel {
       symbols = <String>[];
       json['symbols'].forEach((v) {
         symbols!.add(v.toString());
-      });
+      },
+      );
     }
   }
 

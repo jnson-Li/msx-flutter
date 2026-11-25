@@ -19,7 +19,8 @@ class MSXKlineIndicatorParamsState extends StateNotifier<MSXKlineIndicatorParams
         rsi: MSXDefaultKlineData.getDefaultRsiData(),
         wr: MSXDefaultKlineData.getDefaultWrData(),
         obv: MSXDefaultKlineData.getDefaultObvData(),
-        stochRSI: MSXDefaultKlineData.getDefaultStochRSIData());
+        stochRSI: MSXDefaultKlineData.getDefaultStochRSIData(),
+    );
     return MSXKlineIndicatorParamsState(defauleState);
   }
 

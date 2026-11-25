@@ -33,12 +33,12 @@ class MSXMarketDataCardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _initTopMarketRepository();
+    _initializeTopMarketRepository();
     loadMarketData();
   }
   
   /// 初始化市场数据仓库
-  void _initTopMarketRepository() {
+  void _initializeTopMarketRepository() {
     _topMarketRepository = MSXTopMarketRepository();
     // 可以添加监听器
   }

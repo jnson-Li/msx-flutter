@@ -5,7 +5,7 @@ class _StringsJp extends _StringsI18n {
   const _StringsJp();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'キャンセル';
   }
 

@@ -63,4 +63,5 @@ class MSXMMKVPreferences {
 /// Provider 定义
 final mmkvPreferenceProvider = Provider<MSXMMKVPreferences>((ref) {
   return MSXMMKVPreferences(MSXMMKVUtil.defaultInstance);
-});
+},
+);

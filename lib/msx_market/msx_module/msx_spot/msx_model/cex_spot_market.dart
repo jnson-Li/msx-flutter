@@ -12,7 +12,9 @@ class CexSpotPlate {
 
   CexSpotPlate({required this.id, required this.parentId, required this.level, required this.plate, required this.plateCode, this.subPlates});
   
-  factory CexSpotPlate.fromJson(Map<String, dynamic> json) => _$CexSpotPlateFromJson(json);
+  factory CexSpotPlate.fromJson(Map<String, dynamic> json) => _$CexSpotPlateFromJson(
+    json,
+  );
 
   Map<String, dynamic> toJson() => _$CexSpotPlateToJson(this);
 }

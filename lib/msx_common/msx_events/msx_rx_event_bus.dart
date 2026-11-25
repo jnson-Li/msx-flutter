@@ -18,7 +18,9 @@ class MSXEventBus {
   /// [maxSize] 粘性广播最大支持的回放次数, 默认为1
   MSXEventBus({bool sync = false, maxSize = 1}) {
     _publishSubject = PublishSubject(sync: sync);
-    _replaySubject = ReplaySubject(sync: sync, maxSize: maxSize);
+    _replaySubject = ReplaySubject(
+      sync: sync, maxSize: maxSize,
+    );
   }
 
   /// 监听广播的回调事件

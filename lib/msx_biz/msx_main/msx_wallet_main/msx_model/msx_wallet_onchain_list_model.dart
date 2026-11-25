@@ -21,15 +21,13 @@ class MSXWalletOnchainListModel {
     usdtAmount = json['usdtAmount'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['symbol'] = symbol;
-    data['name'] = name;
-    data['totalAmount'] = totalAmount;
-    data['balance'] = balance;
-    data['frozenAmount'] = frozenAmount;
-    data['imageUrl'] = imageUrl;
-    data['usdtAmount'] = usdtAmount;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'symbol': symbol,
+        'name': name,
+        'totalAmount': totalAmount,
+        'balance': balance,
+        'frozenAmount': frozenAmount,
+        'imageUrl': imageUrl,
+        'usdtAmount': usdtAmount,
+      };
 }

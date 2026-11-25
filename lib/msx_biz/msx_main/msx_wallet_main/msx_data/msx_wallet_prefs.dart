@@ -90,7 +90,9 @@ class MSXWalletPrefs {
   /// 是否显示币合约0资产
   static void setVisibleFinancialNoAsset(bool assetStatus) async {
 
-    await MSXMMKVUtil.setBoolAsync('isVisibleFinancialNoAsset', assetStatus);
+    await MSXMMKVUtil.setBoolAsync(
+      'isVisibleFinancialNoAsset', assetStatus,
+    );
   }
 
 

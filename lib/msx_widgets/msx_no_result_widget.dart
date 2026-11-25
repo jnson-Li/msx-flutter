@@ -32,7 +32,9 @@ class MSXNoResultWidget extends StatelessWidget {
         children: [
           SizedBox(height: top),
           SvgPicture.asset(
-            context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+            context.asset(
+              MsximageAsset.assetSvgMsxIconsNoResult,
+            ),
             width: 78,
             height: 78,
             fit: BoxFit.fill,

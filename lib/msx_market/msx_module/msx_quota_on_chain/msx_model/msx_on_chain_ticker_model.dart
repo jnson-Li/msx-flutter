@@ -31,7 +31,9 @@ class MSXOnChainTickerModel {
     address = json.getString('s');
     time = json.getInt('t');
     price = json.getString('lpiu');
-    originPrice = json.getDouble('lpiuF');
+    originPrice = json.getDouble(
+      'lpiuF',
+    );
     openPrice = json.getDouble('op');
     holders = json.getString('noh');
     marketCap = json.getString('ffmc');

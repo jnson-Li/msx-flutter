@@ -75,7 +75,8 @@ class MSXImageSaverService {
         if (saveResult.isSuccess) {
           XCMToast.success(context
               .l10n()
-              .share_save_success);
+              .share_save_success,
+          );
         } else {
           XCMToast.error("${saveResult.errorMessage}");
         }

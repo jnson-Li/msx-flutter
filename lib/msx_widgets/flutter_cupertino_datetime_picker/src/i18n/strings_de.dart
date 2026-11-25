@@ -5,7 +5,7 @@ class _StringsDe extends _StringsI18n {
   const _StringsDe();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Abbrechen';
   }
 

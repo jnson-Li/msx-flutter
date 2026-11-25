@@ -78,7 +78,8 @@ class MSXSelectColorDialogWidget extends StatelessWidget {
                     ),
                   )),
             ]);
-          }),
+          },
+      ),
     );
   }
 

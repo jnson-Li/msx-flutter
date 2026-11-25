@@ -27,7 +27,7 @@ class MSXNativeSpMigrate {
   ///迁移token
   ///先看flutter缓存里有没有token信息，没有的话从原生里拿试一下
   static Future<MSXUserInfoModel?> getNativeUserInfoCache() async {
-    final userInfo = await MSXUserInfoManager().getUserInfoCache();
+    final userInfo = await MSXUserInfoManager().getCachedUserInfo();
 
     if (userInfo == null) {
       String? token;

@@ -68,7 +68,7 @@ class MSXMiniKlineMarketController extends ChangeNotifier {
   }
 
   /// 更新买一卖一价
-  updateFistAskBid(double? seller1stPrice, double? buyer1stPrice) {
+  updateBestAskAndBid(double? seller1stPrice, double? buyer1stPrice) {
     this.seller1stPrice = seller1stPrice;
     this.buyer1stPrice = buyer1stPrice;
     isUpdateAskBid = true;

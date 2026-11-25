@@ -5,7 +5,7 @@ class _StringsSrLatin extends _StringsI18n {
   const _StringsSrLatin();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Otkaži';
   }
 

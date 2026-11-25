@@ -21,7 +21,8 @@ class MSXProfitLossAnalysisModel {
       trendList = [];
       json['trendList'].forEach((v) {
         trendList?.add(MSXTrendList.fromJson(v));
-      });
+      },
+      );
     }
   }
   ///总资产Btc

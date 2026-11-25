@@ -1,3 +1,3 @@
 abstract class MSXRefreshListener {
-  void refreshEnded(bool success);
+  void onRefreshEnded(bool success);
 }

@@ -4,7 +4,7 @@ import 'package:msx/msx_futures/msx_models/msx_futures_ticker_model.dart';
 
 /// ---------- MSXFuturesTickertModel ----------
 extension MSXFuturesTickerExt on MSXTickerModel {
-  MSXFuturesTickertModel toFuturesTickertModel() {
+  MSXFuturesTickertModel toFuturesTickerModel() {
     return MSXFuturesTickertModel(
       s: symbol ?? "",
       r: changeRate ?? "",

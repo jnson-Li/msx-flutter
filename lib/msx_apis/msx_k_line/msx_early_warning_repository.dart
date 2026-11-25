@@ -79,7 +79,9 @@ extension MSXEarlyWarningRequest on MSXEarlyWarningRepository {
       'ids': ids,
     };
     final result = await MSXRequest()
-        .delete(path: _userConfigDelete, queryParameters: parameters);
+        .delete(
+          path: _userConfigDelete, queryParameters: parameters,
+        );
     if (result is bool) {
       return result;
     }

@@ -15,7 +15,7 @@ void main() {
         quantity: '9007199254740993.000000000000000001',
         volume: '123456789.00000001',
         changeRate: '-0.0058');
-    final converted = source.toFuturesTickertModel();
+    final converted = source.toFuturesTickerModel();
     expect([
       converted.s,
       converted.o,
@@ -39,7 +39,7 @@ void main() {
     expect(converted.isCollection, isFalse);
   });
   test('未返回 ticker 字段不生成有效行情', () {
-    final ticker = MSXTickerModel().toFuturesTickertModel();
+    final ticker = MSXTickerModel().toFuturesTickerModel();
     expect([
       ticker.s,
       ticker.o,

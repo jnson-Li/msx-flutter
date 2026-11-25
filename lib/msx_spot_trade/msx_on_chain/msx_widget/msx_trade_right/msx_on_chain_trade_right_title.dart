@@ -31,7 +31,8 @@ class MSXOnChainTradeRightTitle extends StatelessWidget {
                   style: context.font12().copyWith(
                       color: context.cvColors().textSecond)),
             ],
-          ))
+          ),
+          )
         ],
       ),
     );

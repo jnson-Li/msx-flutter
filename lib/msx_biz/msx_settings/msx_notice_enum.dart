@@ -9,8 +9,7 @@ enum MSXNoticeType {
 
 enum MSXNoticeChannel {
   email('EMAIL'),
-  push('PUSH'),
-  letter('LETTER');
+  push('PUSH');
 
   final String value;
 

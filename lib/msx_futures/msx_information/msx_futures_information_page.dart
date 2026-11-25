@@ -14,7 +14,9 @@ class MSXFuturesInformationPage extends StatelessWidget {
         appBar: MSXJCAppBar(
           title: context.l10n().futures_information,
         ),
-        body: const MSXFuturesInformationTabPage(showSelect: false, symbol: "eth_usdt", futuresTypeApi: "future-u",interval:"1m"),
+        body: const MSXFuturesInformationTabPage(
+          showSelect: false, symbol: "eth_usdt", futuresTypeApi: "future-u",interval:"1m",
+        ),
       ),
     );
   }

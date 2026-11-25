@@ -36,7 +36,8 @@ class MSXTradeMostCbDialogState extends State<MSXTradeMostCbDialog> {
                 _cb = self;
                 widget.onChanged.call(_cb);
               });
-            });
+            },
+            );
           },
         )
       ],

@@ -25,7 +25,9 @@ class MSXOptionalSymbolCacheModel {
   MSXOptionalSymbolCacheModel.fromJson(Map<String, dynamic> json) {
     chain = json.getString('chain');
     symbol = json.getString('symbol');
-    address = json.getString('address');
+    address = json.getString(
+      'address',
+    );
   }
 
   Map<String, dynamic> toJson() {

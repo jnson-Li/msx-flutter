@@ -224,7 +224,8 @@ class MSXWelfareCenterCouponTaskModel {
       json['taskItemTypeConditions'].forEach((v) {
         taskItemTypeConditions!
             .add(MSXWelfareCenterTaskConditionModel.fromJson(v));
-      });
+      },
+      );
     }
     currentValue = json['currentValue'];
     thresholdValue = json['thresholdValue'];

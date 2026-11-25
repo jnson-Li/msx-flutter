@@ -67,7 +67,7 @@ class MSX_JCFuturesRiskLimitsCellState extends ConsumerState<MSXJCFuturesRiskLim
         style: valueTextStyle(context),
         strutStyle: const StrutStyle(
           forceStrutHeight: true,
-        )
+        ),
     );
   }
 

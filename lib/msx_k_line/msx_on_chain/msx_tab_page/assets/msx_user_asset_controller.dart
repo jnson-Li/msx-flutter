@@ -20,7 +20,9 @@ class XCMUserAssetController extends GetxController {
       List<XCMAssetListModel>? result = await XCMOnChainAssetApi.getAssetList();
 
       assetList.clear();
-      assetList.addAll(result ?? []);
+      assetList.addAll(
+        result ?? [],
+      );
 
       update();
     }

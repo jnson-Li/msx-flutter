@@ -237,7 +237,7 @@ class MSX_PersonalDataTabPageState extends State<MSXPersonalDataTabPage>
     MSXLoading.show(showBackground: true);
     try {
       final logoutToken = MSXUserInfoManager().getUserInfo()?.token ??
-          MSXUserInfoManager().getUserInfoCache()?.token;
+          MSXUserInfoManager().getCachedUserInfo()?.token;
       await executeLogoutSequence(
         unbindDevice: () => MSXPushDeviceService.instance
             .unbindDevice(authorizationToken: logoutToken),

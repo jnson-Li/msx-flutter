@@ -19,7 +19,9 @@ class UserSymbolLimitModel{
       this.symbol,
       );
 
-  factory UserSymbolLimitModel.fromJson(Map<String, dynamic> json) => _$UserSymbolLimitModelFromJson(json);
+  factory UserSymbolLimitModel.fromJson(Map<String, dynamic> json) => _$UserSymbolLimitModelFromJson(
+    json,
+  );
 
   Map<String, dynamic> toJson() => _$UserSymbolLimitModelToJson(this);
 }

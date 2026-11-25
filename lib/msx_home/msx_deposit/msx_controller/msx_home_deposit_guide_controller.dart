@@ -142,7 +142,8 @@ class MSXHomeDepositGuideController extends GetxController {
             return;
           }
         }
-      }).toList();
+      },
+      ).toList();
       _handlerActiveFlow(currentNodeFlow);
     } catch (e) {
       _showAssets();

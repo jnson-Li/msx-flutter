@@ -99,7 +99,7 @@ class MSXFuturesInformationTabPage extends StatelessWidget {
                 unselectedLabelStyle: const TextStyle(fontSize: 14),
                 // 选择的样式
                 labelStyle: const TextStyle(fontSize: 14),
-                tabs: tabs
+                tabs: tabs,
             ),
             // 标签页所对应的页面
             body: TabBarView(children: bodyList)));

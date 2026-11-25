@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_constants/msx_web_url_const.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -22,6 +21,7 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_app_share_widget.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
+import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/generated/jc_assets.dart';
 
@@ -462,7 +462,7 @@ class MSX_InvitationJCParterner extends ConsumerState<MSXInvitationJCParterner>
               final lang = MSXAppInfoManager().getWebLang();
               final h5Host = MSXLineSwitchManager().h5Host;
               pushToWebView(
-                  url: "https://$h5Host/$lang/${MSXWebUrlConst.bdWeb}");
+                  url: "https://$h5Host/$lang/${MSXCommonlH5Url.bdWeb}");
             },
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),

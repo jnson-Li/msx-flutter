@@ -27,6 +27,8 @@ class MSX_KeepAliveWrapperState extends State<MSXKeepAliveWrapper>
     if (oldWidget.keepAlive != widget.keepAlive) {
       updateKeepAlive();
     }
-    super.didUpdateWidget(oldWidget);
+    super.didUpdateWidget(
+      oldWidget,
+    );
   }
 }

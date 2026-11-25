@@ -243,7 +243,8 @@ class MSXKlineIndicatorParams {
         rsi: result[6] as MSXRsiData,
         wr: result[7] as MSXWrData,
         obv: result[8] as MSXObvData,
-        stochRSI: result[9] as MSXStochRSIData);
+        stochRSI: result[9] as MSXStochRSIData,
+    );
   }
 }
 

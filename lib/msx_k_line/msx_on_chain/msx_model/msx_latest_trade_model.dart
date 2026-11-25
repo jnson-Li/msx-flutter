@@ -43,7 +43,9 @@ class MSXLatestTradeModel {
     priceInUsd = json.getString('priceInUsd');
     formattedPriceInUsd = json.getString('formattedPriceInUsd');
     volumeInUsd = json.getString('volumeInUsd');
-    formattedVolumeInUsd = json.getString('formattedVolumeInUsd');
+    formattedVolumeInUsd = json.getString(
+      'formattedVolumeInUsd',
+    );
     volumeInSol = json.getString('volumeInSol');
     formattedVolumeInSol = json.getString('formattedVolumeInSol');
     tx = json.getString('tx');

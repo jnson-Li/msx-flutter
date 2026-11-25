@@ -300,7 +300,6 @@ class MSXSpotHeadMarketWidgetState extends State<MSXSpotHeadMarketWidget> {
                   //todo 暂时去掉部分埋点
                   // FirebaseAnalyticsUtil.logEvent(
                   //     FireBaseEnum.APP_Trade_Kline_click);
-                  // FirebaseAnalyticsUtil.logViewItem(currency: widget.symbolConfig?.symbol ?? "", position: FireBaseEventEnum.trade_spot.name);
                 },
                 child: Container(
                   margin: const EdgeInsets.only(

@@ -77,6 +77,27 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('关于页品牌区仅保留图标的点击入口', (tester) async {
+    await mount(tester, _Page(sequence: '', response: Future.value(null)));
+
+    final tapHandlers = find.byWidgetPredicate(
+      (widget) =>
+          (widget is InkWell && widget.onTap != null) ||
+          (widget is GestureDetector && widget.onTap != null),
+    );
+    expect(
+      find.ancestor(of: find.text('MSX'), matching: tapHandlers),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(
+        of: find.image(const AssetImage('assets/images/logo/app_icon.png')),
+        matching: tapHandlers,
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _Page extends MSXAboutJCPage {

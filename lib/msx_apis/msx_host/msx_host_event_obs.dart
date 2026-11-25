@@ -2,7 +2,6 @@
 import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
-import 'package:msx/msx_common/msx_events/msx_theme_event_bus.dart';
 
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 class MSXHostEventBusEmitter {
@@ -20,10 +19,6 @@ class MSXHostEventBusEmitter {
         if (isLogin != null) {
           eventBus.fire(MSXUserLoginStatusEvent(isLogin: isLogin,toLoginPage:toLoginPage));
         }
-        break;
-      case MSXNativeEventNames.GreenUpRedDownModeChangeEvent:
-        eventBus.fire(MSXGreenUpRedDownModeChange(
-            isGreenUpRedDown: params?["isGreenUpRedDown"]?.toBool() ?? true));
         break;
       case MSXNativeEventNames.EVENT_APPLINKS_INVITE_CODE:
         eventBus.fire(MSXAppInviteCodeEvent(inviteCode: params?["inviteCode"] ?? ""));

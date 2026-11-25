@@ -5,7 +5,7 @@ class _StringsHu extends _StringsI18n {
   const _StringsHu();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Mégsem';
   }
 

@@ -6,6 +6,8 @@ class MSXFavQuotaShimmerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MSXSpotListSkeleton(showTabHeader: false);
+    return const MSXSpotListSkeleton(
+      showTabHeader: false,
+    );
   }
 }

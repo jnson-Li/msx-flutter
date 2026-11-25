@@ -20,7 +20,9 @@ class MSXRouteNavigator {
     }
 
     if (queryParams != null && queryParams.isNotEmpty) {
-      final uri = Uri(path: path, queryParameters: queryParams);
+      final uri = Uri(
+        path: path, queryParameters: queryParams,
+      );
       context.push(uri.toString());
     } else {
       context.push(path);

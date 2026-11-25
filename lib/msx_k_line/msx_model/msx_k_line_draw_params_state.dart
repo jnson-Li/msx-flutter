@@ -107,6 +107,8 @@ class MSXKlineDrawParamsState extends StateNotifier<MSXKlineDrawParams> {
       isHiddenDrawingLine: state.isHiddenDrawingLine,
       toolkitLastOffset: toolkitLastOffset,
     );
-    MSXKlineDrawPrefs.setToolkitLastOffset(toolkitLastOffset);
+    MSXKlineDrawPrefs.setToolkitLastOffset(
+      toolkitLastOffset,
+    );
   }
 }

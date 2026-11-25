@@ -35,7 +35,9 @@ class MSXQuotaPrefs {
 
     originList.remove(symbol);
     originList.insert(0, symbol);
-    MSXMMKVUtil.setString('optionalSymbolList', json.encode(originList));
+    MSXMMKVUtil.setString(
+      'optionalSymbolList', json.encode(originList),
+    );
   }
 
   //将字符串转化为list

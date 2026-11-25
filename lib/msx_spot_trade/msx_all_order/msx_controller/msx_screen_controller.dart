@@ -5,7 +5,7 @@ class MSXScreenController extends ChangeNotifier {
 
   int? tabIndex;
 
-  openScreen(int value) {
+  void requestOrderFilter(int value) {
     tabIndex = value;
     notifyListeners();
     tabIndex = null;

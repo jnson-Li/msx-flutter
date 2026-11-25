@@ -70,7 +70,7 @@ export 'package:msx/msx_widgets/msx_confirm_choice_bottom_sheet.dart';
 export 'package:msx/msx_widgets/msx_dialogs/msx_common_dialog_header_widget.dart';
 export 'package:msx/msx_widgets/msx_item_choose_dialog_V3.dart';
 export 'package:msx/msx_widgets/msx_no_result_widget.dart';
-export 'package:msx/msx_market/msx_market_export.dart';
+export 'package:msx/msx_market/msx_module/msx_future/msx_future_export.dart';
 export 'package:msx/msx_common/msx_manager/msx_third_login_manager.dart';
 export 'package:msx/msx_events_track/msx_events_track_util.dart';
 export 'package:msx/msx_events_track/msx_events_constant.dart';

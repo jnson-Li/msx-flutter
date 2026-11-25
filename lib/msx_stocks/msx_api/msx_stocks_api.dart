@@ -5,7 +5,6 @@ import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_market/msx_module/msx_stocks/msx_model/msx_stocks_plate.dart';
 import 'package:msx/msx_quota/msx_data/msx_quota_prefs.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_balance_model.dart';
@@ -192,16 +191,6 @@ class MSXStocksApi {
     //   }
     // } catch (e) {}
 
-    return [];
-  }
-
-  /// 获取股票分区列表
-  static Future<List<MSXStocksPlate>> getStocksPlateList() async {
-    // final result = await MSXRequest().get(path: "/ex/equity/market/public/plate");
-    // if (result is List) {
-    //   List<MSXStocksPlate> values = result.map((e) => MSXStocksPlate.fromJson(e)).toList();
-    //   return values;
-    // }
     return [];
   }
 

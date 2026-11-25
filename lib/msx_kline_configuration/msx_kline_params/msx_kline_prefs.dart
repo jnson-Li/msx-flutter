@@ -28,7 +28,8 @@ class MSXKlinePrefs {
         countdownDisplay: countDownDisplay,
         klineLand: klineLandStyle,
         crossFloatingLayer: crossFloatingLayer,
-        scaleStyle: scaleStyle);
+        scaleStyle: scaleStyle,
+    );
     return data;
   }
 

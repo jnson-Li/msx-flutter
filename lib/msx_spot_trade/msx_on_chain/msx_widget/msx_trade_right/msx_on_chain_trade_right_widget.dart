@@ -55,14 +55,14 @@ class MSXOnChianTradeRightWidgetState extends State<MSXOnChianTradeRightWidget> 
             quoteCurrency: 'USDT',
             baseCurrency: widget.onChainDetailModel?.symbol ?? '',
           ),
-          Expanded(child: _getLastTraderList())
+          Expanded(child: _buildLastTraderList())
         ],
       ),
     );
   }
 
   /// 最新成交
-  Widget _getLastTraderList() {
+  Widget _buildLastTraderList() {
     return MSXOnChainTradeRightList(
       key: ValueKey(widget.address),
       height: widget.height - _otherLayoutHeight,

@@ -220,7 +220,8 @@ class MSX_ShowJCModalBottomSheetDialog extends State<MSXShowJCModalBottomSheetDi
                         ),
                       ),
                     ],
-                  )),
+                  ),
+              ),
             )
           ],
         ),

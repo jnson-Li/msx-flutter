@@ -6,9 +6,6 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_spot_debug.dart';
-import 'package:msx/msx_stocks/msx_api/msx_stocks_api.dart';
-
-import 'package:msx/msx_market/msx_module/msx_stocks/msx_model/msx_stocks_plate.dart';
 
 /// 股票行情页面Controller - 负责WebSocket数据管理和分发
 class MSXStocksQuotaPageController extends GetxController {
@@ -23,10 +20,6 @@ class MSXStocksQuotaPageController extends GetxController {
 
   /// 侧滑栏需要自选
   bool needFav = false;
-
-  /// 重试配置
-  final int _maxRetryCount = 3;
-  final Duration _retryDelay = const Duration(seconds: 3);
 
   /// 防止并发加载的标志
   bool _isLoading = false;
@@ -58,21 +51,6 @@ class MSXStocksQuotaPageController extends GetxController {
   }
 
 
-  /// 带重试机制的获取股票分区列表
-  Future<List<MSXStocksPlate>> _getStocksPlateListWithRetry(
-      {int retryCount = 0}) async {
-    try {
-      return await MSXStocksApi.getStocksPlateList();
-    } catch (e) {
-      if (retryCount < _maxRetryCount - 1) {
-        await Future.delayed(_retryDelay);
-        return await _getStocksPlateListWithRetry(retryCount: retryCount + 1);
-      } else {
-        rethrow;
-      }
-    }
-  }
-
   /// 加载初始数据（带并发控制）
   Future<void> loadInitialData(BuildContext context) async {
     if (_isLoading) {
@@ -86,8 +64,6 @@ class MSXStocksQuotaPageController extends GetxController {
     try {
       isInitialDataLoaded.value = false;
 
-      // 获取股票分区列表
-      List<MSXStocksPlate> plateList = await _getStocksPlateListWithRetry();
       final List<MSXQuotaItemModel> tabList = [];
 
       // 添加自选tab到列表开头
@@ -95,11 +71,6 @@ class MSXStocksQuotaPageController extends GetxController {
         tabList.add(MSXQuotaItemModel(
             name: favoritesName,
             id: 'stocks_favorites_tab'));
-      }
-
-      for (var element in plateList) {
-        tabList.add(
-            MSXQuotaItemModel(name: element.plate, id: element.id.toString()));
       }
 
       tabs.clear();

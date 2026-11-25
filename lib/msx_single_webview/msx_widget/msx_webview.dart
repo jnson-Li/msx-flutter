@@ -12,6 +12,8 @@ class MSXWebView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DWebViewWidget(controller: controller.webViewController);
+    return DWebViewWidget(
+      controller: controller.webViewController,
+    );
   }
 }

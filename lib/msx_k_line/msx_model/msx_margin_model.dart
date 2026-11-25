@@ -58,7 +58,9 @@ class MSXMarginBalance {
     interest = json['i'];
     loan = json['l'];
     capital = json['p'];
-    Decimal b = Decimal.tryParse(balance ?? '0') ?? Decimal.zero;
+    Decimal b = Decimal.tryParse(
+      balance ?? '0',
+    ) ?? Decimal.zero;
     Decimal f = Decimal.tryParse(forzen ?? '0') ?? Decimal.zero;
     available = (b - f).toDouble();
   }

@@ -11,7 +11,6 @@ import 'package:msx/msx_futures/msx_core/msx_futures_lever_model_provider.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_depth_repository.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_app_lifecycle_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -24,8 +23,8 @@ import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
 
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_book_cell.dart';
 
@@ -147,7 +146,7 @@ class MSXJCFuturesTradeBookStackWidgetState
   MSXJCFuturesWSHelper? _wsHelper;
 
   /// 绿涨红跌
-  bool _isGreenUpRedDown = true;
+  bool get _isGreenUpRedDown => MSXAppTheme.greenUpRedDownOf(context);
 
   String get getDepthPath {
     if (_isGreenUpRedDown) {
@@ -379,11 +378,6 @@ class MSXJCFuturesTradeBookStackWidgetState
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
-    if (LifecycleEvent.push == event ||
-        LifecycleEvent.pop == event) {
-      _loadDepthColorSettings();
-      return;
-    }
     // 配置尚未到达时也记录可见性，避免后台配置返回后误开订阅，或前台无法恢复。
     if (event == LifecycleEvent.invisible) {
       _isDepthVisible = false;
@@ -401,7 +395,6 @@ class MSXJCFuturesTradeBookStackWidgetState
 
         // visible 与 active 均可恢复，重复通知交给深度仓库合并。
         _startWsFollow(symbol: symbol);
-        _loadDepthColorSettings();
         break;
       default:
         break;
@@ -794,19 +787,6 @@ class MSXJCFuturesTradeBookStackWidgetState
       final currentSell = _rawAsks;
       if (currentBuy.isNotEmpty || currentSell.isNotEmpty) {
         _recalcDepth(listBuy: currentBuy, listSell: currentSell, unitType: next);
-      }
-    });
-  }
-
-  void _loadDepthColorSettings() {
-    final value = MSXMMKVUtil.getString(
-        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-        defaultValue: "")!;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() {
-          _isGreenUpRedDown = value.isEmpty || value.toBool();
-        });
       }
     });
   }

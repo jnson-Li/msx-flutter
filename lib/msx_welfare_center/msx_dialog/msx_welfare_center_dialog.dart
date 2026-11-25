@@ -255,7 +255,8 @@ Future<void> showWelfareCouponExchangeResult(
               currencyName, onRefresh);
         });
       }
-    }),
+    },
+    ),
   );
 }
 

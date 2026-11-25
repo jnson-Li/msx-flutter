@@ -105,7 +105,8 @@ class MSX_CountdownTimerWidgetState extends State<MSXCountdownTimerWidget> {
             _isCompleted = false;
           });
         }
-      });
+      },
+      );
 
       // 计算初始状态
       _calculateTimeRemaining();

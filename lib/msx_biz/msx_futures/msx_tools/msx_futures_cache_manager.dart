@@ -28,7 +28,9 @@ class MSXJCFuturesCacheManager {
     final plateListKey = isUBased ? kFuturesPlateListCacheUBased : kFuturesPlateListCacheCBased;
     //
     // LocalDataStore().setStringList(plateListKey, datas);
-    MSXMMKVUtil.setStringList(plateListKey, datas);
+    MSXMMKVUtil.setStringList(
+      plateListKey, datas,
+    );
   }
 
   // 获取分区的缓存数据

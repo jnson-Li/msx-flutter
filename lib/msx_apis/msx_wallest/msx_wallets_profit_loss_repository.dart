@@ -53,7 +53,8 @@ extension MSXWalletsProfitLossRepositoryExtension on MSXWalletsProfitLossReposit
       {required int startTime, required int endTime}) async {
     final result = await MSXRequest().get(
         path: _analysisChart,
-        queryParameters: {'startTime': startTime, 'endTime': endTime});
+        queryParameters: {'startTime': startTime, 'endTime': endTime},
+    );
     if (result is List) {
       return result.map((e) => MSXAnalysisChartModel.fromJson(e)).toList();
     }

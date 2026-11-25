@@ -3,10 +3,10 @@ import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 
 class MSXSymbolCallbackModel {
-  MSXSymbolCallbackModel._internal();
+  MSXSymbolCallbackModel._createSingleton();
 
   static final MSXSymbolCallbackModel _singleton =
-  MSXSymbolCallbackModel._internal();
+  MSXSymbolCallbackModel._createSingleton();
 
   factory MSXSymbolCallbackModel() => _singleton;
 

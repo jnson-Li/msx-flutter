@@ -69,7 +69,8 @@ class MSX_SectionListViewState<H, E> extends State<MSXSectionListView<H, E>> {
     return SliverList(
       delegate: SliverChildBuilderDelegate(
           (_, int index) => widget.itemBuilder(section, index, items[index]),
-          childCount: items.length),
+          childCount: items.length,
+      ),
     );
   }
 

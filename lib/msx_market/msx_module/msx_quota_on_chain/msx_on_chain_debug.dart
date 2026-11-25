@@ -22,7 +22,7 @@ void onChainLog(Object? message, {String tag = 'OnChain'}) {
 }
 
 /// WS 日志
-void onChainWsLog(Object? message, {String tag = 'OnChainWS'}) {
+void logOnChainWebSocket(Object? message, {String tag = 'OnChainWS'}) {
   if (MSXOnChainDebug.enable && MSXOnChainDebug.ws) {
   }
 }

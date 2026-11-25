@@ -14,10 +14,10 @@ class MSXHistoryBorrowItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _getBody(context);
+    return _buildBody(context);
   }
 
-  Widget _getBody(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     var itemSymbol = MSXSpotMarketConfigRepository()
             .getSpotMarketConfig(symbol: itemModel?.symbol ?? '')
             ?.displayName ??

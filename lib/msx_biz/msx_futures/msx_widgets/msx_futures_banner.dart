@@ -79,7 +79,8 @@ class MSX_FuturesBannerWidgetState extends ConsumerState<MSXFuturesBannerWidget>
           ),
         ),
       );
-    });
+    },
+    );
   }
 
   Widget _itemBanner(

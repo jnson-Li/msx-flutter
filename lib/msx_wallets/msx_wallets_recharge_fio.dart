@@ -72,7 +72,8 @@ class MSX_WalletsRechargeFIOPage extends State<MSXWalletsRechargeFIOPage> {
                           decoration: const InputDecoration(border: InputBorder.none),
                           style: context.h7().copyWith(fontWeight: FontWeight.w500),
                           controller: controller,
-                        )),
+                        ),
+                        ),
                         Text(
                           widget.domain,
                           style: context.h7().copyWith(

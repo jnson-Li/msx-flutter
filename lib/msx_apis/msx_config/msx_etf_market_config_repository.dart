@@ -49,7 +49,8 @@ class MSXEtfMarketConfigRepository {
       }
 
       _lastUpdateTime = DateTime.now();
-    }).onError((error, stackTrace) {
+    },
+    ).onError((error, stackTrace) {
       _isLoading = false;
       logger.e(error.toString());
     });

@@ -36,7 +36,7 @@ class MSXJCFuturesStateButton extends StatelessWidget {
           ),
           strutStyle: const StrutStyle(
             forceStrutHeight: true,
-          )
+          ),
         ),
       ),
     );

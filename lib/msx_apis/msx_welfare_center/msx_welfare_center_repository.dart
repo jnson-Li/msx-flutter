@@ -96,7 +96,9 @@ class MSXWelfareCenterRepository {
   Future<bool?> welfareCouponReplace(
       String couponDistributeRecordId) async {
     final result = await MSXRequest()
-        .post(path: '$_myWelfareCouponExchange$couponDistributeRecordId?replace=true',apiErrorHandler: (error) => true);
+        .post(
+          path: '$_myWelfareCouponExchange$couponDistributeRecordId?replace=true',apiErrorHandler: (error) => true,
+        );
     return result;
   }
 

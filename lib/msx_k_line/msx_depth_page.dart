@@ -3,11 +3,9 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 import 'package:flutter_popup/flutter_popup.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_k_line/msx_depth_progress.dart';
 
@@ -121,7 +119,7 @@ class MSX_DepthPageState extends State<MSXDepthPage> {
   MSXDepthType _depthType = MSXDepthType.countBase;
 
   /// 绿涨红跌偏好，决定买卖方向对应的颜色
-  bool _isGreenUpRedDown = true;
+  bool get _isGreenUpRedDown => MSXAppTheme.greenUpRedDownOf(context);
 
   final mGroupingSeparator = MSXAppInfoManager().groupSeparator();
   final mDecimalSeparator = MSXAppInfoManager().decimalSeparator();
@@ -161,7 +159,6 @@ class MSX_DepthPageState extends State<MSXDepthPage> {
   @override
   void initState() {
     super.initState();
-    _loadUpDownColorPreference();
     if (widget.marketType == MSXKlineMarketType.spot ||
         widget.marketType == MSXKlineMarketType.margin) {
       MSXSpotTradePrefs.getSpotDepthType().then((value) {
@@ -171,14 +168,6 @@ class MSX_DepthPageState extends State<MSXDepthPage> {
       });
 
     }
-  }
-
-  /// 读取涨跌色偏好，空配置按默认的绿涨红跌处理
-  void _loadUpDownColorPreference() {
-    final value = MSXMMKVUtil.getString(
-        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-        defaultValue: '')!;
-    _isGreenUpRedDown = value.isEmpty || value.toBool();
   }
 
   @override

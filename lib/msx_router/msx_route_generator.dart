@@ -51,7 +51,9 @@ class MSXRouteGenerator {
   /// 获取需要认证的路径
   static List<String> getAuthRequiredPaths() {
     return MSXRouteMapping.allRoutes.entries
-        .where((entry) => entry.value.requiresAuth)
+        .where(
+          (entry) => entry.value.requiresAuth,
+        )
         .map((entry) => entry.key)
         .toList();
   }

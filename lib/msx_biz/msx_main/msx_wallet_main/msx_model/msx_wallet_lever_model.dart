@@ -140,7 +140,8 @@ class MSXWalletLeverViewModel {
          assets = <MSXAsset>[];
          json['assets'].forEach((v) {
          assets!.add(MSXAsset.fromJson(v));
-        });
+        },
+         );
       }
     }
 

@@ -57,7 +57,8 @@ class MSXSmallExchange {
       coinParams = <MSXSmallExchangeItem>[];
       json['coinParams'].forEach((v) {
         coinParams!.add(MSXSmallExchangeItem.fromJson(v));
-      });
+      },
+      );
     }
   }
 }

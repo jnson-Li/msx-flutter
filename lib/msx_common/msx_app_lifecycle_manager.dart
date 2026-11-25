@@ -54,7 +54,9 @@ class MSXAppLifecycleManager with WidgetsBindingObserver {
 
   /// 添加生命周期状态变化监听
   void addLifecycleStateListener(AppLifecycleCallback callback) {
-    if (!_lifecycleCallbacks.contains(callback)) {
+    if (!_lifecycleCallbacks.contains(
+      callback,
+    )) {
       _lifecycleCallbacks.add(callback);
     }
   }

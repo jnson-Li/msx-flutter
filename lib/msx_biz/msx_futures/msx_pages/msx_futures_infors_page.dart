@@ -110,7 +110,8 @@ class MSX_JCFuturesInforsPageState extends ConsumerState<MSXJCFuturesInforsPage>
                             fontWeight: MSXFontWeightXT.w500,
                           ),
                       tabs: tabs),
-                ))),
+                )),
+        ),
         body: Column(
           children: [
             SizedBox(

@@ -5,7 +5,7 @@ class _StringsZhCn extends _StringsI18n {
   const _StringsZhCn();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return '取消';
   }
 

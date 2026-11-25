@@ -83,7 +83,7 @@ class MSX_CommonIconLableState extends State<MSXCommonIconLable> {
             height: 1,
           ) ?? context.cvColors().white.s10W600.copyWith(
             height: 1,
-          )
+          ),
         ),
       ),
     );

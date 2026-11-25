@@ -40,7 +40,8 @@ class MSXSpotTraderListShimmerWidget extends StatelessWidget {
                 color: context.cvColors().inputBackground,
                 width: 50,
                 height: 30,
-              )),
+              ),
+          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

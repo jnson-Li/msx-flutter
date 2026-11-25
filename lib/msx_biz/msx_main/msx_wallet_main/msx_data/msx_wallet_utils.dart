@@ -15,6 +15,5 @@ String getBtcZeroAssetText() {
 }
 
 String getZeroAssetText() {
-  final decimalSeparator = MSXAppInfoManager().appInfo?.decimalSeparator ?? '.';
-  return "0${decimalSeparator}00000000";
+  return getBtcZeroAssetText();
 }

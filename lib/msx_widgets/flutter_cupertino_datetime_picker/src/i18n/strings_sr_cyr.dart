@@ -5,7 +5,7 @@ class _StringsSrCyrillic extends _StringsI18n {
   const _StringsSrCyrillic();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Откажи';
   }
 

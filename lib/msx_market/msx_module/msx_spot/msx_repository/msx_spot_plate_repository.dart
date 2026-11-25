@@ -9,13 +9,13 @@ class MSXSpotPlateRepository {
   static Future<List<CexSpotPlate>>? _inflight;
   static String? _cacheLang;
 
-  String _currentLang() {
+  String _resolveMarketLanguage() {
     return MSXAppInfoManager().appInfo?.lang ?? 'en';
   }
 
   Future<List<CexSpotPlate>> getSpotPlateList(
       {bool forceRefresh = false}) async {
-    final String lang = _currentLang();
+    final String lang = _resolveMarketLanguage();
 
     // 语言变化则使缓存失效，切换语言时重新获取
     if (_cacheLang != lang) {

@@ -404,7 +404,8 @@ class MSXLoanDialogState extends State<MSXLoanDialog> {
                             height: 20,
                           ),
                         ],
-                      )),
+                      ),
+                  ),
                   const SizedBox(
                     height: 20,
                   ),

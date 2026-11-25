@@ -36,7 +36,7 @@ class MSXOnChainCalcOrderModel {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
+    final data = <String, dynamic>{};
     data['orderAmount'] = this.orderAmount;
     data['valueInUsdt'] = this.valueInUsdt;
     data['tokenQuantity'] = this.tokenQuantity;

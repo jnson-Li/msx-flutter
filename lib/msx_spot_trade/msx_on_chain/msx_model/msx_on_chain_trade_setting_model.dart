@@ -30,7 +30,8 @@ class MSXOnChainTradeSettingModel {
       gasFeesList = <MSXOnChainGasFeesModel>[];
       json['gasFees'].forEach((v) {
         gasFeesList!.add(new MSXOnChainGasFeesModel.fromJson(v));
-      });
+      },
+      );
     }
   }
 

@@ -23,7 +23,9 @@ class MSXDashedUnderlinePainter extends CustomPainter {
     while (startX < size.width) {
       canvas.drawLine(
         Offset(startX, 0),
-        Offset(startX + dashWidth, 0),
+        Offset(
+          startX + dashWidth, 0,
+        ),
         paint,
       );
       startX += dashWidth + dashSpace;

@@ -57,7 +57,7 @@ abstract class _StringsI18n {
   String getDoneText();
 
   /// Get the cancel widget text
-  String getCancelText();
+  String cancelLabel();
 
   /// Get the name of month
   List<String> getMonths();
@@ -193,7 +193,7 @@ class DatePickerI18n {
   static String getLocaleCancel(DateTimePickerLocale locale) {
     _StringsI18n i18n = datePickerI18n[locale] ??
         datePickerI18n[DATETIME_PICKER_LOCALE_DEFAULT]!;
-    return i18n.getCancelText();
+    return i18n.cancelLabel();
   }
 
   /// Get locale month array

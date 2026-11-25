@@ -50,12 +50,12 @@ class MSX_SystemMaintainPageState extends State<MSXSystemMaintenancePage> with L
         }
       },
       child: Scaffold(
-        body: _getBody(context),
+        body: _buildBody(context),
       ),
     );
   }
 
-  Widget _getBody(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     return Container(
       color: const Color(0xFF121212),
       child: Center(

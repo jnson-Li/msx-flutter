@@ -15,7 +15,9 @@ class MSXThemeModeController extends GetxController with MSXAppInfoEventObserver
     super.onInit();
     isDark.value = MSXAppInfoManager().appInfo?.themeMode == 'dark';
     // 监听原生 appInfo 变更
-    hostAppRepository.addAppInfoObserver(this);
+    hostAppRepository.addAppInfoObserver(
+      this,
+    );
   }
 
   @override

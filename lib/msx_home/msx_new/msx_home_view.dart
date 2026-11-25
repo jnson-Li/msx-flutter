@@ -447,8 +447,8 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
   }
 
   @override
-  void hostChanged(String? host) {
-    // TODO: implement hostChanged
+  void onHostChanged(String? host) {
+    // TODO: implement onHostChanged
   }
 
   /// 更新WebSocket服务的页面状态

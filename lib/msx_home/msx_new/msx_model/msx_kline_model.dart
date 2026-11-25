@@ -38,7 +38,9 @@ class MSXKLineModel {
     return MSXKLineModel(
       time: json['t'] is int
           ? json['t']
-          : int.tryParse(json['t'].toString()) ?? 0,
+          : int.tryParse(
+            json['t'].toString(),
+          ) ?? 0,
       open: double.tryParse(json['o'].toString()) ?? 0,
       close: double.tryParse(json['c'].toString()) ?? 0,
       high: double.tryParse(json['h'].toString()) ?? 0,

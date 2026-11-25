@@ -5,7 +5,7 @@ class _StringsRo extends _StringsI18n {
   const _StringsRo();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return "Anulare";
   }
 

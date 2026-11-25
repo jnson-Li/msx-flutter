@@ -14,7 +14,9 @@ class MSXDepositGuideRepository {
 
   ///获取首页活动流程
   Future<MSXDepositActiveFlow?> getDeposityGuideActiveFlow() async {
-    final resultJson = await MSXRequest().get(path: _activityFlow);
+    final resultJson = await MSXRequest().get(
+      path: _activityFlow,
+    );
     return resultJson != null ? MSXDepositActiveFlow.fromJson(resultJson) : null;
   }
 

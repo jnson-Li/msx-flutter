@@ -28,5 +28,7 @@ enum MSXUserBehavior {
   const MSXUserBehavior(this.value);
 
   static MSXUserBehavior? fromString(dynamic value) =>
-      MSXUserBehavior.values.firstOrNullWhere((element) => element.value == value);
+      MSXUserBehavior.values.firstOrNullWhere(
+        (element) => element.value == value,
+      );
 }

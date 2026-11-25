@@ -112,7 +112,8 @@ class MSXStockAddBalanceDialogState
                       Navigator.of(context).pop();
                     }),
               ],
-            )),
+            ),
+        ),
       ),
     );
   }

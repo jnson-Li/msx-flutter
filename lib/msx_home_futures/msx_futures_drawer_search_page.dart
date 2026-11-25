@@ -386,7 +386,7 @@ class MSX_JCFuturesDrawerSearchPageState extends ConsumerState<MSXJCFuturesDrawe
         for (MSXFuturesSymbolModel infoItem in _filterData) {
           if (MSXFuturesTickerStore.matchesSymbol(infoItem.symbol, ticker.symbol)) {
             _stateNotifier.updateAllCoinTicker(
-              ticker.toFuturesTickertModel()..s = infoItem.symbol,
+              ticker.toFuturesTickerModel()..s = infoItem.symbol,
             );
           }
         }

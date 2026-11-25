@@ -18,7 +18,9 @@ class MSXScheduleModel {
   MSXScheduleModel.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     name = json['name'];
-    time = DateTime.fromMillisecondsSinceEpoch(json['timeMs']);
+    time = DateTime.fromMillisecondsSinceEpoch(
+      json['timeMs'],
+    );
     url = json['url'];
     typeName = json['typeName'];
     context = json['context'];

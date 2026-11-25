@@ -144,7 +144,8 @@ class MSXKlineParamsState extends StateNotifier<MSXKlineParams?> {
         chartHeight: state?.chartHeight,
         klineLand: landStyle,
         crossFloatingLayer: state?.crossFloatingLayer,
-        scaleStyle: state?.scaleStyle);
+        scaleStyle: state?.scaleStyle,
+    );
     MSXKlinePrefs.setKlineLandStyle(landStyle);
   }
 

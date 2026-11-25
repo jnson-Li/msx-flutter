@@ -14,7 +14,9 @@ class MSXOnChainQuotaList {
     pageNum = json.getInt('pageNum');
     total = json.getInt('total');
     if (json['items'] is List) {
-      items = (json['items'] as List).map((e) => MSXOnChainQuotaModel.fromJson(e)).toList();
+      items = (json['items'] as List).map(
+        (e) => MSXOnChainQuotaModel.fromJson(e),
+      ).toList();
     }
   }
 }

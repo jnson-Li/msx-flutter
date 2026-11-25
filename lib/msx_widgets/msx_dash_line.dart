@@ -44,6 +44,7 @@ class MSXDashLine extends StatelessWidget {
           );
         }),
       );
-    });
+    },
+    );
   }
 }

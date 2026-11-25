@@ -32,7 +32,9 @@ class MSXProgressWidget extends StatelessWidget {
           child: Center(
             child: Text(
               p != null ? '${(p * 100).toDecimalString(scale: 0)}%' : '',
-              style: context.h4().copyWith(color: context.cvColors().main),
+              style: context.h4().copyWith(
+                color: context.cvColors().main,
+              ),
             ),
           ),
         ),

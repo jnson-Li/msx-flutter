@@ -46,7 +46,8 @@ class MSXOnChainRiskTradeConfirmDialog extends StatelessWidget {
               MSXOnChainRiskNoticeManager.checkBoxValue.value = result ?? false;
             },
           );
-        }),
+        },
+        ),
       ],
     );
   }

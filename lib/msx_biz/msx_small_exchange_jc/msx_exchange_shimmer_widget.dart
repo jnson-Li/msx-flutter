@@ -64,6 +64,7 @@ class MSXExchangeShimmerWidget extends StatelessWidget {
     }
     return SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        child: list.intoColumn());
+        child: list.intoColumn(),
+    );
   }
 }

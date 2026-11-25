@@ -48,7 +48,8 @@ class MSX_FuturesCouponDescDialogState
               style: context.font14().copyWith(height: 1.6),
             ),
           ],
-        ));
+        ),
+    );
   }
 
   Widget _checkButtons() {

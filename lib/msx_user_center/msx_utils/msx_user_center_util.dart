@@ -24,7 +24,9 @@ class MSXUserCenterUtil {
     } else {
       if (userName.length > 7) {
         name =
-            '+$countryCode ${userName.substring(0, 3)}***${userName.substring(userName.length - 4, userName.length)}';
+            '+$countryCode ${userName.substring(0, 3)}***${userName.substring(
+              userName.length - 4, userName.length,
+            )}';
       } else {
         name =
             '+$countryCode ${userName.substring(0, 2)}***${userName.substring(userName.length - 2, userName.length)}';

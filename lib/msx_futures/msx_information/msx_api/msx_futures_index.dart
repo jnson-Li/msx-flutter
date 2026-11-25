@@ -9,13 +9,4 @@ class MSXFuturesIndex {
       required this.time,
       required this.amount,
       required this.unit});
-
-  factory MSXFuturesIndex.fromJson(Map<String, dynamic> json) {
-    return MSXFuturesIndex(
-      date: json['date'],
-      time: json['time'],
-      amount: json['amount'],
-      unit: json['unit'],
-    );
-  }
 }

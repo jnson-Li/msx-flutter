@@ -5,11 +5,38 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_apis/web_socket/stock_web_socket_manager.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
+import 'package:msx/msx_market/msx_module/msx_stocks/msx_controller/msx_stocks_quota_page_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stock_state_controller.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_stocks/msx_model/msx_stock_model.dart';
 
 void main() {
+  testWidgets('美股选股弹窗初始化自选标签，普通模式无需分区标签', (tester) async {
+    await Lokalise.initMock();
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Builder(builder: (value) {
+        context = value;
+        return const SizedBox();
+      }),
+    ));
+    await tester.pumpAndSettle();
+
+    final controller = MSXStocksQuotaPageController()..needFav = true;
+    await controller.loadInitialData(context);
+    expect(controller.isInitialDataLoaded.value, isTrue);
+    expect(controller.tabs.single.id, 'stocks_favorites_tab');
+    expect(controller.tabs.single.name, Lt.of(context).futures_favorites);
+
+    controller.needFav = false;
+    await controller.loadInitialData(context);
+    expect(controller.isInitialDataLoaded.value, isTrue);
+    expect(controller.tabs, isEmpty);
+  });
+
   test('行情推送只更新对应股票，重置自选状态保留行情', () {
     final controller = MSXStocksDataController();
     final aapl = MSXSpotMarketConfig(symbol: 'aapl_usdj');

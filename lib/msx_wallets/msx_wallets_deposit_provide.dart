@@ -7,5 +7,6 @@ StateProvider<bool> updateAddressProvide = StateProvider<bool>((ref) {
 resetUpdateAddressProvide() {
   updateAddressProvide = StateProvider<bool>((ref) {
     return false;
-  });
+  },
+  );
 }

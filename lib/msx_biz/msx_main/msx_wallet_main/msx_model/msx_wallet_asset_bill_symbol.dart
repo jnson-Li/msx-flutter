@@ -10,10 +10,8 @@ class MSXWalletAssetBillSymbol {
     symbolAddress = json['symbolAddress'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['symbol'] = symbol;
-    data['symbolAddress'] = symbolAddress;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'symbol': symbol,
+        'symbolAddress': symbolAddress,
+      };
 }

@@ -40,7 +40,8 @@ class MSXSettingItemWidget extends StatelessWidget {
               ]),
             ),
           );
-        });
+        },
+    );
   }
 
   //具体跳转到每个设置项

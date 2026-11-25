@@ -13,5 +13,7 @@ enum MSXCheckVersionType {
   const MSXCheckVersionType(this.value);
 
   static MSXCheckVersionType? fromInt(dynamic value) => MSXCheckVersionType.values
-      .firstOrNullWhere((element) => element.value == value);
+      .firstOrNullWhere(
+        (element) => element.value == value,
+      );
 }

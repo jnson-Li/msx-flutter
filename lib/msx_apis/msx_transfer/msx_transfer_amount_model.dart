@@ -97,7 +97,7 @@ class MSXTransferAccountCurrencyModel {
   String availableAmount;
   String convertAmount;
 
-  double coinCoverAmountDouble() {
+  double convertedAmountAsDouble() {
     return convertAmount.reverseFormat() ?? 0;
   }
 }
@@ -150,7 +150,7 @@ class MSXTransferSelectCurrencyModel {
   String? convertAmount;
   int? maxPrecision;
 
-  double coinCoverAmountDouble(String? convertAmount) {
+  double convertedAmountAsDouble(String? convertAmount) {
     return convertAmount?.reverseFormat() ?? 0;
   }
 }

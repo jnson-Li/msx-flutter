@@ -32,7 +32,8 @@ extension MSXWidgetExt on Widget {
         transform: transform,
         transformAlignment: transformAlignment,
         clipBehavior: clipBehavior,
-        child: this);
+        child: this,
+    );
   }
 
   /// 包裹到 Padding

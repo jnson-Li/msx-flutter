@@ -22,7 +22,8 @@ void showFuturesTpslSelectTypeDialog(
           selectedOrderType: tpslSortType,
           onClick: onClick,
         );
-      });
+      },
+  );
 }
 
 class MSXTpslSortTypeDialog extends ConsumerStatefulWidget {

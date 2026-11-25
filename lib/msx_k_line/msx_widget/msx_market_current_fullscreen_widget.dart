@@ -197,7 +197,8 @@ class MSXMarketCurrentFullscreenHeaderWidget extends StatelessWidget {
             ),
           ),
         ],
-      ));
+      ),
+      );
       if (i < titles.length - 1) {
         list.add(const SizedBox(width: 10));
       }

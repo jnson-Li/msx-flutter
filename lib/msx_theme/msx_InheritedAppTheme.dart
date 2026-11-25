@@ -3,17 +3,21 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 
 class MSXInheritedAppThemeWidget extends InheritedWidget {
-  MSXAppThemeData theme;
+  final MSXAppThemeData theme;
+  final bool greenUpRedDown;
 
   final Function changeTheme;
+  final ValueChanged<bool> changeUpDownColors;
 
   final Widget child;
 
-  MSXInheritedAppThemeWidget({
+  const MSXInheritedAppThemeWidget({
     Key? key,
     required this.theme,
+    required this.greenUpRedDown,
     required this.child,
     required this.changeTheme,
+    required this.changeUpDownColors,
   }) : super(key: key, child: child);
 
   void updateTheme(MSXAppThemeData theme) {
@@ -22,16 +26,22 @@ class MSXInheritedAppThemeWidget extends InheritedWidget {
 
   @override
   bool updateShouldNotify(MSXInheritedAppThemeWidget oldWidget) {
-    return oldWidget.theme != theme;
+    // 明暗色板是共享对象，按偏好值变化通知已挂载的组件。
+    return oldWidget.theme != theme || oldWidget.greenUpRedDown != greenUpRedDown;
   }
 }
 
 class MSXAppTheme extends StatefulWidget {
   final Widget child;
   MSXAppThemeData theme;
+  final bool initialGreenUpRedDown;
 
-  MSXAppTheme({Key? key, required this.child, required this.theme})
-      : super(key: key);
+  MSXAppTheme({
+    super.key,
+    required this.child,
+    required this.theme,
+    this.initialGreenUpRedDown = true,
+  });
 
   @override
   State<MSXAppTheme> createState() => MSX_AppThemeWidgetState();
@@ -46,9 +56,37 @@ class MSXAppTheme extends StatefulWidget {
     return context
         .dependOnInheritedWidgetOfExactType<MSXInheritedAppThemeWidget>();
   }
+
+  static bool greenUpRedDownOf(BuildContext context) =>
+      maybeOf(context)?.greenUpRedDown ?? true;
+
+  static void updateUpDownColors(BuildContext context, bool greenUpRedDown) {
+    context
+        .getInheritedWidgetOfExactType<MSXInheritedAppThemeWidget>()
+        ?.changeUpDownColors(greenUpRedDown);
+  }
 }
 
 class MSX_AppThemeWidgetState extends State<MSXAppTheme> {
+  late bool _greenUpRedDown;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyUpDownColors(widget.initialGreenUpRedDown);
+  }
+
+  void _applyUpDownColors(bool greenUpRedDown) {
+    _greenUpRedDown = greenUpRedDown;
+    MSXColors.light().changeUpDownColors(greenUpRedDown);
+    MSXColors.dark().changeUpDownColors(greenUpRedDown);
+  }
+
+  void _updateUpDownColors(bool greenUpRedDown) {
+    if (_greenUpRedDown == greenUpRedDown) return;
+    setState(() => _applyUpDownColors(greenUpRedDown));
+  }
+
   void _updateTheme(MSXAppThemeData theme) {
     widget.theme = theme;
     setState(() {});
@@ -58,6 +96,8 @@ class MSX_AppThemeWidgetState extends State<MSXAppTheme> {
   Widget build(BuildContext context) {
     return MSXInheritedAppThemeWidget(
       changeTheme: _updateTheme,
+      changeUpDownColors: _updateUpDownColors,
+      greenUpRedDown: _greenUpRedDown,
       theme: widget.theme,
       child: widget.child,
     );

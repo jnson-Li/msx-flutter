@@ -39,7 +39,9 @@ class MSXRecentlyTradeListItem extends StatelessWidget {
                 time,
                 style: context
                     .h5()
-                    .copyWith(color: context.cvColors().textFirst),
+                    .copyWith(
+                      color: context.cvColors().textFirst,
+                    ),
               ),
             ),
           ),

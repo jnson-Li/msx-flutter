@@ -15,7 +15,9 @@ enum MSXIdentityVerificationAuthType {
 
   static MSXIdentityVerificationAuthType? fromString(dynamic value) =>
       MSXIdentityVerificationAuthType.values
-          .firstOrNullWhere((element) => element.value == value);
+          .firstOrNullWhere(
+            (element) => element.value == value,
+          );
 }
 
 /// 企业认证结果

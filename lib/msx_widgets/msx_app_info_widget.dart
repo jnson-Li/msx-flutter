@@ -31,7 +31,8 @@ class MSXAppInfoStatelessConsumer extends ConsumerWidget {
   _click() {
     MSXRequest().get(
         path: "/ex/spot/market/public/depth",
-        queryParameters: {"limit": 50, "symbol": "btc_usdt"}).then((value) {});
+        queryParameters: {"limit": 50, "symbol": "btc_usdt"},
+    ).then((value) {});
   }
 
   @override

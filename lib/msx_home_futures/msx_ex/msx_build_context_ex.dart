@@ -7,7 +7,9 @@ extension MSXBuildContextEx on BuildContext {
     if (element.debugIsDefunct || element.renderObject == null) return;
     final navigator = Navigator.maybeOf(this);
     if (navigator != null && navigator.mounted) {
-      if (navigator.canPop()) navigator.pop(result);
+      if (navigator.canPop()) {
+        navigator.pop<T>(result);
+      }
     }
   }
 }

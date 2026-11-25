@@ -227,7 +227,8 @@ class MSX_ShowJCModalBottomSheetDialog
                           titleOnLeft: widget.titleOnLeft!,
                         )
                       : MSXCommonDialogHeaderWidget(title: widget.title ?? ''),
-                )),
+                ),
+            ),
             const SizedBox(
               height: 12,
             ),

@@ -147,6 +147,8 @@ class MSXChainPlateModel {
       ..level = level
       ..sort = sort
       ..selectedSubPlateId = selectedSubPlateId
-      ..subPlateList = subPlateList?.map((subPlate) => subPlate.deepCopy()).toList();
+      ..subPlateList = subPlateList?.map(
+        (subPlate) => subPlate.deepCopy(),
+      ).toList();
   }
 }

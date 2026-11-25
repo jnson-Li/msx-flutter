@@ -13,7 +13,9 @@ class MSXMarginMarketAmountBean {
         ? MSXMarginCurrencyBean?.fromJson(json['base'])
         : null;
     quote = json['quote'] != null
-        ? MSXMarginCurrencyBean?.fromJson(json['quote'])
+        ? MSXMarginCurrencyBean?.fromJson(
+          json['quote'],
+        )
         : null;
     symbol = json['symbol'];
     btcNetAmount = json['btcNetAmount'];

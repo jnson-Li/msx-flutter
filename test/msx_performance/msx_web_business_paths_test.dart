@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_web_performance_path.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
-import 'package:msx/msx_common/msx_constants/msx_web_url_const.dart';
 
 void main() {
   // 来源：社区控制器、邀请工具、个人中心、股票开户、名人持仓及帮助中心。
@@ -14,7 +13,7 @@ void main() {
     'preipo/detail/30': 'preipo/detail/30',
     'affiliate/application': 'affiliate/application',
     'affiliate/console': 'affiliate/console',
-    MSXWebUrlConst.bdWeb: 'bd/backend',
+    MSXCommonlH5Url.bdWeb: 'bd/backend',
     'msx-privileges-page': 'msx-privileges-page',
     'accounts/equity/open-account': 'accounts/equity/open-account',
     'market/chance-list': 'market/chance-list',

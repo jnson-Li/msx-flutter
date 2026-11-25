@@ -35,7 +35,8 @@ class MSX_WalletsRechargeAd extends State<MSXWalletsRechargeAd> {
                 placeholderWidget: Container(
                   color: context.cvColors().bgInputBoxBg,
                 ),
-              )),
+              ),
+          ),
         ),
       ),
     );

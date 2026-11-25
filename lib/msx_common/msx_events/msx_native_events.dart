@@ -13,8 +13,6 @@ class MSXNativeEventNames {
   static const EVENT_BUS_APP_USER_LOGIN_STATUS =
       "EVENT_BUS_APP_USER_LOGIN_STATUS";
 
-  /// 用户登录状态改变
-  static const GreenUpRedDownModeChangeEvent = "GreenUpRedDownModeChangeEvent";
   /// 改变状态栏样式（页面级临时覆盖，会设置 isLightStatus）
   static const StatusBarStyleEvent = "StatusBarStyleEvent";
 

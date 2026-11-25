@@ -65,7 +65,8 @@ class MSX_KlineOrientationPageState extends State<MSXKlineOrientationPage> {
               symbol: widget.symbol,
               initPrice: widget.initPrice,
               enterFrom: widget.enterFrom,
-              klineSymbolController: _symbolController);
+              klineSymbolController: _symbolController,
+          );
         } else {
           return MSXKLineFullscreenPage(
               marketType: widget.marketType,

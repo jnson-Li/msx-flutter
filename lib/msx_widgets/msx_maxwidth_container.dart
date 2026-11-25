@@ -18,7 +18,9 @@ class MSXMaxWidthContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
+      constraints: BoxConstraints(
+        maxWidth: maxWidth,
+      ),
       child: AutoSizeText(
         text,
         style: style ??

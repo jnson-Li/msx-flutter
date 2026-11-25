@@ -23,7 +23,9 @@ enum MSXEarlyWarningType {
   const MSXEarlyWarningType(this.value);
 
   static MSXEarlyWarningType? fromValue(dynamic value) => MSXEarlyWarningType.values
-      .firstOrNullWhere((element) => element.value == value);
+      .firstOrNullWhere(
+        (element) => element.value == value,
+      );
 
   String title(BuildContext context) {
     switch (this) {

@@ -2,7 +2,6 @@ import 'package:msx/msx_widgets/msx_order_book_depth_area.dart';
 import 'package:msx/msx_widgets/msx_order_book_ratio.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
@@ -15,11 +14,10 @@ import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_k_line/msx_depth_page.dart';
 import 'package:msx/msx_k_line/msx_depth_progress.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_spot_trade/msx_data/msx_spot_trade_prefs.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_pair_labels.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
@@ -72,7 +70,6 @@ class MSXSpotTradeRightWidget extends StatefulWidget {
   final List<MSXDepthItemModel>? askLists;
 
   final List<MSXDepthItemModel>? bidLists;
-  final String depthPath;
 
   const MSXSpotTradeRightWidget(
       {super.key,
@@ -91,8 +88,7 @@ class MSXSpotTradeRightWidget extends StatefulWidget {
       // required this.controller,
       required this.depthPrecisionController,
       required this.lastPriceOnclick,
-      required this.precisionCallback,
-      required this.depthPath});
+      required this.precisionCallback});
 
   @override
   State<StatefulWidget> createState() {
@@ -126,7 +122,7 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
   MSXDepthType _depthType = MSXDepthType.countBase;
 
   /// 绿涨红跌
-  bool _isGreenUpRedDown = true;
+  bool get _isGreenUpRedDown => MSXAppTheme.greenUpRedDownOf(context);
 
   Color get _upColor => _isGreenUpRedDown
       ? context.cvColors().tradeBuy
@@ -234,31 +230,12 @@ class MSXSpotTradeRightWidgetState extends State<MSXSpotTradeRightWidget>
         _localPrecision = precision;
       });
     }
-    _refreshUpDownColorPreference();
-  }
-
-  /// 读取涨跌色偏好（空配置按默认绿涨红跌），只在与当前取值不同时刷新，
-  /// 避免精度回调和页面可见事件每次都重建整个盘口。
-  void _refreshUpDownColorPreference() {
-    final value = MSXMMKVUtil.getString(
-        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-        defaultValue: "")!;
-    final isGreenUpRedDown = value.isEmpty || value.toBool();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || isGreenUpRedDown == _isGreenUpRedDown) {
-        return;
-      }
-      setState(() {
-        _isGreenUpRedDown = isGreenUpRedDown;
-      });
-    });
   }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
       _getSpotDepthType();
-      _refreshUpDownColorPreference();
     }
   }
 

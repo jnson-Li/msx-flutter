@@ -34,7 +34,9 @@ class MSXJCFuturesRouters {
       builder: (context, state) {
         final coinTypeValue = state.queryParams['coinType'];
         final index = state.queryParams['index']?.toInt() ?? 0;
-        final coinType = MSXKlineMarketType.fromString(coinTypeValue) ?? MSXKlineMarketType.uType;
+        final coinType = MSXKlineMarketType.fromString(
+          coinTypeValue,
+        ) ?? MSXKlineMarketType.uType;
         return MSXJCFuturesHistoryPage(
           coinType: coinType,
           index: index,

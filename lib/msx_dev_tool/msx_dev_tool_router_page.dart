@@ -8,7 +8,8 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_kline_configuration/msx_ui/msx_dialog/msx_chart_setting_dialog.dart';
 import 'package:msx/main.dart';
-import 'package:msx/msx_router/msx_index.dart';
+import 'package:msx/msx_router/msx_generated_route_test_page.dart';
+import 'package:msx/msx_router/msx_route_navigator.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 

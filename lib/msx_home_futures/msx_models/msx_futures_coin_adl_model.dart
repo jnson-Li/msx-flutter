@@ -20,7 +20,9 @@ class MSXJCFuturesCoinAdlModel {
   factory MSXJCFuturesCoinAdlModel.fromMap(Map<String, dynamic> map) {
     return MSXJCFuturesCoinAdlModel(
       longQuantile: int.tryParse('${map['longQuantile']}') ?? 0,
-      shortQuantile: int.tryParse('${map['shortQuantile']}') ?? 0,
+      shortQuantile: int.tryParse(
+        '${map['shortQuantile']}',
+      ) ?? 0,
       symbol: map['symbol'] ?? '',
       welfareAccount: map['welfareAccount'] ?? false,
     );

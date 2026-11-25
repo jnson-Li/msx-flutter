@@ -20,7 +20,9 @@ class MSXNotificationPopularActivityUtils {
     final value =
         await MSXNotificationsRepository().getLetterNoticeList(pushPage: pushPage);
     final modelList = value
-            ?.map((e) => MSXNotificationPopularActivityModel.fromLetter(e))
+            ?.map(
+              (e) => MSXNotificationPopularActivityModel.fromLetter(e),
+            )
             .toList() ??
         [];
     var originList =

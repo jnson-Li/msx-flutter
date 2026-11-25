@@ -26,7 +26,7 @@ import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
-import 'package:msx/msx_dev_tool/msx_dev_tool.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';

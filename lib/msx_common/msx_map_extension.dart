@@ -10,7 +10,9 @@ class MSXTriple<A, B, C> {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
+      identical(
+        this, other,
+      ) ||
       other is MSXTriple &&
           runtimeType == other.runtimeType &&
           first == other.first &&

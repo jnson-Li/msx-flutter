@@ -14,7 +14,8 @@ class MSXRiskFundPaging {
       items = <MSXRiskFundModel>[];
       json['items'].forEach((v) {
         items!.add(MSXRiskFundModel.fromJson(v));
-      });
+      },
+      );
     }
   }
 

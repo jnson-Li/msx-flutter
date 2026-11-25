@@ -2,7 +2,9 @@ import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 
 class MSXFuturesTickertModel {
   factory MSXFuturesTickertModel.fromTicker(MSXFuturesTicker m) {
-    return MSXFuturesTickertModel.fromMap(m.toMap());
+    return MSXFuturesTickertModel.fromMap(
+      m.toMap(),
+    );
   }
   
     double Tz8Low24 = 0.0;

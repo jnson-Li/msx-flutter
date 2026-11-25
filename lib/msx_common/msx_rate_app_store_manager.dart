@@ -60,7 +60,8 @@ class MSXRateAppStoreManager {
       if (condition is DebuggableCondition) {
         condition.printToConsole();
       }
-    });
+    },
+    );
   }
 
   // 显示评分对话框

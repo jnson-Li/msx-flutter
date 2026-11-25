@@ -180,7 +180,8 @@ Future<ui.Image> loadImage(String url) async {
     if (listener != null) {
       stream.removeListener(listener);
     }
-  });
+  },
+  );
   stream.addListener(listener);
   return completer.future;
 }

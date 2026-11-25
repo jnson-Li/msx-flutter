@@ -26,18 +26,19 @@ class MSXMarginSymbolModel {
       this.liquidationRate,
       this.tipsRate});
 
-  MSXMarginSymbolModel.fromJson(Map<String, dynamic> json) {
-    symbolId = json['symbolId'];
-    symbol = json['symbol'];
-    buyCurrencyId = json['buyCurrencyId'];
-    buyCurrency = json['buyCurrency'];
-    sellCurrencyId = json['sellCurrencyId'];
-    sellCurrency = json['sellCurrency'];
-    maxLoanAmountBuy = json['maxLoanAmountBuy'];
-    maxLoanAmountSell = json['maxLoanAmountSell'];
-    maxLeverage = json['maxLeverage'];
-    dailyInterestRate = json['dailyInterestRate'];
-    liquidationRate = json['liquidationRate'];
-    tipsRate = json['tipsRate'];
-  }
+  MSXMarginSymbolModel.fromJson(Map<String, dynamic> json)
+      : this(
+          symbolId: json['symbolId'],
+          symbol: json['symbol'],
+          buyCurrencyId: json['buyCurrencyId'],
+          buyCurrency: json['buyCurrency'],
+          sellCurrencyId: json['sellCurrencyId'],
+          sellCurrency: json['sellCurrency'],
+          maxLoanAmountBuy: json['maxLoanAmountBuy'],
+          maxLoanAmountSell: json['maxLoanAmountSell'],
+          maxLeverage: json['maxLeverage'],
+          dailyInterestRate: json['dailyInterestRate'],
+          liquidationRate: json['liquidationRate'],
+          tipsRate: json['tipsRate'],
+        );
 }

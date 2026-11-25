@@ -78,7 +78,8 @@ class MSXOnChainTradeSubmitButtontState
                   : context.l10n().sell_with_coin.format([currencyName])
               : context.l10n().login,
           style: context.font16().copyWith(
-              color: context.cvColors().white, fontWeight: FontWeight.w500),
+              color: context.cvColors().white, fontWeight: FontWeight.w500,
+          ),
         ),
       ),
     );

@@ -18,7 +18,9 @@ class XCMAssetListModel {
     name = json.getString('name');
     totalAmount = json.getString('totalAmount');
     balance = json.getString('balance');
-    frozenAmount = json.getString('frozenAmount');
+    frozenAmount = json.getString(
+      'frozenAmount',
+    );
     imageUrl = json.getString('imageUrl');
   }
 }

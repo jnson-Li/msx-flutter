@@ -17,7 +17,7 @@ class MSXSettingsRouters {
   static const notificationLangPath = "/settings-notification-language";
 
   // 通知设置语言
-  static String settingsNotificationLangPath(String lang) {
+  static String settingsNotificationLanguagePath(String lang) {
     return "$notificationLangPath?lang=$lang";
   }
 

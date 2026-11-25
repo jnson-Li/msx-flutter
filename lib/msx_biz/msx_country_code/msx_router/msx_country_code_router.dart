@@ -17,7 +17,8 @@ Future<MSXCountry?> pushToCountryCodePage(
 }) {
   return context.push(
       '${MSXCountryCodeRouters.countryCodePage}?behavior=${behavior.value}&isOnlyLocation=$isOnlyLocation',
-      extra: onSelect);
+      extra: onSelect,
+  );
 }
 
 class MSXCountryCodeRouters {

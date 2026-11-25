@@ -73,7 +73,8 @@ class MSXWalletSpotUnlockHistoryState extends State<MSXWalletSpotUnlockHistory> 
     }, onError: (error) {
       if (kDebugMode) {
       }
-    });
+    },
+    );
   }
 
   Widget getItem(int index) {

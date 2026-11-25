@@ -60,7 +60,9 @@ class MSXFuturesUserStepRateModel {
       nextLvTradeVolume: map['nextLvTradeVolume'] ?? '',
       takerFee: map['takerFee'] ?? '',
       totalTradeVolume: map['totalTradeVolume'] ?? '',
-      ubasedTotalTradeVolume: double.tryParse('${map['ubasedTotalTradeVolume']}') ?? 0.0,
+      ubasedTotalTradeVolume: double.tryParse(
+        '${map['ubasedTotalTradeVolume']}',
+      ) ?? 0.0,
       specialType: map['specialType'] ?? false,
     );
   }

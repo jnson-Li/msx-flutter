@@ -18,7 +18,8 @@ class MSXSmallAssetToJuListModel {
         balances: json["balances"] == null
             ? null
             : List<MSXSmallAssetToJuItemModel>.from(
-                json["balances"].map((x) => MSXSmallAssetToJuItemModel.fromJson(x))),
+                json["balances"].map((x) => MSXSmallAssetToJuItemModel.fromJson(x)),
+            ),
       );
 
   toJson() => {

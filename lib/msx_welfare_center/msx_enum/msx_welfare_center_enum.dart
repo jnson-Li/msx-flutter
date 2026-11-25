@@ -19,7 +19,9 @@ enum MSXWelfareCenterCouponType {
 
   static MSXWelfareCenterCouponType? fromString(dynamic value) =>
       MSXWelfareCenterCouponType.values
-          .firstOrNullWhere((element) => element.value == value);
+          .firstOrNullWhere(
+            (element) => element.value == value,
+          );
 
   String name(BuildContext context) {
     switch (this) {

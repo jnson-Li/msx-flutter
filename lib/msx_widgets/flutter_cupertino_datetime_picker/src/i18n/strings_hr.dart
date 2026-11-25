@@ -5,7 +5,7 @@ class _StringsHr extends _StringsI18n {
   const _StringsHr();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Otkaži';
   }
 

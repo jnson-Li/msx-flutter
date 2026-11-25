@@ -35,7 +35,7 @@ class MSXJCDropdownButton extends StatelessWidget {
             ),
             strutStyle: const StrutStyle(
               forceStrutHeight: true,
-            )
+            ),
           ),
           const SizedBox(width: 3,),
           SvgPicture.asset(

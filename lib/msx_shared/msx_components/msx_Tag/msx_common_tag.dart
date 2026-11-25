@@ -20,7 +20,9 @@ class MSXCommonTag extends StatelessWidget {
     this.radius = 10,
     this.height = 16,
     this.minWidth = 26,
-    this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: 4, vertical: 0,
+    ),
     this.style
   });
 

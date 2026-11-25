@@ -49,7 +49,8 @@ class MSXEtfEntranceWidget extends StatelessWidget {
               }
             }
           }
-        });
+        },
+        );
       }
     }
     String currencyLeft = '';

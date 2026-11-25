@@ -18,7 +18,9 @@ class MSXCommTipText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = tipImage != null ? tipImage : context.walletTipImg(color: context.cvColors().textThird);
+    final image = tipImage != null ? tipImage : context.walletTipImg(
+      color: context.cvColors().textThird,
+    );
     final style = textStyle != null ? textStyle :  context.font14().copyWith(color: context.cvColors().textFirst);
     return InkWell(
       onTap: onTap,

@@ -230,7 +230,8 @@ class MSXStockOrderConfirmationDialogState
                     ),
                   ),
                 ],
-              ))
+              ),
+          )
         ],
       ),
     );

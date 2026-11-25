@@ -45,7 +45,8 @@ class MSXLinkAccountController extends GetxController {
         }
       });
       update();
-    }).catchError((err) {
+    },
+    ).catchError((err) {
       XCMToast.error(err.toString());
     });
   }

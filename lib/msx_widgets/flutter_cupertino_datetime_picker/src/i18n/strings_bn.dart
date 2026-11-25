@@ -5,7 +5,7 @@ class _StringsBn extends _StringsI18n {
   const _StringsBn();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'বাতিল';
   }
 

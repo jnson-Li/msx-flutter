@@ -1,5 +1,3 @@
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
@@ -238,15 +236,10 @@ class MSXSpotTradeAssetState extends State<MSXSpotTradeAsset>
   /// 金额直接按接口单位展示，未约定币种时不擅自添加美元符号或换汇。
   Widget _holdingInfo(MSXWalletUserBalanceModel asset) {
     final profit = Decimal.tryParse(asset.profit ?? '');
-    final preference = MSXMMKVUtil.getString(
-      MSXMmkvKeyConstants.MSXUpDownColorSettingsPage, defaultValue: '',
-    );
-    final greenUp = preference != 'false';
     final colors = context.cvColors();
     final color = profit == null || profit == Decimal.zero
         ? colors.textFirst
-        : ((profit > Decimal.zero) == greenUp
-            ? colors.tradeBuy : colors.tradeSell);
+        : (profit > Decimal.zero ? colors.positive : colors.negative);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(

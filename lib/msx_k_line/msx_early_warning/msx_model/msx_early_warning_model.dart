@@ -32,7 +32,9 @@ class MSXEarlyWarningModel {
     id = data['id'];
     bizType = data['bizType'];
     symbolId = data['symbolId'];
-    type = MSXEarlyWarningType.fromValue(data['type']);
+    type = MSXEarlyWarningType.fromValue(
+      data['type'],
+    );
     targetValue = data['targetValue'];
     repeatEnabled = data['repeatEnabled'];
   }

@@ -24,7 +24,8 @@ void showFuturesSelectTriggerTypeDialog(
           selectedPrice: selectedPrice,
           onClick: onClick,
         );
-      });
+      },
+  );
 }
 
 class MSXFuturesSelectTriggerTypeDialog extends ConsumerStatefulWidget {

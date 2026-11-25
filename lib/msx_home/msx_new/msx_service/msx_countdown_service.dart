@@ -51,7 +51,8 @@ class MSXCountdownService extends GetxService {
         }
       } catch (e) {
       }
-    });
+    },
+    );
   }
 
   /// 停止计时器

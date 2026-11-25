@@ -97,7 +97,8 @@ class MSXSearchOnChainController extends GetxController {
       MSXEventsTrackUtil.track(MSXSearchEvent.noSearchResult.name, properties: {
         'page_name': fromPageName ?? '',
         'search_keyword': keyword,
-      });
+      },
+      );
     }
 
   }

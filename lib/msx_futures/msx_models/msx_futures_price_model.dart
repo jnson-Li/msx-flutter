@@ -3,7 +3,9 @@ import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 
 class MSXFuturesPriceModel {
   factory MSXFuturesPriceModel.fromPrice(MSXFuturesMarkIndexPrice m) {
-    return MSXFuturesPriceModel.fromMap(m.toMap());
+    return MSXFuturesPriceModel.fromMap(
+      m.toMap(),
+    );
   }
 
   /// 交易对

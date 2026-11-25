@@ -61,7 +61,9 @@ class XCMAssetPositionListModel {
     currentPrice = json.getString('currentPrice');
     formattedCurrentPrice = json.getString('formattedCurrentPrice');
     profitLossInUsd = json.getString('profitLossInUsd');
-    formattedProfitLossInUsd = json.getString('formattedProfitLossInUsd');
+    formattedProfitLossInUsd = json.getString(
+      'formattedProfitLossInUsd',
+    );
     imageUrl = json.getString('imageUrl');
     chainIconUrl = json.getString('chainIconUrl');
     isDeleted = json.getBool('isDeleted');

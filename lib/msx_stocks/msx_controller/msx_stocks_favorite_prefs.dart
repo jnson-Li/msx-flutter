@@ -39,7 +39,9 @@ class MSXStocksFavoritePrefs {
 
     originList.remove(symbol);
     originList.insert(0, symbol);
-    MSXMMKVUtil.setString(cacheKey, json.encode(originList));
+    MSXMMKVUtil.setString(
+      cacheKey, json.encode(originList),
+    );
   }
 
   //将字符串转化为list

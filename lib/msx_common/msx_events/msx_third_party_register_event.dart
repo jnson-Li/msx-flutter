@@ -1,4 +1,0 @@
-class MSXThirdPartyRegisterSuccessEvent {
-  const MSXThirdPartyRegisterSuccessEvent();
-}
-

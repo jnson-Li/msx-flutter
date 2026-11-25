@@ -56,7 +56,9 @@ class MSXOnChainTokenDetailModel extends MSXOnChainQuotaModel {
 
     tokenLiquidities = json
         .getList('tokenLiquidities')
-        .map((e) => MSXLiquidity.fromJson(e))
+        .map(
+          (e) => MSXLiquidity.fromJson(e),
+        )
         .toList();
   }
 }

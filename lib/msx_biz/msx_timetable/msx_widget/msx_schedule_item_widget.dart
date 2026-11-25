@@ -39,7 +39,8 @@ class MSXScheduleItemWidget extends StatelessWidget {
                   height: 10,
                   colorFilter: ColorFilter.mode(
                       context.cvColors().textDisable,
-                      BlendMode.srcIn),
+                      BlendMode.srcIn,
+                  ),
                 ),
               ),
             ],

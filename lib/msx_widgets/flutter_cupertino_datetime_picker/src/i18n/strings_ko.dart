@@ -5,7 +5,7 @@ class _StringsKo extends _StringsI18n {
   const _StringsKo();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return '취소';
   }
 

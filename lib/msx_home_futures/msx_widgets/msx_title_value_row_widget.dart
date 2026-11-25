@@ -79,7 +79,8 @@ class MSXJCTitleValueRowWidgetState extends ConsumerState<MSXJCTitleValueRowWidg
                 minFontSize: 8,
               ),
             ),
-          )),
+          ),
+          ),
           Text(
             maxLines: 1,
             widget.isCheckLogin == true

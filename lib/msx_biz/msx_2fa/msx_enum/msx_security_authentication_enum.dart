@@ -23,7 +23,9 @@ enum MSXSecurityCodeType {
   const MSXSecurityCodeType(this.value);
 
   static MSXSecurityCodeType? fromString(dynamic value) => MSXSecurityCodeType.values
-      .firstOrNullWhere((element) => element.value == value);
+      .firstOrNullWhere(
+        (element) => element.value == value,
+      );
 }
 
 /// 发送验证码类型

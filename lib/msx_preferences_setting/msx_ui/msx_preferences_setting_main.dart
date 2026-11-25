@@ -5,11 +5,9 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_clear_cache_event_bus.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_model.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_page.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -24,11 +22,9 @@ import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
 import 'package:msx/msx_biz/msx_settings/msx_index.dart';
 import 'package:msx/msx_upgrade/msx_app_theme_utils.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
-import 'package:msx/msx_untils/msx_mmkv_util.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_futures_input_view.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_currency_set_page.dart';
 import 'package:msx/msx_preferences_setting/msx_ui/msx_diagnostic_log_confirmation.dart';
@@ -45,8 +41,6 @@ class MSXPreferencesSettingMain extends ConsumerStatefulWidget {
 class MSXPreferencesSettingMainState
     extends ConsumerState<MSXPreferencesSettingMain>
     with LifecycleAware, LifecycleMixin {
-  bool? _isGreenUpRedDown;
-
   String? currentLanKeyValue;
 
   String? currentCurrency;
@@ -80,11 +74,6 @@ class MSXPreferencesSettingMainState
       }
     });
     currentCurrency = MSXConvertRepository().currency;
-    eventBus.on<MSXClearCacheEvent>().listen((event) {
-      setState(() {
-        _cacheSize = 0;
-      });
-    });
   }
 
   Future<void> _loadCurrentTheme() async {
@@ -153,16 +142,13 @@ class MSXPreferencesSettingMainState
                 _loadCurrentTheme();
               });
             }),
-            Visibility(
-              visible: _isGreenUpRedDown != null,
-              child: _buildItem(context,
-                  leftTitle: context.l10n().setting_up_down_settings,
-                  rightSvg: _isGreenUpRedDown == true
-                      ? MsximageAsset.assetSvgMsxUserRedDownGreenUp
-                      : MsximageAsset.assetSvgMsxUserRedUpGreenDown, onTap: () {
-                context.push(MSXSettingsRouters.colorsSettingsPath);
-              }),
-            ),
+            _buildItem(context,
+                leftTitle: context.l10n().setting_up_down_settings,
+                rightSvg: MSXAppTheme.greenUpRedDownOf(context)
+                    ? MsximageAsset.assetSvgMsxUserRedDownGreenUp
+                    : MsximageAsset.assetSvgMsxUserRedUpGreenDown, onTap: () {
+              context.push(MSXSettingsRouters.colorsSettingsPath);
+            }),
             _buildItem(context,
                 leftTitle: context.l10n().user_setting_timezone_title,
                 rightText: MSXTimeZoneSettingController.getTimeZoneString(
@@ -190,15 +176,17 @@ class MSXPreferencesSettingMainState
                 content: context.l10n().confirm_clear_content,
                 negativeText: context.l10n().cancel,
                 positiveText: context.l10n().jc_sure,
-                positiveOnPressed: () {
+                positiveOnPressed: () async {
+                  if (!mounted) return;
                   context.popHybrid();
-                  eventBus.fire(MSXClearCacheEvent());
+                  setState(() {
+                    _cacheSize = 0;
+                  });
                   try {
-                    clearCache().then((value) {
-                      MSXCurrencyConfigRepository().cleanUpdateCurrencyConfig();
-                    });
-                  } catch (e) {
-                    logger.e('$e');
+                    await clearCache();
+                    MSXCurrencyConfigRepository().cleanUpdateCurrencyConfig();
+                  } catch (error) {
+                    logger.e('Clear cache failed: ${error.runtimeType}');
                   }
                 },
               );
@@ -397,19 +385,6 @@ class MSXPreferencesSettingMainState
     );
   }
 
-  void getUpDownColor() {
-    final value = MSXMMKVUtil.getString(
-        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-        defaultValue: "")!;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() {
-          _isGreenUpRedDown = value.isEmpty || value.toBool();
-        });
-      }
-    });
-  }
-
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
@@ -418,7 +393,6 @@ class MSXPreferencesSettingMainState
       });
       // 从本地存储重新加载用户的主题选择，确保从主题模式页面返回后显示正确
       _loadCurrentTheme();
-      getUpDownColor();
       _getCacheSize();
     }
   }

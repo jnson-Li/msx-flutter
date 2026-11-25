@@ -11,7 +11,9 @@ class MSXJCLeverageMode {
   bool? positionTypeAllSymbol;
 
   MSXJCLeverageMode.fromJson(Map<String, dynamic> json) {
-    leverageMode = MSXJCLeverModeType.fromValue(json['leverageMode'] ?? 2);
+    leverageMode = MSXJCLeverModeType.fromValue(
+      json['leverageMode'] ?? 2,
+    );
     positionType = json['positionType'];
     positionTypeAllSymbol = json['positionTypeAllSymbol'];
   }

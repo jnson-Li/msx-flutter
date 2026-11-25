@@ -6,10 +6,10 @@ class MSXLoginFaModel {
   MSXLoginType? loginType;
   String? loginUser;
 
-  MSXLoginFaModel._internal();
+  MSXLoginFaModel._createSingleton();
 
   static final MSXLoginFaModel _singleton =
-  MSXLoginFaModel._internal();
+  MSXLoginFaModel._createSingleton();
 
   factory MSXLoginFaModel() => _singleton;
 

@@ -19,6 +19,9 @@ Future<void> msxLaunchUrl(String url) async {
 class MSXCommonlH5Url {
   MSXCommonlH5Url._();
 
+  /// BD 后台
+  static const bdWeb = 'bd/backend';
+
   /// 福利中心
   static const wealCenterUrl = 'benefit-center?hidNav=true';
 

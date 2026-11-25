@@ -75,7 +75,8 @@ class MSX_SearchStocksListItemWidgetState
                   _buildChangeRateButton(ticker),
                 ],
               );
-            }),
+            },
+            ),
           ],
         ),
       ),

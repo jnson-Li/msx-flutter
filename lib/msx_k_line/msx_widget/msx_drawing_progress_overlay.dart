@@ -22,7 +22,8 @@ class MSXDrawingProgressOverlay {
         left: MediaQuery.of(context).size.width * 0.5 - 150,
         child: MSXDrawingLineProgressWidget(controller: controller),
       );
-    });
+    },
+    );
 
     // 往Overlay中插入插入OverlayEntry
     Overlay.of(context).insert(overlayEntry);

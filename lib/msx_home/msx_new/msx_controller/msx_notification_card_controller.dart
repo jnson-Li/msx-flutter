@@ -39,11 +39,11 @@ class MSXNotificationCardController extends GetxController {
   /// 处理IM未读消息数量更新
   void handleImUnreadNum(int newImUnreadNum) {
     imUnreadNum = newImUnreadNum;
-    _updateNavigationController();
+    _syncUnreadCountsToNavigation();
   }
 
   /// 更新导航控制器的未读状态
-  void _updateNavigationController() {
+  void _syncUnreadCountsToNavigation() {
     try {
       final homeNavController = Get.find<MSXHomeNavigationController>();
       homeNavController.haveImUnread.value = imUnreadNum;
@@ -72,7 +72,7 @@ class MSXNotificationCardController extends GetxController {
       isLoadingNotifications.value = false;
 
       // 更新导航控制器
-      _updateNavigationController();
+      _syncUnreadCountsToNavigation();
 
     } catch (e) {
     }

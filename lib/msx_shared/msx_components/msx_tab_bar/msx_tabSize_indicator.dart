@@ -76,7 +76,8 @@ class MSX_MyUnderlinePainter extends BoxPainter {
     //取中间坐标
     double cw = (indicator.left + indicator.right) / 2;
     return Rect.fromLTWH(cw - wantWidth / 2,
-        indicator.bottom - borderSide.width, wantWidth, borderSide.width);
+        indicator.bottom - borderSide.width, wantWidth, borderSide.width,
+    );
   }
 
   @override

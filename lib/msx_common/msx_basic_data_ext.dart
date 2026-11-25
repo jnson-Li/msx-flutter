@@ -11,7 +11,9 @@ String breakWord(String word) {
   }
   String breakWord = ' ';
   for (var element in word.runes) {
-    breakWord += String.fromCharCode(element);
+    breakWord += String.fromCharCode(
+      element,
+    );
     breakWord += '\u200B';
   }
   return breakWord;

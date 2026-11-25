@@ -102,7 +102,8 @@ class MSXFearGreedChartViewState extends State<MSXFearGreedChartView>
                   pointBgDiameter: widget.pointBgDiameter),
             )
           ],
-        ));
+        ),
+    );
   }
 }
 

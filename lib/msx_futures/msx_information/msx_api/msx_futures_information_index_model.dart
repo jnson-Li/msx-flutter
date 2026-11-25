@@ -28,17 +28,15 @@ class MSXIndexRoot {
         v = json['v'];
     }
 
-    Map<String, dynamic> toJson() {
-        final Map<String, dynamic> data = <String, dynamic>{};
-        data['s'] = s;
-        data['p'] = p;
-        data['t'] = t;
-        data['o'] = o;
-        data['c'] = c;
-        data['h'] = h;
-        data['l'] = l;
-        data['a'] = a;
-        data['v'] = v;
-        return data;
-    }
+    Map<String, dynamic> toJson() => {
+          's': s,
+          'p': p,
+          't': t,
+          'o': o,
+          'c': c,
+          'h': h,
+          'l': l,
+          'a': a,
+          'v': v,
+        };
 }

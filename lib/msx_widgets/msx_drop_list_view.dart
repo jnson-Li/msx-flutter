@@ -191,7 +191,8 @@ void showDropListDialog({
             )
           ],
         );
-      });
+      },
+  );
 }
 
 class MSXJCDropListDialog extends StatelessWidget {

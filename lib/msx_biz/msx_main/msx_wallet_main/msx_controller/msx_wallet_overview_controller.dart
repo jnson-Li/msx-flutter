@@ -201,7 +201,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     _getData();
     // 盈亏数据
     getProfitLossStats();
-    refreshListener?.refreshEnded(true);
+    refreshListener?.onRefreshEnded(true);
   }
 
   //是否开通合约
@@ -269,7 +269,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       update();
     }).onError((error, stackTrace) {
       _markRwaContractOverviewFailed();
-      refreshListener?.refreshEnded(false);
+      refreshListener?.onRefreshEnded(false);
       update();
     });
   }

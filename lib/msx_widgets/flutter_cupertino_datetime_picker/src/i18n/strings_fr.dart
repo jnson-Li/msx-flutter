@@ -5,7 +5,7 @@ class _StringsFr extends _StringsI18n {
   const _StringsFr();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Annuler';
   }
 

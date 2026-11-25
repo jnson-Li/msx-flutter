@@ -5,7 +5,7 @@ class _StringsPtBr extends _StringsI18n {
   const _StringsPtBr();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Cancelar';
   }
 

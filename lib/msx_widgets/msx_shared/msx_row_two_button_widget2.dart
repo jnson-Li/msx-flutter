@@ -93,7 +93,8 @@ class MSXRowTwoButtonWidget2 extends StatelessWidget {
                       color: context.cvColors().main,
                     ),
                   ))
-              ]),
+              ],
+              ),
             ),
           ),
         ],

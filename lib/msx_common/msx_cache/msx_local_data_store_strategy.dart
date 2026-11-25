@@ -15,7 +15,9 @@ class MSXLocalDataStoreStrategy {
 
     final expiryTime = DateTime.now().add(cacheDuration).millisecondsSinceEpoch;
     await MSXMMKVUtil.setString(key, value);
-    await MSXMMKVUtil.setInt(_getExpiryTimeKey(key), expiryTime);
+    await MSXMMKVUtil.setInt(
+      _getExpiryTimeKey(key), expiryTime,
+    );
   }
 
   /// 获取字符串

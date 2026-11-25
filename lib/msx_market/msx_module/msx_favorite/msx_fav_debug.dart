@@ -37,7 +37,7 @@ void favApiLog(Object? message, {String tag = 'FavAPI'}) {
 }
 
 /// 错误日志
-void favError(
+void logFavoriteError(
     Object? message, {
       Object? error,
       StackTrace? stackTrace,

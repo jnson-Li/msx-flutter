@@ -113,7 +113,7 @@ class MSXJCFuturesDrawerWidgetState
 
   void _initUI() {
     _controller.addListener(() {
-      keywordsSearchController.search(_controller.text);
+      keywordsSearchController.updateKeywords(_controller.text);
       inputEmpty = _controller.text.isEmpty;
       _updateOpenSearchState();
     });

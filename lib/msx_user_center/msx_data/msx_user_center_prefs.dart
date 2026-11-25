@@ -19,7 +19,9 @@ class MSXUserCenterPrefs {
   ///设置安全提示是否显示
   static void setSecurityTipVisible({required bool isVisible}) async {
     
-     MSXMMKVUtil.setBool('securityTipVisible', isVisible);
+     MSXMMKVUtil.setBool(
+       'securityTipVisible', isVisible,
+     );
   }
 
   ///获取安全提示是否显示

@@ -105,7 +105,8 @@ class MSX_ExchangeJCDialogState extends State<MSXExchangeJCDialog> {
                             style: context
                                 .h1()
                                 .copyWith(fontWeight: MSXFontWeightXT.medium))
-                      ]),
+                      ],
+                  ),
                   const SizedBox(
                     height: 38,
                   ),

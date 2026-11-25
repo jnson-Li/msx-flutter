@@ -40,7 +40,9 @@ class MSXOnChainFavRecommendModel {
     chainImage = json.getString('chain_image');
     symbol = json.getString('symbol');
     image = json.getString('image');
-    latestPriceInUsd = json.getString('latest_price_in_usd');
+    latestPriceInUsd = json.getString(
+      'latest_price_in_usd',
+    );
     openPrice = json.getString('open_price');
   }
 

@@ -5,7 +5,7 @@ class _StringsVn extends _StringsI18n {
   const _StringsVn();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Hủy';
   }
 

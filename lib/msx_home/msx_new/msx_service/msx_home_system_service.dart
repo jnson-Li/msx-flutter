@@ -147,7 +147,8 @@ class MSXHomeSystemService extends GetxService {
           } else {
             logger.w('MSXHomeSystemService: context 不可用，跳过权限检查');
           }
-        });
+        },
+        );
       }
       logger.d('MSXHomeSystemService: iOS权限检查完成');
     } catch (e) {

@@ -39,7 +39,8 @@ void showKlineTipDialog(
               child: MSXKlineTipBasic(
                   title: title, content: content, showImg: showImg)),
         );
-      });
+      },
+  );
 }
 
 class MSXKlineTipBasic extends StatelessWidget {

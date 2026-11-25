@@ -106,7 +106,8 @@ class MSXKlineSettingsLocalRepository {
       klineDataParamsProvider =
           StateNotifierProvider((ref) => MSXKlineDataParamsState(params));
       _controller.add("klineDataParamsProviderUpdate");
-    }).onError((error, stackTrace) {
+    },
+    ).onError((error, stackTrace) {
       klineDataParamsProvider =
           StateNotifierProvider((ref) => MSXKlineDataParamsState.defaultState());
       _controller.add("klineDataParamsProviderUpdate");

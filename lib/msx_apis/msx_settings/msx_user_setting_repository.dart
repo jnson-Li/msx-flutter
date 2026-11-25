@@ -13,7 +13,9 @@ class MSXUserSettingRepository {
   ///
   Future<bool?> userSetPushLang(String lang) async {
     final result = await MSXRequest()
-        .put(path: '/ex/message/private/user-lang', data: {"lang": lang});
+        .put(
+          path: '/ex/message/private/user-lang', data: {"lang": lang},
+        );
     return result;
   }
 }

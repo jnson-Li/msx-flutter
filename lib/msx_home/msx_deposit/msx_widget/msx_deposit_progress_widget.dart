@@ -27,7 +27,9 @@ class MSXDepositProgressWidget extends CustomPainter {
 
     // 前景也用 RRect，宽度为 fgWidth（保证两端圆角）
     final rRectFg = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, fgWidth, size.height),
+      Rect.fromLTWH(
+        0, 0, fgWidth, size.height,
+      ),
       Radius.circular(radius),
     );
     canvas.drawRRect(rRectFg, fgPaint);

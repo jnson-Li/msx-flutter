@@ -75,7 +75,7 @@ class MSX_JCFuturesTradingRulesCellState extends ConsumerState<MSXJCFuturesTradi
                   style: titleTextStyle2(context),
                   strutStyle: const StrutStyle(
                     forceStrutHeight: true,
-                  )
+                  ),
               ),
             ),
           ),

@@ -11,11 +11,9 @@ class MSXWalletOnChainTotalModel {
     valueInUsd = json['valueInUsd'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['totalAmount'] = totalAmount;
-    data['valueInBtc'] = valueInBtc;
-    data['valueInUsd'] = valueInUsd;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'totalAmount': totalAmount,
+        'valueInBtc': valueInBtc,
+        'valueInUsd': valueInUsd,
+      };
 }

@@ -30,7 +30,8 @@ extension MSXNewest on MSXFutureQuotaListController {
         return false;
       }
       return true;
-    });
+    },
+    );
 
     futureApiLog(
         '[FutureQuotaList] filterNewestData - filterData ${filterData.length}');

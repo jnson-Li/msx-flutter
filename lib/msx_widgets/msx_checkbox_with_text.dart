@@ -27,10 +27,10 @@ class MSXCheckboxWithTextState extends State<MSXCheckboxWithText> {
         onTap: () {
           widget.onChange.call(!widget.isChecked);
         },
-        child: _getBody(context));
+        child: _buildBody(context));
   }
 
-  Widget _getBody(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,

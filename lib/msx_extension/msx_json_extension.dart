@@ -9,7 +9,9 @@ extension MSXJsonExt on Map {
     } else if (value is bool) {
       return value ? 1 : 0; // 如果是 bool，true 转 1，false 转 0
     } else if (value is String) {
-      return int.tryParse(value); // 如果是 String，尝试解析为 int
+      return int.tryParse(
+        value,
+      ); // 如果是 String，尝试解析为 int
     }
     return null;
   }

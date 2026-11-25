@@ -101,7 +101,8 @@ class MSXMultiSelectorTabWidget extends StatelessWidget {
                           ? selectedTextStyle
                           : normalTextStyle),
         ),
-      ));
+      ),
+      );
     }
 
     return Flex(

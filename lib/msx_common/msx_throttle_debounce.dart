@@ -53,7 +53,8 @@ class MSXEventFilter {
       }
       _wrappers[sign]?.cancel();
       _wrappers.remove(sign);
-    });
+    },
+    );
   }
 
   ///在state的dispose方法里移除Timer

@@ -5,7 +5,7 @@ class _StringsRu extends _StringsI18n {
   const _StringsRu();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Отмена';
   }
 

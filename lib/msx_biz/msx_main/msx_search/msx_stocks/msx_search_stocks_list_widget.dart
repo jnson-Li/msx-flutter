@@ -31,7 +31,8 @@ class MSX_SearchStocksListWidgetState extends State<MSXSearchStocksListWidget> {
         return MSXSearchStocksListItemWidget(
             stocksMarketModel: itemData,
             saveItemToHistoryFunc: widget.saveItemToHistoryFunc,
-            clickSymbolCallback: widget.clickSymbolCallback);
+            clickSymbolCallback: widget.clickSymbolCallback,
+        );
       },
     );
   }

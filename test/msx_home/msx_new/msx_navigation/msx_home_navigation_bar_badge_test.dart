@@ -44,7 +44,9 @@ void main() {
             kGlobalRef = ref;
             return MSXInheritedAppThemeWidget(
               theme: MSXAppThemeData.light(),
+              greenUpRedDown: true,
               changeTheme: (_) {},
+              changeUpDownColors: (_) {},
               child: const MaterialApp(
                 locale: Locale('zh', 'CN'),
                 supportedLocales: MSXLocalizations.supported,

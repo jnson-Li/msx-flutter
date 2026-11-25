@@ -89,7 +89,8 @@ class MSX_JCFuturesFundingRateCellState
                 style: titleTextStyle2(context),
                 strutStyle: const StrutStyle(
                   forceStrutHeight: true,
-                )),
+                ),
+            ),
           ],
         )
       ],

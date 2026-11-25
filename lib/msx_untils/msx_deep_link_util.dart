@@ -10,5 +10,6 @@ void setMethodCallHandler(BuildContext context){
       // 导航到指定页面
       MSXRouterManifest.goAuthPage(context, clientId: args["clientId"], redirectUri: args["redirectUri"], responseType:  args["responseType"], scope:  args["scope"]);
     }
-  });
+  },
+  );
 }

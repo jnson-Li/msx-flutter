@@ -19,7 +19,9 @@ class MSXCopyTradeSysAvatarTagsConfig {
     followCapitalMin = data['followCapitalMin'];
     final values = data['tags'];
     if (values is List) {
-      tags = values.map((e) => MSXCopyTradeLabelModel.fromMap(e)).toList();
+      tags = values.map(
+        (e) => MSXCopyTradeLabelModel.fromMap(e),
+      ).toList();
     }
 
     final avatars = data['avatar'];

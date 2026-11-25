@@ -4,7 +4,7 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 class MSXKeywordsSearchController extends ChangeNotifier {
   String keywords = '';
 
-  search(String words) {
+  void updateKeywords(String words) {
     keywords = words;
     notifyListeners();
   }

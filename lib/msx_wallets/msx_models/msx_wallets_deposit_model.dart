@@ -17,14 +17,12 @@ class MSXWalletsDepositConfig {
     maxDepositAddrNum = json['maxDepositAddrNum'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['transferToAccount'] = transferToAccount;
-    data['depositSwitchLimit'] = depositSwitchLimit;
-    data['withdrawSwitchLimit'] = withdrawSwitchLimit;
-    data['maxDepositAddrNum'] = maxDepositAddrNum;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'transferToAccount': transferToAccount,
+        'depositSwitchLimit': depositSwitchLimit,
+        'withdrawSwitchLimit': withdrawSwitchLimit,
+        'maxDepositAddrNum': maxDepositAddrNum,
+      };
 }
 
 class MSXWalletsMoreAddressModel {
@@ -64,18 +62,16 @@ class MSXWalletsMoreAddressModel {
     createdTimes = json['createdTimes'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['id'] = id;
-    data['userId'] = userId;
-    data['accountId'] = accountId;
-    data['chainId'] = chainId;
-    data['chain'] = chain;
-    data['address'] = address;
-    data['memo'] = memo;
-    data['isDefault'] = isDefault;
-    data['remark'] = remark;
-    data['createdTimes'] = createdTimes;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'userId': userId,
+        'accountId': accountId,
+        'chainId': chainId,
+        'chain': chain,
+        'address': address,
+        'memo': memo,
+        'isDefault': isDefault,
+        'remark': remark,
+        'createdTimes': createdTimes,
+      };
 }

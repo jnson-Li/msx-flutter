@@ -649,7 +649,8 @@ class MSXAllAreaWidget extends MSXSelectWidget<LineAreaColor> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                ))
+                ),
+            )
             .toList(),
       ),
     );

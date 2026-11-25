@@ -79,7 +79,7 @@ class MSXFuturesSelectOrderTypeDialogState
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: itemList.length,
-              itemBuilder: _buildRowItem,
+              itemBuilder: _buildOrderTypeOption,
             )
           ],
         ),
@@ -88,7 +88,7 @@ class MSXFuturesSelectOrderTypeDialogState
   }
 
   ///
-  Widget _buildRowItem(BuildContext context, int index) {
+  Widget _buildOrderTypeOption(BuildContext context, int index) {
     MSXFuturesOrderType type = itemList[index];
     return InkWell(
       onTap: () {

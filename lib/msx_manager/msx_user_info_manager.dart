@@ -156,7 +156,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   @override
   Future clearUserInfo({bool skipPushUnbind = false}) async {
     if (!skipPushUnbind) {
-      final logoutToken = getUserInfo()?.token ?? getUserInfoCache()?.token;
+      final logoutToken = getUserInfo()?.token ?? getCachedUserInfo()?.token;
       unawaited((_pushDeviceService ?? MSXPushDeviceService.instance)
           .unbindDevice(authorizationToken: logoutToken));
     }
@@ -202,7 +202,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   Future<MSXUserInfoModel?> getUserInfoFromApi({String? token}) async {
     final userCase = MSXUserInfoCase();
     final accessToken = token.isNullOrEmpty
-        ? (getUserInfo()?.token ?? getUserInfoCache()?.token)
+        ? (getUserInfo()?.token ?? getCachedUserInfo()?.token)
         : token;
     if (accessToken == null || accessToken.isEmpty) return null;
     final session = userCase.sessionGeneration;
@@ -257,7 +257,7 @@ class MSXUserInfoManager extends MSXIUserInfoService {
   }
 
   @override
-  MSXUserInfoModel? getUserInfoCache() {
+  MSXUserInfoModel? getCachedUserInfo() {
     String? jsonData = MSXMMKVUtil.getString(_userInfoCacheName);
     if (jsonData.isNotNullOrEmpty) {
       return MSXUserInfoModel.fromJson(jsonDecode(jsonData!));

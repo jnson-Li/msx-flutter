@@ -131,7 +131,8 @@ class MSX_KlineIntervalSortPageState extends ConsumerState<MSXKlineIntervalSortP
                       ),
                     ],
                   );
-                }).toList(),
+                },
+                ).toList(),
               ),
             ),
           ],

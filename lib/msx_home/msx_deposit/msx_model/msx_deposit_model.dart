@@ -199,7 +199,7 @@ class MSXDepositActiveDetail {
     bool? needKyc
   }) => MSXDepositActiveDetail(  timeLimitReward: timeLimitReward ?? this.timeLimitReward,
     tasks: tasks ?? this.tasks,
-    needKyc: needKyc??this.needKyc
+    needKyc: needKyc??this.needKyc,
   );
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};

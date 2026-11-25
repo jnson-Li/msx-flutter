@@ -268,7 +268,7 @@ class MSXWalletSpotController extends MSXBaseGetxController {
     //有资产排序
     if (amount != null && amount.isNotEmpty) {
       amount.sort((a, b) =>
-          b.coinCoverAmountDouble().compareTo(a.coinCoverAmountDouble()));
+          b.convertedAmountAsDouble().compareTo(a.convertedAmountAsDouble()));
       amount = amount.fold([], (previousValue, element) {
         if (!previousValue.any((item) => item.coinName == element.coinName)) {
           previousValue.add(element);

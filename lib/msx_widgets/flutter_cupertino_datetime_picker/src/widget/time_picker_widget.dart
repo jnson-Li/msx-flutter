@@ -26,7 +26,9 @@ class TimePickerWidget extends StatelessWidget {
     this.onCancel,
     this.onChange,
     this.onConfirm,
-  }) : super(key: key);
+  }) : super(
+    key: key,
+  );
 
   final DateTime? minDateTime, maxDateTime, initDateTime;
   final String dateFormat;

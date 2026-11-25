@@ -35,7 +35,7 @@ class MSXFuturesPowerInfoModel {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
+    final data = <String, dynamic>{};
     data['totalSendPower'] = this.totalSendPower;
     data['lossAmount'] = this.lossAmount;
     data['lossAmountPoint'] = this.lossAmountPoint;

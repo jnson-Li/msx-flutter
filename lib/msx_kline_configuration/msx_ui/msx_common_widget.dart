@@ -220,7 +220,8 @@ Widget getListHeadView(BuildContext context) {
       Expanded(
           flex: 1,
           child: Text(textAlign: TextAlign.end, context.l10n().color, style: context.h4()))//颜色
-    ]),
+    ],
+    ),
   );
 }
 

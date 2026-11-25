@@ -40,6 +40,7 @@ class MSXCustomRoundedRectSliderTrackShape extends RoundedRectSliderTrackShape {
         enableAnimation: enableAnimation,
         textDirection: textDirection,
         thumbCenter: thumbCenter,
-        additionalActiveTrackHeight: addHeight);
+        additionalActiveTrackHeight: addHeight,
+    );
   }
 }

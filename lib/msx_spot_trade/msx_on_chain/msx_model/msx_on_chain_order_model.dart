@@ -13,7 +13,9 @@ class MSXOnChainOrderResponse {
     var list = json['items'];
 
     if (list is List) {
-      items = list.map((e) => MSXOnChainOrderModel.fromJson(e)).toList();
+      items = list.map(
+        (e) => MSXOnChainOrderModel.fromJson(e),
+      ).toList();
 
     }
   }

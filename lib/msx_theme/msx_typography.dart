@@ -87,7 +87,8 @@ extension MSXJCTypography on BuildContext {
     return fontTextStyle(
         fontSize: Platform.isAndroid ? 12 : 13,
         color: cvColors().textDisable,
-        fontWeight: MSXFontWeightXT.regular);
+        fontWeight: MSXFontWeightXT.regular,
+    );
   }
 
   /// `fontSize`: `11`, `color`: `tertiary` regular, figma 字体11 用h5

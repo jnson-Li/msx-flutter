@@ -5,7 +5,7 @@ class _StringsEnUs extends _StringsI18n {
   const _StringsEnUs();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Cancel';
   }
 

@@ -17,7 +17,9 @@ extension MSXJCDouble on double {
 
   // 截断处理
   double toPrecisionTruncate(int fractionDigits) {
-    var mod = pow(10, fractionDigits.toDouble()).toDouble();
+    var mod = pow(
+      10, fractionDigits.toDouble(),
+    ).toDouble();
     return ((this * mod).truncate().toDouble() / mod);
   }
 }

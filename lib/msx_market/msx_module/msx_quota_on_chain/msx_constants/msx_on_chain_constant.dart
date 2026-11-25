@@ -1,5 +1,4 @@
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
-import 'package:msx/msx_common/msx_common_export.dart';
 
 ///**** 行情相关逻辑已不需要这些枚举类型处理业务逻辑，均为后端配置参数，仅保留当做替换魔法值使用 ********/
 enum MSXListChainType {
@@ -14,7 +13,6 @@ enum MSXListChainType {
 
 enum MSXListType {
   hot, //热门币种
-  mostly, //主流币种
 }
 
 ///**** 行情相关逻辑已不需要这些枚举类型处理业务逻辑，均为后端配置参数，仅保留当做替换魔法值使用 ********/
@@ -30,20 +28,6 @@ enum MSXOnChainInterval {
   final String key;
 }
 
-extension MSXOnChainIntervalExt on MSXOnChainInterval {
-  String showName(BuildContext context) {
-    switch (this) {
-      case MSXOnChainInterval.minute5:
-        return context.l10n().on_chain_time_interval_5m;
-      case MSXOnChainInterval.hour1:
-        return context.l10n().on_chain_time_interval_1h;
-      case MSXOnChainInterval.hour4:
-        return context.l10n().on_chain_time_interval_4h;
-      case MSXOnChainInterval.day1:
-        return context.l10n().on_chain_time_interval_1d;
-    }
-  }
-}
 ///**** 行情相关逻辑已不需要这些枚举类型处理业务逻辑，均为后端配置参数，仅保留当做替换魔法值使用 ********/
 
 

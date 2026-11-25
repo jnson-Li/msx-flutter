@@ -8,7 +8,6 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
-import 'package:msx/msx_quota/msx_drawer/msx_drawer_index_select.dart';
 import 'package:msx/msx_quota/msx_widgets/msx_quota_shimmer_widget.dart';
 import 'package:keyboard_actions/keyboard_actions.dart';
 
@@ -59,6 +58,8 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
         LifecycleAware,
         LifecycleMixin,
         MSXTickersListener {
+  static int _lastSpotTabIndex = 1;
+
   late MSXQuotaRepo _quotaRepository;
   final _spotApiRepository = MSXSpotApiRepository();
   final spotRepository = MSXSpotRepository();
@@ -132,66 +133,6 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
               ...tabPages,
               Visibility(
                   visible: _isWaitingLoad, child: const MSXQuotaShimmerWidget()),
-              // widget.bizType == MSXBizType.spot
-              //     ? SpotQuota(
-              //         tabs: tabList,
-              //         initIndex: DrawerIndexSelect.spotInitIndex,
-              //         index: 0,
-              //         isPopup: true,
-              //         indexChangeBlock: (value) {
-              //           DrawerIndexSelect.spotInitIndex = value;
-              //         },
-              //         pages: List.generate(
-              //             tabList.length,
-              //             (index) => index == altsIndex
-              //                 ? SpotQuota(
-              //                     tabs: altsList,
-              //                     roundRectangle: true,
-              //                     isAlts: true,
-              //                     index: altsIndex,
-              //                     canScroll: false,
-              //                     pages: List.generate(
-              //                         1,
-              //                         (index) => SpotQuotaList(
-              //                             isPopup: true,
-              //                             index: index,
-              //                             bizType: widget.bizType,
-              //                             clickSymbolCallback:
-              //                                 widget.clickSymbolCallback,
-              //                             tabBean: altsList[index])))
-              //                 : index == bkIndex
-              //                     ? PlateSpotQuota(
-              //                         canScroll: false,
-              //                         isPopup: true,
-              //                         bizType: widget.bizType,
-              //                         tabIndex: widget.tabIndex,
-              //                         clickSymbolCallback:
-              //                             widget.clickSymbolCallback,
-              //                       )
-              //                     : SpotQuotaList(
-              //                         isPopup: true,
-              //                         index: index,
-              //                         bizType: widget.bizType,
-              //                         clickSymbolCallback:
-              //                             widget.clickSymbolCallback,
-              //                         tabBean: tabList[index])))
-              //     : SpotQuota(
-              //         tabs: tabList,
-              //         initIndex: DrawerIndexSelect.marginInitIndex,
-              //         index: 0,
-              //         isPopup: true,
-              //         indexChangeBlock: (value) {
-              //           DrawerIndexSelect.marginInitIndex = value;
-              //         },
-              //         pages: List.generate(
-              //             tabList.length,
-              //             (index) => SpotQuotaList(
-              //                 isPopup: true,
-              //                 index: index,
-              //                 bizType: widget.bizType,
-              //                 clickSymbolCallback: widget.clickSymbolCallback,
-              //                 tabBean: tabList[index])),
-              //       ),
               Visibility(
                   visible: _isInput,
                   child: Container(
@@ -256,7 +197,7 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
                   bizType: MSXBizType.spot, isEtf: isEtf);
               widget.clickSymbolCallback?.call(MSXSymbolCallbackModel().get(
                   bizType: widget.bizType, isEtf: isEtf, symbol: item.symbol));
-              _saveItem2History(item);
+              _saveSearchHistoryItem(item);
               MSXEventsTrackUtil.track(MSXSearchEvent.transactionPairsClick.name,
                   properties: {
                     'page_name': widget.fromPageName ?? '',
@@ -270,7 +211,7 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
               FocusScope.of(context).requestFocus(FocusNode());
               widget.clickSymbolCallback?.call(MSXSymbolCallbackModel().get(
                   bizType: widget.bizType, isEtf: false, symbol: item.symbol));
-              _saveItem2History(item);
+              _saveSearchHistoryItem(item);
             }, searchText: _controller.text.toLowerCase()),
     );
   }
@@ -543,7 +484,7 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
     );
   }
 
-  void _saveItem2History(MSXSearchItemUiData item) {
+  void _saveSearchHistoryItem(MSXSearchItemUiData item) {
     final sampleItem = _historyData.firstWhereOrNull((element) =>
         element.symbol == item.symbol && element.marketType == item.marketType);
     if (sampleItem != null) {
@@ -627,26 +568,6 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
           if (widget.bizType == MSXBizType.spot) {
             tabPages.add(_getSpotDrawWidget(list));
           }
-          // tabPages.addAll([
-          //   // widget.bizType == MSXBizType.lever
-          //       // SpotQuota(
-          //       //     tabs: tabList,
-          //       //     initIndex: DrawerIndexSelect.marginInitIndex,
-          //       //     index: 0,
-          //       //     isPopup: true,
-          //       //     indexChangeBlock: (value) {
-          //       //       DrawerIndexSelect.marginInitIndex = value;
-          //       //     },
-          //       //     pages: List.generate(
-          //       //         tabList.length,
-          //       //         (index) => SpotQuotaList(
-          //       //             isPopup: true,
-          //       //             index: index,
-          //       //             bizType: widget.bizType,
-          //       //             clickSymbolCallback: widget.clickSymbolCallback,
-          //       //             tabBean: tabList[index])),
-          //         // ),
-          // ]);
         });
       }
     } catch (e) {
@@ -669,11 +590,11 @@ class MSXSpotDrawerWidgetState extends State<MSXSpotDrawerWidget>
         tabList.indexWhere((element) => element.id == MSXQuotaItemIdEnum.bk.value);
     return MSXSpotQuota(
         tabs: tabList,
-        initIndex: MSXDrawerIndexSelect.spotInitIndex,
+        initIndex: _lastSpotTabIndex,
         index: 0,
         isPopup: true,
         indexChangeBlock: (value) {
-          MSXDrawerIndexSelect.spotInitIndex = value;
+          _lastSpotTabIndex = value;
         },
         pages: List.generate(
             tabList.length,

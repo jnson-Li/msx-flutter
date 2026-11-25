@@ -229,7 +229,8 @@ class MSXKlineIndicatorPrefs {
         rsi3Value: bean['rsi3Value'],
         rsi1Color: bean['rsi1Color'],
         rsi2Color: bean['rsi2Color'],
-        rsi3Color: bean['rsi3Color']);
+        rsi3Color: bean['rsi3Color'],
+    );
   }
 
   //将字符串转化为KDJ的数据类

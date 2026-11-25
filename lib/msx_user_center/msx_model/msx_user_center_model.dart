@@ -9,12 +9,10 @@ class MSXReviewAvatarNickname {
     nickIsAudit = json['nickIsAudit'];
   }
 
-  Map<String, dynamic> toJson() {
-    final data = <String, dynamic>{};
-    data['headImgIsAudit'] = headImgIsAudit;
-    data['nickIsAudit'] = nickIsAudit;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'headImgIsAudit': headImgIsAudit,
+        'nickIsAudit': nickIsAudit,
+      };
 }
 
 class MSXNickImgModel {

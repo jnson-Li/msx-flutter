@@ -13,7 +13,7 @@ mixin MSXAppInfoEventObserver {
 
 abstract class MSXHostLineEventObserver extends MSXHostEventObserver {
   /// host 改变
-  void hostChanged(String? host) {}
+  void onHostChanged(String? host) {}
 }
 
 abstract class MSXStreamHostEventObserver extends MSXHostEventObserver {

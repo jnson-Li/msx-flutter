@@ -5,7 +5,6 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_data.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_agreement/msx_agreement_page.dart';
-import 'package:msx/msx_biz/msx_user_center/msx_test_centre_page.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_check_version_enum.dart';
 import 'package:msx/msx_common/msx_constants/msx_ui_constants.dart';
@@ -44,11 +43,6 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
 
   //
   final _controller = TextEditingController();
-
-  late int _tapTestCount = 0;
-
-  //
-  static const int _tapTestThreshold = 10;
 
   late int _sendTrackCount = 0;
 
@@ -131,47 +125,37 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       children: [
-        InkWell(
-          onTap: () {
-            // _goToTest();
-          },
-          child: SizedBox(
-            // height: 255,
-            child: Center(
-              child: Column(
-                children: [
-                  const SizedBox(height: 44),
-                  GestureDetector(
-                    onTap: () {
-                      //开启上传日志页面
-                      _goToSendFile();
-                    },
-                    child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16), // 圆角半径，按需调整
-                        child: Image.asset(
-                          // 由 iOS AppIcon 母版生成，明暗主题均与安装图标保持一致。
-                          'assets/images/logo/app_icon.png',
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.fill,
-                        ),
-                      ),
+        // 品牌区只给应用图标绑定日志上传入口。
+        Center(
+          child: Column(
+            children: [
+              const SizedBox(height: 44),
+              GestureDetector(
+                onTap: _goToSendFile,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    // 由 iOS AppIcon 母版生成，明暗主题均与安装图标保持一致。
+                    'assets/images/logo/app_icon.png',
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.fill,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    "MSX",
-                    style: context.cvColors().textFirst.s18W500,
-                  ),
-                  Builder(builder: (context) {
-                    return Text(
-                      currentVersion,
-                      style: context.cvColors().textFirst.s14W400,
-                    );
-                  }),
-                  const SizedBox(height: 46),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+              Text(
+                "MSX",
+                style: context.cvColors().textFirst.s18W500,
+              ),
+              Builder(builder: (context) {
+                return Text(
+                  currentVersion,
+                  style: context.cvColors().textFirst.s14W400,
+                );
+              }),
+              const SizedBox(height: 46),
+            ],
           ),
         ),
         MSXCommonDividerLine(
@@ -365,20 +349,6 @@ class MSXAboutJCPageState extends State<MSXAboutJCPage> {
       if (_tapCount == _tapThreshold) {
         _onTapThresholdReached();
         _tapCount = 0; // 重置计数器
-      }
-    });
-  }
-
-  // ignore: unused_element
-  void _goToTest() {
-    setState(() {
-      _tapTestCount++;
-      if (_tapTestCount == _tapTestThreshold) {
-        Navigator.push(
-          context,
-          MSXPerformancePageRoute(builder: (context) => const MSXTestCenterPage()),
-        );
-        _tapTestCount = 0; // 重置计数器
       }
     });
   }

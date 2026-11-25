@@ -17,7 +17,17 @@ enum MSXBizType {
   // }
 
   static MSXBizType? fromString(dynamic value) =>
-      MSXBizType.values.firstOrNullWhere((element) => element.value == value);
+      MSXBizType.values.firstOrNullWhere(
+        (element) => element.value == value,
+      );
+}
+
+enum MSXSymbolType {
+  normal('normal');
+
+  final String value;
+
+  const MSXSymbolType(this.value);
 }
 
 enum MSXSpotOrderType {

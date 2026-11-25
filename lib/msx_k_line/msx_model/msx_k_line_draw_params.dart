@@ -35,9 +35,9 @@ class MSXKlineDrawParams {
 }
 
 class MSXKlineDrawConfig {
-  MSXKlineDrawConfig._internal();
+  MSXKlineDrawConfig._createSingleton();
 
-  static final MSXKlineDrawConfig _singleton = MSXKlineDrawConfig._internal();
+  static final MSXKlineDrawConfig _singleton = MSXKlineDrawConfig._createSingleton();
 
   factory MSXKlineDrawConfig() => _singleton;
 

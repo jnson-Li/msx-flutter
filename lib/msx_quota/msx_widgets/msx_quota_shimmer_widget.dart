@@ -57,7 +57,8 @@ class MSXQuotaShimmerWidget extends StatelessWidget {
                 height: 32,
               )
             ],
-          )));
+          )),
+      );
     }
     return SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),

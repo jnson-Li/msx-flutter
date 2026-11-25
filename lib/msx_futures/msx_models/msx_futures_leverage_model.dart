@@ -13,7 +13,8 @@ class MSXFuturesLeverageResult {
       leverageBrackets = [];
       json['leverageBrackets'].forEach((v) {
         leverageBrackets.add(MSXFuturesLeverageModel.fromMap(v));
-      });
+      },
+      );
     }
   }
 }

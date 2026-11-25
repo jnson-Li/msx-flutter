@@ -27,7 +27,8 @@ class MSXStockTradePrefs {
 
     MSXMMKVUtil.setBool(
         'stockTradeOrdersSelect',
-        select);
+        select,
+    );
   }
 
   /// 当前委托，是否勾选隐藏其他symbol

@@ -14,7 +14,7 @@ abstract class MSXIUserInfoService{
 
     void saveUserInfoCache({required MSXUserInfoModel userInfo});
 
-    MSXUserInfoModel? getUserInfoCache();
+    MSXUserInfoModel? getCachedUserInfo();
 
     void updateUserInfo({MSXUserInfoModel? userInfo});
 

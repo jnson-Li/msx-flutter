@@ -115,7 +115,8 @@ class MSX_CrossSummaryDialogState extends ConsumerState<MSXCrossSummaryDialog> {
                             ref
                                 .read(klineParamsProvider.notifier)
                                 .updateCrossFloatingLayer(0);
-                          })),
+                          }),
+                  ),
                   const SizedBox(width: 25),
                   Expanded(
                       child: imgItemChoose(

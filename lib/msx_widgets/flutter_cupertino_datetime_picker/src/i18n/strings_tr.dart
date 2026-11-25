@@ -5,7 +5,7 @@ class _StringsTr extends _StringsI18n {
   const _StringsTr();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Vazgeç';
   }
 

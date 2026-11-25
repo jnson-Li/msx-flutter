@@ -23,7 +23,8 @@ void showCommonCustomBottomSheetDialog(
           title: title,
           custom: custom,
         );
-      });
+      },
+  );
 }
 
 /// 通用提示底部弹出框

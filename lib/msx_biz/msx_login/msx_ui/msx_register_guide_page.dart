@@ -1,11 +1,8 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:msx/msx_widgets/msx_app_logo_name.dart';
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
-import 'package:msx/msx_common/msx_events/msx_third_party_register_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:mmkv/mmkv.dart';
@@ -24,7 +21,6 @@ class MSXRegisterGuidePagePage extends StatefulWidget {
 
 class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage> {
   MMKV mmkvStorage = MMKV.defaultMMKV();
-  StreamSubscription? _registerSuccessSub;
 
   @override
   void initState() {
@@ -32,19 +28,11 @@ class MSXRegisterGuidePagePageState extends State<MSXRegisterGuidePagePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).unfocus();
     });
-    _registerSuccessSub =
-        eventBus.on<MSXThirdPartyRegisterSuccessEvent>().listen((event) {
-      if (!mounted) return;
-      final currentTime = DateTime.now().millisecondsSinceEpoch;
-      mmkvStorage.encodeInt(kRegisterGuideTimestamp, currentTime);
-      context.go(MSXRouterManifest.mainPage);
-    });
   }
 
   @override
   void dispose() {
     MSXLoginRouters.clearLoginPageFlagIfInactive();
-    _registerSuccessSub?.cancel();
     MSXGt4Utils().close();
     super.dispose();
   }

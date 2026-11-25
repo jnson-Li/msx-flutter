@@ -13,7 +13,9 @@ enum MSXCommonTag {
   const MSXCommonTag(this.value);
 
   static MSXCommonTag? fromInt(dynamic value) =>
-      MSXCommonTag.values.firstOrNullWhere((element) => element.value == value);
+      MSXCommonTag.values.firstOrNullWhere(
+        (element) => element.value == value,
+      );
 
   String name(BuildContext context) {
     switch (this) {

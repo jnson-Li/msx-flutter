@@ -171,7 +171,8 @@ abstract class MSXMarginRepository {
           tradeAmount: quoteTradeAmount.toString(),
           tradeFreezeAmount: bean.quote?.frozenAmount,
           hasLoanAmount: bean.quote?.loanAmount,
-          canLoanAmount: quoteCanLoanAmount.toString()),
+          canLoanAmount: quoteCanLoanAmount.toString(),
+      ),
     );
     return leverBean;
   }

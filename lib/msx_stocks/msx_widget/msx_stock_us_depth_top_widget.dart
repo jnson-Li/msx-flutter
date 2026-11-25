@@ -83,7 +83,7 @@ class MSXStockTradeUsDepthTopWidgetState
   }
 
   //买盘盘口
-  Widget _getBuyDepth() {
+  Widget _buildBidDepth() {
     var count = 1;
     count = 1;
 
@@ -276,7 +276,7 @@ class MSXStockTradeUsDepthTopWidgetState
         children: [
           Expanded(
               child: Container(
-            child: _getBuyDepth(),
+            child: _buildBidDepth(),
           )),
           Expanded(
               child: Container(

@@ -128,6 +128,7 @@ class MSX_HomeTabRiveState extends State<MSXHomeTabRiveWidget> {
               fit: Fit.cover, // for responsive layouts
               // alignment: Alignment.bottomCenter,
               // layoutScaleFactor: 2,
-            ));
+            ),
+        );
   }
 }

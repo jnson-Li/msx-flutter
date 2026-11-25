@@ -61,7 +61,7 @@ class MSXAllOrderMainPageState extends State<MSXAllOrderMainPage>
             offstage: _tabController.index == 0,
             child: InkWell(
               onTap: () {
-                _screenController.openScreen(_tabController.index);
+                _screenController.requestOrderFilter(_tabController.index);
               },
               child: SvgPicture.asset(
                 MsximageAsset.assetSvgMsxFuturesIconFilter,

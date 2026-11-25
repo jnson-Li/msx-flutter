@@ -1,9 +1,9 @@
 class MSXWalletParams {
   bool? showLeverDialog;
 
-  MSXWalletParams._internal();
+  MSXWalletParams._createSingleton();
 
-  static final MSXWalletParams _singleton = MSXWalletParams._internal();
+  static final MSXWalletParams _singleton = MSXWalletParams._createSingleton();
 
   factory MSXWalletParams() => _singleton;
 

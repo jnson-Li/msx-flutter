@@ -147,7 +147,8 @@ class MSX_DrawToolWidgetState extends ConsumerState<MSXDrawToolWidget> {
                   setState(() {
                     _isEditSecond = false;
                   });
-                });
+                },
+                );
               } else {
                 _selectedStyle = null;
               }

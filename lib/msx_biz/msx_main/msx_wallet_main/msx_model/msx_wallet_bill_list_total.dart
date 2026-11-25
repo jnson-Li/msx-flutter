@@ -12,7 +12,8 @@ class MSXWalletBillListTotal {
       items = <MSXWalletBillListItem>[];
       json['items'].forEach((v) {
         items!.add(MSXWalletBillListItem.fromJson(v));
-      });
+      },
+      );
     }
   }
 }

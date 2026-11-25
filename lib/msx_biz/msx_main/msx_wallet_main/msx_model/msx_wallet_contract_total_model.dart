@@ -11,11 +11,9 @@ class MSXWalletContractTotalModel {
     usdtConvert = json['usdtConvert'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['coin'] = coin;
-    data['convert'] = convert;
-    data['usdtConvert'] = usdtConvert;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'coin': coin,
+        'convert': convert,
+        'usdtConvert': usdtConvert,
+      };
 }

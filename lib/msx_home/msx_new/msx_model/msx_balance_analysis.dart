@@ -22,7 +22,9 @@ class MSXBalanceAnalysis {
       todayPnl: json['todayPnl'],
       todayPnlRate: json['todayPnlRate'],
       trendList: (json['trendList'] as List)
-          .map((e) => MSXAssetTrendItem.fromJson(e))
+          .map(
+            (e) => MSXAssetTrendItem.fromJson(e),
+          )
           .toList(),
     );
   }

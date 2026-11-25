@@ -86,36 +86,34 @@ class MSXWalletsChainInfoModel {
     relationId = json['relationId'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['id'] = id;
-    data['currencyId'] = currencyId;
-    data['chainId'] = chainId;
-    data['currency'] = currency;
-    data['chain'] = chain;
-    data['protocol'] = protocol;
-    data['weight'] = weight;
-    data['isNeedMemo'] = isNeedMemo;
-    data['confirmations'] = confirmations;
-    data['depositMinAmount'] = depositMinAmount;
-    data['withdrawMinAmount'] = withdrawMinAmount;
-    data['withdrawPrecision'] = withdrawPrecision;
-    data['depositStatus'] = depositStatus;
-    data['withdrawStatus'] = withdrawStatus;
-    data['relationDepositStatus'] = relationDepositStatus;
-    data['relationWithdrawStatus'] = relationWithdrawStatus;
-    data['contract'] = contract;
-    data['supportDepositSpeed'] = supportDepositSpeed;
-    data['tradeLink'] = tradeLink;
-    data['blockLink'] = blockLink;
-    data['unlockConfirmations'] = unlockConfirmations;
-    data['expectCostTime'] = expectCostTime;
-    data['withdrawCloseReason'] = withdrawCloseReason;
-    data['match'] = match;
-    data['needMemo'] = needMemo;
-    data['relationId'] = relationId;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'currencyId': currencyId,
+        'chainId': chainId,
+        'currency': currency,
+        'chain': chain,
+        'protocol': protocol,
+        'weight': weight,
+        'isNeedMemo': isNeedMemo,
+        'confirmations': confirmations,
+        'depositMinAmount': depositMinAmount,
+        'withdrawMinAmount': withdrawMinAmount,
+        'withdrawPrecision': withdrawPrecision,
+        'depositStatus': depositStatus,
+        'withdrawStatus': withdrawStatus,
+        'relationDepositStatus': relationDepositStatus,
+        'relationWithdrawStatus': relationWithdrawStatus,
+        'contract': contract,
+        'supportDepositSpeed': supportDepositSpeed,
+        'tradeLink': tradeLink,
+        'blockLink': blockLink,
+        'unlockConfirmations': unlockConfirmations,
+        'expectCostTime': expectCostTime,
+        'withdrawCloseReason': withdrawCloseReason,
+        'match': match,
+        'needMemo': needMemo,
+        'relationId': relationId,
+      };
 }
 
 extension MSXWalletsChainInfoProperty on MSXWalletsChainInfoModel {

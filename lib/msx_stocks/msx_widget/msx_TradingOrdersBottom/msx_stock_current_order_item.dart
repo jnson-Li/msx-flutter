@@ -6,7 +6,6 @@ import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialo
 import 'package:intl/intl.dart';
 
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
-import 'package:msx/msx_spot_trade/msx_btc_sn/msx_nft_utils.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 
 ///当前委托单的条目item组件

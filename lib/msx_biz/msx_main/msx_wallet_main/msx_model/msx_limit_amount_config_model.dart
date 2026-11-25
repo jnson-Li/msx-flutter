@@ -7,9 +7,7 @@ class MSXLimitAmountConfigModel {
     limitAmount = json['limitAmount'];
   }
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{};
-    data['limitAmount'] = limitAmount;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'limitAmount': limitAmount,
+      };
 }

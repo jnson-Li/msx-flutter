@@ -52,7 +52,8 @@ class MSX_LinkAccountPageState extends State<MSXLinkAccountPage> {
           linkAccountEventModel.faResultId?.isNotEmpty == true) {
         unbindAccountBiz(linkAccountEventModel.faResultId ?? '');
       }
-    });
+    },
+    );
   }
 
   Future<void> bindAccountBiz(String faResultId) async {

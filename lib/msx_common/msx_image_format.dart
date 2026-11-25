@@ -51,7 +51,9 @@ enum MSXImageMIMEType {
         // WebP 文件以 "RIFF" 开头，并且在字节 8 到 11 是 "WEBP"
         if (bytes.length >= 12) {
           final header = String.fromCharCodes(bytes.sublist(0, 4));
-          final format = String.fromCharCodes(bytes.sublist(8, 12));
+          final format = String.fromCharCodes(
+            bytes.sublist(8, 12),
+          );
           return header == 'RIFF' && format == 'WEBP';
         }
         break;

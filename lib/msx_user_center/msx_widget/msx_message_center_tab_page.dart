@@ -126,7 +126,7 @@ class MSX_MessageCenterTabPageState extends State<MSXMessageCenterTabPage>
           otherWidget: InkWell(
             onTap: () {
               context.push(
-                  MSXSettingsRouters.settingsNotificationLangPath(_currentLang));
+                  MSXSettingsRouters.settingsNotificationLanguagePath(_currentLang));
             },
             child: Row(
               children: [

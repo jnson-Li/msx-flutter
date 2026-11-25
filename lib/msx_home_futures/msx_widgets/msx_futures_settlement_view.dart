@@ -49,7 +49,7 @@ class MSXJCFuturesSettlementViewState extends ConsumerState<MSXJCFuturesSettleme
           fit: BoxFit.fill,
         ),
       ),
-      child: _centerContainer()
+      child: _centerContainer(),
     );
   }
 

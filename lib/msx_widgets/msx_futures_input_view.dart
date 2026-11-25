@@ -145,10 +145,10 @@ class MSXJCFuturesInputViewState extends ConsumerState<MSXJCFuturesInputView> {
   @override
   Widget build(BuildContext context) {
     widget.value?.let((self) => _controller.text = self);
-    return _getBody(context);
+    return _buildBody(context);
   }
 
-  Widget _getBody(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     List<Widget> rowChildren = [];
     double paddingSize = 0;
 

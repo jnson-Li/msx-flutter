@@ -12,7 +12,6 @@ import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placem
 import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_tab_host.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -33,7 +32,6 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
 import 'package:msx/msx_common/msx_cache/msx_local_data_store_strategy.dart';
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_limit_time_deposit_event.dart';
 import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
 import 'package:msx/msx_home/msx_deposit/msx_common/msx_deposit_common.dart';
@@ -231,14 +229,10 @@ class MSXHomeViewState extends State<MSXMainPage>
             body: PageViewLifecycleWrapper(
               onLifecycleEvent: (event) {
                 if (event == LifecycleEvent.visible || event == LifecycleEvent.push) {
-                  final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-                      defaultValue: "")!;
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted) {
                       setState(() {
                         _isMainRouteVisible = true;
-                        bool themeRedGreenUpDownColor = value.isEmpty || value.toBool();
-                        context.cvColors().changeUpDownColors(themeRedGreenUpDownColor);
                       });
                     }
                   });

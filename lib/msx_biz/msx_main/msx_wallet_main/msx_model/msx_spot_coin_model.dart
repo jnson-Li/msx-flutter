@@ -36,7 +36,7 @@ class MSXWalletSpotCoinModel {
   int? isListing;
 
   String? displayName;
-  double coinCoverAmountDouble() {
+  double convertedAmountAsDouble() {
     return coinConvertAmount?.reverseFormat() ?? 0;
   }
 

@@ -26,7 +26,8 @@ void showCoinTips(BuildContext context, String? coin) {
             coin: coin,
           ),
         );
-      });
+      },
+  );
 }
 
 class MSXDialogWidget extends StatelessWidget {

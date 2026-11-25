@@ -90,7 +90,8 @@ class MSXPositionTpslTitleViewState extends ConsumerState<MSXPositionTpslTitleVi
                   width: 2,
                 ),
                 context.walletDropDownImage()
-              ]),
+              ],
+              ),
             ),
           ),
           const Spacer(),

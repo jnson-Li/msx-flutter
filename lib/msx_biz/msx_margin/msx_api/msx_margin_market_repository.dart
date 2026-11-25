@@ -18,7 +18,8 @@ class MSXMarginMarketRepository {
     }
     final resultJson = await MSXRequest().get(
         path: marginAsset,
-        queryParameters: {"symbol": symbol, "convert": convert.toLowerCase()});
+        queryParameters: {"symbol": symbol, "convert": convert.toLowerCase()},
+    );
     if (resultJson == null) {
       return null;
     } else {

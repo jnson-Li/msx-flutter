@@ -132,7 +132,8 @@ class MSX_CustomBottomSheetWidget extends StatelessWidget {
                       onCancel?.call();
                     },
                     backgroundColor: context.cvColors().bgButtonGray,
-                  )),
+                  ),
+                  ),
                 if (isShowCancel == true && isShowConfirm == true)
                   const SizedBox(
                     width: 12,

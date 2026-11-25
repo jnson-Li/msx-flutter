@@ -127,7 +127,9 @@ class MSXOnChainAssetModel {
     profitLossInUsd = json['profitLossInUsd'];
     imageUrl = json['imageUrl'];
     chainIconUrl = json['chainIconUrl'];
-    isDeleted = json.getBool('isDeleted');
+    isDeleted = json.getBool(
+      'isDeleted',
+    );
   }
 
   Map<String, dynamic> toJson() {

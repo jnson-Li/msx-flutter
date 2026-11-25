@@ -23,7 +23,8 @@ class MSXJCScreenUtil {
 
   _init() {
     MediaQueryData mediaQuery = MediaQueryData.fromView(
-        WidgetsBinding.instance.platformDispatcher.views.first);
+        WidgetsBinding.instance.platformDispatcher.views.first,
+    );
     if (_mediaQueryData != mediaQuery) {
       _mediaQueryData = mediaQuery;
       _screenWidth = mediaQuery.size.width;

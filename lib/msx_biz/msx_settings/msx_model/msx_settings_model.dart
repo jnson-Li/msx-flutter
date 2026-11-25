@@ -14,11 +14,9 @@ class MSXUserNoticeConfig {
     enabled = json['enabled'];
   }
 
-  Map<String, dynamic> toJson() {
-    final data = <String, dynamic>{};
-    data['channel'] = channel;
-    data['type'] = type;
-    data['enabled'] = enabled;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        'channel': channel,
+        'type': type,
+        'enabled': enabled,
+      };
 }

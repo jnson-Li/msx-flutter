@@ -42,7 +42,9 @@ class MSXWalletAssetBillModel {
   get formatAmount {
     if (amount == null) return '0';
     if (amount!.startsWith('-')) {
-      return "-${amount!.replaceFirst('-', '').onChainPriceFormat()}";
+      return "-${amount!.replaceFirst(
+        '-', '',
+      ).onChainPriceFormat()}";
     }else{
       return amount!.onChainPriceFormat();
     }

@@ -71,7 +71,8 @@ class MSXSpotTradeCallAuctionCurrentOrderingState
   Widget build(BuildContext context) {
     return SliverList(
       delegate: SliverChildBuilderDelegate(_itemBuilder,
-          childCount: listDiaPlay.isEmpty ? 1 : listDiaPlay.length),
+          childCount: listDiaPlay.isEmpty ? 1 : listDiaPlay.length,
+      ),
     );
   }
 

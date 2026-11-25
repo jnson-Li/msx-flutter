@@ -78,7 +78,9 @@ class MSXFuturesMarketTipsConfigModel {
       endTime: map['endTime'] != null ? DateTime.fromMillisecondsSinceEpoch(map['endTime']) : null,
       id: int.tryParse('${map['id']}'),
       link: map['link'],
-      marketId: int.tryParse('${map['marketId']}'),
+      marketId: int.tryParse(
+        '${map['marketId']}',
+      ),
       marketName: map['marketName'],
       module: int.tryParse('${map['module']}'),
       moduleName: map['moduleName'],

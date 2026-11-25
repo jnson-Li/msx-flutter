@@ -4,7 +4,3 @@ class MSXWeb3SwitchEvent {
 
   MSXWeb3SwitchEvent({required this.fromWeb3, this.goJuPay = false});
 }
-
-class MSXWeb3SendReloadEvent {
-  MSXWeb3SendReloadEvent();
-}

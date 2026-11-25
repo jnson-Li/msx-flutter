@@ -39,6 +39,7 @@ class MSXSecurityAuthenticationOtherPopupItemPage extends StatelessWidget {
               ],
             ),
           ),
-        ));
+        ),
+    );
   }
 }

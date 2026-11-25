@@ -44,7 +44,9 @@ enum MSXLongShortDirection {
   final String value;
 
   static MSXLongShortDirection? fromSting(dynamic value) =>
-      MSXLongShortDirection.values.firstOrNullWhere((element) => element.value == value);
+      MSXLongShortDirection.values.firstOrNullWhere(
+        (element) => element.value == value,
+      );
 
   String l10String(BuildContext context) {
     switch (this) {

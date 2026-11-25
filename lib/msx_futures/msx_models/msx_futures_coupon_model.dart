@@ -29,7 +29,8 @@ class MSXFuturesCouponModel {
   String? get getSymbolsStr {
     return symbols?.map((value) {
       return value.symbol?.toUpperCase().replaceAll('_', '');
-    }).join(', ');
+    },
+    ).join(', ');
   }
 
   MSXFuturesCouponModel(

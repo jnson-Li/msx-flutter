@@ -14,7 +14,8 @@ class MSXFundingRatesPaging {
       items = <MSXFundingRatesModel>[];
       json['items'].forEach((v) {
         items!.add(MSXFundingRatesModel.fromJson(v));
-      });
+      },
+      );
     }
   }
 

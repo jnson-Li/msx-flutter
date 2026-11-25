@@ -5,7 +5,7 @@ class _StringsUk extends _StringsI18n {
   const _StringsUk();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Скасувати';
   }
 

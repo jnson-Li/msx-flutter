@@ -47,7 +47,8 @@ class MSXStocksSortUtil {
           } else {
             return aTradingVolume.compareTo(bTradingVolume);
           }
-        });
+        },
+        );
         break;
       case MSXQuotaSortTypeEnum.lastUp:
         sourceList.sort((i, j) {

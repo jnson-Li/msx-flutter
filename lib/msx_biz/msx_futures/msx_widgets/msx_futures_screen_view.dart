@@ -99,7 +99,8 @@ class MSXJCFuturesScreenView extends StatelessWidget {
         paddingTop: 0,
         title: context.l10n().bonuses,
         textStyle: textStyle,
-      ));
+      ),
+      );
     }
     if (onTapFilter != null) {
       rowChildren.add(

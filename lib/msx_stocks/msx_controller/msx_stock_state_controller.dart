@@ -22,7 +22,8 @@ class MSXStockStateController extends GetxController {
     timer?.cancel();
     timer = Timer.periodic(const Duration(seconds: 30), (timer) {
       updateSymbolState();
-    });
+    },
+    );
   }
 
   void stopTask() {

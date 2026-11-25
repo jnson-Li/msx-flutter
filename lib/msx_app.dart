@@ -32,7 +32,14 @@ class MSXApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     kGlobalRef = ref;
     final appInfo = ref.watch(appInfoProvider);
+    final upDownColorPreference = MSXMMKVUtil.getString(
+      MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
+      defaultValue: '',
+    );
     return MSXAppTheme(
+        initialGreenUpRedDown: upDownColorPreference == null ||
+            upDownColorPreference.isEmpty ||
+            upDownColorPreference.toBool(),
         theme: appInfo?.themeMode == "dark"
             ? MSXAppThemeData.dark()
             : MSXAppThemeData.light(),
@@ -54,9 +61,6 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
   //
   final _navigatorKey = GlobalKey<NavigatorState>();
 
-  // 是否是红涨绿跌
-  var themeRedGreenUpDownColor = true;
-
   LottieBuilder _lottie =
       Lottie.asset(MsximageAsset.assetJsonMsxWeb3SwitchExchange, repeat: false);
 
@@ -70,16 +74,9 @@ class MSX_JCAppState extends ConsumerState<MSXJCApp>
     // 添加系统亮度监听器（用于跟随系统主题）
     WidgetsBinding.instance.addObserver(this);
     MSXLoading.config(widget.appInfo?.themeMode == "dark");
-    final value = MSXMMKVUtil.getString(
-        MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,
-        defaultValue: "")!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       hostAppRepository.syncNativeThemeAndStatusBar(widget.appInfo?.themeMode);
-      if (mounted) {
-        bool themeRedGreenUpDownColor = value.isEmpty || value.toBool();
-        context.cvColors().changeUpDownColors(themeRedGreenUpDownColor);
-        setState(() {});
-      }
     });
     eventBus.on<MSXWeb3SwitchEvent>().listen((event) {
       startLottieAnim(event.fromWeb3, event.goJuPay);

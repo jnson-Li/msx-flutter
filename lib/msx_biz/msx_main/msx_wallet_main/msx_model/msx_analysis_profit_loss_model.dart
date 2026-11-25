@@ -131,7 +131,9 @@ class MSXAnalysisListModel {
     total = tryParseToInt(json['total']);
     final listJson = json['list'];
     if (listJson is List) {
-      list = listJson.map((e) => MSXAnalysisListItemModel.fromJson(e)).toList();
+      list = listJson.map(
+        (e) => MSXAnalysisListItemModel.fromJson(e),
+      ).toList();
     }
   }
 }

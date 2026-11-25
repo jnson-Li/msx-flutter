@@ -80,6 +80,8 @@ class MSXChainListModel {
       ..imageUrl = imageUrl
       ..minOrderAmount = minOrderAmount
       ..selectedPlateId = selectedPlateId
-      ..plateList = plateList?.map((plate) => plate.deepCopy()).toList();
+      ..plateList = plateList?.map(
+        (plate) => plate.deepCopy(),
+      ).toList();
   }
 }

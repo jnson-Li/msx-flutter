@@ -25,7 +25,9 @@ class AppHostApiImpl extends HostAppInfoApi{
       if(imgBase64 == null || context == null){
         return false;
       }
-      return MSXShareHelper.shareBase64Image(context: context,base64String:imgBase64);
+      return MSXShareHelper.shareBase64Image(
+        context: context,base64String:imgBase64,
+      );
     }else if(type == 1){
       if(text == null || context == null){
         return false;

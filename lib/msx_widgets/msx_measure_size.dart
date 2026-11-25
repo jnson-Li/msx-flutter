@@ -19,7 +19,8 @@ class MSXMeasureSizeRenderObject extends RenderProxyBox {
     oldSize = newSize;
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       onChange(newSize);
-    });
+    },
+    );
   }
 }
 

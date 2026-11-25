@@ -75,7 +75,8 @@ class MSX_JuStocksDrawerSeachWidgetState extends State<MSXStocksDrawerSeachWidge
       }
 
       return _buildSearchResults();
-    });
+    },
+    );
   }
 
   Widget _buildLoadingState() {

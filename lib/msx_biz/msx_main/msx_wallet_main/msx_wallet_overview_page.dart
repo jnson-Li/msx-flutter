@@ -594,7 +594,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
   /// JuCard
 
   @override
-  void refreshEnded(bool success) {
+  void onRefreshEnded(bool success) {
     if(success) {
       refreshController.refreshCompleted();
     }else{

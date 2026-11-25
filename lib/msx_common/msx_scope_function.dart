@@ -4,7 +4,9 @@ ReturnType run<ReturnType>(ReturnType Function() operation) {
 
 extension MSXScopeFunctionsForObject<T extends Object> on T {
   ReturnType let<ReturnType>(ReturnType Function(T self) operationFor) {
-    return operationFor(this);
+    return operationFor(
+      this,
+    );
   }
 
   T also(void Function(T self) operationFor) {

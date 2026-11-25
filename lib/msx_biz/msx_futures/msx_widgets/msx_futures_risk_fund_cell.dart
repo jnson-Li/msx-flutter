@@ -94,7 +94,8 @@ class MSX_JCFuturesRiskFundCellState extends ConsumerState<MSXJCFuturesRiskFundC
                 style: valueTextStyle(context),
                 strutStyle: const StrutStyle(
                   forceStrutHeight: true,
-                )),
+                ),
+            ),
           ],
         ),
         const Expanded(child: SizedBox()),

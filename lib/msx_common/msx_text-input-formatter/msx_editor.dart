@@ -171,7 +171,9 @@ class MSXDefaultTextValueEditor implements MSXTextValueEditor {
       text: text,
       composing: composingRegion == null || composingRegion.base == composingRegion.extent
           ? TextRange.empty
-          : TextRange(start: composingRegion.base, end: composingRegion.extent),
+          : TextRange(
+            start: composingRegion.base, end: composingRegion.extent,
+          ),
       selection: selection == null
           ? const TextSelection.collapsed(offset: -1)
           : TextSelection(

@@ -39,7 +39,9 @@ class MSXOnChainTradeRightItem extends StatelessWidget {
                 alignment: AlignmentDirectional.centerEnd,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 2, left: 2),
+                    padding: const EdgeInsets.only(
+                      right: 2, left: 2,
+                    ),
                     child: Row(
                       children: [
                         Expanded(

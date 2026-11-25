@@ -14,7 +14,7 @@ class _Manager extends MSXUserInfoManager {
   MSXUserInfoModel? synced;
 
   @override
-  MSXUserInfoModel? getUserInfoCache() => cached;
+  MSXUserInfoModel? getCachedUserInfo() => cached;
 
   @override
   void saveUserInfoCache({required MSXUserInfoModel userInfo}) =>

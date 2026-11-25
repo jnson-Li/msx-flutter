@@ -31,7 +31,7 @@ class MSXCommomIndex extends StatelessWidget {
           border: BoxBorder.all(
               width: borderWith,
               color: context.cvColors().borderStrong
-          )
+          ),
       ),
       child: Center(
         child: Text(index, style:textStyle),

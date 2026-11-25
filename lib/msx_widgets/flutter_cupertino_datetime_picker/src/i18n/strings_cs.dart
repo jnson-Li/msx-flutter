@@ -5,7 +5,7 @@ class _StringsCs extends _StringsI18n {
   const _StringsCs();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Zrušit';
   }
 

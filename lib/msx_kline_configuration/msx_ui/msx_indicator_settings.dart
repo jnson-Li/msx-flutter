@@ -54,7 +54,8 @@ class MSXIndicatorSettings extends StatelessWidget {
             )
           ],
         ),
-      )),
+      ),
+      ),
     );
   }
 }

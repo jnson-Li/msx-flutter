@@ -5,7 +5,7 @@ class _StringsIt extends _StringsI18n {
   const _StringsIt();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Annulla';
   }
 

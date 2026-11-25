@@ -157,7 +157,7 @@ class MSXFlutterAppInfoHandler {
       MSXAppInfoManager().appInfo?.rootHost = host;
       for (var element in MSXHostAppRepository._obs) {
         if (element is MSXHostLineEventObserver) {
-          element.hostChanged(host);
+          element.onHostChanged(host);
         }
       }
     }

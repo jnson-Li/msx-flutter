@@ -9,21 +9,8 @@ class MSXGoogleServicesUtils {
   /// - true: 支持Google服务
   /// - false: 不支持Google服务
   static Future<bool> isGoogleServicesAvailable() async {
-    try {
-      // 只在Android设备上检查Google Play Services
-      if (!Platform.isAndroid) {
-        return false;
-      }
-
-      const googlePlugin = GoogleApiAvailability.instance;
-      final availability = await googlePlugin.checkGooglePlayServicesAvailability();
-      
-      // 只有当Google Play Services完全可用时才返回true
-      return availability == GooglePlayServicesAvailability.success;
-    } catch (e) {
-      // 发生异常时认为不支持
-      return false;
-    }
+    final availability = await getGoogleServicesStatus();
+    return availability == GooglePlayServicesAvailability.success;
   }
 
   /// 获取Google Play Services的详细状态

@@ -221,7 +221,8 @@ class MSX_ItemChooseDialogState extends State<MSXItemChooseDialog> {
                             ],
                           ),
                         );
-                      }))
+                      }),
+              )
             ],
           ),
         ),

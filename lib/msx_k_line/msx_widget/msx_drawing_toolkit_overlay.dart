@@ -129,7 +129,8 @@ class MSXDrawingToolkitOverlay {
               return _buildDraggable(context);
             },
           ));
-    });
+    },
+    );
     if (_holder != null) {
       Overlay.of(context).insert(_holder!);
     }

@@ -59,7 +59,8 @@ class MSXStockCheckKYCController {
       return false;
     } else if (advancedStatus == 0 || advancedStatus == 3) {
       _reminderAlert(context, context.l10n().auth_real_name_title,
-          context.l10n().auth_real_name_content, context.l10n().wallet_fiat_deposit_verify, 1);
+          context.l10n().auth_real_name_content, context.l10n().wallet_fiat_deposit_verify, 1,
+      );
       return false;
     }
     if (addressAuth == 1) {

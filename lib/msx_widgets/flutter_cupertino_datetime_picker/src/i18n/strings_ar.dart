@@ -5,7 +5,7 @@ class _StringsAr extends _StringsI18n {
   const _StringsAr();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'ألغاء';
   }
 

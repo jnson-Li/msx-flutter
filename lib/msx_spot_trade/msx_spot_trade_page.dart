@@ -29,7 +29,6 @@ import 'package:msx/msx_apis/msx_invitation/msx_invitation_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_spot_trade_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_user_balance_model.dart';
-import 'package:msx/msx_common/msx_basic_data_ext.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_events/msx_collect_event.dart';
@@ -39,7 +38,6 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_more_dialog.dart';
 import 'package:msx/msx_k_line/msx_controller/msx_mini_k_line_market_controller.dart';
@@ -87,7 +85,6 @@ import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_apis/msx_spot_trade/msx_margin_trade_repository.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_model/msx_user_vip_info_model.dart';
-import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_keys.dart';
@@ -361,7 +358,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   late MSXAvailableChangeController availableChangeController;
 
   //切换深度的图标path
-  String depthPath = '';
 
 
   List<MSXETFMarketConfig>? _currentMarketEtf;
@@ -1203,7 +1199,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
               currentPrecision = value;
               _depthRepository.changeDepthStep(value);
             },
-            depthPath: depthPath,
           ),
         ));
   }
@@ -1497,18 +1492,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     switch (event) {
-      case LifecycleEvent.push:
-
-
-        final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
-        setState(() {
-          if (value.toBool() || value.isEmpty) {
-            depthPath = MsximageAsset.assetSvgMsxSpotBuySellLittleIcon;
-          } else {
-            depthPath = MsximageAsset.assetSvgMsxSpotSellBuyLittleIcon;
-          }
-        });
-        break;
       case LifecycleEvent.visible:
         _pageVisible = true;
         _refreshRwaSession();
@@ -1527,16 +1510,6 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
             getOptionList();
             getCanClickInputPrice();
             getConvertCoin();
-          }
-        });
-
-
-        final value = MSXMMKVUtil.getString(MSXMmkvKeyConstants.MSXUpDownColorSettingsPage,defaultValue: "")!;
-        setState(() {
-          if (value.toBool() || value.isEmpty) {
-            depthPath = MsximageAsset.assetSvgMsxSpotBuySellLittleIcon;
-          } else {
-            depthPath = MsximageAsset.assetSvgMsxSpotSellBuyLittleIcon;
           }
         });
 
@@ -1560,6 +1533,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
         if (MSXUserInfoManager().isLogin()) {
         }
         break;
+      case LifecycleEvent.push:
       case LifecycleEvent.pop:
         break;
     }
@@ -2653,7 +2627,7 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
     if (!mounted || symbol != currentSymbolConfig?.symbol) return;
     var seller1stPrice = asks.firstOrNull?.price;
     var buyer1stPrice = bids.firstOrNull?.price;
-    _miniKlineController.updateFistAskBid(seller1stPrice, buyer1stPrice);
+    _miniKlineController.updateBestAskAndBid(seller1stPrice, buyer1stPrice);
   }
 
   @override

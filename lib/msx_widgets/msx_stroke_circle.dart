@@ -107,7 +107,8 @@ class MSXStrokeCircle extends SliderComponentShape {
     );
     canvas.drawCircle(center, radius-2, Paint()
       ..isAntiAlias = false
-      ..color = innerColor);
+      ..color = innerColor,
+    );
   }
 
   void _debugDrawShadow(Canvas canvas, Path path, double elevation) {

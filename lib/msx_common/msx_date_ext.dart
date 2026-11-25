@@ -48,7 +48,9 @@ extension MSXDateTimeExt on DateTime {
     // 计算第二天的时间
     DateTime tomorrow = utcTime.add(const Duration(days: 1));
     // 设置时间为UTC 0点
-    DateTime tomorrowAt0AM = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 0, 0, 0).toLocal();
+    DateTime tomorrowAt0AM = DateTime.utc(
+      tomorrow.year, tomorrow.month, tomorrow.day, 0, 0, 0,
+    ).toLocal();
     return tomorrowAt0AM;
   }
 }

@@ -125,7 +125,8 @@ class MSXImagePickerUtil {
               aspectRatioPickerButtonHidden: true,
               doneButtonTitle: doneButtonTitle,
               cancelButtonTitle: cancelButtonTitle)
-        ]);
+        ],
+    );
     return croppedImage?.path;
   }
 }

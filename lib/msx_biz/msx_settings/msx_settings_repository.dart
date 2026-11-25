@@ -20,7 +20,8 @@ class MSXSettingsRepository {
       'channel':config?.channel,
       'type':config?.type,
       'enabled':config?.enabled,
-    });
+    },
+    );
     return resultJson;
   }
 }

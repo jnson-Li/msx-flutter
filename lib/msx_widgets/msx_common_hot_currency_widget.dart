@@ -49,7 +49,8 @@ class MSXCommonHotCurrency extends StatelessWidget {
                 fontWeight: MSXFontWeightXT.medium),
           ),
         ),
-      ));
+      ),
+      );
     }
     return list;
   }

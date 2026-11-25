@@ -12,7 +12,9 @@ enum MSXNotificationTag {
   const MSXNotificationTag(this.value);
 
   static MSXNotificationTag? fromString(dynamic value) => MSXNotificationTag.values
-      .firstOrNullWhere((element) => element.value == value);
+      .firstOrNullWhere(
+        (element) => element.value == value,
+      );
 }
 
 enum MSXNotificationType {

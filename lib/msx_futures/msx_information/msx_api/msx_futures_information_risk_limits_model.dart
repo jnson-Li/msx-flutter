@@ -68,7 +68,8 @@ class MSXLeverageBracketResult {
       leverageBrackets = <MSXLeverageBracket>[];
       json['leverageBrackets'].forEach((v) {
         leverageBrackets!.add(MSXLeverageBracket.fromJson(v));
-      });
+      },
+      );
     }
   }
 

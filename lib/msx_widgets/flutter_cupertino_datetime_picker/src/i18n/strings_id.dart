@@ -5,7 +5,7 @@ class _StringsId extends _StringsI18n {
   const _StringsId();
 
   @override
-  String getCancelText() {
+  String cancelLabel() {
     return 'Batalkan';
   }
 

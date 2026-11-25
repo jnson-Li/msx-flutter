@@ -91,7 +91,8 @@ class MSXSpotFundsHistoryNormalViewWidget extends StatelessWidget {
                           maxLines: 1,
                           subContent,
                           textAlign: TextAlign.right,
-                          style: context.cvColors().textSecond.s14W400),
+                          style: context.cvColors().textSecond.s14W400,
+                      ),
                     )
                   ],
                 )
