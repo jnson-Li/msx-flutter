@@ -10547,5 +10547,132 @@
     "dev_tool_show_webview_area": "WebView 영역 표시",
     "dev_tool_test_default_url": "기본으로 열기",
     "dev_tool_test_fixed_close_url": "닫기 버튼 고정",
-    "dev_tool_open_fixed_app_bar_url": "탐색 모음 고정"
+    "dev_tool_open_fixed_app_bar_url": "탐색 모음 고정",
+    "corporate_action_split_notice": "기업 이벤트 알림: {company}({symbol})이(가) 미국 동부 시간 {time}에 {ratio} 주식 분할을 실행합니다. 분할 기간에는 거래가 일시 중단되며, 이때 미체결 주문은 모두 자동 취소됩니다. 미리 준비해 주세요.",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "기업 이벤트 알림: {company}({symbol})이(가) 미국 동부 시간 {time}에 {ratio} 주식 병합을 실행합니다. 병합 기간에는 거래가 일시 중단되며, 이때 미체결 주문은 모두 자동 취소됩니다. 미리 준비해 주세요.",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "기업 이벤트",
+    "corporate_action_record_cash_dividend": "현금 배당",
+    "corporate_action_record_fractional_compensation": "단주 보상",
+    "corporate_action_type_split_ratio": "주식 분할({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "주식 병합({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "실행 중",
+    "corporate_action_status_pending_dividend": "배당 대기",
+    "corporate_action_status_processing": "처리 중",
+    "corporate_action_field_suspend_window": "거래 정지 시간",
+    "corporate_action_field_snapshot_shares": "기준일 보유 수량",
+    "corporate_action_field_dividend_per_share": "주당 배당금",
+    "corporate_action_field_original_pay_date": "원래 배당 지급일",
+    "corporate_action_shares_value": "{count}주",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "보유 수량 변동: {before}주>{after}주(완료 후 자동 정산)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "예상 지급액: +{amount} {currency}({date} 입금 예정)",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "예상 지급액: -({date} 입금 예정)",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "상위 정산 확인 중입니다. 완료되면 자동으로 입금됩니다.",
+    "corporate_action_status_completed": "완료",
+    "corporate_action_status_cancelled": "취소됨",
+    "corporate_action_field_result": "변동 결과",
+    "corporate_action_field_fractional_compensation": "단주 보상",
+    "corporate_action_shares_change": "{before}주>{after}주",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "실지급 ",
+    "corporate_action_withholding_tax_note": "(원천징수세 {percent}% 공제)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "상위 기업 이벤트가 취소되어 이번에는 배당이 지급되지 않습니다.",
+    "corporate_action_empty_ongoing_title": "진행 중인 기업 이벤트가 없습니다",
+    "corporate_action_empty_ended_title": "종료된 기업 이벤트가 없습니다",
+    "corporate_action_empty_description": "보유 중인 미국 주식에 분할, 병합 또는 배당이 발생하면 진행 상황과 상세 내역이 여기에 표시됩니다.",
+    "corporate_action_rules_title": "기업 이벤트 규칙 안내",
+    "corporate_action_rules_split_title": "1. 주식 분할 및 병합 규칙",
+    "corporate_action_rules_split_content": "미국 동부 시간 기준 권리락일 장 시작 전(04:00부터) 시스템이 자동으로 거래를 정지하고 이체를 동결하며 미체결 주문을 모두 취소합니다. 주식 병합으로 생긴 단주는 권리락 전 종가 환산가로 USDT로 자동 정산되어 지급됩니다. 계정 조정과 K선 전방 조정이 완료되면 거래가 자동으로 재개됩니다.",
+    "corporate_action_rules_dividend_title": "2. 현금 배당 규칙",
+    "corporate_action_rules_dividend_content": "권리락일(Ex-Date) 장 시작 전에 주식을 보유하고 있으면 배당 자격이 부여됩니다(상태: \"배당 대기\"). 배당 지급일(PayDate)에 상위 자금 확인 및 입금이 완료되면 기본 원천징수세율 30%를 공제한 후 USDT로 자동 지급됩니다.",
+    "corporate_action_detail_title": "기업 이벤트 상세",
+    "corporate_action_type_split": "주식 분할",
+    "corporate_action_type_reverse_split": "주식 병합",
+    "corporate_action_detail_split_ratio": "분할 비율",
+    "corporate_action_detail_reverse_split_ratio": "병합 비율",
+    "corporate_action_detail_snapshot_time": "기준 시각(ET)",
+    "corporate_action_detail_shares_before": "변동 전 주식 수",
+    "corporate_action_detail_shares_after": "변동 후 주식 수",
+    "corporate_action_detail_avg_cost_before": "기존 평균 매입가",
+    "corporate_action_detail_avg_cost_after": "조정 후 평균 매입가",
+    "corporate_action_detail_ex_date_et": "권리락일(ET)",
+    "corporate_action_detail_suspend_window_et": "거래 정지 시간(ET)",
+    "corporate_action_detail_whole_shares_after": "병합 후 정수 주식",
+    "corporate_action_detail_fractional_shares": "발생한 단주",
+    "corporate_action_detail_fractional_price": "단주 기준가",
+    "corporate_action_detail_fractional_amount": "단주 보상 금액",
+    "corporate_action_detail_snapshot_shares": "기준일 주식 수",
+    "corporate_action_detail_gross_dividend": "세전 배당금",
+    "corporate_action_detail_withholding_rate": "원천징수세율({percent}%)",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "예상 지급액",
+    "corporate_action_detail_ex_dividend_date_et": "권리락일(ET)",
+    "corporate_action_detail_pay_date_et": "배당 지급일(ET)",
+    "corporate_action_detail_arrival_time": "입금 시각",
+    "corporate_action_shares_unit": "주",
+    "corporate_action_filter_event_type": "이벤트 유형",
+    "corporate_action_filter_dividend": "배당",
+    "corporate_action_detail_withholding_rate_unknown": "원천징수세율"
 }

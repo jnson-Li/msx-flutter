@@ -41,6 +41,8 @@ import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_about_jc_page.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_routers.dart';
+import 'package:msx/msx_corporate_action/msx_corporate_action_routers.dart';
+import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_uri_routers.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
@@ -48,9 +50,16 @@ import 'package:msx/main.dart';
 
 /// 个人中心页面
 class MSXPersonalCenterPage extends ConsumerStatefulWidget {
-  const MSXPersonalCenterPage({super.key, this.securityState});
+  const MSXPersonalCenterPage({
+    super.key,
+    this.securityState,
+    this.corporateActionRepository,
+  });
 
   final MSXSecurityLevelState? securityState;
+
+  /// 公司行动入口角标使用的仓库；为空时走真实 C-3 接口，测试可注入假仓库隔离网络
+  final MSXCorporateActionRepository? corporateActionRepository;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() =>
@@ -91,7 +100,9 @@ enum MSXUserCenterRowType {
 
   xcardApplication,
   // AI 量化（开放平台 H5，需登录）
-  ai_quant;
+  ai_quant,
+  // 公司行动（拆股、合股、派息记录；入口常驻，点击时未登录先登录）
+  company_action;
 
   String getTitle(BuildContext context) {
     switch (this) {
@@ -135,6 +146,8 @@ enum MSXUserCenterRowType {
         return context.l10n().personal_center_xcard;
       case MSXUserCenterRowType.ai_quant:
         return context.l10n().user_center_ai_quant;
+      case MSXUserCenterRowType.company_action:
+        return context.l10n().wallet_new_funding_tab_corporate_action;
     }
   }
 
@@ -179,6 +192,8 @@ enum MSXUserCenterRowType {
       case MSXUserCenterRowType.ai_quant:
         // AI 量化沿用现有 PNG 明暗资源，其余 SVG 在展示时统一按主题着色。
         return ImagesPersonalCenterAsset.assetPngAiQuant;
+      case MSXUserCenterRowType.company_action:
+        return ImagesPersonalCenterAsset.assetSvgEntryCompanyAction;
     }
   }
 }
@@ -228,12 +243,22 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.xcardApplication,
     MSXUserCenterRowType.xcard_agentCenter,
     MSXUserCenterRowType.ai_quant,
+    MSXUserCenterRowType.company_action,
   ];
   StreamSubscription<MSXUserInfoUpdateEvent>? _userInfoSubscription;
   StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
   bool isShowUpgradeRed = false; //小红点
   String? bottomVersionTip;
+
+  /// 公司行动入口角标：C-3 返回 hasOngoing 为 true 时展示橙色小圆点。
+  /// 只用 ValueNotifier 驱动角标本身，避免为一个小圆点重建整页。
+  final ValueNotifier<bool> _corporateActionBadge = ValueNotifier<bool>(false);
+  late final MSXCorporateActionRepository _corporateActionRepository =
+      widget.corporateActionRepository ?? MSXCorporateActionRepository();
+
+  /// C-3 请求序号：登录状态切换或重复进入页面时，旧请求晚到不能覆盖新结果
+  int _corporateActionBadgeRequestId = 0;
 
   @override
   void initState() {
@@ -242,8 +267,10 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
       if (mounted) setState(() {});
     });
     // 登录、退出和资料刷新后重建入口资格，页面释放时取消订阅。
+    // 登录状态变化同时刷新公司行动角标：退出登录立即清掉，登录后重新请求。
     _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (mounted) setState(() {});
+      _refreshCorporateActionBadge();
     });
     MSXEventsTrackUtil.track(MSXCommonEvent.pageEnter.name,
         properties: {MSXCommonEvent.pageId.name: 'my_account'});
@@ -253,6 +280,9 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   void dispose() {
     _userInfoSubscription?.cancel();
     _loginSubscription?.cancel();
+    // 让在途的 C-3 请求返回后被丢弃，再释放角标通知器
+    _corporateActionBadgeRequestId++;
+    _corporateActionBadge.dispose();
     super.dispose();
   }
 
@@ -260,6 +290,33 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   void onLifecycleEvent(LifecycleEvent event) {
     if (event == LifecycleEvent.visible) {
       _checkVersion();
+      // 每次进入或从其他页面返回时刷新角标（例如在公司行动页处理完后回来）
+      _refreshCorporateActionBadge();
+    }
+  }
+
+  /// 刷新公司行动入口角标：只在已登录时请求 C-3，未登录或退出登录直接清掉角标。
+  /// 请求失败时保留上一次的结果，不误清也不误展示；旧请求晚到会被丢弃。
+  @visibleForTesting
+  Future<void> refreshCorporateActionBadgeForTest() =>
+      _refreshCorporateActionBadge();
+
+  Future<void> _refreshCorporateActionBadge() async {
+    final requestId = ++_corporateActionBadgeRequestId;
+    if (!MSXUserInfoManager().isLogin()) {
+      _corporateActionBadge.value = false;
+      return;
+    }
+    try {
+      final summary = await _corporateActionRepository.getSummary();
+      if (!mounted || requestId != _corporateActionBadgeRequestId) return;
+      // 请求期间用户可能已退出登录，此时不能再展示上一个账号的角标
+      _corporateActionBadge.value =
+          MSXUserInfoManager().isLogin() && summary.hasOngoing;
+    } catch (error) {
+      if (!mounted || requestId != _corporateActionBadgeRequestId) return;
+      // 角标只是辅助提示，失败时保留上一次状态，不影响入口进入
+      logger.w('公司行动入口角标加载失败 异常类型: ${error.runtimeType}');
     }
   }
 
@@ -735,6 +792,8 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                     final title = type.getTitle(context);
                     final isFutureTrade =
                         type == MSXUserCenterRowType.future_trade;
+                    final isCompanyAction =
+                        type == MSXUserCenterRowType.company_action;
 
                     return Expanded(
                       child: InkWell(
@@ -745,7 +804,8 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                         child: _rowWidget(context,
                             iconPath: iconPath,
                             title: title,
-                            isFutureTrade: isFutureTrade),
+                            isFutureTrade: isFutureTrade,
+                            isCompanyAction: isCompanyAction),
                       ),
                     );
                   }).toList(),
@@ -766,6 +826,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     required String iconPath,
     required String title,
     bool isFutureTrade = false,
+    bool isCompanyAction = false,
   }) {
     return Container(
       margin: const EdgeInsets.only(left: 8, right: 8),
@@ -817,6 +878,34 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                     ),
                   );
                 }),
+              // 公司行动入口角标：已登录且 C-3 返回 hasOngoing 为 true 时，
+              // 在图标右上角展示橙色小圆点；退出登录或请求前不展示
+              if (isCompanyAction)
+                ValueListenableBuilder<bool>(
+                  valueListenable: _corporateActionBadge,
+                  builder: (context, show, _) {
+                    if (!show) return const SizedBox.shrink();
+                    return Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        key: const ValueKey('personal_center_company_action_badge'),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: context.cvColors().textWarning,
+                          shape: BoxShape.circle,
+                          // 描边取页面背景色，让圆点在亮色、暗色下都和背景「抠开」；
+                          // 写死白色会在暗色背景上露出一圈白边
+                          border: Border.all(
+                            color: context.cvColors().bgFirst,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
             ],
           ),
           const SizedBox(height: 4),
@@ -1130,6 +1219,7 @@ extension on MSXPersonalCenterPageState {
       MSXUserCenterRowType.share_app,
       MSXUserCenterRowType.xcard_agentCenter,
       MSXUserCenterRowType.ai_quant,
+      MSXUserCenterRowType.company_action,
     }.contains(type) && !MSXUserInfoManager().isLogin()) {
       MSXLoginRouters.startLoginPage(context);
       return;
@@ -1199,6 +1289,9 @@ extension on MSXPersonalCenterPageState {
         break;
       case MSXUserCenterRowType.ai_quant:
         MSXWebGameRouters.openAiQuant(context);
+        break;
+      case MSXUserCenterRowType.company_action:
+        MSXCorporateActionRouters.open(context);
         break;
     }
   }

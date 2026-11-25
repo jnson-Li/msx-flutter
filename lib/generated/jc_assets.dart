@@ -218,6 +218,7 @@ class ImagesPersonalCenterAsset {
   static const String assetSvgRwa = 'assets/images/personal_center/rwa.svg';
   static const String assetPngEntryPreIpo = 'assets/images/personal_center/entry_pre_ipo.png';
   static const String assetSvgPoints = 'assets/images/personal_center/points.svg';
+  static const String assetSvgEntryCompanyAction = 'assets/images/personal_center/entry_company_action.svg';
   static const String assetSvgSettingsAlt1 = 'assets/images/personal_center/settings_alt_1.svg';
   static const String assetSvgRwaContract = 'assets/images/personal_center/rwa_contract.svg';
   static const String assetSvgDeposit1 = 'assets/images/personal_center/deposit_1.svg';

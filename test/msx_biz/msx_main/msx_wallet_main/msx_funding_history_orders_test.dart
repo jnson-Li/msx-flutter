@@ -38,7 +38,7 @@ class _FakeWalletHttpAdapter implements HttpClientAdapter {
 
 void main() {
   group('MSXFundingHistoryTab 业务场景映射与去重', () {
-    test('9 个业务 Tab 顺序及 fund/records bizScene 映射符合接口契约', () {
+    test('10 个业务 Tab 顺序及 fund/records bizScene 映射符合接口契约', () {
       expect(MSXFundingHistoryTab.values, const [
         MSXFundingHistoryTab.overview,
         MSXFundingHistoryTab.deposit,
@@ -49,6 +49,7 @@ void main() {
         MSXFundingHistoryTab.activityReward,
         MSXFundingHistoryTab.rebate,
         MSXFundingHistoryTab.airdrop,
+        MSXFundingHistoryTab.corporateAction,
       ]);
 
       expect(MSXFundingHistoryTab.overview.usesFundRecordsEndpoint, isTrue);
@@ -73,11 +74,20 @@ void main() {
         MSXFundingHistoryTab.preIpo,
         MSXFundingHistoryTab.activityReward,
         MSXFundingHistoryTab.rebate,
+        // 公司行动必须在可见列表里，否则顶部 Tab 和内容页都不会出现
+        MSXFundingHistoryTab.corporateAction,
       ]);
       expect(
         MSXFundingHistoryTab.airdrop.visibleOrDefault,
         MSXFundingHistoryTab.overview,
       );
+      expect(
+        MSXFundingHistoryTab.corporateAction.visibleOrDefault,
+        MSXFundingHistoryTab.corporateAction,
+      );
+      expect(
+          MSXFundingHistoryTab.corporateAction.usesFundRecordsEndpoint, isFalse);
+      expect(MSXFundingHistoryTab.corporateAction.fundRecordsBizScene, isNull);
     });
 
     test('fromQuery 校验查询参数缺失、大小写、别名、已隐藏 Tab 与非法值并安全回退 overview', () {
@@ -88,6 +98,11 @@ void main() {
       }
       expect(MSXFundingHistoryTab.fromQuery('airdrop'),
           MSXFundingHistoryTab.overview);
+      // 公司行动在可见列表里，查询参数两种写法都能定位到它
+      expect(MSXFundingHistoryTab.fromQuery('corporateAction'),
+          MSXFundingHistoryTab.corporateAction);
+      expect(MSXFundingHistoryTab.fromQuery('corporate_action'),
+          MSXFundingHistoryTab.corporateAction);
       expect(MSXFundingHistoryTab.fromQuery('pre_ipo'),
           MSXFundingHistoryTab.preIpo);
       expect(

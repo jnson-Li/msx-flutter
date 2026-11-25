@@ -67,6 +67,8 @@ import 'package:msx/msx_home_futures/msx_futures_drawer_widget.dart';
 import 'package:msx/msx_quota/msx_drawer/msx_spot_drawer_widget.dart';
 import 'package:msx/msx_quota/msx_quota_utils.dart';
 import 'package:msx/msx_k_line/msx_k_line_oritation_page.dart';
+import 'package:msx/msx_corporate_action/msx_controller/msx_corporate_action_halt_controller.dart';
+import 'package:msx/msx_k_line/msx_widget/msx_kline_corporate_action_banner.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_content_page.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_financial_page.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_mock.dart';
@@ -171,6 +173,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
 
   /// RWA 现货交易时段。标签和弹窗只读 session 接口。
   MSXRwaSpotSession? _rwaSpotSession;
+
+  /// 公司行动停牌提醒（C-4）：只用于 RWA 现货的顶部横幅文案，
+  /// 底部交易按钮是否置灰以行情 `ss` 为准，不依赖这个接口。
+  final MSXCorporateActionHaltController _haltController =
+      MSXCorporateActionHaltController();
   MSXMarketSession? _rwaDisplayedSession;
 
   /// 打开页面或切换标的后，时段和公司名各自还没回来时显示骨架。
@@ -319,6 +326,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
           klineMarketType: _marketType, symbol: _symbol, enterFrom: widget.enterFrom);
     });
 
+    _loadCorporateActionHalt();
     _getFavorites();
     eventBus.on<MSXCollectEvent>().listen((event) {
       if (!mounted) {
@@ -399,6 +407,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
   @override
   void dispose() {
     _stopRwaSessionTicker();
+    _haltController.dispose();
     _drawingLineController.dispose();
     _tabController.dispose();
     _topTabController.dispose();
@@ -858,6 +867,15 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                     extendedQuote: MSXRwaKlineMock.extended,
                   ),
           ),
+          // 公司行动提醒横幅（设计稿位置：行情摘要下方、K 线上方）：
+          // 仅 RWA 现货，停牌且服务端有文案时展示，文案直接取 C-4 的 banner.text。
+          if (_marketType == MSXKlineMarketType.stock)
+            SliverToBoxAdapter(
+              child: MSXKlineCorporateActionBanner(
+                controller: _haltController,
+                symbol: _symbol,
+              ),
+            ),
           // K 线仍走现有仓库；失败时点按重试，不挡住上方行情摘要。
           SliverToBoxAdapter(
             child: _isLoadKlineDataFailure
@@ -1049,6 +1067,11 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         ///杠杆本期暂不支持
         isLever: false,
         isSpot: _isSpot,
+        // RWA 现货停牌以行情 ss=HALTED 为准：按钮置灰为「暂停交易」且禁用点击
+        tradeHalted: msxKlineTradeHalted(
+          marketType: _marketType,
+          marketSession: _ticker?.marketSession,
+        ),
         onBuy: () {
           _trade(side: 'BUY');
         },
@@ -1132,6 +1155,7 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
       widget.klineSymbolController?.updateSymbol(symbol: symbol);
       _clearData();
       _refresh();
+      _loadCorporateActionHalt();
       switch (_marketType) {
         case MSXKlineMarketType.spot:
         case MSXKlineMarketType.margin:
@@ -1173,6 +1197,13 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         });
       }
     });
+  }
+
+  /// 只有 RWA 现货详情需要公司行动提醒。请求不在 build 中发起；
+  /// 切换交易对后重新请求，旧请求晚到会被控制器丢弃。
+  void _loadCorporateActionHalt() {
+    if (_marketType != MSXKlineMarketType.stock) return;
+    _haltController.load(_symbol);
   }
 
   /// 清理数据

@@ -8,6 +8,8 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_r
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_rwa_spot_detail.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
+import 'package:msx/msx_corporate_action/msx_model/msx_corporate_action_halt_status.dart';
+import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_quota/msx_open_price/msx_open_price_manager.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -25,6 +27,14 @@ class _FakeMarketRepository extends MSXWalletRepository {
   Future<List<MSXSpotTicker24h>> getSpotCoinMarketConfig(String coin,
           {MSXSpotProduct product = MSXSpotProduct.spot}) async =>
       markets;
+}
+
+/// 公司行动状态不在本文件关注范围内：返回空结果，避免详情页发起真实网络请求。
+class _NoHaltRepository extends MSXCorporateActionRepository {
+  @override
+  Future<Map<String, MSXCorporateActionHaltStatus>> getHaltStatus(
+          String symbol) async =>
+      const {};
 }
 
 void main() {
@@ -55,7 +65,10 @@ void main() {
         localizationsDelegates: Lt.localizationsDelegates,
         supportedLocales: Lt.supportedLocales,
         home: MSXWalletRwaSpotDetail(
-            currency: currency, controller: controller, repository: repository),
+            currency: currency,
+            controller: controller,
+            repository: repository,
+            corporateActionRepository: _NoHaltRepository()),
       ),
     ));
     await tester.pumpAndSettle();

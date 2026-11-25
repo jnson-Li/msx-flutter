@@ -10547,5 +10547,132 @@
     "dev_tool_show_webview_area": "WebView 領域を表示",
     "dev_tool_test_default_url": "通常で開く",
     "dev_tool_test_fixed_close_url": "閉じるボタン固定",
-    "dev_tool_open_fixed_app_bar_url": "ナビバー固定"
+    "dev_tool_open_fixed_app_bar_url": "ナビバー固定",
+    "corporate_action_split_notice": "企業行動のお知らせ：{company}（{symbol}）は米国東部時間{time}に{ratio}の株式分割を実施します。分割期間中は取引が停止され、その時点の未約定注文はすべて自動的に取り消されます。事前にご準備ください。",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "企業行動のお知らせ：{company}（{symbol}）は米国東部時間{time}に{ratio}の株式併合を実施します。併合期間中は取引が停止され、その時点の未約定注文はすべて自動的に取り消されます。事前にご準備ください。",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "コーポレートアクション",
+    "corporate_action_record_cash_dividend": "現金配当",
+    "corporate_action_record_fractional_compensation": "端株補償",
+    "corporate_action_type_split_ratio": "株式分割（{ratio}）",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "株式併合（{ratio}）",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "実行中",
+    "corporate_action_status_pending_dividend": "配当待ち",
+    "corporate_action_status_processing": "処理中",
+    "corporate_action_field_suspend_window": "取引停止時間",
+    "corporate_action_field_snapshot_shares": "基準日保有数",
+    "corporate_action_field_dividend_per_share": "1株当たり配当",
+    "corporate_action_field_original_pay_date": "当初の配当支払日",
+    "corporate_action_shares_value": "{count}株",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "保有数の変動：{before}株→{after}株（完了後に自動で再計算されます）",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "支払予定額：+{amount} {currency}（{date}に入金予定）",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "支払予定額：-（{date}に入金予定）",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "上流の決済を確認中です。完了後に自動で入金されます。",
+    "corporate_action_status_completed": "完了",
+    "corporate_action_status_cancelled": "キャンセル済み",
+    "corporate_action_field_result": "変動結果",
+    "corporate_action_field_fractional_compensation": "端株補償",
+    "corporate_action_shares_change": "{before}株→{after}株",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "支払額 ",
+    "corporate_action_withholding_tax_note": "（源泉徴収税{percent}%控除済み）",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "上流の企業行動が取り消されたため、今回の配当は支払われません。",
+    "corporate_action_empty_ongoing_title": "進行中の企業行動はありません",
+    "corporate_action_empty_ended_title": "終了した企業行動はありません",
+    "corporate_action_empty_description": "保有している米国株で株式分割・株式併合・配当が発生すると、進捗と詳細がここに表示されます。",
+    "corporate_action_rules_title": "企業行動のルール",
+    "corporate_action_rules_split_title": "1. 株式分割・株式併合のルール",
+    "corporate_action_rules_split_content": "米国東部時間の権利落ち日の寄り付き前（04:00以降）に、システムが自動的に取引を停止し、振替を凍結し、未約定の注文をすべて取り消します。株式併合で生じた端株は、権利落ち前の終値換算価格でUSDTに自動精算されて支払われます。口座の調整とローソク足の前方調整が完了すると、取引は自動的に再開されます。",
+    "corporate_action_rules_dividend_title": "2. 現金配当のルール",
+    "corporate_action_rules_dividend_content": "権利落ち日（Ex-Date）の寄り付き前に株式を保有していれば、配当を受け取る資格が得られます（ステータスは「配当待ち」）。配当支払日（PayDate）に上流の資金照合と入金が完了すると、デフォルトの源泉徴収税率30%が差し引かれ、USDTで自動的に支払われます。",
+    "corporate_action_detail_title": "企業行動の詳細",
+    "corporate_action_type_split": "株式分割",
+    "corporate_action_type_reverse_split": "株式併合",
+    "corporate_action_detail_split_ratio": "分割比率",
+    "corporate_action_detail_reverse_split_ratio": "併合比率",
+    "corporate_action_detail_snapshot_time": "基準日時（ET）",
+    "corporate_action_detail_shares_before": "変動前株数",
+    "corporate_action_detail_shares_after": "変動後株数",
+    "corporate_action_detail_avg_cost_before": "調整前の平均取得単価",
+    "corporate_action_detail_avg_cost_after": "調整後の平均取得単価",
+    "corporate_action_detail_ex_date_et": "権利落ち日（ET）",
+    "corporate_action_detail_suspend_window_et": "取引停止時間（ET）",
+    "corporate_action_detail_whole_shares_after": "併合後の整数株",
+    "corporate_action_detail_fractional_shares": "発生した端株",
+    "corporate_action_detail_fractional_price": "端株の基準価格",
+    "corporate_action_detail_fractional_amount": "端株補償金額",
+    "corporate_action_detail_snapshot_shares": "基準日株数",
+    "corporate_action_detail_gross_dividend": "配当総額",
+    "corporate_action_detail_withholding_rate": "源泉徴収税率（{percent}%）",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "支払予定額",
+    "corporate_action_detail_ex_dividend_date_et": "権利落ち日（ET）",
+    "corporate_action_detail_pay_date_et": "配当支払日（ET）",
+    "corporate_action_detail_arrival_time": "入金時刻",
+    "corporate_action_shares_unit": "株",
+    "corporate_action_filter_event_type": "イベント種別",
+    "corporate_action_filter_dividend": "配当",
+    "corporate_action_detail_withholding_rate_unknown": "源泉徴収税率"
 }

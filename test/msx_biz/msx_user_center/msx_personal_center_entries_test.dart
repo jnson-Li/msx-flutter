@@ -25,15 +25,22 @@ import 'package:msx/msx_quota/msx_quota_open_target.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
+import 'package:msx/msx_corporate_action/msx_corporate_action_page.dart';
+import 'package:msx/msx_corporate_action/msx_corporate_action_routers.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
+import '../../msx_corporate_action/msx_corporate_action_fake_repository.dart';
 import 'personal_center_security_fixture.dart';
 
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
-  const _PersonalCenterWithoutNetwork({super.securityState});
+  // 个人中心进入时会请求 C-3 角标，统一注入不联网的假仓库
+  _PersonalCenterWithoutNetwork({super.securityState})
+      : super(
+            corporateActionRepository:
+                MSXCorporateActionFakeSummaryRepository());
 
   @override
   MSXPersonalCenterPageState createState() => _PersonalCenterState();
@@ -101,6 +108,8 @@ void main() {
         GoRoute(
             path: MSXLoginRouters.loginPage,
             builder: (_, __) => const Scaffold(body: Text('login'))),
+        // 公司行动页使用真实路由表，验证入口落地到真实页面
+        ...MSXCorporateActionRouters.routersList,
       ],
     );
     addTearDown(router.dispose);
@@ -252,6 +261,7 @@ void main() {
       MSXUserCenterRowType.xcardApplication,
       MSXUserCenterRowType.xcard_agentCenter,
       MSXUserCenterRowType.ai_quant,
+      MSXUserCenterRowType.company_action,
     ];
     final actual = tester
         .widgetList<InkWell>(find.byType(InkWell))
@@ -330,7 +340,8 @@ void main() {
     MSXUserCenterRowType.pre_ipo,
     MSXUserCenterRowType.share_app,
     MSXUserCenterRowType.xcard_agentCenter,
-    MSXUserCenterRowType.ai_quant
+    MSXUserCenterRowType.ai_quant,
+    MSXUserCenterRowType.company_action
   ]) {
     testWidgets('游客点击 ${type.name} 进入统一登录', (tester) async {
       final router = await pumpPage(tester);
@@ -340,6 +351,49 @@ void main() {
       expect(router.location, MSXLoginRouters.loginPage);
     });
   }
+
+  testWidgets('公司行动入口常驻：登录后进入公司行动页，资料刷新后仍可进入，退出或空 Token 时回到登录',
+      (tester) async {
+    // 公司行动页进入后会请求列表接口，这里用不访问网络的假仓库，
+    // 个人中心夹具只放行用户信息和安全配置两个请求，不能让页面请求落到真实接口。
+    isolateCompanyLogoDirectory(addTearDown);
+    MSXCorporateActionRouters.repositoryOverride =
+        MSXCorporateActionFakeRepository();
+    addTearDown(() => MSXCorporateActionRouters.repositoryOverride = null);
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture');
+    final router = await pumpPage(tester);
+    expect(entry(MSXUserCenterRowType.company_action), findsOneWidget);
+    for (final refreshed in [false, true]) {
+      if (refreshed) {
+        eventBus.fire(MSXUserInfoUpdateEvent());
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(entry(MSXUserCenterRowType.company_action));
+      await tester.tap(entry(MSXUserCenterRowType.company_action));
+      await tester.pumpAndSettle();
+      // 已登录进入公司行动页（列表数据由假仓库提供，不走真实接口）
+      expect(router.location, MSXCorporateActionRouters.corporateActionPath);
+      expect(find.byType(MSXCorporateActionPage), findsOneWidget);
+      expect(find.text('Corporate Actions'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    // 同一页面上验证退出和失效会话：入口仍在，点击回到登录页
+    for (final user in [null, MSXUserInfoModel(token: '')]) {
+      MSXUserInfoCase().setUserInfoCase = user;
+      eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+      await tester.pumpAndSettle();
+      expect(entry(MSXUserCenterRowType.company_action), findsOneWidget);
+      await tester.ensureVisible(entry(MSXUserCenterRowType.company_action));
+      await tester.tap(entry(MSXUserCenterRowType.company_action));
+      await tester.pumpAndSettle();
+      expect(router.location, MSXLoginRouters.loginPage);
+      expect(find.byType(MSXCorporateActionPage), findsNothing);
+      router.pop();
+      await tester.pumpAndSettle();
+      MSXLoginRouters.hasInLoginPage = false;
+    }
+  });
 
   testWidgets('Pre IPO 登录后及资料刷新后可进入，退出或空 Token 时重新登录', (tester) async {
     MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'fixture');

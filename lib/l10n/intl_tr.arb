@@ -10561,5 +10561,132 @@
     "dev_tool_show_webview_area": "WebView alanını göster",
     "dev_tool_test_default_url": "Normal aç",
     "dev_tool_test_fixed_close_url": "Sabit kapatma",
-    "dev_tool_open_fixed_app_bar_url": "Sabit çubuk"
+    "dev_tool_open_fixed_app_bar_url": "Sabit çubuk",
+    "corporate_action_split_notice": "Kurumsal işlem bildirimi: {company} ({symbol}), ABD Doğu Saati ile {time} tarihinde {ratio} oranında hisse bölünmesi gerçekleştirecek. Bölünme süresince işlemler askıya alınacak ve gerçekleşmemiş tüm emirler otomatik olarak iptal edilecektir. Lütfen önceden hazırlık yapın.",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "Kurumsal işlem bildirimi: {company} ({symbol}), ABD Doğu Saati ile {time} tarihinde {ratio} oranında hisse birleştirmesi gerçekleştirecek. Birleştirme süresince işlemler askıya alınacak ve gerçekleşmemiş tüm emirler otomatik olarak iptal edilecektir. Lütfen önceden hazırlık yapın.",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "Kurumsal işlemler",
+    "corporate_action_record_cash_dividend": "Nakit temettü",
+    "corporate_action_record_fractional_compensation": "Kesirli hisse tazminatı",
+    "corporate_action_type_split_ratio": "Hisse bölünmesi ({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "Hisse birleştirmesi ({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "Yürütülüyor",
+    "corporate_action_status_pending_dividend": "Temettü bekliyor",
+    "corporate_action_status_processing": "İşleniyor",
+    "corporate_action_field_suspend_window": "İşlem durdurma aralığı",
+    "corporate_action_field_snapshot_shares": "Anlık pozisyon",
+    "corporate_action_field_dividend_per_share": "Hisse başı temettü",
+    "corporate_action_field_original_pay_date": "Asıl ödeme tarihi",
+    "corporate_action_shares_value": "{count} hisse",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "Pozisyon değişimi: {before} hisse > {after} hisse (tamamlandığında otomatik gözden geçirilir)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "Tahmini ödeme: +{amount} {currency} ({date} tarihinde hesaba geçmesi bekleniyor)",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "Tahmini ödeme: - ({date} tarihinde hesaba geçmesi bekleniyor)",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "Üst kaynak mutabakatı kontrol ediliyor. Tamamlandığında tutar otomatik olarak hesabınıza yatırılacaktır.",
+    "corporate_action_status_completed": "Tamamlandı",
+    "corporate_action_status_cancelled": "İptal edildi",
+    "corporate_action_field_result": "Değişim sonucu",
+    "corporate_action_field_fractional_compensation": "Kesirli hisse tazminatı",
+    "corporate_action_shares_change": "{before} hisse > {after} hisse",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "Ödenen ",
+    "corporate_action_withholding_tax_note": "(%{percent} stopaj kesildi)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "Üst kaynak kurumsal işlemi iptal edildi. Bu sefer temettü ödenmeyecek.",
+    "corporate_action_empty_ongoing_title": "Devam eden kurumsal işlem yok",
+    "corporate_action_empty_ended_title": "Sona ermiş kurumsal işlem yok",
+    "corporate_action_empty_description": "Elinizdeki bir ABD hissesinde bölünme, birleştirme veya temettü olduğunda ilerleme ve ayrıntılar burada görünecektir.",
+    "corporate_action_rules_title": "Kurumsal İşlem Kuralları",
+    "corporate_action_rules_split_title": "1. Hisse bölünmesi ve birleştirme kuralları",
+    "corporate_action_rules_split_content": "Ex-tarihinde piyasa açılmadan önce (ABD Doğu Saati ile 04:00'dan itibaren) sistem işlemleri otomatik olarak durdurur, transferleri dondurur ve gerçekleşmemiş tüm emirleri iptal eder. Hisse birleştirmesi sonucu oluşan kesirli hisseler, düzeltilmiş ex-tarih öncesi kapanış fiyatı üzerinden otomatik olarak USDT ile ödenir. Hesap düzeltmeleri ve K-line ileri düzeltmesi tamamlanınca işlemler otomatik olarak yeniden başlar.",
+    "corporate_action_rules_dividend_title": "2. Nakit temettü kuralları",
+    "corporate_action_rules_dividend_content": "Temettü ex-tarihinde (Ex-Date) piyasa açılmadan önce hisseyi elinde bulunduran kullanıcı temettü hakkı kazanır (durum: \"Temettü bekliyor\"). Ödeme tarihinde (PayDate), üst kaynaktaki fonlar doğrulanıp ulaştıktan sonra, varsayılan %30 stopaj kesilerek temettü otomatik olarak USDT ile ödenir.",
+    "corporate_action_detail_title": "Kurumsal İşlem Ayrıntıları",
+    "corporate_action_type_split": "Hisse bölünmesi",
+    "corporate_action_type_reverse_split": "Hisse birleştirmesi",
+    "corporate_action_detail_split_ratio": "Bölünme oranı",
+    "corporate_action_detail_reverse_split_ratio": "Birleştirme oranı",
+    "corporate_action_detail_snapshot_time": "Anlık görüntü zamanı (ET)",
+    "corporate_action_detail_shares_before": "Değişim öncesi hisse sayısı",
+    "corporate_action_detail_shares_after": "Değişim sonrası hisse sayısı",
+    "corporate_action_detail_avg_cost_before": "Orijinal ortalama maliyet",
+    "corporate_action_detail_avg_cost_after": "Düzeltilmiş ortalama maliyet",
+    "corporate_action_detail_ex_date_et": "Ex-tarih (ET)",
+    "corporate_action_detail_suspend_window_et": "İşlem durdurma aralığı (ET)",
+    "corporate_action_detail_whole_shares_after": "Birleştirme sonrası tam hisse",
+    "corporate_action_detail_fractional_shares": "Oluşan kesirli hisse",
+    "corporate_action_detail_fractional_price": "Kesirli hisse referans fiyatı",
+    "corporate_action_detail_fractional_amount": "Kesirli hisse tazminat tutarı",
+    "corporate_action_detail_snapshot_shares": "Anlık hisse sayısı",
+    "corporate_action_detail_gross_dividend": "Brüt temettü",
+    "corporate_action_detail_withholding_rate": "Stopaj (%{percent})",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "Tahmini ödeme",
+    "corporate_action_detail_ex_dividend_date_et": "Temettü ex-tarihi (ET)",
+    "corporate_action_detail_pay_date_et": "Ödeme tarihi (ET)",
+    "corporate_action_detail_arrival_time": "Hesaba geçiş zamanı",
+    "corporate_action_shares_unit": "hisse",
+    "corporate_action_filter_event_type": "Olay türü",
+    "corporate_action_filter_dividend": "Temettü",
+    "corporate_action_detail_withholding_rate_unknown": "Stopaj"
 }

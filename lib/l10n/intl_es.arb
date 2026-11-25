@@ -10561,5 +10561,132 @@
     "dev_tool_show_webview_area": "Mostrar área de WebView",
     "dev_tool_test_default_url": "Abrir normal",
     "dev_tool_test_fixed_close_url": "Cierre fijo",
-    "dev_tool_open_fixed_app_bar_url": "Barra fija"
+    "dev_tool_open_fixed_app_bar_url": "Barra fija",
+    "corporate_action_split_notice": "Aviso de acción corporativa: {company} ({symbol}) ejecutará un split de acciones {ratio} el {time} (hora del este de EE. UU.). El trading se suspenderá durante el split y todas las órdenes sin ejecutar se cancelarán automáticamente. Por favor, prepárate con antelación.",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "Aviso de acción corporativa: {company} ({symbol}) ejecutará un split inverso de acciones {ratio} el {time} (hora del este de EE. UU.). El trading se suspenderá durante el split inverso y todas las órdenes sin ejecutar se cancelarán automáticamente. Por favor, prepárate con antelación.",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "Acciones corporativas",
+    "corporate_action_record_cash_dividend": "Dividendo en efectivo",
+    "corporate_action_record_fractional_compensation": "Compensación por fracciones de acción",
+    "corporate_action_type_split_ratio": "Split ({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "Split inverso ({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "En ejecución",
+    "corporate_action_status_pending_dividend": "Dividendo pendiente",
+    "corporate_action_status_processing": "Procesando",
+    "corporate_action_field_suspend_window": "Ventana de suspensión",
+    "corporate_action_field_snapshot_shares": "Posición de la instantánea",
+    "corporate_action_field_dividend_per_share": "Dividendo por acción",
+    "corporate_action_field_original_pay_date": "Fecha de pago original",
+    "corporate_action_shares_value": "{count} acciones",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "Cambio de posición: {before} acciones → {after} acciones (se revisa automáticamente al finalizar)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "Pago estimado: +{amount} {currency} (llegada prevista el {date})",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "Pago estimado: - (llegada prevista el {date})",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "Se está verificando la liquidación de origen. Los fondos se abonarán automáticamente al finalizar.",
+    "corporate_action_status_completed": "Completado",
+    "corporate_action_status_cancelled": "Cancelado",
+    "corporate_action_field_result": "Resultado del cambio",
+    "corporate_action_field_fractional_compensation": "Compensación por fracciones",
+    "corporate_action_shares_change": "{before} acciones → {after} acciones",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "Pagado ",
+    "corporate_action_withholding_tax_note": "(retención del {percent}% descontada)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "La acción corporativa de origen se canceló. No se pagará el dividendo esta vez.",
+    "corporate_action_empty_ongoing_title": "No hay acciones corporativas en curso",
+    "corporate_action_empty_ended_title": "No hay acciones corporativas finalizadas",
+    "corporate_action_empty_description": "Cuando una acción estadounidense que posea tenga un split, un split inverso o un dividendo, su progreso y detalles aparecerán aquí.",
+    "corporate_action_rules_title": "Reglas de acciones corporativas",
+    "corporate_action_rules_split_title": "1. Reglas de split y split inverso",
+    "corporate_action_rules_split_content": "Antes de la apertura del mercado en la fecha ex (desde las 04:00 ET), el sistema suspende automáticamente la negociación, congela las transferencias y cancela todas las órdenes sin ejecutar. Las fracciones de acción generadas por un split inverso se liquidan automáticamente en USDT al precio de cierre anterior a la fecha ex, ya ajustado. La negociación se reanuda automáticamente cuando terminan los ajustes de cuenta y el ajuste hacia adelante de las velas.",
+    "corporate_action_rules_dividend_title": "2. Reglas de dividendo en efectivo",
+    "corporate_action_rules_dividend_content": "Si posee la acción antes de la apertura del mercado en la fecha ex-dividendo (Ex-Date), obtiene derecho al dividendo (estado: «Dividendo pendiente»). En la fecha de pago (PayDate), una vez verificados y recibidos los fondos de origen, el dividendo se abona automáticamente en USDT tras deducir la retención predeterminada del 30 %.",
+    "corporate_action_detail_title": "Detalles de la acción corporativa",
+    "corporate_action_type_split": "Split",
+    "corporate_action_type_reverse_split": "Split inverso",
+    "corporate_action_detail_split_ratio": "Proporción del split",
+    "corporate_action_detail_reverse_split_ratio": "Proporción del split inverso",
+    "corporate_action_detail_snapshot_time": "Hora de la instantánea (ET)",
+    "corporate_action_detail_shares_before": "Acciones antes del cambio",
+    "corporate_action_detail_shares_after": "Acciones después del cambio",
+    "corporate_action_detail_avg_cost_before": "Precio medio original",
+    "corporate_action_detail_avg_cost_after": "Precio medio ajustado",
+    "corporate_action_detail_ex_date_et": "Fecha ex (ET)",
+    "corporate_action_detail_suspend_window_et": "Ventana de suspensión (ET)",
+    "corporate_action_detail_whole_shares_after": "Acciones enteras tras el split inverso",
+    "corporate_action_detail_fractional_shares": "Fracciones generadas",
+    "corporate_action_detail_fractional_price": "Precio de referencia de fracciones",
+    "corporate_action_detail_fractional_amount": "Compensación por fracciones",
+    "corporate_action_detail_snapshot_shares": "Acciones de la instantánea",
+    "corporate_action_detail_gross_dividend": "Dividendo bruto",
+    "corporate_action_detail_withholding_rate": "Retención ({percent} %)",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "Pago estimado",
+    "corporate_action_detail_ex_dividend_date_et": "Fecha ex-dividendo (ET)",
+    "corporate_action_detail_pay_date_et": "Fecha de pago (ET)",
+    "corporate_action_detail_arrival_time": "Hora de acreditación",
+    "corporate_action_shares_unit": "acciones",
+    "corporate_action_filter_event_type": "Tipo de evento",
+    "corporate_action_filter_dividend": "Dividendo",
+    "corporate_action_detail_withholding_rate_unknown": "Retención"
 }

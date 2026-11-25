@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
+import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
@@ -55,17 +56,23 @@ class _FundingHistoryTabBucket {
   int loadingFilterVersion = -1;
 }
 
-/// 资金记录页状态：管理 9 个业务 Tab 的懒加载、页码/游标分页及共享时间筛选。
+/// 资金记录页状态：管理 10 个业务 Tab 的懒加载、页码/游标分页及共享时间筛选。
 /// 随页面创建和销毁，不挂到钱包常驻管理器。
 class MSXWalletNewFundingHistoryController extends GetxController {
   MSXWalletNewFundingHistoryController({
     MSXWalletRepository? repository,
+    MSXCorporateActionRepository? corporateActionRepository,
     MSXFundingHistoryTab initialTab = MSXFundingHistoryTab.overview,
     this.onLoadSettled,
   })  : _repository = repository ?? MSXWalletRepository(),
+        _corporateActionRepository =
+            corporateActionRepository ?? MSXCorporateActionRepository(),
         activeTab = initialTab.obs;
 
   final MSXWalletRepository _repository;
+
+  /// 公司行动现金流水（C-5）不属于钱包接口，单独注入，测试可替换为假仓库。
+  final MSXCorporateActionRepository _corporateActionRepository;
 
   /// 请求结束后通知页面收起对应 Tab 的下拉或上拉。页面销毁时清空，避免回调已释放控件。
   void Function(MSXNewFundingHistoryLoadResult result)? onLoadSettled;
@@ -334,6 +341,23 @@ class MSXWalletNewFundingHistoryController extends GetxController {
             MSXFundingHistoryWithdrawItem(record),
         ];
         _applyPageItems(bucket, refresh: refresh, incoming: incoming);
+        bucket.page = nextPage;
+        bucket.hasMore.value = page.hasNext;
+      } else if (tab == MSXFundingHistoryTab.corporateAction) {
+        // 公司行动 Tab：C-5 现金流水，页码分页，只列已到账记录；时间筛选以毫秒时间戳传给接口
+        final nextPage = refresh ? 1 : bucket.page + 1;
+        final page = await _corporateActionRepository.getCashFlows(
+          startTime: startMillis,
+          endTime: endMillis,
+          page: nextPage,
+        );
+        if (requestId != bucket.requestId) {
+          return _stale(tab, refresh);
+        }
+        if (page == null) {
+          return _fail(tab, refresh);
+        }
+        _applyPageItems(bucket, refresh: refresh, incoming: page.items);
         bucket.page = nextPage;
         bucket.hasMore.value = page.hasNext;
       } else if (tab == MSXFundingHistoryTab.transfer) {

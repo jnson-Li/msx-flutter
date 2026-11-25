@@ -1,4 +1,5 @@
 import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_symbol.dart';
 import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 import 'package:msx/msx_widgets/msx_stock_quote_info.dart';
@@ -73,7 +74,8 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
   final session = msxRwaSessionFromCode(live.session);
   // mainPrice 只覆盖左上角。盘前盘后摘要继续用 live 里的最新价和涨跌。
   final headlineClose = mainPrice == null ? live.close : mainPrice.close;
-  final headlineRate = mainPrice == null ? live.changeRate : mainPrice.changeRate;
+  final headlineRate =
+      mainPrice == null ? live.changeRate : mainPrice.changeRate;
   final headlineFiat = mainPrice == null ? live.fiatPrice : mainPrice.fiatPrice;
   final price = msxRwaFormatPrice(headlineClose, precision) ?? '';
   final livePrice = msxRwaFormatPrice(live.close, precision) ?? '';
@@ -170,6 +172,20 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
           ),
   );
 }
+
+/// 行情 ticker 的 `ss` 是否为停牌。只认 `HALTED`（不区分大小写、忽略首尾空白），
+/// 缺失、未知值或其他时段（休市、盘前盘后）都不算停牌，避免误禁用交易。
+bool msxRwaTickerIsHalted(String? marketSession) =>
+    marketSession?.trim().toUpperCase() == 'HALTED';
+
+/// K 线底部交易按钮是否因停牌置灰。目前只有 RWA 现货（stock）按行情 `ss` 判断，
+/// 其他市场（币币、合约、杠杆）保持原行为，不受 `ss` 影响。
+bool msxKlineTradeHalted({
+  required MSXKlineMarketType marketType,
+  required String? marketSession,
+}) =>
+    marketType == MSXKlineMarketType.stock &&
+    msxRwaTickerIsHalted(marketSession);
 
 /// 详情 `state` 使用 PRE_MARKET / POST_MARKET，时间表使用 PRE / POST。
 /// HALTED、UNKNOWN 没有独立图标，归到非交易时段。

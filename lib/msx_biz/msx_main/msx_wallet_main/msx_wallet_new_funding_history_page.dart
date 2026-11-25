@@ -9,6 +9,9 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_n
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_funding_history_orders.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_spot_bill_detail.dart';
+import 'package:msx/msx_corporate_action/msx_model/msx_corporate_action_record.dart';
+import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
+import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_record_tile.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_shared/msx_components/msx_tab_bar/msx_tabSize_indicator.dart';
@@ -26,16 +29,20 @@ typedef MSXFundingBillDetailOpener = void Function(
   required bool fromHistory,
 });
 
-/// 资金记录页面（V2）：提供 9 个横向可滑业务 Tab、胶囊时间筛选及双行四象限流水列表。
+/// 资金记录页面（V2）：提供 10 个横向可滑业务 Tab、胶囊时间筛选及双行四象限流水列表。
 class MSXWalletNewFundingHistoryPage extends StatefulWidget {
   const MSXWalletNewFundingHistoryPage({
     super.key,
     this.repository,
+    this.corporateActionRepository,
     this.initialTab = MSXFundingHistoryTab.overview,
     this.onOpenBillDetail,
   });
 
   final MSXWalletRepository? repository;
+
+  /// 公司行动现金流水仓库；为空时使用真实接口，测试可注入假仓库
+  final MSXCorporateActionRepository? corporateActionRepository;
   final MSXFundingHistoryTab initialTab;
   final MSXFundingBillDetailOpener? onOpenBillDetail;
 
@@ -68,6 +75,8 @@ class _MSXWalletNewFundingHistoryPageState
     _controller = Get.put(
       MSXWalletNewFundingHistoryController(
         repository: widget.repository,
+        corporateActionRepository: widget.corporateActionRepository,
+        // 传回退后的可见 Tab：外部传入被隐藏的 Tab（如空投）时，顶部 Tab 和加载的数据保持一致
         initialTab: initialTab,
         onLoadSettled: _onLoadSettled,
       ),
@@ -328,6 +337,10 @@ class _MSXWalletNewFundingHistoryPageState
 
   /// 将异构流水/充提/划转记录映射为统一的双行四象限视图模型并渲染列表项。
   Widget _buildHistoryItem(BuildContext context, MSXFundingHistoryItem item) {
+    // 公司行动记录：使用设计稿专属行样式（标题为「代码 - 记录类型」，金额固定为收入色）。
+    if (item is MSXCorporateActionRecord) {
+      return MSXCorporateActionRecordTile(record: item);
+    }
     if (item is MSXFundingHistoryFundItem) {
       final record = item.record;
       final l10n = context.l10n();
@@ -528,7 +541,8 @@ class _MSXWalletNewFundingHistoryPageState
     );
   }
 
-  String _depositSubtitle(BuildContext context, MSXFundingDepositRecord record) {
+  String _depositSubtitle(
+      BuildContext context, MSXFundingDepositRecord record) {
     if (record.isInternalTransfer) {
       final sender = record.address ?? record.memo;
       if (sender != null && sender.isNotEmpty) {
@@ -557,7 +571,7 @@ class _MSXWalletNewFundingHistoryPageState
         : MSXNewFundingRecordDisplay.missing;
   }
 
-  /// 顶部 9 个业务 Tab 标题本地化映射。
+  /// 顶部 10 个业务 Tab 标题本地化映射。
   String _tabTitle(BuildContext context, MSXFundingHistoryTab tab) {
     final l10n = context.l10n();
     switch (tab) {
@@ -579,6 +593,8 @@ class _MSXWalletNewFundingHistoryPageState
         return l10n.wallet_new_funding_remark_rebate;
       case MSXFundingHistoryTab.airdrop:
         return l10n.launchpad_airdrop;
+      case MSXFundingHistoryTab.corporateAction:
+        return l10n.wallet_new_funding_tab_corporate_action;
     }
   }
 

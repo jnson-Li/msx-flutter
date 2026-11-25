@@ -381,31 +381,30 @@ class MSXTabs extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: showItemLine ? underlineHeight : 0,
-                ),
-                child: Center(
-                  child: Text(
-                    item.text,
-                    key: labelKey(index),
-                    style: visual.labelStyle(labelColor),
+        // 标题 + 下划线：Stack 撑满整栏高度，文字在整栏内垂直居中，选中与否位置一致；
+        // 16×3 下划线单独叠放在栏底部，不挤占文字区域（对应设计稿的 mb-[-3px]）。
+        SizedBox(
+          height: visual.barHeight,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                item.text,
+                key: labelKey(index),
+                style: visual.labelStyle(labelColor),
+              ),
+              if (showItemLine)
+                Positioned(
+                  bottom: 0,
+                  child: Container(
+                    key: lineItemKey(index),
+                    width: underlineWidth,
+                    height: underlineHeight,
+                    color: colors.textFirst,
                   ),
                 ),
-              ),
-            ),
-            if (showItemLine)
-              Container(
-                key: lineItemKey(index),
-                width: underlineWidth,
-                height: underlineHeight,
-                color: colors.textFirst,
-              ),
-          ],
+            ],
+          ),
         ),
         if (item.dropdown || item.tag || item.hot || item.badge)
           const SizedBox(width: MSXUIConstants.spacing4),

@@ -1,6 +1,6 @@
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_record.dart';
 
-/// 资金记录页顶部的 9 个业务 Tab，顺序严格对齐 V2 设计稿。
+/// 资金记录页顶部的 10 个业务 Tab，顺序严格对齐 V2 设计稿（公司行动在空投之后）。
 enum MSXFundingHistoryTab {
   overview,
   deposit,
@@ -10,7 +10,8 @@ enum MSXFundingHistoryTab {
   preIpo,
   activityReward,
   rebate,
-  airdrop;
+  airdrop,
+  corporateAction;
 
   /// 共用 `/ex/spot/balance/fund/records` 接口时对应的 `bizScene` 参数；总览传 null。
   String? get fundRecordsBizScene {
@@ -29,6 +30,7 @@ enum MSXFundingHistoryTab {
       case MSXFundingHistoryTab.withdraw:
       case MSXFundingHistoryTab.transfer:
       case MSXFundingHistoryTab.airdrop:
+      case MSXFundingHistoryTab.corporateAction:
         return null;
     }
   }
@@ -46,11 +48,12 @@ enum MSXFundingHistoryTab {
       case MSXFundingHistoryTab.withdraw:
       case MSXFundingHistoryTab.transfer:
       case MSXFundingHistoryTab.airdrop:
+      case MSXFundingHistoryTab.corporateAction:
         return false;
     }
   }
 
-  /// 页面顶部当前可见的 8 个业务 Tab（隐藏末尾「空投」Tab）。
+  /// 页面顶部当前可见的 9 个业务 Tab：隐藏「空投」Tab，「公司行动」放在最后。
   static const List<MSXFundingHistoryTab> visibleTabs = [
     MSXFundingHistoryTab.overview,
     MSXFundingHistoryTab.deposit,
@@ -60,6 +63,7 @@ enum MSXFundingHistoryTab {
     MSXFundingHistoryTab.preIpo,
     MSXFundingHistoryTab.activityReward,
     MSXFundingHistoryTab.rebate,
+    MSXFundingHistoryTab.corporateAction,
   ];
 
   /// 若当前 Tab 处于隐藏状态（如 `airdrop`），安全回退至「总览」Tab。
@@ -86,6 +90,8 @@ enum MSXFundingHistoryTab {
         return MSXFundingHistoryTab.preIpo;
       case 'activity_reward':
         return MSXFundingHistoryTab.activityReward;
+      case 'corporate_action':
+        return MSXFundingHistoryTab.corporateAction;
       default:
         return MSXFundingHistoryTab.overview;
     }

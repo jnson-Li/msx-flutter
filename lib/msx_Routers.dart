@@ -97,6 +97,7 @@ import 'package:msx/msx_home/msx_home_login_page.dart';
 import 'package:msx/msx_home/msx_home_vajra_edit_page.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_invitation/msx_invitation_main.dart';
+import 'package:msx/msx_corporate_action/msx_corporate_action_routers.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_news_point/msx_news_point_routers.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
@@ -769,6 +770,7 @@ final GoRouter routers = GoRouter(
     ...MSXApplicationRouters.routersList,
     ...MSXWalletMainRouters.mainRouters,
     ...MSXCouponCenterRouters.routersList,
+    ...MSXCorporateActionRouters.routersList,
     ...MSXNewsPointRouters.routersList,
     ...MSXInvitationRouters.routersList,
     ...MSXRouteGenerator.generateRoutes(),

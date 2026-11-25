@@ -19,6 +19,7 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
     this.onSpot,
     this.onEarlyWarning,
     this.isEnableWarning = true,
+    this.tradeHalted = false,
   });
 
   final MSXKlineMarketType marketType;
@@ -32,6 +33,10 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
 
   /// 是否支持预警
   final bool isEnableWarning;
+
+  /// 标的停牌（行情 `ss=HALTED`）：交易按钮置灰、文案改为「暂停交易」且禁用点击。
+  /// 由调用方根据行情判断，组件只负责展示。
+  final bool tradeHalted;
 
   final VoidCallback? onBuy;
   final VoidCallback? onSell;
@@ -48,7 +53,8 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
   bool get _isEnableSpot => marketType == MSXKlineMarketType.margin && isSpot;
 
   /// 现货、RWA 现货及两类合约暂时下线预警入口，杠杆等其他入口保持原规则。
-  bool get _showEarlyWarning => isEnableWarning &&
+  bool get _showEarlyWarning =>
+      isEnableWarning &&
       marketType != MSXKlineMarketType.spot &&
       marketType != MSXKlineMarketType.stock &&
       marketType != MSXKlineMarketType.rwaFutures &&
@@ -102,11 +108,15 @@ class MSXKLineBottomActionWidget extends StatelessWidget {
                   const SizedBox(width: MSXUIConstants.spacing12),
                 ],
                 Expanded(
+                  // 交易按钮：停牌时使用设计系统禁用态，并且不再响应点击
                   child: MSXGeneralButton(
-                    label: context.l10n().home_trade,
+                    label: tradeHalted
+                        ? context.l10n().pause_trade
+                        : context.l10n().home_trade,
                     size: _actionSize,
                     expanded: true,
-                    onTap: onBuy,
+                    enabled: !tradeHalted,
+                    onTap: tradeHalted ? null : onBuy,
                   ),
                 ),
               ],

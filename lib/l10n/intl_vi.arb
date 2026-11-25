@@ -10561,5 +10561,132 @@
     "dev_tool_show_webview_area": "Hiển thị vùng WebView",
     "dev_tool_test_default_url": "Mở mặc định",
     "dev_tool_test_fixed_close_url": "Nút đóng cố định",
-    "dev_tool_open_fixed_app_bar_url": "Thanh cố định"
+    "dev_tool_open_fixed_app_bar_url": "Thanh cố định",
+    "corporate_action_split_notice": "Thông báo hành động doanh nghiệp: {company} ({symbol}) sẽ thực hiện chia tách cổ phiếu {ratio} vào {time} (giờ miền Đông Hoa Kỳ). Giao dịch sẽ bị tạm dừng trong thời gian chia tách và tất cả lệnh chưa khớp sẽ tự động bị hủy. Vui lòng chuẩn bị trước.",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "Thông báo hành động doanh nghiệp: {company} ({symbol}) sẽ thực hiện gộp cổ phiếu {ratio} vào {time} (giờ miền Đông Hoa Kỳ). Giao dịch sẽ bị tạm dừng trong thời gian gộp cổ phiếu và tất cả lệnh chưa khớp sẽ tự động bị hủy. Vui lòng chuẩn bị trước.",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "Hành động doanh nghiệp",
+    "corporate_action_record_cash_dividend": "Cổ tức tiền mặt",
+    "corporate_action_record_fractional_compensation": "Bồi thường cổ phiếu lẻ",
+    "corporate_action_type_split_ratio": "Chia tách ({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "Gộp cổ phiếu ({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "Đang thực hiện",
+    "corporate_action_status_pending_dividend": "Chờ chia cổ tức",
+    "corporate_action_status_processing": "Đang xử lý",
+    "corporate_action_field_suspend_window": "Khung giờ tạm dừng giao dịch",
+    "corporate_action_field_snapshot_shares": "Vị thế tại thời điểm chốt",
+    "corporate_action_field_dividend_per_share": "Cổ tức mỗi cổ phiếu",
+    "corporate_action_field_original_pay_date": "Ngày chi trả ban đầu",
+    "corporate_action_shares_value": "{count} cổ phiếu",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "Thay đổi vị thế: {before} cổ phiếu > {after} cổ phiếu (tự động đối soát sau khi hoàn tất)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "Dự kiến nhận: +{amount} {currency} (dự kiến về tài khoản ngày {date})",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "Dự kiến nhận: - (dự kiến về tài khoản ngày {date})",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "Đang đối soát quyết toán phía thượng nguồn. Sau khi hoàn tất, tiền sẽ tự động được ghi có.",
+    "corporate_action_status_completed": "Hoàn thành",
+    "corporate_action_status_cancelled": "Đã hủy",
+    "corporate_action_field_result": "Kết quả thay đổi",
+    "corporate_action_field_fractional_compensation": "Bồi thường cổ phiếu lẻ",
+    "corporate_action_shares_change": "{before} cổ phiếu > {after} cổ phiếu",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "Thực nhận ",
+    "corporate_action_withholding_tax_note": "(đã khấu trừ {percent}% thuế khấu trừ tại nguồn)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "Hành động doanh nghiệp từ thượng nguồn đã bị hủy. Lần này sẽ không chi trả cổ tức.",
+    "corporate_action_empty_ongoing_title": "Chưa có hành động doanh nghiệp đang diễn ra",
+    "corporate_action_empty_ended_title": "Chưa có hành động doanh nghiệp đã kết thúc",
+    "corporate_action_empty_description": "Khi cổ phiếu Mỹ bạn đang nắm giữ có chia tách, gộp cổ phiếu hoặc chia cổ tức, tiến trình và chi tiết sẽ hiển thị tại đây.",
+    "corporate_action_rules_title": "Quy tắc hành động doanh nghiệp",
+    "corporate_action_rules_split_title": "1. Quy tắc chia tách và gộp cổ phiếu",
+    "corporate_action_rules_split_content": "Trước giờ mở cửa vào ngày giao dịch không hưởng quyền (từ 04:00 giờ miền Đông Hoa Kỳ), hệ thống tự động tạm dừng giao dịch, đóng băng chuyển khoản và hủy tất cả lệnh chưa khớp. Cổ phiếu lẻ phát sinh do gộp cổ phiếu sẽ được tự động quy đổi và chi trả bằng USDT theo giá đóng cửa trước ngày không hưởng quyền sau khi điều chỉnh. Giao dịch sẽ tự động mở lại sau khi hoàn tất điều chỉnh tài khoản và điều chỉnh tiến của biểu đồ nến.",
+    "corporate_action_rules_dividend_title": "2. Quy tắc cổ tức tiền mặt",
+    "corporate_action_rules_dividend_content": "Nắm giữ cổ phiếu trước giờ mở cửa vào ngày giao dịch không hưởng quyền (Ex-Date) sẽ đủ điều kiện nhận cổ tức (trạng thái: \"Chờ chia cổ tức\"). Vào ngày chi trả (PayDate), sau khi quỹ từ thượng nguồn được đối soát và nhận đủ, cổ tức sẽ được tự động chi trả bằng USDT sau khi khấu trừ thuế khấu trừ tại nguồn mặc định 30%.",
+    "corporate_action_detail_title": "Chi tiết hành động doanh nghiệp",
+    "corporate_action_type_split": "Chia tách",
+    "corporate_action_type_reverse_split": "Gộp cổ phiếu",
+    "corporate_action_detail_split_ratio": "Tỷ lệ chia tách",
+    "corporate_action_detail_reverse_split_ratio": "Tỷ lệ gộp cổ phiếu",
+    "corporate_action_detail_snapshot_time": "Thời điểm chốt (ET)",
+    "corporate_action_detail_shares_before": "Số cổ phiếu trước thay đổi",
+    "corporate_action_detail_shares_after": "Số cổ phiếu sau thay đổi",
+    "corporate_action_detail_avg_cost_before": "Giá vốn bình quân ban đầu",
+    "corporate_action_detail_avg_cost_after": "Giá vốn bình quân sau điều chỉnh",
+    "corporate_action_detail_ex_date_et": "Ngày giao dịch không hưởng quyền (ET)",
+    "corporate_action_detail_suspend_window_et": "Khung giờ tạm dừng giao dịch (ET)",
+    "corporate_action_detail_whole_shares_after": "Cổ phiếu nguyên sau khi gộp",
+    "corporate_action_detail_fractional_shares": "Cổ phiếu lẻ phát sinh",
+    "corporate_action_detail_fractional_price": "Giá tham chiếu cổ phiếu lẻ",
+    "corporate_action_detail_fractional_amount": "Số tiền bồi thường cổ phiếu lẻ",
+    "corporate_action_detail_snapshot_shares": "Số cổ phiếu tại thời điểm chốt",
+    "corporate_action_detail_gross_dividend": "Cổ tức trước thuế",
+    "corporate_action_detail_withholding_rate": "Thuế khấu trừ tại nguồn ({percent}%)",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "Số tiền dự kiến nhận",
+    "corporate_action_detail_ex_dividend_date_et": "Ngày không hưởng quyền cổ tức (ET)",
+    "corporate_action_detail_pay_date_et": "Ngày chi trả (ET)",
+    "corporate_action_detail_arrival_time": "Thời gian ghi có",
+    "corporate_action_shares_unit": "cổ phiếu",
+    "corporate_action_filter_event_type": "Loại sự kiện",
+    "corporate_action_filter_dividend": "Cổ tức",
+    "corporate_action_detail_withholding_rate_unknown": "Thuế khấu trừ tại nguồn"
 }

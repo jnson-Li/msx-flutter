@@ -10561,5 +10561,132 @@
     "dev_tool_show_webview_area": "Tampilkan area WebView",
     "dev_tool_test_default_url": "Buka biasa",
     "dev_tool_test_fixed_close_url": "Tutup tetap",
-    "dev_tool_open_fixed_app_bar_url": "Bilah tetap"
+    "dev_tool_open_fixed_app_bar_url": "Bilah tetap",
+    "corporate_action_split_notice": "Pemberitahuan aksi korporasi: {company} ({symbol}) akan melaksanakan pemecahan saham {ratio} pada {time} (waktu AS bagian timur). Perdagangan akan dihentikan sementara selama pemecahan saham, dan semua order yang belum terisi akan dibatalkan otomatis. Mohon bersiap lebih awal.",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "Pemberitahuan aksi korporasi: {company} ({symbol}) akan melaksanakan penggabungan saham {ratio} pada {time} (waktu AS bagian timur). Perdagangan akan dihentikan sementara selama penggabungan saham, dan semua order yang belum terisi akan dibatalkan otomatis. Mohon bersiap lebih awal.",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "Aksi korporasi",
+    "corporate_action_record_cash_dividend": "Dividen tunai",
+    "corporate_action_record_fractional_compensation": "Kompensasi saham pecahan",
+    "corporate_action_type_split_ratio": "Pemecahan saham ({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "Penggabungan saham ({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "Sedang berjalan",
+    "corporate_action_status_pending_dividend": "Dividen tertunda",
+    "corporate_action_status_processing": "Diproses",
+    "corporate_action_field_suspend_window": "Jendela penghentian perdagangan",
+    "corporate_action_field_snapshot_shares": "Kepemilikan snapshot",
+    "corporate_action_field_dividend_per_share": "Dividen per saham",
+    "corporate_action_field_original_pay_date": "Tanggal pembayaran semula",
+    "corporate_action_shares_value": "{count} saham",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "Perubahan posisi: {before} saham > {after} saham (ditinjau otomatis setelah selesai)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "Perkiraan pembayaran: +{amount} {currency} (diperkirakan masuk pada {date})",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "Perkiraan pembayaran: - (diperkirakan masuk pada {date})",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "Penyelesaian dari pihak hulu sedang diverifikasi. Dana akan dikreditkan otomatis setelah selesai.",
+    "corporate_action_status_completed": "Selesai",
+    "corporate_action_status_cancelled": "Dibatalkan",
+    "corporate_action_field_result": "Hasil perubahan",
+    "corporate_action_field_fractional_compensation": "Kompensasi saham pecahan",
+    "corporate_action_shares_change": "{before} saham > {after} saham",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "Dibayarkan ",
+    "corporate_action_withholding_tax_note": "(pajak yang dipotong {percent}% sudah diperhitungkan)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "Aksi korporasi dari pihak hulu dibatalkan. Dividen tidak akan dibayarkan kali ini.",
+    "corporate_action_empty_ongoing_title": "Belum ada aksi korporasi yang sedang berjalan",
+    "corporate_action_empty_ended_title": "Belum ada aksi korporasi yang telah berakhir",
+    "corporate_action_empty_description": "Saat saham AS yang Anda miliki mengalami pemecahan saham, penggabungan saham, atau dividen, progres dan rinciannya akan tampil di sini.",
+    "corporate_action_rules_title": "Penjelasan Aturan Aksi Korporasi",
+    "corporate_action_rules_split_title": "1. Aturan pemecahan dan penggabungan saham",
+    "corporate_action_rules_split_content": "Sebelum pasar dibuka pada tanggal ex (mulai 04:00 ET), sistem otomatis menghentikan perdagangan, membekukan transfer, dan membatalkan semua order yang belum terisi. Saham pecahan hasil penggabungan saham diselesaikan otomatis dalam USDT berdasarkan harga penutupan sebelum tanggal ex setelah disesuaikan. Perdagangan dilanjutkan otomatis setelah penyesuaian akun dan penyesuaian maju K-line selesai.",
+    "corporate_action_rules_dividend_title": "2. Aturan dividen tunai",
+    "corporate_action_rules_dividend_content": "Memegang saham sebelum pasar dibuka pada tanggal ex-dividen (Ex-Date) membuat Anda berhak menerima dividen (status: \"Dividen tertunda\"). Pada tanggal pembayaran (PayDate), setelah dana dari pihak hulu diverifikasi dan diterima, dividen dibayarkan otomatis dalam USDT setelah dipotong pajak sebesar 30% (tarif default).",
+    "corporate_action_detail_title": "Detail Aksi Korporasi",
+    "corporate_action_type_split": "Pemecahan saham",
+    "corporate_action_type_reverse_split": "Penggabungan saham",
+    "corporate_action_detail_split_ratio": "Rasio pemecahan",
+    "corporate_action_detail_reverse_split_ratio": "Rasio penggabungan",
+    "corporate_action_detail_snapshot_time": "Waktu snapshot (ET)",
+    "corporate_action_detail_shares_before": "Jumlah saham sebelum perubahan",
+    "corporate_action_detail_shares_after": "Jumlah saham setelah perubahan",
+    "corporate_action_detail_avg_cost_before": "Harga rata-rata awal",
+    "corporate_action_detail_avg_cost_after": "Harga rata-rata setelah penyesuaian",
+    "corporate_action_detail_ex_date_et": "Tanggal ex (ET)",
+    "corporate_action_detail_suspend_window_et": "Jendela penghentian perdagangan (ET)",
+    "corporate_action_detail_whole_shares_after": "Saham utuh setelah penggabungan",
+    "corporate_action_detail_fractional_shares": "Saham pecahan yang timbul",
+    "corporate_action_detail_fractional_price": "Harga acuan saham pecahan",
+    "corporate_action_detail_fractional_amount": "Jumlah kompensasi saham pecahan",
+    "corporate_action_detail_snapshot_shares": "Jumlah saham snapshot",
+    "corporate_action_detail_gross_dividend": "Dividen kotor",
+    "corporate_action_detail_withholding_rate": "Pajak yang dipotong ({percent}%)",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "Perkiraan pembayaran",
+    "corporate_action_detail_ex_dividend_date_et": "Tanggal ex-dividen (ET)",
+    "corporate_action_detail_pay_date_et": "Tanggal pembayaran (ET)",
+    "corporate_action_detail_arrival_time": "Waktu masuk dana",
+    "corporate_action_shares_unit": "saham",
+    "corporate_action_filter_event_type": "Jenis peristiwa",
+    "corporate_action_filter_dividend": "Dividen",
+    "corporate_action_detail_withholding_rate_unknown": "Pajak yang dipotong"
 }

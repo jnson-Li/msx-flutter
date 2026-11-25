@@ -565,6 +565,37 @@ void main() {
     );
   });
 
+  testWidgets('传入已隐藏的空投 Tab 时回退总览，且顶部有公司行动', (tester) async {
+    MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
+      ..userId = 1
+      ..token = 'mock-token';
+    final repository = _MockHistoryPageRepository();
+
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletNewFundingHistoryPage(
+          repository: repository,
+          initialTab: MSXFundingHistoryTab.airdrop,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // 顶部 Tab 回退到总览；控制器当前 Tab 不能停留在已隐藏的空投上，
+    // 否则顶部显示总览、加载的却是空投数据
+    final controller = Get.find<MSXWalletNewFundingHistoryController>();
+    expect(controller.activeTab.value, MSXFundingHistoryTab.overview);
+    expect(repository.airdropCalls, 0);
+    // 公司行动在可见 Tab 里，顶部能看到它
+    expect(find.widgetWithText(Tab, '公司行动'), findsOneWidget);
+    expect(find.widgetWithText(Tab, '空投'), findsNothing);
+  });
+
   testWidgets('活动奖励右下角固定展示盲盒并覆盖 11 语种本地化文案', (tester) async {
     MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel()
       ..userId = 1

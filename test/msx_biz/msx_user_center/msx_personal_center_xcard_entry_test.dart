@@ -17,10 +17,15 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 
+import '../../msx_corporate_action/msx_corporate_action_fake_repository.dart';
 import 'personal_center_security_fixture.dart';
 
 class _PersonalCenterWithoutNetwork extends MSXPersonalCenterPage {
-  const _PersonalCenterWithoutNetwork({super.securityState});
+  // 个人中心进入时会请求 C-3 角标，统一注入不联网的假仓库
+  _PersonalCenterWithoutNetwork({super.securityState})
+      : super(
+            corporateActionRepository:
+                MSXCorporateActionFakeSummaryRepository());
 
   @override
   MSXPersonalCenterPageState createState() => _PersonalCenterState();

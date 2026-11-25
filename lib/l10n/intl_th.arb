@@ -10561,5 +10561,132 @@
     "dev_tool_show_webview_area": "แสดงพื้นที่ WebView",
     "dev_tool_test_default_url": "เปิดตามปกติ",
     "dev_tool_test_fixed_close_url": "ปุ่มปิดคงที่",
-    "dev_tool_open_fixed_app_bar_url": "แถบนำทางคงที่"
+    "dev_tool_open_fixed_app_bar_url": "แถบนำทางคงที่",
+    "corporate_action_split_notice": "การแจ้งเตือนการดำเนินการของบริษัท: {company} ({symbol}) จะดำเนินการแตกพาร์หุ้น {ratio} ในเวลา {time} (เวลาตะวันออกของสหรัฐฯ) การซื้อขายจะถูกระงับระหว่างการแตกพาร์ และคำสั่งที่ยังไม่ถูกจับคู่ทั้งหมดจะถูกยกเลิกโดยอัตโนมัติ โปรดเตรียมการล่วงหน้า",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "การแจ้งเตือนการดำเนินการของบริษัท: {company} ({symbol}) จะดำเนินการรวมหุ้น {ratio} ในเวลา {time} (เวลาตะวันออกของสหรัฐฯ) การซื้อขายจะถูกระงับระหว่างการรวมหุ้น และคำสั่งที่ยังไม่ถูกจับคู่ทั้งหมดจะถูกยกเลิกโดยอัตโนมัติ โปรดเตรียมการล่วงหน้า",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "การดำเนินการของบริษัท",
+    "corporate_action_record_cash_dividend": "เงินปันผลเป็นเงินสด",
+    "corporate_action_record_fractional_compensation": "ค่าชดเชยหุ้นเศษ",
+    "corporate_action_type_split_ratio": "แตกพาร์ ({ratio})",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "รวมหุ้น ({ratio})",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "กำลังดำเนินการ",
+    "corporate_action_status_pending_dividend": "รอจ่ายเงินปันผล",
+    "corporate_action_status_processing": "กำลังประมวลผล",
+    "corporate_action_field_suspend_window": "ช่วงเวลาระงับการซื้อขาย",
+    "corporate_action_field_snapshot_shares": "จำนวนหุ้นตามสแนปช็อต",
+    "corporate_action_field_dividend_per_share": "เงินปันผลต่อหุ้น",
+    "corporate_action_field_original_pay_date": "วันจ่ายเงินปันผลเดิม",
+    "corporate_action_shares_value": "{count} หุ้น",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "การเปลี่ยนแปลงสถานะ: {before} หุ้น > {after} หุ้น (ตรวจสอบอัตโนมัติเมื่อเสร็จสิ้น)",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "ยอดที่คาดว่าจะได้รับ: +{amount} {currency} (คาดว่าจะเข้าบัญชีวันที่ {date})",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "ยอดที่คาดว่าจะได้รับ: - (คาดว่าจะเข้าบัญชีวันที่ {date})",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "กำลังตรวจสอบการชำระบัญชีจากต้นทาง เมื่อเสร็จสิ้นระบบจะโอนเข้าบัญชีโดยอัตโนมัติ",
+    "corporate_action_status_completed": "เสร็จสิ้น",
+    "corporate_action_status_cancelled": "ยกเลิกแล้ว",
+    "corporate_action_field_result": "ผลการเปลี่ยนแปลง",
+    "corporate_action_field_fractional_compensation": "ค่าชดเชยหุ้นเศษ",
+    "corporate_action_shares_change": "{before} หุ้น > {after} หุ้น",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "จ่ายจริง ",
+    "corporate_action_withholding_tax_note": "(หักภาษี ณ ที่จ่าย {percent}% แล้ว)",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "การดำเนินการของบริษัทจากต้นทางถูกยกเลิก จะไม่มีการจ่ายเงินปันผลในครั้งนี้",
+    "corporate_action_empty_ongoing_title": "ยังไม่มีการดำเนินการของบริษัทที่กำลังดำเนินอยู่",
+    "corporate_action_empty_ended_title": "ยังไม่มีการดำเนินการของบริษัทที่สิ้นสุดแล้ว",
+    "corporate_action_empty_description": "เมื่อหุ้นสหรัฐฯ ที่คุณถืออยู่มีการแตกพาร์ รวมหุ้น หรือจ่ายเงินปันผล ความคืบหน้าและรายละเอียดจะแสดงที่นี่",
+    "corporate_action_rules_title": "คำอธิบายกฎการดำเนินการของบริษัท",
+    "corporate_action_rules_split_title": "1. กฎการแตกพาร์และการรวมหุ้น",
+    "corporate_action_rules_split_content": "ก่อนตลาดเปิดในวันขึ้นเครื่องหมาย XR (ตั้งแต่ 04:00 ตามเวลาตะวันออกของสหรัฐฯ) ระบบจะระงับการซื้อขาย อายัดการโอน และยกเลิกคำสั่งที่ยังไม่ถูกจับคู่ทั้งหมดโดยอัตโนมัติ หุ้นเศษที่เกิดจากการรวมหุ้นจะถูกชำระเป็น USDT โดยอัตโนมัติตามราคาปิดก่อนวันขึ้นเครื่องหมายที่ปรับแล้ว เมื่อการปรับบัญชีและการปรับย้อนหลังของแท่งเทียนเสร็จสิ้น การซื้อขายจะกลับมาเปิดโดยอัตโนมัติ",
+    "corporate_action_rules_dividend_title": "2. กฎการจ่ายเงินปันผลเป็นเงินสด",
+    "corporate_action_rules_dividend_content": "การถือหุ้นก่อนตลาดเปิดในวันขึ้นเครื่องหมาย XD (Ex-Date) ทำให้คุณมีสิทธิ์ได้รับเงินปันผล (สถานะ: \"รอจ่ายเงินปันผล\") ในวันจ่ายเงินปันผล (PayDate) เมื่อตรวจสอบและได้รับเงินจากต้นทางแล้ว ระบบจะหักภาษี ณ ที่จ่ายตามอัตราเริ่มต้น 30% และจ่ายเป็น USDT โดยอัตโนมัติ",
+    "corporate_action_detail_title": "รายละเอียดการดำเนินการของบริษัท",
+    "corporate_action_type_split": "แตกพาร์",
+    "corporate_action_type_reverse_split": "รวมหุ้น",
+    "corporate_action_detail_split_ratio": "อัตราการแตกพาร์",
+    "corporate_action_detail_reverse_split_ratio": "อัตราการรวมหุ้น",
+    "corporate_action_detail_snapshot_time": "เวลาสแนปช็อต (ET)",
+    "corporate_action_detail_shares_before": "จำนวนหุ้นก่อนเปลี่ยนแปลง",
+    "corporate_action_detail_shares_after": "จำนวนหุ้นหลังเปลี่ยนแปลง",
+    "corporate_action_detail_avg_cost_before": "ต้นทุนเฉลี่ยเดิม",
+    "corporate_action_detail_avg_cost_after": "ต้นทุนเฉลี่ยหลังปรับ",
+    "corporate_action_detail_ex_date_et": "วันขึ้นเครื่องหมาย XR (ET)",
+    "corporate_action_detail_suspend_window_et": "ช่วงเวลาระงับการซื้อขาย (ET)",
+    "corporate_action_detail_whole_shares_after": "หุ้นเต็มหน่วยหลังรวมหุ้น",
+    "corporate_action_detail_fractional_shares": "หุ้นเศษที่เกิดขึ้น",
+    "corporate_action_detail_fractional_price": "ราคาอ้างอิงหุ้นเศษ",
+    "corporate_action_detail_fractional_amount": "จำนวนเงินชดเชยหุ้นเศษ",
+    "corporate_action_detail_snapshot_shares": "จำนวนหุ้นตามสแนปช็อต",
+    "corporate_action_detail_gross_dividend": "เงินปันผลก่อนหักภาษี",
+    "corporate_action_detail_withholding_rate": "ภาษี ณ ที่จ่าย ({percent}%)",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "ยอดที่คาดว่าจะได้รับ",
+    "corporate_action_detail_ex_dividend_date_et": "วันขึ้นเครื่องหมาย XD (ET)",
+    "corporate_action_detail_pay_date_et": "วันจ่ายเงินปันผล (ET)",
+    "corporate_action_detail_arrival_time": "เวลาเงินเข้าบัญชี",
+    "corporate_action_shares_unit": "หุ้น",
+    "corporate_action_filter_event_type": "ประเภทเหตุการณ์",
+    "corporate_action_filter_dividend": "เงินปันผล",
+    "corporate_action_detail_withholding_rate_unknown": "ภาษี ณ ที่จ่าย"
 }

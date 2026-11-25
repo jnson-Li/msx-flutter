@@ -10547,5 +10547,132 @@
     "dev_tool_show_webview_area": "顯示 WebView 區域",
     "dev_tool_test_default_url": "預設開啟",
     "dev_tool_test_fixed_close_url": "固定關閉按鈕",
-    "dev_tool_open_fixed_app_bar_url": "固定導覽列"
+    "dev_tool_open_fixed_app_bar_url": "固定導覽列",
+    "corporate_action_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間{time} 執行 {ratio} 拆股。拆股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
+    "@corporate_action_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_reverse_split_notice": "公司行動提醒：{company}（{symbol}）將於美東時間{time} 執行 {ratio} 合股。合股期間將暫停交易，屆時所有未成交掛單將自動撤銷，請您提前做好安排。",
+    "@corporate_action_reverse_split_notice": {
+        "placeholders": {
+            "company": {"type": "String"},
+            "symbol": {"type": "String"},
+            "time": {"type": "String"},
+            "ratio": {"type": "String"}
+        }
+    },
+    "wallet_new_funding_tab_corporate_action": "公司行動",
+    "corporate_action_record_cash_dividend": "現金派息",
+    "corporate_action_record_fractional_compensation": "碎股補償",
+    "corporate_action_type_split_ratio": "拆股（{ratio}）",
+    "@corporate_action_type_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_type_reverse_split_ratio": "合股（{ratio}）",
+    "@corporate_action_type_reverse_split_ratio": {
+        "placeholders": {
+            "ratio": {"type": "String"}
+        }
+    },
+    "corporate_action_status_executing": "執行中",
+    "corporate_action_status_pending_dividend": "待派息",
+    "corporate_action_status_processing": "處理中",
+    "corporate_action_field_suspend_window": "停牌窗口",
+    "corporate_action_field_snapshot_shares": "快照持倉",
+    "corporate_action_field_dividend_per_share": "每股派息",
+    "corporate_action_field_original_pay_date": "原定派息日",
+    "corporate_action_shares_value": "{count}股",
+    "@corporate_action_shares_value": {
+        "placeholders": {
+            "count": {"type": "String"}
+        }
+    },
+    "corporate_action_note_position_change": "持倉變動：{before}股>{after}股（完成後自動覆盤）",
+    "@corporate_action_note_position_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout": "預計實發：+{amount} {currency}（預計{date}到帳）",
+    "@corporate_action_note_expected_payout": {
+        "placeholders": {
+            "amount": {"type": "String"},
+            "currency": {"type": "String"},
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_expected_payout_no_amount": "預計實發：-（預計{date}到帳）",
+    "@corporate_action_note_expected_payout_no_amount": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "corporate_action_note_upstream_checking": "上游結算核對中，完成後將自動到帳",
+    "corporate_action_status_completed": "已完成",
+    "corporate_action_status_cancelled": "已取消",
+    "corporate_action_field_result": "變動結果",
+    "corporate_action_field_fractional_compensation": "碎股補償",
+    "corporate_action_shares_change": "{before}股>{after}股",
+    "@corporate_action_shares_change": {
+        "placeholders": {
+            "after": {"type": "String"},
+            "before": {"type": "String"}
+        }
+    },
+    "corporate_action_actual_payout_label": "實發",
+    "corporate_action_withholding_tax_note": "（已扣{percent}%預扣稅）",
+    "@corporate_action_withholding_tax_note": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_cancel_note_upstream": "上游公司行動取消，本次不再派發",
+    "corporate_action_empty_ongoing_title": "暫無進行中的公司行動",
+    "corporate_action_empty_ended_title": "暫無已結束的公司行動",
+    "corporate_action_empty_description": "當您持有的美股發生拆股、合股或派息時，將在此展示進度與明細",
+    "corporate_action_rules_title": "公司規則說明",
+    "corporate_action_rules_split_title": "1.拆股與合股規則",
+    "corporate_action_rules_split_content": "美東時間除權日盤前（04:00起）系統將自動停牌、凍結劃轉並撤銷未成交掛單；合股產生的零碎股將按除權前收盤折算價自動結算為USDT 發放；調帳及K 線前復權完成後自動恢復交易。",
+    "corporate_action_rules_dividend_title": "2.現金派息規則",
+    "corporate_action_rules_dividend_content": "除權日（Ex-Date）盤前持有股票即可獲得派息資格（狀態為「待派息」）；派息日（PayDate）上游資金核對到帳後，按 30% 預設預扣稅率扣稅並自動發放 USDT。",
+    "corporate_action_detail_title": "公司行動詳情",
+    "corporate_action_type_split": "拆股",
+    "corporate_action_type_reverse_split": "合股",
+    "corporate_action_detail_split_ratio": "拆股比例",
+    "corporate_action_detail_reverse_split_ratio": "合股比例",
+    "corporate_action_detail_snapshot_time": "快照時間（ET）",
+    "corporate_action_detail_shares_before": "變動前股數",
+    "corporate_action_detail_shares_after": "變動後股數",
+    "corporate_action_detail_avg_cost_before": "原持倉均價",
+    "corporate_action_detail_avg_cost_after": "調整後均價",
+    "corporate_action_detail_ex_date_et": "除權除息日（ET）",
+    "corporate_action_detail_suspend_window_et": "停牌窗口（ET）",
+    "corporate_action_detail_whole_shares_after": "合股後整股",
+    "corporate_action_detail_fractional_shares": "產生碎股",
+    "corporate_action_detail_fractional_price": "碎股參考價",
+    "corporate_action_detail_fractional_amount": "碎股補償金額",
+    "corporate_action_detail_snapshot_shares": "快照股數",
+    "corporate_action_detail_gross_dividend": "應得毛額",
+    "corporate_action_detail_withholding_rate": "預扣稅率（{percent}%）",
+    "@corporate_action_detail_withholding_rate": {
+        "placeholders": {
+            "percent": {"type": "String"}
+        }
+    },
+    "corporate_action_detail_expected_payout": "預計實發金額",
+    "corporate_action_detail_ex_dividend_date_et": "除權日（ET）",
+    "corporate_action_detail_pay_date_et": "派息日（ET）",
+    "corporate_action_detail_arrival_time": "到帳時間",
+    "corporate_action_shares_unit": "股",
+    "corporate_action_filter_event_type": "事件類型",
+    "corporate_action_filter_dividend": "派息",
+    "corporate_action_detail_withholding_rate_unknown": "預扣稅率"
 }
