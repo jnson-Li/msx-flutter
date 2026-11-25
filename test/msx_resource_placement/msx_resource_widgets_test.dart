@@ -480,6 +480,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 850));
       await tester.pump(const Duration(milliseconds: 250));
 
+      // 拖至左侧并吸边，向外滑隐藏；滚动结束不应恢复手动隐藏。
+      await tester.drag(expandedBall, const Offset(-700, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(expandedBall).dx, lessThan(40));
+      await tester.drag(expandedBall, const Offset(-80, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey<String>('vertical_list')),
+        const Offset(0, -100),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final hidden = tester.widget<IgnorePointer>(
+        find.ancestor(of: collapsedHandle, matching: find.byType(IgnorePointer)).first,
+      );
+      expect(hidden.ignoring, isFalse);
+      await tester.fling(collapsedHandle, const Offset(80, 0), 500);
+      await tester.pumpAndSettle();
+      expect(routedUrls.length, 1);
+
       // 5. 点击右上角关闭按钮关闭悬浮球 #51：立即顺位递补展示 #52（点击跳转到 ETHUSDT 合约）
       await tester.tap(
         find.byKey(const ValueKey<String>('msx_floating_close_button')),

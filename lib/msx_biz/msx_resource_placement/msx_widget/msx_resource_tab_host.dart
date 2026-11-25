@@ -95,6 +95,10 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
   MSXResourceViewer _latestViewer = MSXResourceViewer.guest;
   MSXFloatingResource? _activeFloating;
   bool _isCollapsed = false;
+  bool _manuallyCollapsed = false;
+  bool _onLeft = false;
+  Offset? _floatingPosition;
+  Offset _dragDistance = Offset.zero;
   bool _hasCompletedInitialSettle = false;
   bool _isRouteCurrent = true;
   late bool _lastEffectiveActive = _isEffectivelyActive;
@@ -227,7 +231,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
     if (!wasActive && nowActive) {
       // 用户切换回当前 Tab 或从子页面返回当前 Tab：立即恢复悬浮球为展开态，按最小强刷间隔与冷却到期条件重拉最新资源并评估弹窗
       _cancelAutoExpandTimer();
-      if (_isCollapsed) {
+      if (_isCollapsed && !_manuallyCollapsed) {
         setState(() {
           _isCollapsed = false;
         });
@@ -513,6 +517,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
         _activeFloating = nextFloating;
         if (nextFloating == null) {
           _isCollapsed = false;
+          _manuallyCollapsed = false;
         }
       });
     }
@@ -549,9 +554,9 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
 
   void _scheduleAutoExpand() {
     _cancelAutoExpandTimer();
-    if (!_isCollapsed) return;
+    if (!_isCollapsed || _manuallyCollapsed) return;
     _autoExpandTimer = Timer(widget.scrollIdleExpandDelay, () {
-      if (!mounted || !_isCollapsed) return;
+      if (!mounted || !_isCollapsed || _manuallyCollapsed) return;
       setState(() {
         _isCollapsed = false;
       });
@@ -583,6 +588,7 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
 
   void _handleExpandFloating() {
     _cancelAutoExpandTimer();
+    _manuallyCollapsed = false;
     if (_isCollapsed) {
       setState(() {
         _isCollapsed = false;
@@ -639,6 +645,10 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
     final language = _resolveLanguage(context);
 
     // Tab 宿主叠加层：底层包裹纵向滚动监听器承载原业务页面，顶层在右下角距底部导航栏 16pt 处悬浮渲染资源球
+    return LayoutBuilder(builder: (context, constraints) {
+    final maxX = (constraints.maxWidth - 80).clamp(0.0, double.infinity);
+    final maxY = (constraints.maxHeight - 80).clamp(0.0, double.infinity);
+    final position = _floatingPosition ?? Offset(maxX, (maxY - 16).clamp(0.0, maxY));
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
@@ -648,11 +658,38 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
         ),
         if (floating != null)
           Positioned(
-            right: 0,
-            bottom: 16,
+            left: position.dx.clamp(0.0, maxX),
+            top: position.dy.clamp(0.0, maxY),
             child: MSXFloatingResourceWindow(
               floating: floating,
               collapsed: _isCollapsed,
+              onLeft: _onLeft,
+              onPanUpdate: (details) {
+                _cancelAutoExpandTimer();
+                _dragDistance += details.delta;
+                setState(() {
+                  _floatingPosition = Offset(
+                    (position.dx + details.delta.dx).clamp(0.0, maxX),
+                    (position.dy + details.delta.dy).clamp(0.0, maxY),
+                  );
+                });
+              },
+              onPanEnd: (details) {
+                final current = _floatingPosition ?? position;
+                final outward = (_onLeft ? -_dragDistance.dx : _dragDistance.dx) > 30 &&
+                    _dragDistance.dx.abs() > _dragDistance.dy.abs() &&
+                    (_onLeft ? current.dx <= 0 : current.dx >= maxX);
+                setState(() {
+                  if (outward) {
+                    _manuallyCollapsed = true;
+                    _isCollapsed = true;
+                  } else {
+                    _onLeft = current.dx < maxX / 2;
+                  }
+                  _floatingPosition = Offset(_onLeft ? 0 : maxX, current.dy);
+                  _dragDistance = Offset.zero;
+                });
+              },
               isDark: isDark,
               language: language,
               imageProviderBuilder: widget.imageProviderBuilder,
@@ -671,5 +708,6 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
           ),
       ],
     );
+    });
   }
 }

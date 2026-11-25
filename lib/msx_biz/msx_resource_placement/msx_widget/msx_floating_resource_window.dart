@@ -14,6 +14,9 @@ class MSXFloatingResourceWindow extends StatelessWidget {
   final MSXFloatingResource floating;
   final bool collapsed;
   final bool isDark;
+  final bool onLeft;
+  final GestureDragUpdateCallback? onPanUpdate;
+  final GestureDragEndCallback? onPanEnd;
   final String? language;
   final ValueChanged<String> onOpenUrl;
   final ValueChanged<String> onClose;
@@ -25,6 +28,9 @@ class MSXFloatingResourceWindow extends StatelessWidget {
     required this.floating,
     required this.collapsed,
     required this.isDark,
+    this.onLeft = false,
+    this.onPanUpdate,
+    this.onPanEnd,
     required this.language,
     required this.onOpenUrl,
     required this.onClose,
@@ -49,14 +55,14 @@ class MSXFloatingResourceWindow extends StatelessWidget {
       height: 80,
       child: Stack(
         clipBehavior: Clip.none,
-        alignment: Alignment.bottomRight,
+        alignment: onLeft ? Alignment.bottomLeft : Alignment.bottomRight,
         children: <Widget>[
           // 展开态：58x58 无圆角裁切浮窗图标 + 右上角独立关闭按钮，距右侧屏幕边缘 12pt；
           // 外层 SizedBox(68x80) 完整包含右上角 28x28 关闭按钮热区，避免 Stack 越界区域点击失效
           IgnorePointer(
             ignoring: collapsed,
             child: AnimatedSlide(
-              offset: collapsed ? const Offset(0.75, 0) : Offset.zero,
+              offset: collapsed ? Offset(onLeft ? -0.75 : 0.75, 0) : Offset.zero,
               duration: animationDuration,
               curve: Curves.easeOutQuad,
               child: AnimatedOpacity(
@@ -64,7 +70,7 @@ class MSXFloatingResourceWindow extends StatelessWidget {
                 duration: animationDuration,
                 curve: Curves.easeOutQuad,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: EdgeInsets.only(left: onLeft ? 12 : 0, right: onLeft ? 0 : 12),
                   child: SizedBox(
                     width: 68,
                     height: 80,
@@ -72,13 +78,15 @@ class MSXFloatingResourceWindow extends StatelessWidget {
                       clipBehavior: Clip.none,
                       children: <Widget>[
                         Positioned(
-                          left: 0,
+                          left: onLeft ? 10 : 0,
                           bottom: 0,
                           child: GestureDetector(
                             key: const ValueKey<String>(
                               'msx_floating_expanded_ball',
                             ),
                             behavior: HitTestBehavior.opaque,
+                            onPanUpdate: onPanUpdate,
+                            onPanEnd: onPanEnd,
                             onTap: () {
                               if (floating.appUrl.trim().isNotEmpty) {
                                 onOpenUrl(floating.appUrl);
@@ -125,7 +133,7 @@ class MSXFloatingResourceWindow extends StatelessWidget {
           IgnorePointer(
             ignoring: !collapsed,
             child: AnimatedSlide(
-              offset: collapsed ? Offset.zero : const Offset(1.0, 0),
+              offset: collapsed ? Offset.zero : Offset(onLeft ? -1.0 : 1.0, 0),
               duration: animationDuration,
               curve: Curves.easeOutQuad,
               child: AnimatedOpacity(
@@ -138,19 +146,23 @@ class MSXFloatingResourceWindow extends StatelessWidget {
                   ),
                   behavior: HitTestBehavior.opaque,
                   onTap: onExpand,
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (onLeft ? velocity > 0 : velocity < 0) onExpand();
+                  },
                   child: SizedBox(
                     width: 24,
                     height: 58,
                     child: Align(
-                      alignment: Alignment.centerRight,
+                      alignment: onLeft ? Alignment.centerLeft : Alignment.centerRight,
                       child: Container(
                         width: 8,
                         height: 58,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF383838),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(8),
-                            bottomLeft: Radius.circular(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF383838),
+                          borderRadius: BorderRadius.horizontal(
+                            left: Radius.circular(onLeft ? 0 : 8),
+                            right: Radius.circular(onLeft ? 8 : 0),
                           ),
                         ),
                       ),

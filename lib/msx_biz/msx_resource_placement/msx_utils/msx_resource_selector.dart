@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:msx/msx_biz/msx_resource_placement/msx_model/msx_resource_placement_model.dart';
 
 const int _kMinuteMs = 60 * 1000;
@@ -725,7 +726,7 @@ MSXResourceDisplayState pruneDisplayStateForPage({
   return state.copyWith(cycleShownIds: nextCycles);
 }
 
-/// 标记悬浮球已被当前用户主动关闭，记录关闭时间戳以支持 8 小时后重新露出
+/// 标记悬浮球已被当前用户主动关闭，记录关闭时间戳以支持冷却结束后重新露出
 MSXResourceDisplayState markFloatingClosed({
   required MSXResourceDisplayState state,
   required String floatingId,
@@ -750,24 +751,51 @@ MSXResourceDisplayState markFloatingClosed({
   );
 }
 
-/// 判断悬浮球是否仍处于主动关闭后的 8 小时冷却隐藏期：
-/// 1. 若记录了关闭时间戳 floatingClosedAt，则在 8 小时（kFloatingCloseCooldownMs）内返回 true，满 8 小时后自动放行重现；
+/// 解析悬浮球关闭冷却时长：
+/// 1. 显式 overrideMs（单测/注入）优先；
+/// 2. 非商店包且 Debug/DevTool 时，`--dart-define=MSX_FLOATING_CLOSE_COOLDOWN_MS` 可覆盖；
+/// 3. Debug 默认 10 分钟；其余场景固定正式 8 小时。
+int resolveFloatingCloseCooldownMs({int? overrideMs}) {
+  if (overrideMs != null && overrideMs > 0) return overrideMs;
+
+  const definedMs = int.fromEnvironment(
+    'MSX_FLOATING_CLOSE_COOLDOWN_MS',
+    defaultValue: 0,
+  );
+  const enableDevTool =
+      bool.fromEnvironment('ENABLE_DEVTOOL', defaultValue: false);
+  const isStorePackage =
+      String.fromEnvironment('MSX_PACKAGE_PURPOSE', defaultValue: '') ==
+          'store';
+  if (definedMs > 0 && (kDebugMode || enableDevTool) && !isStorePackage) {
+    return definedMs;
+  }
+
+  if (kDebugMode) return kFloatingCloseCooldownDebugMs;
+  return kFloatingCloseCooldownMs;
+}
+
+/// 判断悬浮球是否仍处于主动关闭后的冷却隐藏期：
+/// 1. 若记录了关闭时间戳 floatingClosedAt，则在有效冷却时长内返回 true，结束后自动放行重现；
 /// 2. 若仅存在旧版无时间戳的布尔标记 floatingClosed[id]=true，则兼容保持关闭；
 /// 3. 设备时钟回拨（closedAt > nowMs）时自愈放行。
 bool isFloatingClosedCoolingDown({
   required String floatingId,
   required MSXResourceDisplayState state,
   required int nowMs,
+  int? cooldownMs,
 }) {
   final closedAt = state.floatingClosedAt[floatingId];
   if (closedAt != null && closedAt > 0) {
     if (closedAt > nowMs) return false;
-    return (nowMs - closedAt) < kFloatingCloseCooldownMs;
+    final effectiveCooldownMs =
+        resolveFloatingCloseCooldownMs(overrideMs: cooldownMs);
+    return (nowMs - closedAt) < effectiveCooldownMs;
   }
   return state.floatingClosed[floatingId] == true;
 }
 
-/// 选出当前 Tab 要展示的唯一悬浮球：过滤页面/时间/用户/8小时关闭冷却与无图标项后按 sort 升序取首项
+/// 选出当前 Tab 要展示的唯一悬浮球：过滤页面/时间/用户/关闭冷却与无图标项后按 sort 升序取首项
 MSXFloatingResource? selectFloatingForPage({
   required List<MSXFloatingResource> floatings,
   required MSXResourcePage page,
@@ -776,6 +804,7 @@ MSXFloatingResource? selectFloatingForPage({
   required int nowMs,
   required bool isDark,
   required String? language,
+  int? cooldownMs,
 }) {
   final candidates = floatings.where((item) {
     if (item.id.isEmpty) return false;
@@ -783,6 +812,7 @@ MSXFloatingResource? selectFloatingForPage({
       floatingId: item.id,
       state: state,
       nowMs: nowMs,
+      cooldownMs: cooldownMs,
     )) {
       return false;
     }

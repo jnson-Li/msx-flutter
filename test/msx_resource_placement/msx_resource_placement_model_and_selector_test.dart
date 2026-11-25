@@ -682,7 +682,7 @@ void main() {
       );
     });
 
-    test('置顶规则排序（用例 #60）与浮窗主动关闭 8 小时后重新露出（用例 #16）', () {
+    test('置顶规则排序（用例 #60）与浮窗主动关闭冷却后重新露出（用例 #16）', () {
       final popups = normalizePopupList(<Map<String, dynamic>>[
         <String, dynamic>{
           'id': 1,
@@ -742,7 +742,14 @@ void main() {
       );
       expect(selected.popup?.id, '3');
 
-      // 验证浮窗关闭 8 小时内不展示，满 8 小时后重新露出
+      // 正式常量固定 8 小时；单测通过 cooldownMs 注入短冷却，不改生产默认值
+      expect(kFloatingCloseCooldownMs, 8 * 60 * 60 * 1000);
+      expect(kFloatingCloseCooldownDebugMs, 10 * 60 * 1000);
+      expect(
+        resolveFloatingCloseCooldownMs(overrideMs: 12345),
+        12345,
+      );
+
       final floatings = normalizeFloatingList(<Map<String, dynamic>>[
         <String, dynamic>{
           'id': 88,
@@ -762,7 +769,36 @@ void main() {
         nowMs: nowMs,
       );
 
-      // 关闭后 7 小时 59 分钟内：不展示
+      // 注入短冷却：结束前 1 秒不展示，结束后重新露出
+      const injectedCooldownMs = kFloatingCloseCooldownDebugMs;
+      expect(
+        selectFloatingForPage(
+          floatings: floatings,
+          page: MSXResourcePage.home,
+          viewer: MSXResourceViewer.guest,
+          state: closedState,
+          nowMs: nowMs + injectedCooldownMs - 1000,
+          isDark: false,
+          language: 'en',
+          cooldownMs: injectedCooldownMs,
+        ),
+        isNull,
+      );
+      expect(
+        selectFloatingForPage(
+          floatings: floatings,
+          page: MSXResourcePage.home,
+          viewer: MSXResourceViewer.guest,
+          state: closedState,
+          nowMs: nowMs + injectedCooldownMs,
+          isDark: false,
+          language: 'en',
+          cooldownMs: injectedCooldownMs,
+        )?.id,
+        '88',
+      );
+
+      // 注入正式 8 小时：临近结束前仍隐藏，满 8 小时后露出
       expect(
         selectFloatingForPage(
           floatings: floatings,
@@ -772,11 +808,10 @@ void main() {
           nowMs: nowMs + kFloatingCloseCooldownMs - 1000,
           isDark: false,
           language: 'en',
+          cooldownMs: kFloatingCloseCooldownMs,
         ),
         isNull,
       );
-
-      // 满 8 小时后：重新露出
       expect(
         selectFloatingForPage(
           floatings: floatings,
@@ -786,6 +821,7 @@ void main() {
           nowMs: nowMs + kFloatingCloseCooldownMs,
           isDark: false,
           language: 'en',
+          cooldownMs: kFloatingCloseCooldownMs,
         )?.id,
         '88',
       );

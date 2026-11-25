@@ -8,10 +8,15 @@ const int kResourcePlatformBoth = 3;
 /// 新老用户分界窗口（注册不足 7 天为新用户，满 7 天及以上为老用户）
 const int kNewUserWindowDays = 7;
 
-/// 悬浮球用户主动关闭后的冷却重现时长（8 小时后重新露出）
+/// 悬浮球用户主动关闭后的正式冷却重现时长（8 小时）
 const int kFloatingCloseCooldownHours = 8;
 const int kFloatingCloseCooldownMs =
     kFloatingCloseCooldownHours * 60 * 60 * 1000;
+
+/// Debug 联调默认冷却（10 分钟）；仅经 resolveFloatingCloseCooldownMs 在 Debug 下生效
+const int kFloatingCloseCooldownDebugMinutes = 10;
+const int kFloatingCloseCooldownDebugMs =
+    kFloatingCloseCooldownDebugMinutes * 60 * 1000;
 
 /// 全局弹窗频控默认分钟数（当服务端启用全局频控但未返回有效数值时兜底）
 const int kDefaultGlobalFrequencyMinutes = 60;
@@ -300,7 +305,7 @@ class MSXResourceDisplayState {
   /// 用户主动点击关闭的悬浮球记录（兼容旧布尔标记）
   final Map<String, bool> floatingClosed;
 
-  /// 用户主动点击关闭悬浮球的时间戳记录（floatingId -> closedAtTimestampMs，用于 8 小时后重新露出）
+  /// 用户主动点击关闭悬浮球的时间戳记录（floatingId -> closedAtTimestampMs；冷却见 resolveFloatingCloseCooldownMs）
   final Map<String, int> floatingClosedAt;
 
   const MSXResourceDisplayState({
