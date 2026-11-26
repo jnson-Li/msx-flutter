@@ -10664,5 +10664,18 @@
     "corporate_action_filter_dividend": "Dividend",
     "corporate_action_detail_withholding_rate_unknown": "Withholding tax",
     "market_preview_select_hint": "Select a trading pair on the left to view its chart",
-    "xcard_transaction_preview_hint": "Select a transaction from the list to view its details."
+    "xcard_transaction_preview_hint": "Select a transaction from the list to view its details.",
+    "security_password_settings": "Password Settings",
+    "anti_phishing_code": "Anti-Phishing Code",
+    "anti_phishing_status_unset": "Not Set",
+    "anti_phishing_status_view": "View",
+    "anti_phishing_manage_subtitle": "Update your anti-phishing code regularly to protect against phishing attacks",
+    "anti_phishing_protected_tip": "Your account is protected by this code",
+    "anti_phishing_change_button": "Change Anti-Phishing Code",
+    "anti_phishing_set_desc": "Once set, every email sent to you by MSX will include this code.",
+    "anti_phishing_example_label": "Anti-Phishing Code Example: ",
+    "anti_phishing_input_hint": "4-20 characters, excluding special characters",
+    "anti_phishing_rule_length": "4-20 characters",
+    "anti_phishing_rule_alphanumeric": "Letters or numbers (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "Changed successfully"
 }

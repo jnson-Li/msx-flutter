@@ -10702,5 +10702,18 @@
     "corporate_action_filter_dividend": "Dividen",
     "corporate_action_detail_withholding_rate_unknown": "Pajak yang dipotong",
     "market_preview_select_hint": "Pilih pasangan perdagangan di sebelah kiri untuk melihat grafiknya",
-    "xcard_transaction_preview_hint": "Pilih transaksi dari daftar untuk melihat detailnya."
+    "xcard_transaction_preview_hint": "Pilih transaksi dari daftar untuk melihat detailnya.",
+    "security_password_settings": "Pengaturan Kata Sandi",
+    "anti_phishing_code": "Kode Anti-Phishing",
+    "anti_phishing_status_unset": "Belum diatur",
+    "anti_phishing_status_view": "Lihat",
+    "anti_phishing_manage_subtitle": "Perbarui kode anti-phishing Anda secara berkala untuk melindungi dari serangan phishing",
+    "anti_phishing_protected_tip": "Akun Anda dilindungi oleh kode ini",
+    "anti_phishing_change_button": "Ubah Kode Anti-Phishing",
+    "anti_phishing_set_desc": "Setelah diatur, setiap email yang dikirim MSX kepada Anda akan menyertakan kode ini.",
+    "anti_phishing_example_label": "Contoh Kode Anti-Phishing: ",
+    "anti_phishing_input_hint": "4-20 karakter, tidak termasuk karakter khusus",
+    "anti_phishing_rule_length": "4-20 karakter",
+    "anti_phishing_rule_alphanumeric": "Huruf atau angka (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "Berhasil diubah"
 }

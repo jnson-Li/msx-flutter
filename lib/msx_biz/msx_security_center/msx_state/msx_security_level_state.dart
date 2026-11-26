@@ -31,6 +31,7 @@ class MSXSecurityLevelSnapshot {
         verified: !user.isNotAuth(),
         passkeySupported: passkeySupported,
         passkeyBound: configs.passkey.bind == 1,
+        antiPhishing: user.hasAntiPhishingCode,
       );
 }
 

@@ -10702,5 +10702,18 @@
     "corporate_action_filter_dividend": "เงินปันผล",
     "corporate_action_detail_withholding_rate_unknown": "ภาษี ณ ที่จ่าย",
     "market_preview_select_hint": "เลือกคู่เทรดทางด้านซ้ายเพื่อดูกราฟ",
-    "xcard_transaction_preview_hint": "เลือกรายการธุรกรรมจากรายการเพื่อดูรายละเอียด"
+    "xcard_transaction_preview_hint": "เลือกรายการธุรกรรมจากรายการเพื่อดูรายละเอียด",
+    "security_password_settings": "การตั้งค่ารหัสผ่าน",
+    "anti_phishing_code": "รหัสป้องกันฟิชชิ่ง",
+    "anti_phishing_status_unset": "ยังไม่ตั้งค่า",
+    "anti_phishing_status_view": "ดู",
+    "anti_phishing_manage_subtitle": "อัปเดตรหัสป้องกันฟิชชิ่งเป็นประจำเพื่อป้องกันการโจมตีแบบฟิชชิ่ง",
+    "anti_phishing_protected_tip": "บัญชีของคุณได้รับการปกป้องด้วยรหัสนี้",
+    "anti_phishing_change_button": "เปลี่ยนรหัสป้องกันฟิชชิ่ง",
+    "anti_phishing_set_desc": "เมื่อตั้งค่าแล้ว อีเมลทุกฉบับที่ MSX ส่งถึงคุณจะรวมรหัสนี้ไว้ด้วย",
+    "anti_phishing_example_label": "ตัวอย่างรหัสป้องกันฟิชชิ่ง: ",
+    "anti_phishing_input_hint": "4-20 ตัวอักษร ไม่รวมอักขระพิเศษ",
+    "anti_phishing_rule_length": "4-20 ตัวอักษร",
+    "anti_phishing_rule_alphanumeric": "ตัวอักษรภาษาอังกฤษหรือตัวเลข (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "เปลี่ยนสำเร็จแล้ว"
 }

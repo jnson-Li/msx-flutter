@@ -10688,5 +10688,18 @@
     "corporate_action_filter_dividend": "派息",
     "corporate_action_detail_withholding_rate_unknown": "預扣稅率",
     "market_preview_select_hint": "從左側選擇交易對，查看 K 線",
-    "xcard_transaction_preview_hint": "選擇一筆交易紀錄，查看詳情。"
+    "xcard_transaction_preview_hint": "選擇一筆交易紀錄，查看詳情。",
+    "security_password_settings": "密碼設定",
+    "anti_phishing_code": "防釣魚碼",
+    "anti_phishing_status_unset": "未設定",
+    "anti_phishing_status_view": "查看",
+    "anti_phishing_manage_subtitle": "定期更新防釣魚碼，有效防範釣魚攻擊",
+    "anti_phishing_protected_tip": "您的帳號受此驗證碼保護",
+    "anti_phishing_change_button": "更改防釣魚碼",
+    "anti_phishing_set_desc": "設定防釣魚碼後，MSX發給您的每封電子郵件都將包含這一串字元。",
+    "anti_phishing_example_label": "防釣魚碼範例：",
+    "anti_phishing_input_hint": "4-20個字元，不包括特殊字元",
+    "anti_phishing_rule_length": "4-20 個字元",
+    "anti_phishing_rule_alphanumeric": "英文或數字 (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "更改成功"
 }

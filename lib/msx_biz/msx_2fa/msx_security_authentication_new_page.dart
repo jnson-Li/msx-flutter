@@ -161,7 +161,8 @@ class MSX_SecurityAuthenticationNewPageState
             widget.faBizType.value,
             widget.puzzleValidateString,
             widget.withdrawData,
-            widget.loginType?.value),
+            widget.loginType?.value,
+            faBizTypeName: widget.faBizType.name),
         extra: item);
     if (!mounted) return;
     if (result == null) return;

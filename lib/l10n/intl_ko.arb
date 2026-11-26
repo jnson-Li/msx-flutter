@@ -10688,5 +10688,18 @@
     "corporate_action_filter_dividend": "배당",
     "corporate_action_detail_withholding_rate_unknown": "원천징수세율",
     "market_preview_select_hint": "왼쪽에서 거래쌍을 선택하면 차트가 표시됩니다",
-    "xcard_transaction_preview_hint": "목록에서 거래를 선택하면 상세 내용을 볼 수 있습니다."
+    "xcard_transaction_preview_hint": "목록에서 거래를 선택하면 상세 내용을 볼 수 있습니다.",
+    "security_password_settings": "비밀번호 설정",
+    "anti_phishing_code": "피싱 방지 코드",
+    "anti_phishing_status_unset": "미설정",
+    "anti_phishing_status_view": "보기",
+    "anti_phishing_manage_subtitle": "피싱 공격을 효과적으로 방지하려면 피싱 방지 코드를 정기적으로 업데이트하세요",
+    "anti_phishing_protected_tip": "귀하의 계정은 이 인증 코드로 보호됩니다",
+    "anti_phishing_change_button": "피싱 방지 코드 변경",
+    "anti_phishing_set_desc": "피싱 방지 코드를 설정하면 MSX에서 보내는 모든 이메일에 이 문자열이 포함됩니다.",
+    "anti_phishing_example_label": "피싱 방지 코드 예시: ",
+    "anti_phishing_input_hint": "특수 문자를 제외한 4~20자",
+    "anti_phishing_rule_length": "4–20자",
+    "anti_phishing_rule_alphanumeric": "영문자 또는 숫자 (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "변경되었습니다"
 }

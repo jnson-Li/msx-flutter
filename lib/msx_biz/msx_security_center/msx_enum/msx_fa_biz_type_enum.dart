@@ -167,6 +167,12 @@ enum MSXFaBizType {
   /// XCard 业务安全验证（查看卡隐私信息、充卡、冻卡、全球速汇）
   xcard('21'),
 
+  /// 首次设置防钓鱼码（后端业务码固定为 '21'，路由与流程判断通过 fromRouteParams / isAntiPhishingFlow 与 xcard 区分）
+  setAntiPhishingCode('21'),
+
+  /// 修改/查看防钓鱼码
+  updateAntiPhishingCode('22'),
+
   other('');
 
   final String value;
@@ -175,6 +181,25 @@ enum MSXFaBizType {
 
   static MSXFaBizType? fromString(dynamic value) =>
       MSXFaBizType.values.firstOrNullWhere((element) => element.value == value);
+
+  /// 是否为防钓鱼码相关 2FA 流程（严格按枚举身份判断，不与同 value 的 xcard 混淆）
+  bool get isAntiPhishingFlow =>
+      this == MSXFaBizType.setAntiPhishingCode ||
+      this == MSXFaBizType.updateAntiPhishingCode;
+
+  /// 路由反序列化：优先按精确枚举名还原，区分同后端业务码（如 '21'）的不同场景；
+  /// 无枚举名时回退按 value 解析以兼容外部字符串入口。
+  static MSXFaBizType? fromRouteParams({String? name, dynamic value}) {
+    final trimmedName = name?.trim();
+    if (trimmedName != null && trimmedName.isNotEmpty) {
+      final byName = MSXFaBizType.values
+          .firstOrNullWhere((element) => element.name == trimmedName);
+      if (byName != null) {
+        return byName;
+      }
+    }
+    return fromString(value);
+  }
 
   /// 注册、绑定、更改、重置*手机/邮箱*时，新账号发送验证码的 codeType
   String? get codeType {
@@ -213,6 +238,10 @@ enum MSXFaBizType {
         return 'USER_2041';
       case MSXFaBizType.unbindThirdAccount:
         return 'USER_2042';
+      case MSXFaBizType.setAntiPhishingCode:
+        return 'USER_2011';
+      case MSXFaBizType.updateAntiPhishingCode:
+        return 'USER_2012';
       case MSXFaBizType.login:
       case MSXFaBizType.bindGa:
       case MSXFaBizType.unbindGa:

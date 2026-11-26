@@ -46,7 +46,11 @@ void main() {
       now: () => now,
       fetchUser: () async {
         userCalls++;
-        return MSXUserInfoModel(emailAuth: 1, loginPwd: '1', authLevel: 2);
+        return MSXUserInfoModel(
+            emailAuth: 1,
+            loginPwd: '1',
+            authLevel: 2,
+            antiFishingCode: 'MSX387');
       },
       fetchConfigs: () async {
         configCalls++;
@@ -71,14 +75,14 @@ void main() {
 
   test('首页预加载成功，30秒内复用；过期刷新仍保留已确认等级', () async {
     await state.refreshIfNeeded();
-    expect(state.snapshot?.score, 5);
+    expect(state.snapshot?.score, 6);
     expect(userCalls, 1);
     await state.refreshIfNeeded();
     expect(userCalls, 1);
     now = now.add(const Duration(seconds: 30));
     pending = Completer();
     final refresh = state.refreshIfNeeded();
-    expect(state.snapshot?.score, 5);
+    expect(state.snapshot?.score, 6);
     expect(userCalls, 2);
     pending!.complete(configs());
     await refresh;
@@ -89,7 +93,7 @@ void main() {
     state.attach();
     await state.refreshIfNeeded();
     state.detach();
-    expect(state.snapshot?.score, 5);
+    expect(state.snapshot?.score, 6);
     failConfigs = true;
     eventBus.fire(MSXUserInfoUpdateEvent());
     await Future<void>.delayed(Duration.zero);
@@ -97,7 +101,7 @@ void main() {
     failConfigs = false;
     bound = 0;
     await state.refreshIfNeeded();
-    expect(state.snapshot?.score, 4);
+    expect(state.snapshot?.score, 5);
   });
 
   test('未登录不预加载；登录事件合并，刷新和退出后重新登录均隔离账号', () async {
@@ -115,12 +119,12 @@ void main() {
     eventBus.fire(MSXUserInfoUpdateEvent(accessToken: 'fixture-b'));
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
     await Future<void>.delayed(Duration.zero);
-    expect(state.snapshot?.score, 5);
+    expect(state.snapshot?.score, 6);
     expect(userCalls, before + 1);
     bound = 0;
     eventBus.fire(MSXUserInfoUpdateEvent());
     await Future<void>.delayed(Duration.zero);
-    expect(state.snapshot?.score, 4);
+    expect(state.snapshot?.score, 5);
   });
 
   test('退出或切换账号时，在途旧响应不能写回', () async {
@@ -139,7 +143,7 @@ void main() {
     pending = null;
     bound = 0;
     await state.refreshIfNeeded();
-    expect(state.snapshot?.score, 4);
+    expect(state.snapshot?.score, 5);
   });
 
   test('设备检测失败可重试，成功结果在后续刷新中复用', () async {
@@ -186,16 +190,16 @@ void main() {
     open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.text('level:5'), findsOneWidget);
+    expect(find.text('level:6'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(userCalls, 1);
     navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(state.snapshot?.score, 5);
+    expect(state.snapshot?.score, 6);
     open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.text('level:5'), findsOneWidget);
+    expect(find.text('level:6'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(userCalls, 1);
     // 从子页面返回必须重新确认设置变化，即使仍在30秒内。
@@ -205,7 +209,7 @@ void main() {
     bound = 0;
     navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(find.text('level:4'), findsOneWidget);
+    expect(find.text('level:5'), findsOneWidget);
     expect(userCalls, 2);
     await tester.pumpWidget(const SizedBox());
   });
@@ -232,7 +236,7 @@ void main() {
     await preload;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.text('level:5'), findsOneWidget);
+    expect(find.text('level:6'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     pending = null;
     eventBus.fire(MSXUserInfoUpdateEvent());

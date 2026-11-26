@@ -392,12 +392,17 @@ class MSXUserInfoModel {
     return loginPwd == '1';
   }
 
+  /// 是否已设置防钓鱼码
+  bool get hasAntiPhishingCode {
+    return (antiFishingCode ?? '').trim().isNotEmpty;
+  }
+
   /// 真实VIP等级
   int get realUserVipLevel {
     return (userVipLevel ?? 1) - 1;
   }
 
-  /// 五项安全分数；设备能力和通行密钥绑定状态由展示状态统一提供。
+  /// 六项安全分数；设备能力和通行密钥绑定状态由展示状态统一提供。
   int securityLevel({bool passkeySupported = false, bool passkeyBound = false}) {
     return securityScore(
       google: googleAuth == 1,
@@ -406,6 +411,7 @@ class MSXUserInfoModel {
       verified: !isNotAuth(),
       passkeySupported: passkeySupported,
       passkeyBound: passkeyBound,
+      antiPhishing: hasAntiPhishingCode,
     );
   }
 }

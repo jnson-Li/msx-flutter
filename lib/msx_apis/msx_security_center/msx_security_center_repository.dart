@@ -144,6 +144,13 @@ class MSXSecurityCenterRepository {
 
   ///用于加密uid的公钥
   String get _uidPubKey => '$uaUserPath/eventData/token';
+
+  /// 设置防钓鱼码
+  String get _setAntiFishingCode => '$uaUserPath/user/fa/item/setAntiFishingCode';
+
+  /// 修改防钓鱼码
+  String get _updateAntiFishingCode =>
+      '$uaUserPath/user/fa/item/updateAntiFishingCode';
 }
 
 extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
@@ -695,5 +702,33 @@ extension MSXSecurityCenterRequest on MSXSecurityCenterRepository {
       onSendProgress: onSendProgress,
     );
     return result['absolutePath'];
+  }
+
+  /// 设置防钓鱼码
+  Future<void> setAntiFishingCode({
+    required String antiFishingCode,
+    required String faCheckId,
+    required String faResultId,
+  }) async {
+    final parameters = {
+      'antiFishingCode': antiFishingCode,
+      'faCheckId': faCheckId,
+      'faResultId': faResultId,
+    };
+    await _request.post(path: _setAntiFishingCode, data: parameters);
+  }
+
+  /// 修改防钓鱼码
+  Future<void> updateAntiFishingCode({
+    required String antiFishingCode,
+    required String faCheckId,
+    required String faResultId,
+  }) async {
+    final parameters = {
+      'antiFishingCode': antiFishingCode,
+      'faCheckId': faCheckId,
+      'faResultId': faResultId,
+    };
+    await _request.post(path: _updateAntiFishingCode, data: parameters);
   }
 }

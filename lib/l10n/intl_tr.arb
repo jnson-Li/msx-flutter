@@ -10702,5 +10702,18 @@
     "corporate_action_filter_dividend": "Temettü",
     "corporate_action_detail_withholding_rate_unknown": "Stopaj",
     "market_preview_select_hint": "Grafiği görüntülemek için soldan bir işlem çifti seçin",
-    "xcard_transaction_preview_hint": "Ayrıntılarını görüntülemek için listeden bir işlem seçin."
+    "xcard_transaction_preview_hint": "Ayrıntılarını görüntülemek için listeden bir işlem seçin.",
+    "security_password_settings": "Şifre Ayarları",
+    "anti_phishing_code": "Kimlik Avı Önleme Kodu",
+    "anti_phishing_status_unset": "Ayarlanmadı",
+    "anti_phishing_status_view": "Görüntüle",
+    "anti_phishing_manage_subtitle": "Kimlik avı saldırılarına karşı korunmak için kodunuzu düzenli olarak güncelleyin",
+    "anti_phishing_protected_tip": "Hesabınız bu kod ile korunmaktadır",
+    "anti_phishing_change_button": "Kimlik Avı Önleme Kodunu Değiştir",
+    "anti_phishing_set_desc": "Ayarlandıktan sonra MSX tarafından size gönderilen her e-posta bu kodu içerecektir.",
+    "anti_phishing_example_label": "Kimlik Avı Önleme Kodu Örneği: ",
+    "anti_phishing_input_hint": "Özel karakterler hariç 4-20 karakter",
+    "anti_phishing_rule_length": "4-20 karakter",
+    "anti_phishing_rule_alphanumeric": "Harf veya rakam (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "Başarıyla değiştirildi"
 }

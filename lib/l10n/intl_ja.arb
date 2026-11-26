@@ -10688,5 +10688,18 @@
     "corporate_action_filter_dividend": "配当",
     "corporate_action_detail_withholding_rate_unknown": "源泉徴収税率",
     "market_preview_select_hint": "左側の取引ペアを選択するとチャートが表示されます",
-    "xcard_transaction_preview_hint": "一覧から取引を選択すると、詳細を確認できます。"
+    "xcard_transaction_preview_hint": "一覧から取引を選択すると、詳細を確認できます。",
+    "security_password_settings": "パスワード設定",
+    "anti_phishing_code": "アンチフィッシングコード",
+    "anti_phishing_status_unset": "未設定",
+    "anti_phishing_status_view": "表示",
+    "anti_phishing_manage_subtitle": "フィッシング攻撃を防ぐため、アンチフィッシングコードを定期的に更新してください",
+    "anti_phishing_protected_tip": "アカウントはこのコードによって保護されています",
+    "anti_phishing_change_button": "アンチフィッシングコードを変更",
+    "anti_phishing_set_desc": "設定すると、MSXから送信されるすべてのメールにこの文字列が含まれます。",
+    "anti_phishing_example_label": "アンチフィッシングコードの例：",
+    "anti_phishing_input_hint": "4～20文字（特殊文字を除く）",
+    "anti_phishing_rule_length": "4～20文字",
+    "anti_phishing_rule_alphanumeric": "半角英数字 (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "変更しました"
 }

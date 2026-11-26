@@ -10688,5 +10688,18 @@
     "corporate_action_filter_dividend": "派息",
     "corporate_action_detail_withholding_rate_unknown": "预扣税率",
     "market_preview_select_hint": "从左侧选择交易对，查看 K 线",
-    "xcard_transaction_preview_hint": "选择一笔交易记录，查看详情。"
+    "xcard_transaction_preview_hint": "选择一笔交易记录，查看详情。",
+    "security_password_settings": "密码设置",
+    "anti_phishing_code": "防钓鱼码",
+    "anti_phishing_status_unset": "未设置",
+    "anti_phishing_status_view": "查看",
+    "anti_phishing_manage_subtitle": "定期更新防钓鱼码，有效防范钓鱼攻击",
+    "anti_phishing_protected_tip": "您的账号受此验证码保护",
+    "anti_phishing_change_button": "更改防钓鱼码",
+    "anti_phishing_set_desc": "设置防钓鱼码后，MSX发给您的每封电子邮件都将包含这一串字符。",
+    "anti_phishing_example_label": "防钓鱼码示例：",
+    "anti_phishing_input_hint": "4-20个字符，不包括特殊字符",
+    "anti_phishing_rule_length": "4-20 个字符",
+    "anti_phishing_rule_alphanumeric": "英文或数字 (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "更改成功"
 }

@@ -13,8 +13,8 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 
-/// 覆盖安全等级计分新增实名认证（0~5 分）及档位映射：
-/// 0~2 低、3~4 中、5 高；圆环为 2/5、3/5、4/5、满格。
+/// 覆盖安全等级计分新增实名认证与防钓鱼码（0~6 分）及档位映射：
+/// 0~2 低、3~5 中、6 高；圆环为 2/6、3/6、4/6、5/6、满格。
 void main() {
   setUp(() async {
     await Lokalise.initMock();
@@ -30,6 +30,7 @@ void main() {
     String? loginPwd,
     int? authLevel,
     int? userAccountLevel,
+    String? antiFishingCode,
   }) {
     return MSXUserInfoModel(
       googleAuth: googleAuth,
@@ -37,6 +38,7 @@ void main() {
       loginPwd: loginPwd,
       authLevel: authLevel,
       userAccountLevel: userAccountLevel,
+      antiFishingCode: antiFishingCode,
     );
   }
 
@@ -76,6 +78,20 @@ void main() {
 
     test('全部未开启为 0 分', () {
       expect(buildUser().securityLevel(), 0);
+    });
+
+    test('防钓鱼码已设置加 1 分，空白不加分，六项全开为 6 分', () {
+      expect(buildUser(antiFishingCode: 'MSX387').securityLevel(), 1);
+      expect(buildUser(antiFishingCode: '   ').securityLevel(), 0);
+      final fullUser = buildUser(
+        googleAuth: 1,
+        emailAuth: 1,
+        loginPwd: '1',
+        authLevel: 2,
+        antiFishingCode: 'MSX387',
+      );
+      expect(fullUser.securityLevel(passkeySupported: true, passkeyBound: true),
+          6);
     });
   });
 
@@ -130,14 +146,15 @@ void main() {
       expect(securityLevelGrade(1), MSXSecurityLevelGrade.low);
     });
 
-    test('2 为低，3 和 4 为中', () {
+    test('2 为低，3、4、5 为中', () {
       expect(securityLevelGrade(2), MSXSecurityLevelGrade.low);
-      expect(securityLevelGrade(4), MSXSecurityLevelGrade.middle);
       expect(securityLevelGrade(3), MSXSecurityLevelGrade.middle);
+      expect(securityLevelGrade(4), MSXSecurityLevelGrade.middle);
+      expect(securityLevelGrade(5), MSXSecurityLevelGrade.middle);
     });
 
-    test('5 为高', () {
-      expect(securityLevelGrade(5), MSXSecurityLevelGrade.high);
+    test('6 为高', () {
+      expect(securityLevelGrade(6), MSXSecurityLevelGrade.high);
     });
   });
 
@@ -147,7 +164,8 @@ void main() {
       Locale locale = const Locale('zh', 'CN'),
       bool dark = false,
       bool supported = true,
-      int bound = 1}) async {
+      int bound = 1,
+      bool antiPhishingBound = true}) async {
     tester.view.physicalSize = Size(width, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -169,6 +187,7 @@ void main() {
           current: current,
           authLevel: 2,
           passkeySupported: supported,
+          antiPhishingBound: antiPhishingBound,
           configs: buildConfigs(ga: 1, email: 1)
             ..passkey =
                 MSXFaUserConfig(type: MSXSecurityFaType.passkey, bind: bound),
@@ -182,29 +201,29 @@ void main() {
     return customPaint.painter! as TickRingPainter;
   }
 
-  testWidgets('低档圆环为 2/5 且显示低', (tester) async {
+  testWidgets('低档圆环为 2/6 且显示低', (tester) async {
     final painter = await pumpLevelWidget(tester, 1);
-    expect(painter.progress, 2 / 5);
+    expect(painter.progress, 2 / 6);
     expect(find.text('低'), findsOneWidget);
   });
 
-  testWidgets('3 分为中档，圆环 3/5', (tester) async {
+  testWidgets('3 分为中档，圆环 3/6', (tester) async {
     final painter = await pumpLevelWidget(tester, 3);
-    expect(painter.progress, 3 / 5);
+    expect(painter.progress, 3 / 6);
     expect(find.text('中'), findsOneWidget);
     expect(find.text('高'), findsNothing);
   });
 
-  testWidgets('5 分为高档，圆环满格', (tester) async {
-    final painter = await pumpLevelWidget(tester, 5);
+  testWidgets('6 分为高档，圆环满格', (tester) async {
+    final painter = await pumpLevelWidget(tester, 6);
     expect(painter.progress, 1.0);
     expect(find.text('高'), findsOneWidget);
   });
-  testWidgets('0、2、4分的边界进度与颜色', (tester) async {
-    for (final score in [0, 2, 4]) {
+  testWidgets('0、2、4、5分的边界进度与颜色', (tester) async {
+    for (final score in [0, 2, 4, 5]) {
       final painter = await pumpLevelWidget(tester, score);
       final context = tester.element(find.byType(MSXSecurityLevelWidget));
-      expect(painter.progress, score <= 2 ? 2 / 5 : 4 / 5);
+      expect(painter.progress, score <= 2 ? 2 / 6 : score / 6);
       expect(
           painter.activeColor,
           score <= 2
@@ -213,27 +232,41 @@ void main() {
     }
   });
 
-  testWidgets('通行密钥排在身份认证前，设备支持和绑定共同决定成功状态', (tester) async {
+  testWidgets('通行密钥排在身份认证前，防钓鱼码标签按绑定状态渲染', (tester) async {
     for (final supported in [false, true]) {
       for (final bound in [0, 1]) {
-        await pumpLevelWidget(tester, 4, supported: supported, bound: bound);
-        final context = tester.element(find.byType(MSXSecurityLevelWidget));
-        final strings = Lt.of(context);
-        final tags = tester
-            .widgetList<Text>(find.descendant(
-                of: find.byType(Wrap), matching: find.byType(Text)))
-            .toList();
-        expect(
-            tags[tags.length - 2].data, startsWith(strings.passkey_fido_title));
-        expect(tags.last.data, strings.personal_verification);
-        final passkey = tags[tags.length - 2];
-        expect(
-            passkey.style?.color,
-            supported && bound == 1
-                ? context.cvColors().textSuccess
-                : context.cvColors().textSecond);
-        expect(passkey.data!.contains(strings.security_passkey_unsupported),
-            !supported);
+        for (final antiPhishing in [false, true]) {
+          await pumpLevelWidget(
+            tester,
+            4,
+            supported: supported,
+            bound: bound,
+            antiPhishingBound: antiPhishing,
+          );
+          final context = tester.element(find.byType(MSXSecurityLevelWidget));
+          final strings = Lt.of(context);
+          final tags = tester
+              .widgetList<Text>(find.descendant(
+                  of: find.byType(Wrap), matching: find.byType(Text)))
+              .toList();
+          expect(
+              tags[tags.length - 3].data, startsWith(strings.passkey_fido_title));
+          expect(tags[tags.length - 2].data, strings.personal_verification);
+          expect(tags.last.data, strings.anti_phishing_code);
+          final passkey = tags[tags.length - 3];
+          expect(
+              passkey.style?.color,
+              supported && bound == 1
+                  ? context.cvColors().textSuccess
+                  : context.cvColors().textSecond);
+          expect(passkey.data!.contains(strings.security_passkey_unsupported),
+              !supported);
+          expect(
+              tags.last.style?.color,
+              antiPhishing
+                  ? context.cvColors().textSuccess
+                  : context.cvColors().textSecond);
+        }
       }
     }
   });

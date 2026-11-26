@@ -10702,5 +10702,18 @@
     "corporate_action_filter_dividend": "Cổ tức",
     "corporate_action_detail_withholding_rate_unknown": "Thuế khấu trừ tại nguồn",
     "market_preview_select_hint": "Chọn cặp giao dịch bên trái để xem biểu đồ",
-    "xcard_transaction_preview_hint": "Chọn một giao dịch trong danh sách để xem chi tiết."
+    "xcard_transaction_preview_hint": "Chọn một giao dịch trong danh sách để xem chi tiết.",
+    "security_password_settings": "Cài đặt mật khẩu",
+    "anti_phishing_code": "Mã chống lừa đảo",
+    "anti_phishing_status_unset": "Chưa thiết lập",
+    "anti_phishing_status_view": "Xem",
+    "anti_phishing_manage_subtitle": "Thường xuyên cập nhật mã chống lừa đảo để bảo vệ tài khoản khỏi các cuộc tấn công lừa đảo",
+    "anti_phishing_protected_tip": "Tài khoản của bạn được bảo vệ bởi mã này",
+    "anti_phishing_change_button": "Thay đổi mã chống lừa đảo",
+    "anti_phishing_set_desc": "Sau khi thiết lập, mọi email do MSX gửi cho bạn đều sẽ chứa chuỗi ký tự này.",
+    "anti_phishing_example_label": "Ví dụ mã chống lừa đảo: ",
+    "anti_phishing_input_hint": "4-20 ký tự, không bao gồm ký tự đặc biệt",
+    "anti_phishing_rule_length": "4-20 ký tự",
+    "anti_phishing_rule_alphanumeric": "Chữ cái hoặc số (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "Thay đổi thành công"
 }

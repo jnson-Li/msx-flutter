@@ -1279,6 +1279,7 @@ class MsximageAsset {
   static const String assetSvgMsxSecurityFaEnabledSucc = 'assets/msxImage/msx_security_fa_enabled_succ.svg';
   static const String assetSvgMsxQuotaIconDeleteSelect = 'assets/msxImage/msx_quota_icon_delete_select.svg';
   static const String assetSvgMsxWalletsRechargeQusetion = 'assets/msxImage/msx_wallets_recharge_qusetion.svg';
+  static const String assetPngMsxSecurityAntiPhishing = 'assets/msxImage/msx_security_anti_phishing.png';
 }
 
 class LottieAsset {

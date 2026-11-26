@@ -89,9 +89,15 @@ class MSX_SecurityAuthenticationMainPage
     final authFlow = widget.faBizType == MSXFaBizType.login ||
         widget.faBizType == MSXFaBizType.forgetPassword ||
         widget.faBizType == MSXFaBizType.oldUserChangePassword;
-    final singleRequired = authFlow && data.faType == 2 && data.faItems?.length == 1 &&
-        const [MSXValidateItemType.email, MSXValidateItemType.mobile, MSXValidateItemType.ga]
-            .contains(data.faItems!.single.validateItemType);
+    final antiPhishingFlow = widget.faBizType.isAntiPhishingFlow;
+    final singleRequired = (authFlow || antiPhishingFlow) &&
+        data.faType == 2 &&
+        data.faItems?.length == 1 &&
+        const [
+          MSXValidateItemType.email,
+          MSXValidateItemType.mobile,
+          MSXValidateItemType.ga,
+        ].contains(data.faItems!.single.validateItemType);
     return data.faType == 1 || singleRequired
         ? MSXSecurityAuthenticationCodeMainPage(
             item: singleRequired ? data.faItems!.single : null,

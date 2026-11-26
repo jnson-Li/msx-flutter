@@ -44,6 +44,7 @@ class MSXSecurityAuthenticationRouters {
     return context.push(
         MSXSecurityAuthenticationRouters.securityAuthenticationMain(
             faBizType: faBizType.value,
+            faBizTypeName: faBizType.name,
             securityResp: valueJson,
             puzzleValidateString: puzzleValidateString,
             ifCloseLastPage: ifCloseLastPage,
@@ -66,14 +67,18 @@ class MSXSecurityAuthenticationRouters {
   /// 2fa验证页面
   static String securityAuthenticationMain(
       {required String faBizType,
+      String? faBizTypeName,
       required String securityResp,
       String? puzzleValidateString,
       bool? ifCloseLastPage = false,
       String? withdrawData,
       String? loginType}) {
     final encodedPuzzle = _encodePuzzle(puzzleValidateString);
+    final nameQuery = (faBizTypeName != null && faBizTypeName.isNotEmpty)
+        ? '&faBizTypeName=${Uri.encodeQueryComponent(faBizTypeName)}'
+        : '';
     String path = '${MSXSecurityAuthenticationRouters.securityAuthenticationPath}?'
-        'faBizType=$faBizType&securityResp=$securityResp'
+        'faBizType=$faBizType$nameQuery&securityResp=$securityResp'
         '&puzzleValidateString=$encodedPuzzle'
         '&ifCloseLastPage=$ifCloseLastPage'
         '&withdrawData=$withdrawData'
@@ -84,11 +89,15 @@ class MSXSecurityAuthenticationRouters {
   /// 2fa输入验证码
   static String securityAuthenticationCodePage(String securityResp, int type,
       String faBizType, String? puzzleValidateString,String? withdrawData,
-      String? loginType) {
+      String? loginType,
+      {String? faBizTypeName}) {
     final encodedPuzzle = _encodePuzzle(puzzleValidateString);
+    final nameQuery = (faBizTypeName != null && faBizTypeName.isNotEmpty)
+        ? '&faBizTypeName=${Uri.encodeQueryComponent(faBizTypeName)}'
+        : '';
     String path =
         '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
-        '&type=$type&faBizType=$faBizType'
+        '&type=$type&faBizType=$faBizType$nameQuery'
         '&puzzleValidateString=$encodedPuzzle'
         '&withdrawData=$withdrawData'
         '&loginType=$loginType';
@@ -109,6 +118,7 @@ class MSXSecurityAuthenticationRouters {
     String path =
         '${MSXSecurityAuthenticationRouters.securityAuthenticationCodePath}?securityResp=$securityResp'
         '&type=${type.value}&faBizType=${faBizType.value}'
+        '&faBizTypeName=${Uri.encodeQueryComponent(faBizType.name)}'
         '&puzzleValidateString=$encodedPuzzle'
         '&faCheckId=$faCheckId&userName=$userName'
         '&ifCloseLastPage=$ifCloseLastPage';
@@ -119,9 +129,11 @@ class MSXSecurityAuthenticationRouters {
     GoRoute(
         path: MSXSecurityAuthenticationRouters.securityAuthenticationPath,
         builder: (context, state) {
-          var faBizType =
-              MSXFaBizType.fromString(state.queryParams['faBizType']) ??
-                  MSXFaBizType.bindGa;
+          var faBizType = MSXFaBizType.fromRouteParams(
+                name: state.queryParams['faBizTypeName'],
+                value: state.queryParams['faBizType'],
+              ) ??
+              MSXFaBizType.bindGa;
           var securityResp = state.queryParams['securityResp'] ?? '';
           var puzzleValidateString =
               _decodePuzzle(state.queryParams['puzzleValidateString']);
@@ -148,9 +160,11 @@ class MSXSecurityAuthenticationRouters {
           var userName = state.queryParams['userName'] ?? '';
           var type = MSXValidateItemType.fromInt(state.queryParams['type']) ??
               MSXValidateItemType.ga;
-          var faBizType =
-              MSXFaBizType.fromString(state.queryParams['faBizType']) ??
-                  MSXFaBizType.bindGa;
+          var faBizType = MSXFaBizType.fromRouteParams(
+                name: state.queryParams['faBizTypeName'],
+                value: state.queryParams['faBizType'],
+              ) ??
+              MSXFaBizType.bindGa;
           var puzzleValidateString =
               _decodePuzzle(state.queryParams['puzzleValidateString']);
           MSXFaItemModel? securityItem;

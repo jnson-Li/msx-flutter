@@ -22,12 +22,14 @@ class MSXAccountSecurityLevelWidget extends StatelessWidget {
                 current: snapshot.score,
                 configs: snapshot.configs,
                 authLevel: snapshot.user.authLevel,
-                passkeySupported: snapshot.passkeySupported),
+                passkeySupported: snapshot.passkeySupported,
+                antiPhishingBound: snapshot.user.hasAntiPhishingCode,
+              ),
       );
 }
 
 /// 圆形进度指示器控件，安全等级
-/// [current] 安全等级分数 (0-5)，来自 levelNum()：0~2=低, 3~4=中, 5=高
+/// [current] 安全等级分数 (0-6)，来自 levelNum()：0~2=低, 3~5=中, 6=高
 /// [configs] 用户 2FA 配置信息，用于判断绑定状态
 /// [authLevel] 实名认证等级：0=未认证，2=初级认证，3=企业认证
 class MSXSecurityLevelWidget extends StatelessWidget {
@@ -35,6 +37,7 @@ class MSXSecurityLevelWidget extends StatelessWidget {
   final MSXUserFaConfigs? configs;
   final int? authLevel;
   final bool? passkeySupported;
+  final bool antiPhishingBound;
 
   const MSXSecurityLevelWidget({
     Key? key,
@@ -42,6 +45,7 @@ class MSXSecurityLevelWidget extends StatelessWidget {
     this.configs,
     this.authLevel,
     this.passkeySupported,
+    this.antiPhishingBound = false,
   }) : super(key: key);
 
   @override
@@ -142,6 +146,12 @@ class MSXSecurityLevelWidget extends StatelessWidget {
     tags.add(_TagData(
       text: context.l10n().personal_verification,
       isSuccess: isKycPassed,
+    ));
+
+    // 防钓鱼码标签
+    tags.add(_TagData(
+      text: context.l10n().anti_phishing_code,
+      isSuccess: antiPhishingBound,
     ));
 
     return tags;

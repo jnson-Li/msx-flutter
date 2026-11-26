@@ -105,6 +105,7 @@ class MSX_SecurityAuthenticationCodeMainPage
   bool get _isGoogleAuthenticatorBinding =>
       widget.faBizType == MSXFaBizType.bindGa ||
       widget.faBizType == MSXFaBizType.bindSubAccountGa;
+  bool get _isAntiPhishingFlow => widget.faBizType.isAntiPhishingFlow;
 
   MSXSendCodeStatus _status = MSXSendCodeStatus.ready;
 
@@ -641,7 +642,7 @@ class MSX_SecurityAuthenticationCodeMainPage
       );
     }
     _updateCodeTitle();
-    if (_authFlow &&
+    if ((_authFlow || _isAntiPhishingFlow) &&
         !ifLoginVerify &&
         currentVerify != null &&
         currentVerify?.validateItemType != MSXValidateItemType.passKey) {
@@ -1000,8 +1001,17 @@ class MSX_SecurityAuthenticationCodeMainPage
     final allowReset = !(MSXUserInfoManager().isSubAccount() ||
         widget.loginType == MSXLoginType.subAccount);
     final account = receiveAddress.faSecuredAccount;
-    void help() => showMSXAuthHelp(context, authenticator: false, account: account,
-      onReset: () => MSXLoginRouters.startForgetPwdPage(context));
+    void help() => showMSXAuthHelp(
+          context,
+          authenticator: false,
+          account: account,
+          onReset: _isAntiPhishingFlow
+              ? () => MSXSecurityCenterRouters.goResetFaItemMainPage(
+                    context,
+                    faCheckId: data.faCheckId,
+                  )
+              : () => MSXLoginRouters.startForgetPwdPage(context),
+        );
     return Scaffold(backgroundColor: context.cvColors().bgFirst, appBar: const MSXJCAppBar(title: ' '),
       body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1017,7 +1027,9 @@ class MSX_SecurityAuthenticationCodeMainPage
             resendText: email || mobile ? (_status == MSXSendCodeStatus.countdown
               ? context.l10n().auth_code_remaining.format(['$_countdown']) : context.l10n().resend) : null,
             onResend: (email || mobile) && _status != MSXSendCodeStatus.countdown
-                ? () => _onSendCode(ifNeedCaptcha: true)
+                ? (_isAntiPhishingFlow
+                    ? _onResendTap
+                    : () => _onSendCode(ifNeedCaptcha: true))
                 : null),
           const SizedBox(height: 12),
           // 帮助和更换邮箱操作区域：按上下文左侧对齐
@@ -1035,13 +1047,14 @@ class MSX_SecurityAuthenticationCodeMainPage
                     color: context.cvColors().textThird,
                     onTap: active ? help : null,
                   ),
-                  MSXAuthTextLink(
-                    context.l10n().auth_change_email,
-                    key: const ValueKey('auth-change-email'),
-                    onTap: active
-                        ? () => MSXLoginRouters.restartEmailLogin(context)
-                        : null,
-                  ),
+                  if (!_isAntiPhishingFlow)
+                    MSXAuthTextLink(
+                      context.l10n().auth_change_email,
+                      key: const ValueKey('auth-change-email'),
+                      onTap: active
+                          ? () => MSXLoginRouters.restartEmailLogin(context)
+                          : null,
+                    ),
                 ],
               ),
             ),

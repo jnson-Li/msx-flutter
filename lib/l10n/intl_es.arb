@@ -10702,5 +10702,18 @@
     "corporate_action_filter_dividend": "Dividendo",
     "corporate_action_detail_withholding_rate_unknown": "Retención",
     "market_preview_select_hint": "Selecciona un par de trading a la izquierda para ver su gráfico",
-    "xcard_transaction_preview_hint": "Selecciona una transacción de la lista para ver sus detalles."
+    "xcard_transaction_preview_hint": "Selecciona una transacción de la lista para ver sus detalles.",
+    "security_password_settings": "Configuración de contraseña",
+    "anti_phishing_code": "Código antiphishing",
+    "anti_phishing_status_unset": "No establecido",
+    "anti_phishing_status_view": "Ver",
+    "anti_phishing_manage_subtitle": "Actualiza tu código antiphishing con regularidad para protegerte contra ataques de phishing",
+    "anti_phishing_protected_tip": "Tu cuenta está protegida por este código",
+    "anti_phishing_change_button": "Cambiar código antiphishing",
+    "anti_phishing_set_desc": "Una vez configurado, cada correo electrónico enviado por MSX incluirá este código.",
+    "anti_phishing_example_label": "Ejemplo de código antiphishing: ",
+    "anti_phishing_input_hint": "4-20 caracteres, sin caracteres especiales",
+    "anti_phishing_rule_length": "4-20 caracteres",
+    "anti_phishing_rule_alphanumeric": "Letras o números (A–Z, a–z, 0–9)",
+    "anti_phishing_update_success": "Cambiado correctamente"
 }

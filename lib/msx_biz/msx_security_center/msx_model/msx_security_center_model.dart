@@ -306,16 +306,22 @@ class MSXUserFaConfigs {
     }
   }
 
-  /// 主账号、子账号均按五项计分，设备不支持时通行密钥计零分。
-  int levelNum({bool hasLoginPwd = false, int? authLevel,
-    bool passkeySupported = false}) {
+  /// 主账号、子账号均按六项计分，设备不支持时通行密钥计零分。
+  int levelNum({
+    bool hasLoginPwd = false,
+    int? authLevel,
+    bool passkeySupported = false,
+    bool? antiPhishing,
+  }) {
+    final user = MSXUserInfoManager().getUserInfo();
     return securityScore(
       google: ga.bind == 1,
-      email: (email.bind ?? MSXUserInfoManager().getUserInfo()?.emailAuth) == 1,
-      password: hasLoginPwd && MSXUserInfoManager().getUserInfo()?.isCreatLoginPwd == true,
+      email: (email.bind ?? user?.emailAuth) == 1,
+      password: hasLoginPwd && user?.isCreatLoginPwd == true,
       verified: authLevel == 2 || authLevel == 3,
       passkeySupported: passkeySupported,
       passkeyBound: passkey.bind == 1,
+      antiPhishing: antiPhishing ?? user?.hasAntiPhishingCode == true,
     );
   }
 
