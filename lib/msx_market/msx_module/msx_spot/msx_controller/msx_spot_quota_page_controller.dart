@@ -30,8 +30,14 @@ class MSXSpotQuotaPageController extends GetxController
   Future<void> _wsOpChain = Future.value();
   bool _wsDesired = false;
 
-  final MSXQuotaRepo _quotaRepository = MSXQuotaRepo();
-  final MSXSpotPlateRepository _spotPlateRepository = MSXSpotPlateRepository();
+  /// 基础 Tab 和折合单位。测试可注入；为空时使用真实仓库。
+  final MSXQuotaRepo _quotaRepository;
+
+  /// 现货板块。测试可注入；为空时请求真实板块。
+  final MSXSpotPlateRepository _spotPlateRepository;
+
+  /// 测试注入的行情订阅。为空时在 onReady 里创建真实现货订阅。
+  final MSXTickersRepo? _tickersRepositoryOverride;
   late MSXTickersRepo _tickersRepository;
 
   /// 当前折合币种单位
@@ -50,7 +56,14 @@ class MSXSpotQuotaPageController extends GetxController
 
   late MSXSharedSpotTickersMap _shared;
 
-  MSXSpotQuotaPageController({this.isPopup = false});
+  MSXSpotQuotaPageController({
+    this.isPopup = false,
+    MSXQuotaRepo? quotaRepository,
+    MSXSpotPlateRepository? plateRepository,
+    MSXTickersRepo? tickersRepository,
+  })  : _quotaRepository = quotaRepository ?? MSXQuotaRepo(),
+        _spotPlateRepository = plateRepository ?? MSXSpotPlateRepository(),
+        _tickersRepositoryOverride = tickersRepository;
 
   @override
   void onInit() {
@@ -84,7 +97,8 @@ class MSXSpotQuotaPageController extends GetxController
 
   /// 初始化Repository
   void _initRepositories() {
-    _tickersRepository = MSXSpotTickersRepos(delegate: this);
+    _tickersRepository =
+        _tickersRepositoryOverride ?? MSXSpotTickersRepos(delegate: this);
   }
 
   Future<void> loadInitialData(BuildContext context) async {

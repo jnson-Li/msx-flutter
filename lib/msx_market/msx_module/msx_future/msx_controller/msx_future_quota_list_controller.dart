@@ -32,12 +32,16 @@ class MSXFutureQuotaListController extends GetxController {
   final bool isPopup;
   final String? pageControllerTag;
 
+  /// [quotaRepository] 只给测试注入。为空时仍请求真实合约行情。
   MSXFutureQuotaListController({
     required this.tabBean,
     required this.index,
     this.isPopup = false,
     this.pageControllerTag,
-  });
+    MSXFuturesQuotaRepo? quotaRepository,
+  }) : _quotaRepositoryOverride = quotaRepository;
+
+  final MSXFuturesQuotaRepo? _quotaRepositoryOverride;
 
   /// 行情类型，U本位
   final MSXKlineMarketType marketType = MSXKlineMarketType.uType;
@@ -191,7 +195,7 @@ class MSXFutureQuotaListController extends GetxController {
 
   /// 初始化变量
   void _initRepositories() {
-    apiRepo = MSXFuturesQuotaRepo();
+    apiRepo = _quotaRepositoryOverride ?? MSXFuturesQuotaRepo();
     refreshController = RefreshController();
     shared = Get.isRegistered<MSXSharedFutureTickersMap>()
         ? Get.find<MSXSharedFutureTickersMap>()

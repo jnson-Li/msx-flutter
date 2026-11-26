@@ -21,14 +21,11 @@ class MSXFutureQuotaPageController extends GetxController
 
   String get apiType => marketType.futuresMarketKey();
 
-  /// ws请求类
-  late final MSXTickersRepo _wsRepo = MSXFuturesTickersRepo(
-    delegate: this,
-    type: marketType,
-  );
+  /// 行情订阅。测试可注入；为空时订阅 U 本位合约 ticker。
+  late final MSXTickersRepo _wsRepo;
 
-  /// api请求类
-  final MSXFuturesQuotaRepo _apiRepo = MSXFuturesQuotaRepo();
+  /// 板块和折合单位。测试可注入；为空时请求真实接口。
+  final MSXFuturesQuotaRepo _apiRepo;
 
   /// 当前折合币种单位
   final Rx<String> convertCoinUnit = Rx<String>('');
@@ -61,7 +58,17 @@ class MSXFutureQuotaPageController extends GetxController
   /// 是否已完成初始数据加载
   bool isInitialDataLoaded = false;
 
-  MSXFutureQuotaPageController({this.isPopup = false});
+  MSXFutureQuotaPageController({
+    this.isPopup = false,
+    MSXFuturesQuotaRepo? apiRepo,
+    MSXTickersRepo? tickersRepository,
+  }) : _apiRepo = apiRepo ?? MSXFuturesQuotaRepo() {
+    _wsRepo = tickersRepository ??
+        MSXFuturesTickersRepo(
+          delegate: this,
+          type: marketType,
+        );
+  }
 
   @override
   void onInit() {
