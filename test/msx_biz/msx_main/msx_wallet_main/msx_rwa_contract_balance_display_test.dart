@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 
 MSXRwaContractBalance _balance(
@@ -20,6 +23,32 @@ MSXRwaContractBalance _balance(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('RWA 余额接口保留数字字面量的实际划转精度', () async {
+    const body = '{"code":200,"data":[{"coin":"USDT",'
+        '"availableBalance":"1.100","transferBalance":9007199254740993.01,'
+        '"bonus":0.000000000000000000123456789123456789}]}';
+    final dio = Dio();
+    addTearDown(dio.close);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      expect(options.uri.path, '/ex/future-u/user/rwa/balance/list');
+      expect(options.responseType, ResponseType.plain);
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: body,
+      ));
+    }));
+    final repository = MSXWalletRepository(
+      balanceRequest: MSXRequest.forTesting(dio, host: 'example.invalid'),
+    );
+
+    final amounts = await repository.getRwaContractTransferAmounts();
+    expect(amounts?.available, '9007199254740993.01');
+    expect(amounts?.bonus, '0.000000000000000000123456789123456789');
+  });
+
   group('RWA 合约余额列表解析', () {
     test('data 为 null 或不是数组时返回 null，不用空列表冒充', () {
       expect(MSXRwaContractBalanceDisplay.tryParseList(null), isNull);
@@ -285,5 +314,22 @@ void main() {
     for (final data in <Object?>[false, 'true', 1, null, {}]) {
       expect(MSXRwaContractBalanceDisplay.isOpened(data), isFalse);
     }
+  });
+
+  test('USDT 体验金保留十进制原文，缺失或非法时按 0', () {
+    MSXRwaContractBalance balance(String coin, String? bonus) =>
+        MSXRwaContractBalance(
+            coin: coin,
+            walletBalance: '1',
+            availableBalance: '1',
+            bonus: bonus,
+            coupon: null);
+    expect(
+        MSXRwaContractBalanceDisplay.usdtBonus(
+            [balance('BTC', '9'), balance('USDT', '12.50000001')]),
+        '12.50000001');
+    expect(MSXRwaContractBalanceDisplay.usdtBonus([balance('usdt', null)]), '0');
+    expect(MSXRwaContractBalanceDisplay.usdtBonus([balance('BTC', '9')]), '0');
+    expect(MSXRwaContractBalanceDisplay.usdtBonus(const []), '0');
   });
 }

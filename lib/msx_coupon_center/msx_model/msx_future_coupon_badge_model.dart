@@ -1,4 +1,4 @@
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
 
 /// 合约角标提醒数据模型
 class MSXFutureCouponBadgeModel {
@@ -9,7 +9,7 @@ class MSXFutureCouponBadgeModel {
   int? couponId;
 
   /// 卡券类型
-  MSXWelfareCenterCouponType? couponType;
+  MSXCouponCenterType? couponType;
 
   /// 支持的交易对列表
   List<String>? symbols;
@@ -24,12 +24,13 @@ class MSXFutureCouponBadgeModel {
   MSXFutureCouponBadgeModel.fromJson(Map<String, dynamic> json) {
     couponDistributeRecordId = json['couponDistributeRecordId'];
     couponId = json['couponId'];
-    couponType = MSXWelfareCenterCouponType.fromString(json['couponType']);
+    couponType = MSXCouponCenterType.fromString(json['couponType']);
     if (json['symbols'] != null) {
       symbols = <String>[];
-      json['symbols'].forEach((v) {
-        symbols!.add(v.toString());
-      },
+      json['symbols'].forEach(
+        (v) {
+          symbols!.add(v.toString());
+        },
       );
     }
   }
@@ -46,4 +47,3 @@ class MSXFutureCouponBadgeModel {
   /// 是否有角标提醒
   bool get hasBadge => couponDistributeRecordId != null && couponId != null;
 }
-

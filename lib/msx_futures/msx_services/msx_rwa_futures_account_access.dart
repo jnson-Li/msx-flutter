@@ -31,7 +31,7 @@ class MSXRwaFuturesAccountAccess {
     bool isCurrent() => isActive() && currentAccount() == account;
 
     // 查询与开户期间使用同一登录会话；离页、退出或换号后不放行原业务。
-    // 每次重新查询服务端，不依赖可能来自其他场景的缓存状态。
+    // 状态查询由调用方提供，只有明确已开户或完成开户表单才放行。
     var queryingStatus = true;
     try {
       final opened = await loadIsOpen();

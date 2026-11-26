@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -262,6 +262,7 @@ void main() {
       MSXUserCenterRowType.safe_center,
       MSXUserCenterRowType.share_app,
       MSXUserCenterRowType.ai_quant,
+      MSXUserCenterRowType.coupon_center,
       MSXUserCenterRowType.company_action,
     ];
     final actual = tester
@@ -502,9 +503,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpPage(tester, locale: locale, dark: true);
       final context = tester.element(entry(MSXUserCenterRowType.rwa_spot));
-      for (final type in MSXUserCenterRowType.values.where((t) =>
-          t != MSXUserCenterRowType.onChain_trade &&
-          t != MSXUserCenterRowType.coupon_center)) {
+      for (final type in MSXUserCenterRowType.values.where(
+          (t) => t != MSXUserCenterRowType.onChain_trade)) {
         expect(type.getTitle(context).trim(), isNotEmpty);
       }
       final icons = tester.widgetList<SvgPicture>(find.descendant(

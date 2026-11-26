@@ -6,8 +6,8 @@ import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:msx/msx_widgets/msx_empty.dart';
 
-/// 麦点通用状态视图：加载失败（带重试）与空数据两种形态
-class MSXNewsPointStateView extends StatelessWidget {
+/// 通用状态视图：加载失败（带重试）与空数据两种形态
+class MSXStateView extends StatelessWidget {
   final String message;
   final String? title;
   final String? iconAsset;
@@ -18,15 +18,18 @@ class MSXNewsPointStateView extends StatelessWidget {
   /// 为空时不展示重试按钮（空数据态）
   final VoidCallback? onRetry;
 
-  static const iconKey = Key('msx_news_point_state_icon');
-  static const titleKey = Key('msx_news_point_state_title');
-  static const messageKey = Key('msx_news_point_state_message');
-  static const buttonKey = Key('msx_news_point_state_button');
+  /// 外边距。默认上下 80，嵌在已有内容中的场景可以收紧。
+  final EdgeInsetsGeometry padding;
+
+  static const iconKey = Key('msx_state_icon');
+  static const titleKey = Key('msx_state_title');
+  static const messageKey = Key('msx_state_message');
+  static const buttonKey = Key('msx_state_button');
 
   static const networkAsset = 'assets/images/empty/network.svg';
   static const emptyAsset = 'assets/images/empty/order.svg';
 
-  const MSXNewsPointStateView({
+  const MSXStateView({
     super.key,
     required this.message,
     this.title,
@@ -35,38 +38,45 @@ class MSXNewsPointStateView extends StatelessWidget {
     this.buttonLabel,
     this.iconSize = 56,
     this.onRetry,
+    this.padding = const EdgeInsets.symmetric(vertical: 80, horizontal: 24),
   });
 
   /// 加载失败态（网络错误）
-  factory MSXNewsPointStateView.error(
+  factory MSXStateView.error(
     BuildContext context, {
     required VoidCallback onRetry,
     String? title,
     String? message,
     String? buttonLabel,
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(vertical: 80, horizontal: 24),
   }) {
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
-    return MSXNewsPointStateView(
+    return MSXStateView(
       title: title ?? context.l10n().quota_data_load_failed,
       message: message ?? context.l10n().quota_check_network_retry,
       iconAsset: networkAsset,
       iconSize: 56,
       buttonLabel: buttonLabel ?? (isZh ? '刷新' : context.l10n().reload_again),
       onRetry: onRetry,
+      padding: padding,
     );
   }
 
   /// 空数据态
-  factory MSXNewsPointStateView.empty(
+  factory MSXStateView.empty(
     BuildContext context, {
     String? message,
     String? title,
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(vertical: 80, horizontal: 24),
   }) {
-    return MSXNewsPointStateView(
+    return MSXStateView(
       title: title,
       message: message ?? context.l10n().no_data,
       iconAsset: emptyAsset,
       iconSize: 80,
+      padding: padding,
     );
   }
 
@@ -77,7 +87,7 @@ class MSXNewsPointStateView extends StatelessWidget {
     final hasTitle = title != null && title!.isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 24),
+      padding: padding,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

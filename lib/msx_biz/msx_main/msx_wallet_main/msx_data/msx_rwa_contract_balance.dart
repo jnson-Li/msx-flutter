@@ -57,6 +57,15 @@ class MSXRwaContractBalance {
   }
 }
 
+/// 划转页需要的 RWA 合约 USDT 数据：可转数量与体验金，均保留接口原始十进制文本。
+class MSXRwaContractTransferAmounts {
+  const MSXRwaContractTransferAmounts(
+      {required this.available, required this.bonus});
+
+  final String available;
+  final String bonus;
+}
+
 /// RWA 合约账户和余额解析。请求层已经拆掉外层 code，这里只处理 data。
 class MSXRwaContractBalanceDisplay {
   static const failedText = '--';
@@ -114,6 +123,18 @@ class MSXRwaContractBalanceDisplay {
         return '0';
       }
       return amount!;
+    }
+    return '0';
+  }
+
+  /// USDT 体验金。没有 USDT 记录、字段缺失或不是数字时按 0，保持十进制原文不做浮点转换。
+  static String usdtBonus(List<MSXRwaContractBalance> balances) {
+    for (final balance in balances) {
+      if (balance.coin.trim().toLowerCase() != 'usdt') {
+        continue;
+      }
+      final bonus = balance.bonus;
+      return Decimal.tryParse(bonus ?? '') == null ? '0' : bonus!;
     }
     return '0';
   }

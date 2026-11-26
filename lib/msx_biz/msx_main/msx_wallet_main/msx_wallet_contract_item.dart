@@ -83,18 +83,12 @@ class MSXWalletContractItemWidget extends StatefulWidget {
 class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget> {
   MSXWalletContractItemWidgetState();
 
-  final GlobalKey _key1 = GlobalKey();
-  final GlobalKey _key2 = GlobalKey();
   final GlobalKey _key3 = GlobalKey();
   final GlobalKey _key4 = GlobalKey();
   final GlobalKey _key5 = GlobalKey();
-  final GlobalKey _key6 = GlobalKey();
-  double? _width1 = 0.0;
-  double? _width2 = 0.0;
   double? _width3 = 0.0;
   double? _width4 = 0.0;
   double? _width5 = 0.0;
-  double? _width6 = 0.0;
   final MSXWalletContractController _mController = Get.find<MSXWalletContractController>();
   @override
   void initState() {
@@ -115,12 +109,9 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
 
   void _getWidth() {
     setState(() {
-      _width1 = _key1.currentContext?.size?.width;
-      _width2 = _key2.currentContext?.size?.width;
       _width3 = _key3.currentContext?.size?.width;
       _width4 = _key4.currentContext?.size?.width;
       _width5 = _key5.currentContext?.size?.width;
-      _width6 = _key6.currentContext?.size?.width;
     });
   }
 
@@ -163,7 +154,6 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
   @override
   Widget build(BuildContext context) {
     final primaryTextStyle = context.cvColors().textFirst.s14W400;
-    final tertiaryTextStyle = context.cvColors().textThird.s12W400;
 
     List<Widget> amountTwoWidgets = [
       Obx(() => Text(
@@ -188,24 +178,11 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
     List<Widget> amountThreeWidgets = [
       Obx(() => Text(
           _mController.balanceModel.value.isShowAsset.value == true
-              ? widget.coupon
+              ? widget.bonus
               : getHideAssetText(),
           style: primaryTextStyle,
           textAlign: TextAlign.start)),
     ];
-    amountThreeWidgets.addAll([
-      const SizedBox(height: 5),
-      Column(
-        children: [
-          Obx(() => Text(
-              _mController.balanceModel.value.isShowAsset.value == true
-                  ? widget.bonus
-                  : getHideAssetText(),
-              style: primaryTextStyle,
-              textAlign: TextAlign.start)),
-        ],
-      ),
-    ]);
 
     return [
       Row(
@@ -247,20 +224,15 @@ class MSXWalletContractItemWidgetState extends State<MSXWalletContractItemWidget
 
       const SizedBox(height: MSXUIConstants.px_12),
       [
-        MSXCommonUnderLineText(
-            text: context.l10n().flutter_wallet_deductions,
-            textStyle: tertiaryTextStyle,
-            alertContent: context.l10n().futures_coupom_tips,
-            useInverseButtonStyle: true),
         _underLineText(
             title: context.l10n().futures_contract_bill,
             content: context.l10n().trial_bonus_illustrate,
             key: _key5,
             width: _width5)
-      ].intoRow(mainAxisAlignment: MainAxisAlignment.spaceBetween),
+      ].intoRow(mainAxisAlignment: MainAxisAlignment.start),
       const SizedBox(height: MSXUIConstants.px_2),
       amountThreeWidgets.intoRow(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.start,
       ),
     ]
         .intoColumn(

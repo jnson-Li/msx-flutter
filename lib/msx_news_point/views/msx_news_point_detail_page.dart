@@ -20,7 +20,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_html_widget.dart
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_immersive_scaffold.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_related_symbols.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_text_group.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_share_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -217,7 +217,7 @@ class _MSXNewsPointDetailPageState extends State<MSXNewsPointDetailPage> {
     }
     if (controller.isError.value || detail == null) {
       return Center(
-        child: MSXNewsPointStateView.error(
+        child: MSXStateView.error(
           context,
           onRetry: () => controller.loadDetail(widget.articleId),
         ),

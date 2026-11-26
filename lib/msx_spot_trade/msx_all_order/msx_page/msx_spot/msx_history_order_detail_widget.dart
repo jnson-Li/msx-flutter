@@ -627,7 +627,7 @@ class MSXHistoryOrderDetailWidgetState
       case MSXOrderStatus.expired:
         if (type == MSXSpotDoOrderModel.profitLoss ||
             type == MSXSpotDoOrderModel.tracking) {
-          content = context.l10n().welfare_center_coupon_status_expire;
+          content = context.l10n().coupon_center_coupon_status_expire;
           textColor = context.cvColors().red;
           bgColor = context.cvColors().redA10;
         } else {
@@ -636,7 +636,7 @@ class MSXHistoryOrderDetailWidgetState
             textColor = context.cvColors().main;
             bgColor = context.cvColors().mainA10;
           } else {
-            content = context.l10n().welfare_center_coupon_status_expire;
+            content = context.l10n().coupon_center_coupon_status_expire;
             textColor = context.cvColors().red;
             bgColor = context.cvColors().redA10;
           }
@@ -649,7 +649,7 @@ class MSXHistoryOrderDetailWidgetState
         break;
       case MSXOrderStatus.news:
         if (type == MSXSpotDoOrderModel.tracking && activeState == 'INACTIVE') {
-          content = context.l10n().welfare_center_coupon_status_init;
+          content = context.l10n().coupon_center_coupon_status_init;
         } else {
           content = context.l10n().to_be_triggered;
         }

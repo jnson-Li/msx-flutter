@@ -176,8 +176,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MSXSecurityAuthenticationNewPage), findsOneWidget);
-      expect(
-          find.byType(MSXSecurityAuthenticationCodeMainPage), findsNothing);
+      expect(find.byType(MSXSecurityAuthenticationCodeMainPage), findsNothing);
       expect(find.byType(MSXAuthCodeForm), findsNothing);
 
       final gaItem = MSXFaItemModel(
@@ -208,7 +207,8 @@ void main() {
       expect(find.byType(MSXAuthCodeForm), findsNothing);
     });
 
-    testWidgets('通过 MSXSecurityAuthenticationRouters 路由透传精确区分 setAntiPhishingCode 与 xcard',
+    testWidgets(
+        '通过 MSXSecurityAuthenticationRouters 路由透传精确区分 setAntiPhishingCode 与 xcard',
         (tester) async {
       final http = FakeAntiPhishingHttp();
       addTearDown(http.dispose);

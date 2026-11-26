@@ -21,7 +21,7 @@ import 'package:msx/msx_stocks/msx_controller/msx_stock_check_kyc_controller.dar
 import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_singleton.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 /// 现货交易主页
 class MSXMainSpotTradePage extends StatefulWidget {

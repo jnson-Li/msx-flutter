@@ -128,6 +128,7 @@ void main() {
         MSXUserCenterRowType.safe_center,
         MSXUserCenterRowType.share_app,
         MSXUserCenterRowType.ai_quant,
+        MSXUserCenterRowType.coupon_center,
         MSXUserCenterRowType.company_action,
       ]);
     });

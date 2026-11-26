@@ -6,7 +6,8 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
 
 // ──────────────────────────────────────────────
-// 记录列表表头（对应 RN 的 CardRecordListHeader）
+// 【RN 卡券中心】领取记录列表组件（对应 RN 项目 src/views/card-center 的 CardRecordListHeader / CardRecordListItem）
+// 与原生「我的卡券」页（本目录 MSXCouponCenterMainPage 系列）为两套独立实现，请勿混淆。
 // ──────────────────────────────────────────────
 
 /// 记录列表表头：左侧"时间/名称"，右侧"数量/权益"
@@ -35,7 +36,7 @@ class MSXCouponRecordListHeader extends StatelessWidget {
 }
 
 // ──────────────────────────────────────────────
-// 记录列表单项（对应 RN 的 CardRecordListItem）
+// 记录列表单项（对应 RN 项目 src/views/card-center 的 CardRecordListItem）
 // ──────────────────────────────────────────────
 
 /// 卡券领取记录单行

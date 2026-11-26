@@ -3,7 +3,8 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 
 // ──────────────────────────────────────────────
-// 筛选栏 Filter Bar（对应 RN 的 CardCouponFilterBar）
+// 【RN 卡券中心】筛选栏（对应 RN 项目 src/views/card-center 的 CardCouponFilterBar）
+// 与原生「我的卡券」页（本目录 MSXCouponCenterMainPage 系列）为两套独立实现，请勿混淆。
 // ──────────────────────────────────────────────
 
 /// 卡券筛选选项数据结构

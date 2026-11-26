@@ -53,7 +53,7 @@ enum MSXJCOrderState {
       case MSXJCOrderState.REJECTED:
         return context.l10n().jc_order_failed; // 下单失败
       case MSXJCOrderState.EXPIRED:
-        return context.l10n().welfare_center_coupon_status_expire; // 已过期
+        return context.l10n().coupon_center_coupon_status_expire; // 已过期
       case MSXJCOrderState.UNFINISHED:
         return context.l10n().not_traded; // 未完成-未成交
       case MSXJCOrderState.HISTORY:

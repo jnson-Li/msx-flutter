@@ -119,7 +119,7 @@ MODULE_SCENARIOS = {
     'msx_spot_funds_history': '现货资金流水', 'msx_spot_trade': '现货交易',
     'msx_untils': '公共运行时工具', 'msx_user_center': '个人中心',
     'msx_wallets': '资产及充提', 'msx_web3_wallet': 'Web3 钱包',
-    'msx_welfare_center': '福利和优惠券', 'msx_widgets': '公共 UI 组件',
+    'msx_coupon_center': '福利和优惠券', 'msx_widgets': '公共 UI 组件',
     'msx_finance': '理财和质押', 'msx_2fa': '二次验证',
     'msx_identity_verification': '身份验证', 'msx_login': '登录及账号绑定',
     'msx_main': '主入口、搜索及钱包展示', 'msx_security_center': '安全中心',

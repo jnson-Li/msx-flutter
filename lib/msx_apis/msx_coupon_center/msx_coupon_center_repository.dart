@@ -1,96 +1,174 @@
-import 'package:msx/msx_coupon_center/msx_model/msx_coupon_model.dart';
+import 'dart:convert';
+
+import 'package:dartx/dartx.dart';
+import 'package:decimal/decimal.dart';
+import 'package:dio/dio.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_coupon_center_coupon_model.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_future_coupon_badge_model.dart';
+import 'package:msx/msx_coupon_center/msx_utils/msx_coupon_decimal.dart';
 
-/// 卡券中心数据层，负责与后端 API 交互。
-/// 所有网络请求不直接在 Widget 层调用，统一经由本 Repository。
+const _couponAmountKeys = {
+  'distributeAmount',
+  'currentValue',
+  'thresholdValue',
+  'deductionRatio',
+  'balanceLowerLimit',
+};
+const _voucherAmountKeys = {
+  'result',
+  'data',
+  'amount',
+  'couponAmount',
+  'coupon',
+  'value',
+};
+final _jsonStringOrNumberField = RegExp(
+  r'("(?:[^"\\]|\\.)*")(\s*:\s*)(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)(?=[\s,}\]])'
+  r'|"(?:[^"\\]|\\.)*"',
+);
+
+// 卡券接口按原文接收。将指定字段的数字字面量保留为文本，其余 JSON 字段沿用原类型。
+// 匹配时跳过完整的 JSON 字符串，避免修改字符串值内部的文本。
+dynamic _decodeCouponResponse(Response<dynamic> response, Set<String> keys) {
+  final rawBody = response.data;
+  if (rawBody is String) {
+    try {
+      final json = rawBody.replaceAllMapped(_jsonStringOrNumberField, (match) {
+        final key = match[1];
+        if (key == null || !keys.contains(jsonDecode(key))) return match[0]!;
+        return '$key${match[2]}"${match[3]}"';
+      });
+      response.data = jsonDecode(json);
+    } on FormatException {
+      throw const FormatException('无效的卡券接口响应');
+    }
+  }
+  return MSXDioWrapper.responseWrapper(response);
+}
+
 class MSXCouponCenterRepository {
-  // ── 接口路径 ──────────────────────────────────
+  /// 我的卡券(卡券中心)
+  final String _welfare = '/ex/act/welfare/';
 
-  /// 卡券中心列表（分页）
-  static const _listPath = '/api/v1/card-coupon/center/list';
+  /// 我的卡券(卡券中心)——卡券列表
+  String get _myWelfareUserCoupon => '${_welfare}user-coupon';
 
-  /// 激活卡券
-  static const _activatePath = '/api/v1/card-coupon/center/activate';
+  /// 我的卡券(卡券中心)——卡券总数
+  String get _myWelfareUserCouponCount => '${_welfare}user-coupon/count';
 
-  /// 卡券详情
-  static const _detailPath = '/api/v1/card-coupon/center/detail';
+  /// 我的卡券(卡券中心)——卡券任务
+  String get _myWelfareCouponTask => '${_welfare}coupon-task/';
 
-  /// 卡券领取记录
-  static const _recordsPath = '/api/v1/card-coupon/center/records';
+  /// 我的卡券(卡券中心)——兑换卡券
+  String get _myWelfareCouponExchange => '${_welfare}use-bonus/';
 
-  // ── 公开方法 ──────────────────────────────────
+  /// 我的卡券(卡券中心)——合约角标提醒
+  String get _myWelfareUserCouponBadge => '${_welfare}user-coupon-badge';
 
-  /// 获取卡券列表（分页）
-  ///
-  /// [couponType] 对应 [MSXCouponType.value]，0 = 全部
-  /// [status]   对应 [MSXCouponStatus.value]，0 = 全部
-  /// [pageIndex] 从 0 开始
-  /// [pageSize]  每页条数
-  Future<MSXCouponPageResult?> getCouponList({
-    int couponType = 0,
-    int status = 0,
-    int pageIndex = 0,
-    int pageSize = 10,
+  /// 我的卡券
+  /// 按 [contractScope] 查询对应市场的体验金，省略时查询全部券种。
+  Future<MSXCouponCenterCouponPaging?> welfareUserCoupon(
+      {MSXCouponCenterCouponStatus? status,
+      MSXCouponContractScope? contractScope,
+      String? id,
+      String direction = 'NEXT',
+      int limit = 10}) async {
+    var query = {
+      if (contractScope != null) 'contractScope': contractScope.value,
+      'userCouponStatus': status?.value,
+      'direction': direction,
+      'limit': limit
+    };
+    if (!id.isNullOrBlank) {
+      query['fromId'] = id;
+    }
+
+    final result = await MSXRequest().get(
+      path: _myWelfareUserCoupon,
+      queryParameters: query,
+      responseType: ResponseType.plain,
+      responseDecoder: (response) =>
+          _decodeCouponResponse(response, _couponAmountKeys),
+    );
+    return result != null ? MSXCouponCenterCouponPaging.fromJson(result) : null;
+  }
+
+  /// 合约交易页卡券余额。兼容标量及不同版本的余额字段。
+  Future<Decimal> welfareVoucherBalance({required bool isUsdMargined}) async {
+    final pathSegment = isUsdMargined ? 'future-u' : 'future-b';
+    final result = await MSXRequest().get(
+      path: '/ex/$pathSegment/user/welfare/coupon',
+      queryParameters: {'coin': 'usdt'},
+      responseType: ResponseType.plain,
+      responseDecoder: (response) =>
+          _decodeCouponResponse(response, _voucherAmountKeys),
+    );
+    if (result is Map) {
+      for (final key in ['amount', 'couponAmount', 'coupon', 'value', 'data']) {
+        final amount = parseCouponDecimal(result[key]);
+        if (amount != null) return amount;
+      }
+      return Decimal.zero;
+    }
+    return parseCouponDecimal(result) ?? Decimal.zero;
+  }
+
+  /// 卡券总数
+  Future<List<MSXCouponCenterCouponCountModel>?> welfareUserCouponCount({
+    MSXCouponContractScope? contractScope,
   }) async {
-    final result = await MSXRequest().post(
-      path: _listPath,
-      data: {
-        'cardType': couponType,
-        'status': status,
-        'pageIndex': pageIndex,
-        'pageSize': pageSize,
-      },
+    final result = await MSXRequest().get(
+      path: _myWelfareUserCouponCount,
+      queryParameters: contractScope == null
+          ? null
+          : {'contractScope': contractScope.value},
     );
-    if (result == null) return null;
-    // result 是已解包的 data 层，需包装回 map 以统一解析
-    return MSXCouponPageResult.fromJson({'data': result});
+    if (result is List) {
+      return result
+          .map((e) => MSXCouponCenterCouponCountModel.fromJson(e))
+          .toList();
+    }
+    return null;
   }
 
-  /// 激活卡券
-  ///
-  /// 成功返回 true，失败或接口异常返回 false
-  Future<bool> activateCoupon(String rewardId) async {
-    final result = await MSXRequest().post(
-      path: _activatePath,
-      data: {'rewardId': rewardId},
-      apiErrorHandler: (error) => true, // 不弹全局错误，由业务层处理
+  /// 卡券任务
+  Future<MSXCouponCenterCouponTaskModel?> welfareCouponTask(
+      String couponDistributeRecordId) async {
+    final result = await MSXRequest().get(
+      path: '$_myWelfareCouponTask$couponDistributeRecordId',
+      responseType: ResponseType.plain,
+      responseDecoder: (response) =>
+          _decodeCouponResponse(response, _couponAmountKeys),
     );
-    return result != null;
+    return result != null
+        ? MSXCouponCenterCouponTaskModel.fromJson(result)
+        : null;
   }
 
-  /// 获取卡券详情
-  Future<MSXCouponModel?> getCouponDetail(String rewardId) async {
-    final result = await MSXRequest().post(
-      path: _detailPath,
-      data: {'rewardId': rewardId},
-    );
-    if (result == null || result is! Map<String, dynamic>) return null;
-    return MSXCouponModel.fromJson(result);
+  /// 合约体验金券兑换
+  Future<String?> welfareCouponExchange(
+      String couponDistributeRecordId) async {
+      final result = await MSXRequest()
+        .post(path: '$_myWelfareCouponExchange$couponDistributeRecordId',apiErrorHandler: (error) => true);
+      return result != null ? "" : null;
   }
 
-  /// 获取卡券领取记录（分页）
-  ///
-  /// [startAt] / [endAt] 为毫秒时间戳
-  Future<MSXCouponPageResult?> getCouponRecords({
-    int couponType = 0,
-    int status = 0,
-    required int startAt,
-    required int endAt,
-    int pageIndex = 0,
-    int pageSize = 10,
-  }) async {
-    final result = await MSXRequest().post(
-      path: _recordsPath,
-      data: {
-        'cardType': couponType,
-        'status': status,
-        'startAt': startAt,
-        'endAt': endAt,
-        'pageIndex': pageIndex,
-        'pageSize': pageSize,
-      },
-    );
-    if (result == null) return null;
-    return MSXCouponPageResult.fromJson({'data': result});
+  /// 移除旧合约体验金
+  Future<bool?> welfareCouponReplace(
+      String couponDistributeRecordId) async {
+    final result = await MSXRequest()
+        .post(path: '$_myWelfareCouponExchange$couponDistributeRecordId?replace=true',apiErrorHandler: (error) => true);
+    return result;
+  }
+
+  /// 获取合约角标提醒数据
+  Future<MSXFutureCouponBadgeModel?> getUserCouponBadge() async {
+    final result = await MSXRequest().get(path: _myWelfareUserCouponBadge);
+    if (result != null && result is Map<String, dynamic>) {
+      return MSXFutureCouponBadgeModel.fromJson(result);
+    }
+    return null;
   }
 }

@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 
-import 'news_point_test_utils.dart';
+import '../msx_news_point/news_point_test_utils.dart';
 
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  group('MSXNewsPointStateView.error', () {
+  group('MSXStateView.error', () {
     testWidgets('中文环境下展示网络错误插画、标题、副标题与刷新按钮', (tester) async {
       var retryClicked = false;
       await pumpNewsPointApp(
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.error(
+            return MSXStateView.error(
               context,
               onRetry: () => retryClicked = true,
             );
@@ -36,15 +36,15 @@ void main() {
       );
 
       // 主标题与副标题
-      expect(find.byKey(MSXNewsPointStateView.titleKey), findsOneWidget);
+      expect(find.byKey(MSXStateView.titleKey), findsOneWidget);
       expect(find.text('数据加载失败'), findsOneWidget);
-      expect(find.byKey(MSXNewsPointStateView.messageKey), findsOneWidget);
+      expect(find.byKey(MSXStateView.messageKey), findsOneWidget);
       expect(find.text('请检查网络后重试'), findsOneWidget);
 
       // 刷新按钮及点击重试
-      expect(find.byKey(MSXNewsPointStateView.buttonKey), findsOneWidget);
+      expect(find.byKey(MSXStateView.buttonKey), findsOneWidget);
       expect(find.text('刷新'), findsOneWidget);
-      await tester.tap(find.byKey(MSXNewsPointStateView.buttonKey));
+      await tester.tap(find.byKey(MSXStateView.buttonKey));
       await tester.pump();
       expect(retryClicked, isTrue);
     });
@@ -54,7 +54,7 @@ void main() {
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.error(
+            return MSXStateView.error(
               context,
               onRetry: () {},
             );
@@ -73,7 +73,7 @@ void main() {
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.error(
+            return MSXStateView.error(
               context,
               title: '自定义错误',
               message: '自定义详情说明',
@@ -91,13 +91,13 @@ void main() {
     });
   });
 
-  group('MSXNewsPointStateView.empty', () {
+  group('MSXStateView.empty', () {
     testWidgets('中文默认展示暂无数据插画与文案，无按钮', (tester) async {
       await pumpNewsPointApp(
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.empty(context);
+            return MSXStateView.empty(context);
           }),
           locale: const Locale('zh', 'CN'),
         ),
@@ -114,8 +114,8 @@ void main() {
 
       // 默认「暂无数据」
       expect(find.text('暂无数据'), findsOneWidget);
-      expect(find.byKey(MSXNewsPointStateView.titleKey), findsNothing);
-      expect(find.byKey(MSXNewsPointStateView.buttonKey), findsNothing);
+      expect(find.byKey(MSXStateView.titleKey), findsNothing);
+      expect(find.byKey(MSXStateView.buttonKey), findsNothing);
     });
 
     testWidgets('英文默认展示 No Data', (tester) async {
@@ -123,7 +123,7 @@ void main() {
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.empty(context);
+            return MSXStateView.empty(context);
           }),
           locale: const Locale('en'),
         ),
@@ -137,7 +137,7 @@ void main() {
         tester,
         wrapNewsPointTestApp(
           Builder(builder: (context) {
-            return MSXNewsPointStateView.empty(
+            return MSXStateView.empty(
               context,
               message: '暂无快讯',
             );
@@ -147,16 +147,16 @@ void main() {
       );
 
       expect(find.text('暂无快讯'), findsOneWidget);
-      expect(find.byKey(MSXNewsPointStateView.buttonKey), findsNothing);
+      expect(find.byKey(MSXStateView.buttonKey), findsNothing);
     });
   });
 
-  group('MSXNewsPointStateView 基础构造函数', () {
+  group('MSXStateView 基础构造函数', () {
     testWidgets('兼容自定义 icon 与重试按钮', (tester) async {
       await pumpNewsPointApp(
         tester,
         wrapNewsPointTestApp(
-          const MSXNewsPointStateView(
+          const MSXStateView(
             message: 'Fallback Icon Test',
             icon: Icons.ac_unit,
           ),

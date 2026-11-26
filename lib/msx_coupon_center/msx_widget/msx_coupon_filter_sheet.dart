@@ -4,13 +4,8 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_filter_bar.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
 
-// ──────────────────────────────────────────────
-// 筛选 BottomSheet（对应 RN 的 CardFilterSheet）
-// ──────────────────────────────────────────────
-
-/// 展示筛选选项的底部弹窗。
+/// 卡券页面共用的筛选底部弹窗。
 ///
 /// [title]    弹窗标题（类型 or 状态）
 /// [options]  选项列表
@@ -71,29 +66,10 @@ class _MSXCouponFilterSheetContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 标题
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.left,
-                  style: context.cvColors().textFirst.s18W500,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => Navigator.of(context).pop(), // 点击关闭
-                child: Padding(
-                  // 增加点击热区，防止图标太小不好点
-                  padding: const EdgeInsets.all(8.0),
-                  child: Icon(
-                    Icons.close, // 使用 Flutter 自带的关闭图标
-                    size: 20,
-                    color: context.cvColors().textFirst, // 颜色根据你的主题调整
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            title,
+            textAlign: TextAlign.left,
+            style: context.cvColors().textFirst.s18W500,
           ),
           const SizedBox(height: 18),
           // 选项列表

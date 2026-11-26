@@ -13,9 +13,9 @@
 | POST /ex/future-u/user/account/open<br>POST /ex/future-u/user/rwa/account/open<br>POST /ex/fapp-mock/future-u/user/account/open | user_is_not_whiteList | 即将开启交易，敬请期待<br>[msx_open_futures_account_dialog](../lib/msx_futures/msx_dialog/msx_open_futures_account_dialog.dart) |
 | PUT /ex/{spot/account,future-u/user,<br>future-u/user/rwa}/fee-deduction/preference | mc 包含 version_conflict | 抵扣设置已更新，请确认最新状态后重新操作<br>[msx_fee_deduction_controller](../lib/msx_fee_deduction/msx_fee_deduction_controller.dart) |
 | 同上 | 其他由业务侧接管的未识别错误 | 当前抵扣设置不可用，请刷新后重试。余额不足、余额不可用、资产用途不符走公共提示。<br>[msx_fee_deduction_controller](../lib/msx_fee_deduction/msx_fee_deduction_controller.dart) |
-| POST /ex/act/welfare/use-bonus/{id}<br>含 ?replace=true | insufficient_capital | 合约帐户自有资金余额不足{金额} {币种}<br>[msx_welfare_center_dialog](../lib/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart) |
-| 同上 | inconsistent_deduction_ratio_and_existence_bonus | 合约帐户有旧体验金余额，且抵扣比例不一致，是否移除旧体验金并完成兑换？<br>[msx_welfare_center_dialog](../lib/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart) |
-| 同上 | inconsistent_deduction_ratio_and_existence_positions<br>inconsistent_deduction_ratio_and_existence_orders | 当前不满足兑换条件：已存在体验金权益。请使用完权益后再兑换。<br>[msx_welfare_center_dialog](../lib/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart) |
+| POST /ex/act/welfare/use-bonus/{id}<br>含 ?replace=true | insufficient_capital | 合约帐户自有资金余额不足{金额} {币种}<br>[msx_coupon_center_dialog](../lib/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart) |
+| 同上 | inconsistent_deduction_ratio_and_existence_bonus | 合约帐户有旧体验金余额，且抵扣比例不一致，是否移除旧体验金并完成兑换？<br>[msx_coupon_center_dialog](../lib/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart) |
+| 同上 | inconsistent_deduction_ratio_and_existence_positions<br>inconsistent_deduction_ratio_and_existence_orders | 当前不满足兑换条件：已存在体验金权益。请使用完权益后再兑换。<br>[msx_coupon_center_dialog](../lib/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart) |
 | POST /ex/spot/order/finance/re-invest-shark-fin | SHARK_REINVEST_001 | 下一期产品申购已开始，自动续投状态不可修改<br>[msx_shark_fin_auto_purchase_widget](../lib/msx_biz/msx_finance/msx_shark_fin/msx_widgets/msx_shark_fin_auto_purchase_widget.dart) |
 | 同上 | SHARK_REINVEST_002 | 上一期产品有待续投的持仓，自动续投状态不可修改<br>[msx_shark_fin_auto_purchase_widget](../lib/msx_biz/msx_finance/msx_shark_fin/msx_widgets/msx_shark_fin_auto_purchase_widget.dart) |
 

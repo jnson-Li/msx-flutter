@@ -105,6 +105,32 @@ void main() {
     }
   });
 
+  testWidgets('实名引导显示前通知业务结束等待', (tester) async {
+    final context = await mount(tester, const SizedBox());
+    final profile = Completer<MSXUserInfoModel?>();
+    var beforeVerificationCalls = 0;
+    bool? hostRouteWasCurrent;
+    final pending = ensureKycBenefit(
+      context,
+      MSXKycBenefit.couponRedeem,
+      policy: MSXKycBenefitsPolicy(fetchProfile: () => profile.future),
+      onBeforeVerification: () {
+        hostRouteWasCurrent = ModalRoute.isCurrentOf(context);
+        beforeVerificationCalls++;
+      },
+    );
+    expect(beforeVerificationCalls, 0);
+    profile.complete(MSXUserInfoModel(authLevel: 1));
+    await tester.pumpAndSettle();
+
+    expect(beforeVerificationCalls, 1);
+    expect(hostRouteWasCurrent, isTrue);
+    expect(find.byType(MSXKycBenefitsSheet), findsOneWidget);
+    await tester.tap(find.text(Lt.of(context).cancel));
+    await tester.pumpAndSettle();
+    expect(await pending, isFalse);
+  });
+
   testWidgets('认证通过放行，未登录不请求资料；退出/换账号丢弃迟到结果', (tester) async {
     final context = await mount(tester, const SizedBox());
     final profile = Completer<MSXUserInfoModel?>();

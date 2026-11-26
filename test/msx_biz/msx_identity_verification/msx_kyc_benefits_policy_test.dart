@@ -8,9 +8,12 @@ void main() {
           fetchProfile: () async => MSXUserInfoModel(
               authLevel: level, initialAuth: initialAuth, realAuth: realAuth));
 
-  test('业务能力仅包含 RWA 买卖和 XCard 激活，不再提供提现认证检查', () {
-    expect(MSXKycBenefit.values,
-        [MSXKycBenefit.rwaSpot, MSXKycBenefit.xcardActivation]);
+  test('业务能力包含 RWA 买卖、XCard 激活和卡券兑换，不再提供提现认证检查', () {
+    expect(MSXKycBenefit.values, [
+      MSXKycBenefit.rwaSpot,
+      MSXKycBenefit.xcardActivation,
+      MSXKycBenefit.couponRedeem,
+    ]);
   });
 
   test('只认 authLevel >= 2，不被其他认证字段放行', () async {

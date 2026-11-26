@@ -185,9 +185,12 @@ void main() {
     final preIpo = find.byKey(const ValueKey('personal_center_pre_ipo'));
     final companyAction =
         find.byKey(const ValueKey('personal_center_company_action'));
-    expect(tester.getTopLeft(common).dy, lessThan(tester.getTopLeft(trading).dy));
-    expect(tester.getTopLeft(trading).dy, lessThan(tester.getTopLeft(preIpo).dy));
-    expect(tester.getTopLeft(preIpo).dy, lessThan(tester.getTopLeft(features).dy));
+    expect(
+        tester.getTopLeft(common).dy, lessThan(tester.getTopLeft(trading).dy));
+    expect(
+        tester.getTopLeft(trading).dy, lessThan(tester.getTopLeft(preIpo).dy));
+    expect(
+        tester.getTopLeft(preIpo).dy, lessThan(tester.getTopLeft(features).dy));
     expect(tester.getTopLeft(features).dy,
         lessThan(tester.getTopLeft(companyAction).dy));
   });
@@ -248,8 +251,7 @@ void main() {
     viewport(tester, 1000);
     MSXUserInfoCase().setUserInfoCase = null;
     var created = 0;
-    await tester.pumpWidget(
-        host(_OfflinePersonal(
+    await tester.pumpWidget(host(_OfflinePersonal(
       securityState: security.state,
       accountTabContentBuilder: (index, user) {
         created++;
@@ -316,8 +318,7 @@ void main() {
     ], routes: [
       GoRoute(
           path: '/',
-          builder: (context, routerState) =>
-              _OfflinePersonal(
+          builder: (context, routerState) => _OfflinePersonal(
                 securityState: security.state,
                 accountTabContentBuilder: null,
               )),

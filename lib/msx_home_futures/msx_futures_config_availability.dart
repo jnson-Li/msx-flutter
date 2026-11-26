@@ -100,15 +100,7 @@ MSXRwaFuturesSessionTick rwaFuturesSessionTick({
 bool shouldShowFuturesDeliveryCountdown(MSXKlineMarketType market) =>
     market != MSXKlineMarketType.rwaFutures;
 
-/// RWA 合约不展示普通合约的“我的卡券”页面，其它市场保持原有页面列表。
-List<MSXJCFuturesPageType> visibleFuturesPages({
-  required MSXKlineMarketType market,
-  required List<MSXJCFuturesPageType> pageTypes,
-}) {
-  final visiblePages = List<MSXJCFuturesPageType>.from(pageTypes);
-  visiblePages.removeWhere((page) => page == MSXJCFuturesPageType.none);
-  if (market == MSXKlineMarketType.rwaFutures) {
-    visiblePages.remove(MSXJCFuturesPageType.coupons);
-  }
-  return visiblePages;
-}
+/// 合约页签标题、内容及控制器都只使用实际可展示的页面。
+List<MSXJCFuturesPageType> visibleFuturesPages(
+  List<MSXJCFuturesPageType> pageTypes,
+) => pageTypes.where((page) => page != MSXJCFuturesPageType.none).toList();

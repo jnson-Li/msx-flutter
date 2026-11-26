@@ -19,6 +19,9 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
   /// 拓展按钮回调
   final VoidCallback? extantionCallBack;
 
+  /// 标题左侧间距（带关闭按钮样式生效，默认 16；当外层容器已有水平 padding 时可设为 0 与正文左对齐）
+  final double? titleLeftPadding;
+
   const MSXCommonDialogHeaderWidget({
     Key? key,
     this.title = '',
@@ -26,6 +29,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
     this.titleOnLeft = true,
     this.closeBtnCallBack,
     this.extantionCallBack,
+    this.titleLeftPadding,
   }) : super(key: key);
 
   @override
@@ -55,15 +59,19 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
         Visibility(
             visible: title.isNotEmpty,
             child: titleOnLeft
-                ? Container(
+                ? SizedBox(
                     height: 40,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          title,
-                          style: context.cvColors().textFirst.s18W600,
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.cvColors().textFirst.s18W600,
+                          ),
                         ),
                         const SizedBox(
                           width: 4,
@@ -92,9 +100,13 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          title,
-                          style: context.cvColors().textFirst.s18W600,
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.cvColors().textFirst.s18W600,
+                          ),
                         ),
                         const SizedBox(
                           width: 4,
@@ -130,9 +142,10 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
           titleOnLeft
               ? Row(
                   children: [
-                    const SizedBox(
-                      width: 16,
-                    ),
+                    if ((titleLeftPadding ?? 16.0) > 0)
+                      SizedBox(
+                        width: titleLeftPadding ?? 16.0,
+                      ),
                     Text(
                       title,
                       style: context.cvColors().textFirst.s18W600,

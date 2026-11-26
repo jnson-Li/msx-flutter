@@ -593,7 +593,7 @@ class MSX_JCFuturesHistoryLimitDetailState
     }
     if ((tradeInfo.bonusDeductFee?.decimal ?? Decimal.zero) > Decimal.zero) {
       final bonusStr =
-          '${context.l10n().welfare_center_coupon_name}: ${tradeInfo.bonusDeductFee ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
+          '${context.l10n().coupon_center_coupon_name}: ${tradeInfo.bonusDeductFee ?? '--'}${_symbolModel?.quoteCoin.toUpperCase()}';
       if (alertContent.isNotNullOrBlank) {
         alertContent = '$alertContent\n';
       }

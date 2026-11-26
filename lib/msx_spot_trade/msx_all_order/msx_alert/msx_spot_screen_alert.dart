@@ -808,7 +808,7 @@ class MSXSpotScreenDialogState extends State<MSXSpotScreenDialog> {
           //       },
           //       isChecked: _orderStatus == MSXOrderStatus.expired,
           //       cbAfter: Text(
-          //         context.l10n().welfare_center_coupon_status_expire,
+          //         context.l10n().coupon_center_coupon_status_expire,
           //         style: context.h8().copyWith(
           //             color: context.cvColors().textFirst,
           //             fontWeight: MSXFontWeightXT.medium),

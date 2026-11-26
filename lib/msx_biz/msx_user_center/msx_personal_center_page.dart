@@ -28,7 +28,7 @@ import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_common_url.dart';
 import 'package:msx/msx_user_center/msx_data/msx_user_center_prefs.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_host_api_repository.dart';
@@ -266,6 +266,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.safe_center,
     MSXUserCenterRowType.share_app,
     MSXUserCenterRowType.ai_quant,
+    MSXUserCenterRowType.coupon_center,
     MSXUserCenterRowType.company_action,
   ];
 

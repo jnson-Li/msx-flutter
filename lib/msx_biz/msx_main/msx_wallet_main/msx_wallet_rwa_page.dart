@@ -617,7 +617,7 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
   }
 
   /// 合约资产行：币种图标来自现货币种配置。布局、间距和顺序与币币合约资产行一致。
-  /// 下面是钱包余额、净资产余额、抵扣金、体验金。净资产余额读 amount，缺失显示 --。
+  /// 下面是钱包余额、净资产余额、体验金。净资产余额读 amount，缺失显示 --。
   Widget _buildContractRow(
     BuildContext context,
     MSXRwaContractBalance balance,
@@ -677,22 +677,13 @@ class _MSXWalletRwaPageState extends ConsumerState<MSXWalletRwaPage> {
               Expanded(
                 child: _contractMetric(
                   context,
-                  label: context.l10n().flutter_wallet_deductions,
-                  remind: context.l10n().futures_coupom_tips,
-                  amount: balance.coupon,
-                  showAsset: showAsset,
-                ),
-              ),
-              Expanded(
-                child: _contractMetric(
-                  context,
                   label: context.l10n().futures_contract_bill,
                   remind: context.l10n().trial_bonus_illustrate,
                   amount: balance.bonus,
                   showAsset: showAsset,
-                  alignEnd: true,
                 ),
               ),
+              const Spacer(),
             ],
           ),
         ],

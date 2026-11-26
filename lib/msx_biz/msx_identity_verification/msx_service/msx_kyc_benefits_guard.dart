@@ -9,11 +9,12 @@ export 'msx_kyc_benefits_policy.dart';
 final _activeChecks = Expando<bool>();
 
 Future<bool> ensureKycBenefit(BuildContext context, MSXKycBenefit benefit,
-    {MSXKycBenefitsPolicy? policy}) async {
+    {MSXKycBenefitsPolicy? policy, VoidCallback? onBeforeVerification}) async {
   if (_activeChecks[context] == true) return false;
   _activeChecks[context] = true;
   try {
-    return await _checkKycBenefit(context, benefit, policy: policy);
+    return await _checkKycBenefit(context, benefit,
+        policy: policy, onBeforeVerification: onBeforeVerification);
   } finally {
     _activeChecks[context] = false;
   }
@@ -22,7 +23,7 @@ Future<bool> ensureKycBenefit(BuildContext context, MSXKycBenefit benefit,
 /// 业务入口先刷新用户资料；操作期间退出/换账号、页面销毁或数据失败均不继续操作。
 /// 本弹框只引导认证，不自动重放下单或激活，返回后由用户重新点击。
 Future<bool> _checkKycBenefit(BuildContext context, MSXKycBenefit benefit,
-    {MSXKycBenefitsPolicy? policy}) async {
+    {MSXKycBenefitsPolicy? policy, VoidCallback? onBeforeVerification}) async {
   final user = MSXUserInfoManager();
   final token = user.getUserInfo()?.token;
   if (!user.isLogin()) {
@@ -40,6 +41,7 @@ Future<bool> _checkKycBenefit(BuildContext context, MSXKycBenefit benefit,
     }
     if (decision == MSXKycDecision.allow) return true;
     if (decision == MSXKycDecision.verificationRequired) {
+      onBeforeVerification?.call();
       await showKycBenefitsSheet(context);
     } else {
       XCMToast.message(context.l10n().connection_failed_try_again);

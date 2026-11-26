@@ -6,7 +6,8 @@ import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 // ──────────────────────────────────────────────
-// 卡券列表组件（对应 RN 的 CardCouponList）
+// 【RN 卡券中心】卡券列表组件（对应 RN 项目 src/views/card-center 的 CardCouponList）
+// 与原生「我的卡券」页（本目录 MSXCouponCenterMainPage 系列）为两套独立实现，请勿混淆。
 // ──────────────────────────────────────────────
 
 /// 卡券列表：支持下拉刷新、上拉加载更多、空态和骨架屏。

@@ -5,12 +5,11 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
-import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_welfare_center_coupon_model.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_apis/msx_coupon_center/msx_coupon_center_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'dart:async';
@@ -30,12 +29,18 @@ class MSXJCFuturesTradeTabWidget extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.tabController,
+    this.couponListAvailable = true,
+    this.onCouponsTabTap,
   });
 
   final TabController tabController;
 
   /// 所属市场由入口传入，独立 RWA 页面不依赖普通合约页面祖先。
   final MSXKlineMarketType coinType;
+
+  /// 交易配置可用后，选中的卡券页签才能挂载列表并同步数量。
+  final bool couponListAvailable;
+  final VoidCallback? onCouponsTabTap;
 
   @override
   ConsumerState<MSXJCFuturesTradeTabWidget> createState() {
@@ -52,18 +57,20 @@ class MSXJCFuturesTradeTabWidgetState
   // 顶部高度
   double tabHeight = 30;
 
-  // 持仓列表数量
-  int _allPositionListCount = 0;
-
-  // 委托列表数量
-  int _allEntrustCount = 0;
-
   // 卡券数量
   int _couponsCount = 0;
+  int _couponCountRequest = 0;
 
   StreamSubscription<MSXUserLoginStatusEvent>? _loginStatusSubscription;
+  StreamSubscription<MSXFuturesCouponCountEvent>? _couponCountSubscription;
+  StreamSubscription<MSXFuturesCouponsRefreshEvent>? _couponRefreshSubscription;
 
-  bool _didAddListen = false;
+  bool get _usesCouponList {
+    final pages = visibleFuturesPages(
+        ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes);
+    return widget.couponListAvailable &&
+        widget.tabController.index == pages.indexOf(MSXJCFuturesPageType.coupons);
+  }
 
   @override
   void initState() {
@@ -71,111 +78,81 @@ class MSXJCFuturesTradeTabWidgetState
     // 监听登录状态变化
     _loginStatusSubscription =
         eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
-      if (mounted) {
-        // 登录状态改变时，触发重建以更新 tab 列表
-        setState(() {});
+      if (mounted && (!event.isLogin || !_usesCouponList)) {
+        _refreshCouponCount(loggedOut: !event.isLogin);
+      }
+    });
+    _couponCountSubscription =
+        eventBus.on<MSXFuturesCouponCountEvent>().listen((event) {
+      if (!mounted ||
+          event.coinType != _coinType ||
+          event.session != MSXUserInfoCase().sessionGeneration ||
+          !MSXUserInfoManager().isLogin()) {
+        return;
+      }
+      // 列表刚获得可展示的数量，避免旧的页签请求覆盖兑换后的结果。
+      _couponCountRequest++;
+      _setCouponCount(event.count);
+    });
+    _couponRefreshSubscription =
+        eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
+      if (!mounted || event.coinType != _coinType) return;
+      if (event is MSXFuturesCouponRedeemedEvent &&
+          event.session != MSXUserInfoCase().sessionGeneration) {
+        return;
+      }
+      // 卡券列表在展示时用列表响应同步数量，否则由横栏发起查询。
+      if (_usesCouponList) {
+        _couponCountRequest++;
+      } else {
+        _refreshCouponCount();
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _configTabCount();
+      if (mounted && !_usesCouponList) {
+        _refreshCouponCount();
       }
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // 市场监听在依赖就绪后统一注册一次，避免重复进入造成等价订阅。
-    if (!_didAddListen) {
-      _didAddListen = true;
-      _addListen();
-    }
   }
 
   @override
   void dispose() {
     _loginStatusSubscription?.cancel();
+    _couponCountSubscription?.cancel();
+    _couponRefreshSubscription?.cancel();
     super.dispose();
   }
 
-  void _configTabCount({String? title}) {
-    if (!mounted) {
+  Future<void> _refreshCouponCount({bool loggedOut = false}) async {
+    final request = ++_couponCountRequest;
+    final session = MSXUserInfoCase().sessionGeneration;
+    if (loggedOut || !MSXUserInfoManager().isLogin()) {
+      _setCouponCount(0);
       return;
     }
-    // 获取持仓列表
-    final allPositionList = ref.read(futuresStateProvider(type: _coinType)
-        .select((value) => value.allPositionList));
-    final positionList = allPositionList
-        .where((m) => m.positionSize.decimal > 0.decimal)
-        .toList();
-
-    final allEntrustList = ref.read(allEntrustProvider(_coinType));
-
-    // 获取卡券数量（状态为active的卡券）
-    int couponsCount = _couponsCount;
-    if (MSXUserInfoManager().isLogin()) {
-      final repository = MSXWelfareCenterRepository();
-      repository
-          .welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.active,
+    // 页签数量使用与列表一致的适用合约，并丢弃旧请求或旧账号的结果。
+    try {
+      final scope = MSXCouponContractScope.forMarket(_coinType);
+      final result = await MSXCouponCenterRepository().welfareUserCoupon(
+        status: MSXCouponCenterCouponStatus.active,
+        contractScope: scope,
         limit: 100,
-      )
-          .then((result) {
-        if (!mounted) return;
-        List<MSXWelfareCenterCouponModel> showModel = [];
-        if (result != null && result.items != null) {
-          for (var item in result.items!) {
-            if (item != null) {
-              if (item.couponType ==
-                  MSXWelfareCenterCouponType.futureExperience) {
-                if (item.symbols != null &&
-                    item.symbols!.contains(ref
-                        .read(futuresStateProvider(type: _coinType))
-                        .symbolM
-                        .symbol)) {
-                  showModel.add(item);
-                }
-              } else {
-                showModel.add(item);
-              }
-            }
-          }
-          final count =
-              showModel.whereType<MSXWelfareCenterCouponModel>().length;
-          if (count != _couponsCount) {
-            setState(() {
-              _couponsCount = count;
-            });
-          }
-        } else {
-          setState(() {
-            _couponsCount = 0;
-          });
-        }
-      }).onError((error, stackTrace) {
-        // 获取失败时保持原值，不更新
-      });
-    } else {
-      // 未登录时，卡券数量设为0
-      if (_couponsCount != 0) {
-        setState(() {
-          _couponsCount = 0;
-        });
+      );
+      if (!mounted ||
+          request != _couponCountRequest ||
+          session != MSXUserInfoCase().sessionGeneration) {
+        return;
       }
+      _setCouponCount(
+        result?.items?.where((item) => item?.contractScope == scope).length ?? 0,
+      );
+    } catch (error) {
+      logger.w('查询合约卡券页签数量失败: ${error.runtimeType}');
     }
+  }
 
-    // 只在数据真正变化时才调用setState
-    if (!mounted) return;
-    if (_allPositionListCount != positionList.length ||
-        _allEntrustCount != allEntrustList.length ||
-        _couponsCount != couponsCount) {
-      setState(() {
-        _allPositionListCount = positionList.length;
-        _allEntrustCount = allEntrustList.length;
-        _couponsCount = couponsCount;
-      });
-    }
+  void _setCouponCount(int count) {
+    if (count != _couponsCount) setState(() => _couponsCount = count);
   }
 
   @override
@@ -193,10 +170,9 @@ class MSXJCFuturesTradeTabWidgetState
       return const SizedBox.shrink();
     }
 
-    // 标题和内容、TabController 共用可见页规则，RWA 的卡券入口须一起移除。
+    // 标题和内容、TabController 共用可见页规则。
     final futuresPageTypes = visibleFuturesPages(
-      market: _coinType,
-      pageTypes: ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes,
+      ref.read(futuresStateProvider(type: _coinType)).futuresPageTypes,
     );
 
     for (var element in futuresPageTypes) {
@@ -228,8 +204,16 @@ class MSXJCFuturesTradeTabWidgetState
             dividerHeight: 0,
             tabAlignment: TabAlignment.start,
             controller: widget.tabController,
+            onTap: (index) {
+              if (futuresPageTypes[index] == MSXJCFuturesPageType.coupons) {
+                widget.onCouponsTabTap?.call();
+              }
+            },
             isScrollable: true,
-            indicator: const MSXJCCustomIndicator(radius: 1),
+            indicator: MSXJCCustomIndicator(
+              radius: 1,
+              color: context.cvColors().textFirst,
+            ),
             labelStyle: context.cvColors().textFirst.s14W500,
             unselectedLabelStyle: context.cvColors().textThird.s14W500,
             padding: EdgeInsets.fromLTRB(paddingSize, 0, paddingSize, 0),
@@ -306,94 +290,6 @@ class MSXJCFuturesTradeTabWidgetState
     }
     if (mounted) {
       context.push(MSXJCFuturesRouters.historyRecordPage(coinType: _coinType));
-    }
-  }
-
-  void _addListen() {
-    ref.listenManual(futuresStateProvider(type: _coinType).select((v) => v.symbolM),
-        (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "symbolM");
-        eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: _coinType));
-      }
-    });
-    // 限价市价
-    ref.listenManual(
-        futuresStateProvider(type: _coinType)
-            .select((v) => v.allLimitMarketEntrustList), (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allLimitMarketEntrustList");
-      }
-    });
-    // 止盈止损
-    ref.listenManual(
-        futuresStateProvider(type: _coinType)
-            .select((v) => v.allStopPLEntrustList), (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allStopPLEntrustList");
-      }
-    });
-    // 计划委托
-    ref.listenManual(
-        futuresStateProvider(type: _coinType)
-            .select((v) => v.allPlanEntrustList), (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allPlanEntrustList");
-      }
-    });
-    // 跟踪委托
-    ref.listenManual(
-        futuresStateProvider(type: _coinType)
-            .select((v) => v.allTrackOrdersList), (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allTrackOrdersList");
-      }
-    });
-    // 所有的持仓
-    ref.listenManual(
-        futuresStateProvider(type: _coinType).select((v) => v.allPositionList),
-        (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allPositionList");
-      }
-    });
-    // 数量单位类型
-    ref.listenManual(futuresStateProvider(type: _coinType).select((v) => v.unitType),
-        (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "unitType");
-      }
-    });
-    // 用户资金列表
-    ref.listenManual(
-        futuresStateProvider(type: _coinType).select((v) => v.balanceModelList),
-        (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "balanceModelList");
-      }
-    });
-    // 监听杠杆分层数据
-    ref.listenManual(
-        futuresStateProvider(type: _coinType).select((v) => v.allLeverList),
-        (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "allLeverList");
-      }
-    });
-    // 是否隐藏其他合约
-    ref.listenManual(hideOtherSymbolProvider, (previous, next) {
-      if (mounted) {
-        _configTabCount(title: "hideOtherSymbolProvider");
-      }
-    });
-    // 监听卡券数量变化
-    if (Get.isRegistered<MSXFutureCouponBadgeService>()) {
-      final service = Get.find<MSXFutureCouponBadgeService>();
-      service.availableCoupons.listen((_) {
-        if (mounted) {
-          _configTabCount(title: "availableCoupons");
-        }
-      });
     }
   }
 }

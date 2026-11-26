@@ -137,7 +137,7 @@ class MSX_FuturesSelectCouponDialogState
     final coinText = model.coin.toUpperCase();
     final typeText = model.type == "FUTURE_EXPERIENCE"
         ? context.l10n().futures_bonus
-        : context.l10n().welfare_center_coupon_name;
+        : context.l10n().coupon_center_coupon_name;
     final endTime = model.endTime;
     final dateText = DateFormat('yyyy-MM-dd HH:mm:ss')
         .format(DateTime.fromMillisecondsSinceEpoch(endTime));
@@ -205,7 +205,7 @@ class MSX_FuturesSelectCouponDialogState
                             .copyWith(fontWeight: FontWeight.w500)),
                     const SizedBox(height: 6),
                     Text(
-                        "${context.l10n().welfare_center_expire_time} $dateText",
+                        "${context.l10n().coupon_center_expire_time} $dateText",
                         style: context
                             .font12()
                             .copyWith(color: context.cvColors().textThird)),
@@ -214,7 +214,7 @@ class MSX_FuturesSelectCouponDialogState
                       children: [
                         Expanded(
                           child: Text(
-                              "${context.l10n().welfare_center_lever_limit} $lever，${context.l10n().copuons_limited_coin_pair} $symbolText",
+                              "${context.l10n().coupon_center_lever_limit} $lever，${context.l10n().copuons_limited_coin_pair} $symbolText",
                               style: context.font12().copyWith(
                                   color: context.cvColors().textThird)),
                         ),

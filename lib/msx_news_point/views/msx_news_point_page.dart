@@ -20,7 +20,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_hero_carousel.da
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_refresh.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_section_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_ticker_bar.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
@@ -248,7 +248,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
       return SliverFillRemaining(
         hasScrollBody: false,
         child: Center(
-          child: MSXNewsPointStateView.error(
+          child: MSXStateView.error(
             context,
             onRetry: () => controller.loadSections(),
           ),
@@ -259,7 +259,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
     if (sections.isEmpty) {
       return SliverFillRemaining(
         hasScrollBody: false,
-        child: Center(child: MSXNewsPointStateView.empty(context)),
+        child: Center(child: MSXStateView.empty(context)),
       );
     }
     return SliverList.builder(

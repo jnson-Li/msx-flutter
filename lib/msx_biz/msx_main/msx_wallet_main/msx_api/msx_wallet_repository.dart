@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dartx/dartx.dart';
+import 'package:dio/dio.dart' as dio show Response, ResponseType;
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_rwa_currency_config_cache.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -159,19 +162,64 @@ class MSXWalletRepository {
 
   /// RWA 合约余额列表。响应不是数组时返回 null，页面显示失败而不是 0。
   Future<List<MSXRwaContractBalance>?> getRwaContractBalances() async {
-    final result = await MSXRequest().get(
+    final result = await (_balanceRequest ?? MSXRequest()).get(
       path: '/ex/future-u/user/rwa/balance/list',
+      responseType: dio.ResponseType.plain,
+      responseDecoder: _decodeRwaContractBalances,
     );
     return MSXRwaContractBalanceDisplay.tryParseList(result);
   }
 
   /// RWA 合约 USDT 可用额，供划转使用。没有 USDT 时返回 0。列表无法解析时返回 null。
   Future<String?> getRwaContractAvailableAmount() async {
+    return (await getRwaContractTransferAmounts())?.available;
+  }
+
+  /// RWA 合约 USDT 可转数量和体验金，一次请求同时取得，供划转页提示体验金回收。
+  /// 列表无法解析时返回 null；请求失败向外抛出。
+  Future<MSXRwaContractTransferAmounts?> getRwaContractTransferAmounts() async {
     final balances = await getRwaContractBalances();
     if (balances == null) {
       return null;
     }
-    return MSXRwaContractBalanceDisplay.usdtAvailableAmount(balances);
+    return MSXRwaContractTransferAmounts(
+      available: MSXRwaContractBalanceDisplay.usdtAvailableAmount(balances),
+      bonus: MSXRwaContractBalanceDisplay.usdtBonus(balances),
+    );
+  }
+
+  static const _rwaBalanceAmountFields = {
+    'walletBalance',
+    'availableBalance',
+    'bonus',
+    'coupon',
+    'notProfit',
+    'amount',
+    'transferBalance',
+  };
+  static final _rwaBalanceJsonToken = RegExp(
+    r'("(?:[^"\\]|\\.)*")(\s*:\s*)(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)(?=[\s,}\]])'
+    r'|"(?:[^"\\]|\\.)*"',
+  );
+
+  // 保留余额字段的数字原文，防止 Dio 将高精度数值先转换为 double。
+  static dynamic _decodeRwaContractBalances(dio.Response<dynamic> response) {
+    final body = response.data;
+    if (body is String) {
+      try {
+        final exactJson = body.replaceAllMapped(_rwaBalanceJsonToken, (match) {
+          final key = match[1];
+          if (key == null || !_rwaBalanceAmountFields.contains(jsonDecode(key))) {
+            return match[0]!;
+          }
+          return '$key${match[2]}"${match[3]}"';
+        });
+        response.data = jsonDecode(exactJson);
+      } on FormatException {
+        throw const FormatException('无效的 RWA 合约余额接口响应');
+      }
+    }
+    return MSXDioWrapper.responseWrapper(response);
   }
 
   /// 资金账户资产。折 U 估值无法解析时返回 null，页面显示 --，不用 0 代替失败。

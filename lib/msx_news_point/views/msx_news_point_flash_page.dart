@@ -9,7 +9,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_flash_item.dart'
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_list_footer.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_refresh.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 /// 麦点市场快讯时间流（首页 Market News 区块 More 或快讯条目进入）
@@ -54,7 +54,7 @@ class _MSXNewsPointFlashPageState extends State<MSXNewsPointFlashPage> {
         }
         if (controller.isError.value) {
           return Center(
-            child: MSXNewsPointStateView.error(context,
+            child: MSXStateView.error(context,
                 onRetry: () => controller.reload()),
           );
         }
@@ -65,7 +65,7 @@ class _MSXNewsPointFlashPageState extends State<MSXNewsPointFlashPage> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                MSXNewsPointStateView.empty(context,
+                MSXStateView.empty(context,
                     message: context.l10n().news_point_no_flash),
               ],
             ),

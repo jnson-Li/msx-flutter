@@ -710,7 +710,7 @@ class MSXHomeDepositGuideGroupState extends State<MSXDepositGuideGroup> {
             ),
             child: Center(
               child: Text(
-                context.l10n().welfare_center_to_use,
+                context.l10n().coupon_center_to_use,
                 style: context.cvColors().white.s12W500,
               ),
             ),

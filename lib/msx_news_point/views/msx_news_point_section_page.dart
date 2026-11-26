@@ -11,7 +11,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_article_card.dar
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_list_footer.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_refresh.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 /// 麦点 Section 列表页（首页区块 More 进入）
@@ -85,7 +85,7 @@ class _MSXNewsPointSectionPageState extends State<MSXNewsPointSectionPage> {
         }
         if (controller.isError.value) {
           return Center(
-            child: MSXNewsPointStateView.error(context,
+            child: MSXStateView.error(context,
                 onRetry: () => controller.reload()),
           );
         }
@@ -95,7 +95,7 @@ class _MSXNewsPointSectionPageState extends State<MSXNewsPointSectionPage> {
             onRefresh: () => controller.reload(isRefresh: true),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [MSXNewsPointStateView.empty(context)],
+              children: [MSXStateView.empty(context)],
             ),
           );
         }

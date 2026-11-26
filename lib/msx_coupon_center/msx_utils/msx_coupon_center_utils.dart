@@ -4,7 +4,8 @@ import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_upgrade/msx_localization_utils.dart';
 
 // ──────────────────────────────────────────────
-// 多语言内容解析工具
+// 【RN 卡券中心】多语言内容解析工具（对应 RN 项目 src/views/card-center/utils）
+// 与原生「我的卡券」页（本目录 MSXCouponCenterMainPage 系列）为两套独立实现，请勿混淆。
 // ──────────────────────────────────────────────
 
 /// 获取当前应用语言码（与 RN 的 getCurrentLang 对应）

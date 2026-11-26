@@ -24,6 +24,10 @@ Future showCustomBottomSheet(
   GestureTapCallback? onConfirm,
   // 点击关闭按钮
   GestureTapCallback? onClose,
+  // 是否显示关闭按钮
+  bool? isShowCloseBtn = false,
+  // 标题左侧间距
+  double? titleLeftPadding,
 }) {
   return showModalBottomSheet(
     isScrollControlled: true,
@@ -52,6 +56,8 @@ Future showCustomBottomSheet(
               onCancel: onCancel,
               onConfirm: onConfirm,
               onClose: onClose,
+              isShowCloseBtn: isShowCloseBtn,
+              titleLeftPadding: titleLeftPadding,
             ),
           ),
         ),
@@ -72,6 +78,8 @@ class MSX_CustomBottomSheetWidget extends StatelessWidget {
     this.onCancel,
     this.onConfirm,
     this.onClose,
+    this.isShowCloseBtn = false,
+    this.titleLeftPadding,
   }) : super(key: key);
 
   // 标题
@@ -92,6 +100,10 @@ class MSX_CustomBottomSheetWidget extends StatelessWidget {
   final GestureTapCallback? onConfirm;
   // 点击关闭按钮
   final GestureTapCallback? onClose;
+  // 是否显示关闭按钮
+  final bool? isShowCloseBtn;
+  // 标题左侧间距
+  final double? titleLeftPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +126,14 @@ class MSX_CustomBottomSheetWidget extends StatelessWidget {
             Center(
               child: MSXCommonDialogHeaderWidget(
                 title: title,
-                isShowCloseBtn: false,
+                isShowCloseBtn: isShowCloseBtn ?? false,
+                titleLeftPadding: titleLeftPadding ?? 0,
+                closeBtnCallBack: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                  onClose?.call();
+                },
               ),
             ),
             ...customWidgets,

@@ -1,56 +1,47 @@
+import 'dart:async';
+
+import 'package:decimal/decimal.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
+import 'package:msx/msx_apis/msx_coupon_center/msx_coupon_center_repository.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
-import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_common/msx_string_extension.dart';
 import 'package:msx/msx_common/msx_throttle_debounce.dart';
 import 'package:msx/msx_common/msx_toast.dart';
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
-import 'package:msx/msx_futures/msx_core/msx_futures_decimal_extension.dart';
+import 'package:msx/msx_coupon_center/msx_utils/msx_coupon_decimal.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
-import 'package:msx/msx_futures/msx_coupons/msx_futures_coupon_order_dialog.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:msx/msx_routers_host.dart';
-import 'package:msx/msx_theme/msx_typography.dart';
-// import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
-import 'package:msx/msx_welfare_center/msx_dialog/msx_welfare_center_dialog.dart';
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_welfare_center_coupon_model.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
+import 'package:msx/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_coupon_center_coupon_model.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_coupon_widget.dart';
+import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_rule_sheet.dart';
 import 'package:msx/msx_widgets/msx_alert.dart';
-import 'package:msx/msx_widgets/msx_alert_bottom_sheet.dart';
-import 'package:msx/msx_widgets/msx_DashLine.dart';
-import 'package:msx/msx_widgets/msx_empty_data_widget.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
-
-/// 格式化交易对数组：将 BTC_USDT 格式化为 BTCUSDT
-String _formatSymbols(List<String> symbols) {
-  if (symbols.isEmpty) return '';
-  // 去掉下划线并转为大写，然后用逗号连接
-  return symbols
-      .map((s) => s.trim().replaceAll('_', '').toUpperCase())
-      .where((s) => s.isNotEmpty)
-      .join(', ');
-}
 
 class MSXFuturesCouponsTabSliver extends StatefulWidget {
   const MSXFuturesCouponsTabSliver({
     super.key,
     required this.coinType,
-    required this.symbol,
+    this.refreshVersion = 0,
   });
 
   final MSXKlineMarketType coinType;
-  final String symbol;
+  final int refreshVersion;
 
   @override
   State<MSXFuturesCouponsTabSliver> createState() =>
@@ -61,15 +52,17 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     with AutomaticKeepAliveClientMixin {
   static const String _ruleDialogThrottleKey = 'futuresCouponsRulePositive';
 
-  final MSXWelfareCenterRepository _repository = MSXWelfareCenterRepository();
-  final MSXRequest _request = MSXRequest();
-  final DateFormat _dateFormat = DateFormat('yyyy-MM-dd HH:mm:ss');
-  bool _isLoading = true;
+  final MSXCouponCenterRepository _repository = MSXCouponCenterRepository();
   bool _hasError = false;
-  List<MSXWelfareCenterCouponModel> _coupons = [];
-  String _trialFundBalance = '--';
-  String _voucherBalance = '--';
+  List<MSXCouponCenterCouponModel> _coupons = [];
   bool _isRuleDialogOpening = false;
+  int _loadRequest = 0;
+  int? _couponSession;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
+  StreamSubscription<MSXFuturesCouponsRefreshEvent>? _refreshSubscription;
+  Timer? _refreshTimer;
+
+  bool get _isRwa => widget.coinType == MSXKlineMarketType.rwaFutures;
 
   @override
   bool get wantKeepAlive => true;
@@ -79,255 +72,235 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     super.initState();
     if (MSXUserInfoManager().isLogin()) {
       _loadData();
-      _loadBalanceSummary();
     } else {
       setState(() {
         _coupons = [];
-        _isLoading = false;
         _hasError = false;
-        _trialFundBalance = '--';
-        _voucherBalance = '--';
       });
     }
     // 监听登录状态变化，登录后刷新数据
-    eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (event.isLogin && mounted) {
+        _refreshTimer?.cancel();
         _loadData();
-        _loadBalanceSummary();
       } else if (!event.isLogin && mounted) {
+        _loadRequest++;
+        _refreshTimer?.cancel();
         setState(() {
           _coupons = [];
-          _isLoading = false;
+          _couponSession = null;
           _hasError = false;
-          _trialFundBalance = '--';
-          _voucherBalance = '--';
         });
       }
     });
-    eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
-      if (mounted && event.coinType == widget.coinType) {
-        // 避免服务器数据尚未同步，延迟500ms刷新数据
-        Future.delayed(const Duration(milliseconds: 500)).then((value) {
-          _refreshAllData();
-        });
+    _refreshSubscription =
+        eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
+      final session = MSXUserInfoCase().sessionGeneration;
+      if (!mounted || event.coinType != widget.coinType) return;
+      if (event is MSXFuturesCouponRedeemedEvent) {
+        if (event.session != session) return;
+        // 兑换前发出的请求可能仍带有已兑换的券，立即使其响应失效。
+        _loadRequest++;
       }
+      // 保留后端同步时间，合并短时间内的多次刷新通知。
+      _refreshTimer?.cancel();
+      _refreshTimer = Timer(const Duration(milliseconds: 500), () {
+        if (session == MSXUserInfoCase().sessionGeneration) {
+          _refreshAllData(refreshBadge: true);
+        }
+      });
     });
   }
 
   @override
+  void didUpdateWidget(covariant MSXFuturesCouponsTabSliver oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 重新显示或再次点击时刷新；兑换等事件已经安排刷新时直接复用。
+    if (oldWidget.refreshVersion != widget.refreshVersion &&
+        _refreshTimer?.isActive != true) {
+      _refreshAllData();
+    }
+  }
+
+  @override
   void dispose() {
+    _loginSubscription?.cancel();
+    _refreshSubscription?.cancel();
+    _refreshTimer?.cancel();
     MSXEventFilter.remove(_ruleDialogThrottleKey);
     super.dispose();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool refreshBadge = false}) async {
+    if (!mounted) return;
+    final request = ++_loadRequest;
+    final session = MSXUserInfoCase().sessionGeneration;
+    bool isCurrent() => mounted &&
+        request == _loadRequest &&
+        session == MSXUserInfoCase().sessionGeneration;
     // 未登录时不加载数据，显示空数据
     if (!MSXUserInfoManager().isLogin()) {
       setState(() {
         _coupons = [];
-        _isLoading = false;
         _hasError = false;
       });
       return;
     }
 
     setState(() {
-      _isLoading = true;
+      // 登录或切换账号时先移除旧券，避免新账户查询过程中还能操作旧列表。
+      if (_couponSession != session) {
+        _coupons = [];
+        _couponSession = null;
+      }
       _hasError = false;
     });
     try {
+      final scope = MSXCouponContractScope.forMarket(widget.coinType);
       final result = await _repository.welfareUserCoupon(
-        status: MSXWelfareCenterCouponStatus.active,
+        status: MSXCouponCenterCouponStatus.active,
+        contractScope: scope,
         limit: 100,
       );
-      print("更新卡券列表");
-      if (!mounted) {
-        return;
-      }
+      logger.d('更新合约卡券列表');
+      if (!isCurrent()) return;
 
-      /// 需要过滤数据
-      List<MSXWelfareCenterCouponModel> showModel = [];
-      if (result != null && result.items != null) {
-        for (var item in result.items!) {
-          if (item != null) {
-            if (item.couponType == MSXWelfareCenterCouponType.futureExperience) {
-              if (item.symbols != null &&
-                  item.symbols!.contains(widget.symbol)) {
-                showModel.add(item);
-              }
-            } else {
-              showModel.add(item);
-            }
-          }
-        }
-        _coupons = showModel ?? [];
-      } else {
-        _coupons = [];
-      }
-      _isLoading = false;
-      _hasError = false;
-      setState(() {});
-      if (Get.isRegistered<MSXFutureCouponBadgeService>()) {
+      // 兜底排除接口误返回的其他市场或券种，避免它们进入体验金兑换流程。
+      setState(() {
+        _coupons = result?.items
+                ?.whereType<MSXCouponCenterCouponModel>()
+                .where((coupon) => coupon.contractScope == scope)
+                .toList() ??
+            [];
+        _couponSession = session;
+        _hasError = false;
+      });
+      eventBus.fire(
+        MSXFuturesCouponCountEvent(widget.coinType, _coupons.length, session),
+      );
+      // 角标还有赠金等独立数据，显式刷新和兑换才额外更新它。
+      if (refreshBadge && !_isRwa &&
+          Get.isRegistered<MSXFutureCouponBadgeService>()) {
         MSXFutureCouponBadgeService.instance.refresh();
       }
     } catch (e) {
-      if (!mounted) {
-        return;
-      }
+      if (!isCurrent()) return;
       setState(() {
-        _isLoading = false;
         _hasError = true;
       });
     }
   }
 
-  void _refreshAllData() {
+  void _refreshAllData({bool refreshBadge = false}) {
     if (!MSXUserInfoManager().isLogin()) {
       return;
     }
-    _loadData();
-    _loadBalanceSummary();
+    _loadData(refreshBadge: refreshBadge);
   }
 
+  bool _canUseCoupon(BuildContext source, int session) =>
+      mounted &&
+      source.mounted &&
+      _couponSession == session &&
+      MSXUserInfoCase().sessionGeneration == session;
+
   void _showRedemptionDialogAndExchange({
-    required MSXWelfareCenterCouponModel coupon,
+    required MSXCouponCenterCouponModel coupon,
   }) {
     showRedemptionInstructionsDialog(
       context: context,
       couponDistributeRecordId: coupon.couponDistributeRecordId.toString(),
       balanceLowerLimit: coupon.balanceLowerLimit,
       currencyName: coupon.currency,
-      onRefresh: _refreshAllData,
+      contractScope: coupon.contractScope,
+      onRefresh: () => _refreshAllData(refreshBadge: true),
       showToastOnSuccess: true,
-      isDeduct: coupon.couponType == MSXWelfareCenterCouponType.deduction
     );
   }
 
-  /// 检查兑换条件
-  Future<void> _checkRedemptionConditions({
-    required MSXWelfareCenterCouponModel coupon,
+  /// 开户校验通过后检查兑换门槛，卡片移除时忽略在途余额响应。
+  Future<void> _checkRedemptionConditions(
+    BuildContext sourceContext, {
+    required MSXCouponCenterCouponModel coupon,
+    required int session,
     required VoidCallback onSuccess,
   }) async {
-    // 1. 检查是否开通合约
-    final isOpen = await checkIsOpenFutures();
-    if (!isOpen) return;
-
-    // 2. 检查账户余额是否满足要求
-    if (coupon.balanceLowerLimit != null && coupon.balanceLowerLimit! > 0) {
+    final lowerLimit = coupon.balanceLowerLimit;
+    if (lowerLimit != null && lowerLimit > Decimal.zero) {
       try {
         final repository = MSXFuturesRepository(type: widget.coinType);
         final currency = coupon.currency?.toLowerCase() ?? 'usdt';
         final balance = await repository.coinBanlance(coin: currency);
+        if (!_canUseCoupon(sourceContext, session)) return;
         final walletBalance =
-            double.tryParse(balance.walletBalance ?? '0') ?? 0;
+            parseCouponDecimal(balance.walletBalance) ?? Decimal.zero;
 
-        if (walletBalance < coupon.balanceLowerLimit!) {
+        if (walletBalance < lowerLimit) {
           // 余额不足，显示提示
-          if (!mounted) return;
           showBasicDialog(
-            context: context,
+            context: sourceContext,
             title: context.l10n().hint,
             content: context.l10n().redemption_failed_balance.format([
-              coupon.balanceLowerLimit.toString(),
+              lowerLimit.toString(),
               coupon.currency?.toUpperCase() ?? '',
             ]),
             positiveText: context.l10n().i_know,
           );
           return;
         }
-      } catch (e) {
-        // 获取余额失败，继续执行（后端会再次检查）
+      } catch (error) {
+        // 余额查询失败时沿用服务端资格校验，只记录异常类型。
+        logger.w('查询卡券兑换余额失败: ${error.runtimeType}');
       }
     }
 
-    // 3. 检查是否有持仓或订单（可选，后端也会检查）
-    // 这里不阻止兑换，让后端返回具体错误信息
-
-    // 条件满足，执行成功回调
-    onSuccess();
+    // 持仓和委托等兑换资格仍由后端检查。
+    if (_canUseCoupon(sourceContext, session)) onSuccess();
   }
 
-  Future<void> _loadBalanceSummary() async {
-    // 未登录时不请求接口
-    if (!MSXUserInfoManager().isLogin()) {
-      setState(() {
-        _trialFundBalance = '--';
-        _voucherBalance = '--';
-      });
-      return;
-    }
+  Future<bool> _ensureCouponAccount(BuildContext context) =>
+      _isRwa ? ensureRwaFuturesAccount(context) : checkIsOpenFutures();
 
-    try {
-      final repository = MSXFuturesRepository(type: widget.coinType);
-      final balance = await repository.coinBanlance(coin: 'usdt');
-      final trial = double.tryParse(balance.bonus) ?? 0;
-      final voucher = await _fetchVoucherBalance();
-      if (!mounted) return;
-      setState(() {
-        _trialFundBalance = _formatBalanceAmount(trial);
-        _voucherBalance = _formatBalanceAmount(voucher);
-      });
-    } catch (_) {}
-  }
+  Future<void> _onCouponUseTap(
+    BuildContext cardContext,
+    MSXCouponCenterCouponModel coupon,
+  ) async {
+    final session = MSXUserInfoCase().sessionGeneration;
+    if (!_canUseCoupon(cardContext, session)) return;
+    // 体验金激活和兑换均先校验是否已开通合约。
+    final isOpen = await _ensureCouponAccount(cardContext);
+    if (!isOpen || !_canUseCoupon(cardContext, session)) return;
 
-  String _formatBalanceAmount(double value) {
-    if (value == 0) {
-      return '0.00';
-    }
-    return value.toStringAsFixed(2);
-  }
-
-  Future<double> _fetchVoucherBalance() async {
-    try {
-      final pathSegment =
-          widget.coinType == MSXKlineMarketType.uType ? 'future-u' : 'future-b';
-      final response = await _request.get(
-        path: '/ex/$pathSegment/user/welfare/coupon',
-        queryParameters: {'coin': 'usdt'},
-      );
-      return _parseVoucherResponse(response);
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  double _parseVoucherResponse(dynamic response) {
-    if (response == null) {
-      return 0;
-    }
-    if (response is num) {
-      return response.toDouble();
-    }
-    if (response is String) {
-      return double.tryParse(response) ?? 0;
-    }
-    if (response is Map) {
-      final candidates = [
-        response['amount'],
-        response['couponAmount'],
-        response['coupon'],
-        response['value'],
-        response['data'],
-      ];
-      for (final item in candidates) {
-        if (item == null) continue;
-        if (item is num) {
-          return item.toDouble();
-        }
-        if (item is String) {
-          final parsed = double.tryParse(item);
-          if (parsed != null) {
-            return parsed;
+    switch (coupon.userCouponStatus) {
+      case MSXCouponCenterCouponStatus.init:
+        final recordId = coupon.couponDistributeRecordId;
+        if (recordId == null) return;
+        try {
+          final task = await _repository.welfareCouponTask(recordId);
+          if (task != null && _canUseCoupon(cardContext, session)) {
+            _handleActivateAction(task);
           }
+        } catch (error) {
+          logger.w('加载卡券激活任务失败: ${error.runtimeType}');
         }
-      }
+        break;
+      case MSXCouponCenterCouponStatus.active:
+        await _checkRedemptionConditions(
+          cardContext,
+          coupon: coupon,
+          session: session,
+          onSuccess: () => _showRedemptionDialogAndExchange(coupon: coupon),
+        );
+        break;
+      default:
+        break;
     }
-    return 0;
   }
 
   Future<void> _onCouponRuleTap(
-      BuildContext context, MSXWelfareCenterCouponModel coupon) async {
-    if (_isRuleDialogOpening) return;
+      BuildContext context, MSXCouponCenterCouponModel coupon) async {
+    final session = MSXUserInfoCase().sessionGeneration;
+    if (_isRuleDialogOpening || !_canUseCoupon(context, session)) return;
     _isRuleDialogOpening = true;
     final recordId = coupon.couponDistributeRecordId;
     if (recordId == null) {
@@ -337,21 +310,15 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     }
     try {
       final task = await _repository.welfareCouponTask(recordId);
-      if (!mounted) {
-        _isRuleDialogOpening = false;
-        return;
-      }
+      // 请求期间卡片可能被移除，状态仍挂载也要检查点击来源。
+      if (!_canUseCoupon(context, session)) return;
       if (task == null) {
         XCMToast.warning(context.l10n().network_error_and_retry);
-        _isRuleDialogOpening = false;
         return;
       }
-      await _showCouponRuleDialog(coupon, task);
+      await _showCouponRuleDialog(coupon, task, session);
     } catch (_) {
-      if (!mounted) {
-        _isRuleDialogOpening = false;
-        return;
-      }
+      if (!_canUseCoupon(context, session)) return;
       XCMToast.warning(context.l10n().network_error_and_retry);
     } finally {
       _isRuleDialogOpening = false;
@@ -359,73 +326,41 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
   }
 
   Future<void> _showCouponRuleDialog(
-    MSXWelfareCenterCouponModel coupon,
-    MSXWelfareCenterCouponTaskModel task,
+    MSXCouponCenterCouponModel coupon,
+    MSXCouponCenterCouponTaskModel task,
+    int session,
   ) async {
     if (!mounted) {
       return;
     }
     final positiveText = _couponRulePositiveText(coupon);
-    await showCustomBottomSheet(
+    await showCouponRuleSheet(
       context,
-      title: context.l10n().welfare_center_coupon_rule,
-      customWidgets: [
-        const SizedBox(height: 24),
-        MSX_CouponRuleContent(coupon: coupon, task: task),
-        const SizedBox(height: 20),
-      ],
-      isShowCancel: false,
-      isShowConfirm: true,
+      coupon: coupon,
+      task: task,
       confirmTitle: positiveText,
       onConfirm: MSXEventFilter.throttle(_ruleDialogThrottleKey, () async {
-        Navigator.of(context).pop();
-        final isOpen = await checkIsOpenFutures();
-        if (!isOpen) {
-          return;
-        }
         if (!mounted) return;
-        final currentContext = context;
-        if (!currentContext.mounted) return;
+        final source = context;
+        Navigator.of(context).pop();
+        if (!_canUseCoupon(source, session)) return;
+        final isOpen = await _ensureCouponAccount(source);
+        if (!isOpen || !_canUseCoupon(source, session)) return;
         switch (coupon.userCouponStatus) {
-          case MSXWelfareCenterCouponStatus.init:
+          case MSXCouponCenterCouponStatus.init:
             _handleActivateAction(task);
             break;
-          case MSXWelfareCenterCouponStatus.active:
-
-            /// 判断是否是赠金卡券：couponType 为 futureExperience
-            if (coupon.couponType ==
-                MSXWelfareCenterCouponType.futureExperience) {
-              // 延迟一下，确保前一个弹窗完全关闭
-              Future.delayed(const Duration(milliseconds: 100), () {
-                if (!mounted) return;
-                final ctx = context;
-                if (!ctx.mounted) return;
-                final futuresCouponModel = _convertToFuturesCouponModel(coupon);
-                showCouponOrderConfirmDialog(
-                  ctx,
-                  coinType: widget.coinType,
-                  couponM: futuresCouponModel,
+          case MSXCouponCenterCouponStatus.active:
+            _checkRedemptionConditions(
+              source,
+              coupon: coupon,
+              session: session,
+              onSuccess: () {
+                _showRedemptionDialogAndExchange(
+                  coupon: coupon,
                 );
-              });
-            } else if (coupon.couponType ==
-                    MSXWelfareCenterCouponType.futureBonus ||
-                coupon.couponType == MSXWelfareCenterCouponType.deduction) {
-              // 体验金或抵扣金，先检查兑换条件
-              _checkRedemptionConditions(
-                coupon: coupon,
-                onSuccess: () {
-                  _showRedemptionDialogAndExchange(
-                    coupon: coupon,
-                  );
-                },
-              );
-            } else {
-              pushToWelfareCenterUse(
-                market: coupon.symbol,
-                id: coupon.couponDistributeRecordId,
-                type: coupon.couponType?.value,
-              );
-            }
+              },
+            );
             break;
           default:
             break;
@@ -434,60 +369,40 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     );
   }
 
-  String _couponRulePositiveText(MSXWelfareCenterCouponModel coupon) {
+  String _couponRulePositiveText(MSXCouponCenterCouponModel coupon) {
     switch (coupon.userCouponStatus) {
-      case MSXWelfareCenterCouponStatus.init:
-        return context.l10n().welfare_center_to_active;
-      case MSXWelfareCenterCouponStatus.active:
-        return coupon.couponType == MSXWelfareCenterCouponType.futureBonus
-            ? context.l10n().go_redeem
-            : context.l10n().welfare_center_to_use;
+      case MSXCouponCenterCouponStatus.init:
+        return context.l10n().coupon_center_to_active;
+      case MSXCouponCenterCouponStatus.active:
+        return context.l10n().go_redeem;
       default:
         return context.l10n().confirm;
     }
   }
 
-  /// 将 MSXWelfareCenterCouponModel 转换为 MSXFuturesCouponModel
-  MSXFuturesCouponModel _convertToFuturesCouponModel(
-      MSXWelfareCenterCouponModel coupon) {
-    return MSXFuturesCouponModel(
-      welfareId: int.tryParse(coupon.couponDistributeRecordId ?? '0') ?? 0,
-      symbol: coupon.symbol ?? '',
-      coin: coupon.currency?.toLowerCase() ?? '',
-      type: 'FUTURE_EXPERIENCE',
-      startTime: 0,
-      endTime: coupon.couponExpireTime ?? 0,
-      leverage: coupon.lever ?? 1,
-      amount: coupon.distributeAmount?.toString() ?? '0',
-      positionType: 'ISOLATED',
-      contractType: 'PERPETUAL',
-    );
-  }
-
-  void _handleCouponUseAction(
-      MSXWelfareCenterCouponModel coupon, MSXWelfareCenterCouponTaskModel task) {
+  void _handleActivateAction(MSXCouponCenterCouponTaskModel task) {
     final conditions = task.taskItemTypeConditions;
     if (conditions == null) {
       return;
     }
-    final List<MSXWelfareCenterTaskItemType> normalTasks = [];
+    final List<MSXCouponCenterTaskItemType> normalTasks = [];
     bool hasKycTask = false;
     for (final condition in conditions) {
       if (condition?.isFinished == false) {
         final type = condition?.taskItemType;
         switch (type) {
-          case MSXWelfareCenterTaskItemType.depositTotalNetAssets:
-          case MSXWelfareCenterTaskItemType.futuresFirstTradeVolume:
-          case MSXWelfareCenterTaskItemType.futuresNDayTradeVolume:
-          case MSXWelfareCenterTaskItemType.futuresFirstTransferInAssets:
-          case MSXWelfareCenterTaskItemType.futuresTransferInTotalAssets:
+          case MSXCouponCenterTaskItemType.depositTotalNetAssets:
+          case MSXCouponCenterTaskItemType.futuresFirstTradeVolume:
+          case MSXCouponCenterTaskItemType.futuresNDayTradeVolume:
+          case MSXCouponCenterTaskItemType.futuresFirstTransferInAssets:
+          case MSXCouponCenterTaskItemType.futuresTransferInTotalAssets:
             if (type != null) {
               normalTasks.add(type);
             }
             break;
-          case MSXWelfareCenterTaskItemType.kycPrimaryCertification:
-          case MSXWelfareCenterTaskItemType.kycAdvancedCertification:
-          case MSXWelfareCenterTaskItemType.kycEnterpriseCertification:
+          case MSXCouponCenterTaskItemType.kycPrimaryCertification:
+          case MSXCouponCenterTaskItemType.kycAdvancedCertification:
+          case MSXCouponCenterTaskItemType.kycEnterpriseCertification:
             hasKycTask = true;
             break;
           default:
@@ -499,69 +414,27 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     final nextTask = normalTasks.firstOrNull;
     if (nextTask != null) {
       switch (nextTask) {
-        case MSXWelfareCenterTaskItemType.depositTotalNetAssets:
+        case MSXCouponCenterTaskItemType.depositTotalNetAssets:
           pushToDeposit();
           break;
-        case MSXWelfareCenterTaskItemType.futuresFirstTradeVolume:
-        case MSXWelfareCenterTaskItemType.futuresNDayTradeVolume:
-          pushToFuturesUsdMTrade(symbol: 'btc_usdt');
+        case MSXCouponCenterTaskItemType.futuresFirstTradeVolume:
+        case MSXCouponCenterTaskItemType.futuresNDayTradeVolume:
+          if (_isRwa) {
+            pushToRwaFuturesTrade();
+          } else {
+            pushToFuturesUsdMTrade(symbol: 'btc_usdt');
+          }
           break;
-        case MSXWelfareCenterTaskItemType.futuresFirstTransferInAssets:
-        case MSXWelfareCenterTaskItemType.futuresTransferInTotalAssets:
-          pushToTransfer(from: 'SPOT', to: 'FUTURES_U', currency: 'usdt');
-          break;
-        default:
-          break;
-      }
-    } else if (hasKycTask && mounted) {
-      pushToVerification(context);
-    }
-  }
-
-  void _handleActivateAction(MSXWelfareCenterCouponTaskModel task) {
-    final conditions = task.taskItemTypeConditions;
-    if (conditions == null) {
-      return;
-    }
-    final List<MSXWelfareCenterTaskItemType> normalTasks = [];
-    bool hasKycTask = false;
-    for (final condition in conditions) {
-      if (condition?.isFinished == false) {
-        final type = condition?.taskItemType;
-        switch (type) {
-          case MSXWelfareCenterTaskItemType.depositTotalNetAssets:
-          case MSXWelfareCenterTaskItemType.futuresFirstTradeVolume:
-          case MSXWelfareCenterTaskItemType.futuresNDayTradeVolume:
-          case MSXWelfareCenterTaskItemType.futuresFirstTransferInAssets:
-          case MSXWelfareCenterTaskItemType.futuresTransferInTotalAssets:
-            if (type != null) {
-              normalTasks.add(type);
-            }
-            break;
-          case MSXWelfareCenterTaskItemType.kycPrimaryCertification:
-          case MSXWelfareCenterTaskItemType.kycAdvancedCertification:
-          case MSXWelfareCenterTaskItemType.kycEnterpriseCertification:
-            hasKycTask = true;
-            break;
-          default:
-            break;
-        }
-      }
-    }
-
-    final nextTask = normalTasks.firstOrNull;
-    if (nextTask != null) {
-      switch (nextTask) {
-        case MSXWelfareCenterTaskItemType.depositTotalNetAssets:
-          pushToDeposit();
-          break;
-        case MSXWelfareCenterTaskItemType.futuresFirstTradeVolume:
-        case MSXWelfareCenterTaskItemType.futuresNDayTradeVolume:
-          pushToFuturesUsdMTrade(symbol: 'btc_usdt');
-          break;
-        case MSXWelfareCenterTaskItemType.futuresFirstTransferInAssets:
-        case MSXWelfareCenterTaskItemType.futuresTransferInTotalAssets:
-          pushToTransfer(from: 'SPOT', to: 'FUTURES_U', currency: 'usdt');
+        case MSXCouponCenterTaskItemType.futuresFirstTransferInAssets:
+        case MSXCouponCenterTaskItemType.futuresTransferInTotalAssets:
+          pushToTransfer(
+            from: MSXTransferAccountTag.Spot.value,
+            to: (_isRwa
+                    ? MSXTransferAccountTag.RwaContract
+                    : MSXTransferAccountTag.USDTFutures)
+                .value,
+            currency: 'usdt',
+          );
           break;
         default:
           break;
@@ -578,58 +451,48 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
   }
 
   Widget _buildSliver(BuildContext context) {
-    if (!MSXUserInfoManager().isLogin() || _hasError) {
-      return SliverPadding(
-        padding:
-            const EdgeInsets.only(top: 40, bottom: 40, left: 32, right: 32),
-        sliver: SliverToBoxAdapter(
-          child: MSXEmptyDataWidget(
-            top: 0,
-            prompt: context.l10n().no_data,
-            icon: context.asset(MsximageAsset.assetSvgMsxIconsNoAssetsIcon),
-          ),
+    // 未登录展示空数据；加载失败展示统一的网络失败态并提供刷新入口。
+    if (!MSXUserInfoManager().isLogin()) {
+      return SliverToBoxAdapter(
+        child: MSXStateView.empty(context),
+      );
+    }
+    if (_hasError) {
+      return SliverToBoxAdapter(
+        child: MSXStateView.error(
+          context,
+          onRetry: _refreshAllData,
         ),
       );
     }
 
     final hasCoupons = _coupons.isNotEmpty;
+    // 标题行与卡券中心入口，底部保留 12px 与列表项间距。
     final List<Widget> children = [
-      MSX_SummaryRow(
-        trialAmount: _trialFundBalance,
-        voucherAmount: _voucherBalance,
-      ),
-      const SizedBox(height: 24),
-      Text(
-        context.l10n().futures_coupons_list_title,
-        style: context.cvColors().textFirst.s16W600,
-      ),
-      const SizedBox(height: 12),
+      const MSX_FuturesCouponsHeader(),
     ];
 
     if (hasCoupons) {
-      for (var i = 0; i < _coupons.length; i++) {
+      for (final coupon in _coupons) {
+        // 规则和使用请求持有这张卡片的上下文，列表刷新或切换后可识别已移除的卡片。
         children.add(
-          Padding(
-            padding: EdgeInsets.only(bottom: i == _coupons.length - 1 ? 0 : 12),
-            child: MSX_CouponCard(
-              coupon: _coupons[i],
-              dateFormat: _dateFormat,
-              coinType: widget.coinType,
-              onRuleTap: (context, coupon) => _onCouponRuleTap(context, coupon),
-              onUseAction: _refreshAllData,
-              onActivateAction: (coupon, task) =>
-                  _handleCouponUseAction(coupon, task),
+          Builder(
+            key: ObjectKey(coupon),
+            builder: (cardContext) => MSXCouponCenterCouponWidget(
+              model: coupon,
+              useActionLabel: cardContext.l10n().go_redeem,
+              taskAction: () => _onCouponRuleTap(cardContext, coupon),
+              useAction: () => _onCouponUseTap(cardContext, coupon),
             ),
           ),
         );
       }
     } else {
+      // 空列表保留概览和标题，列表区使用统一的空数据视图。
       children.add(
-        Center(
-          child: Text(
-            context.l10n().no_data,
-            style: context.cvColors().textSecond.s14W400,
-          ),
+        MSXStateView.empty(
+          context,
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
         ),
       );
     }
@@ -637,7 +500,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     // 空列表只展示“暂无数据”；只有存在卡券时才显示列表结束提示，
     // 避免同一页面同时出现“暂无数据”和“没有更多了”。
     if (hasCoupons) {
-      children.add(const SizedBox(height: 24));
+      children.add(const SizedBox(height: 12));
       children.add(
         Center(
           child: Text(
@@ -647,465 +510,14 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
         ),
       );
     }
-    // 空状态文案与卡券中心按钮保持 24px；有数据时保留结束提示的紧凑间距。
-    children.add(SizedBox(height: hasCoupons ? 12 : 24));
-    children.add(const MSX_BottomActions());
+
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) => children[index],
           childCount: children.length,
-        ),
-      ),
-    );
-  }
-
-  String _formatAmount(double value) {
-    final text = value.toStringAsFixed(4);
-    final trimmed = text.contains('.')
-        ? text.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '')
-        : text;
-    return trimmed.isEmpty ? '0' : trimmed;
-  }
-}
-
-class MSX_CouponCard extends StatelessWidget {
-  const MSX_CouponCard({super.key, 
-    required this.coupon,
-    required this.dateFormat,
-    required this.coinType,
-    required this.onRuleTap,
-    required this.onUseAction,
-    required this.onActivateAction,
-  });
-
-  /// 将 MSXWelfareCenterCouponModel 转换为 MSXFuturesCouponModel
-  static MSXFuturesCouponModel _convertToFuturesCouponModel(
-      MSXWelfareCenterCouponModel coupon) {
-    return MSXFuturesCouponModel(
-      welfareId: int.tryParse(coupon.couponDistributeRecordId ?? '0') ?? 0,
-      symbol: coupon.symbol ?? '',
-      coin: coupon.currency?.toLowerCase() ?? '',
-      type: 'FUTURE_EXPERIENCE',
-      startTime: 0,
-      endTime: coupon.couponExpireTime ?? 0,
-      leverage: coupon.lever ?? 1,
-      amount: coupon.distributeAmount?.toString() ?? '0',
-      positionType: 'ISOLATED',
-      contractType: 'PERPETUAL',
-    );
-  }
-
-  final MSXWelfareCenterCouponModel coupon;
-  final DateFormat dateFormat;
-  final MSXKlineMarketType coinType;
-  final void Function(BuildContext context, MSXWelfareCenterCouponModel coupon)
-      onRuleTap;
-  final VoidCallback onUseAction;
-  final void Function(MSXWelfareCenterCouponModel coupon,
-      MSXWelfareCenterCouponTaskModel task) onActivateAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final amountText = _formatAmount(coupon.distributeAmount);
-    final expireText = coupon.couponExpireTime == null
-        ? context.l10n().no_data
-        : dateFormat.format(
-            DateTime.fromMillisecondsSinceEpoch(coupon.couponExpireTime!),
-          );
-    final tags = _buildTags(context);
-    final isFutureExperience =
-        coupon.couponType == MSXWelfareCenterCouponType.futureExperience;
-    final actionText = isFutureExperience
-        ? context.l10n().welfare_center_to_use
-        : context.l10n().go_redeem;
-
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MSX_CouponCardHeader(
-            title: coupon.couponType?.name(context) ?? context.l10n().bonuses,
-            amount: '$amountText USDT',
-          ),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                    color: context.cvColors().borderSubtle, width: 0.5),
-                right: BorderSide(
-                    color: context.cvColors().borderSubtle, width: 0.5),
-                bottom: BorderSide(
-                    color: context.cvColors().borderSubtle, width: 0.5),
-              ),
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(12),
-                bottomRight: Radius.circular(12),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${context.l10n().welfare_center_expire_time} $expireText',
-                    textAlign: TextAlign.left,
-                    style: TextStyle(
-                      color: context.cvColors().textThird,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  // 抵扣金显示抵扣比例和剩余信息，不显示使用规则
-                  if (coupon.couponType ==
-                      MSXWelfareCenterCouponType.deduction) ...[
-                    if (coupon.deductionRatio != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '${context.l10n().deduction_ratio} ${(coupon.deductionRatio!.decimal * 100.decimal).toString().toPercentsString(mode: MSXRoundingMode.truncate, scale: 0)}%',
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          color: context.cvColors().textThird,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                    if (coupon.currentValue != null &&
-                        coupon.thresholdValue != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '${context.l10n().msx_pay_remaining} ${coupon.currentValue?.toDecimalString() ?? '-'}/${coupon.thresholdValue?.toDecimalString() ?? '-'}',
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          color: context.cvColors().textThird,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ] else if (coupon.balanceLowerLimit != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '${context.l10n().welfare_center_coupon_rule}: ${context.l10n().futures_balance_own_funds} ≥ ${_formatAmount(coupon.balanceLowerLimit)} USDT',
-                      textAlign: TextAlign.left,
-                      style: TextStyle(
-                        color: context.cvColors().textThird,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                  if (tags.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.start,
-                      children: tags.map((e) => MSX_TagChip(text: e)).toList(),
-                    ),
-                  ],
-                  // 显示使用规则和按钮（所有卡券类型都显示）
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 0.5,
-                    child: MSXDashedLine(
-                      height: 0.5,
-                      color: context.cvColors().borderSubtle,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onRuleTap(context, coupon),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              context.l10n().welfare_center_coupon_rule,
-                              style: TextStyle(
-                                color: context.cvColors().textThird,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.chevron_right,
-                              size: 16,
-                              color: context.cvColors().textThird,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      MSX_CouponActionButton(
-                        label: actionText,
-                        backgroundColor: context.cvColors().textFirst,
-                        textColor: context.cvColors().textInverseMain,
-                        onTap: () async {
-                          final isOpen = await checkIsOpenFutures();
-                          if (!isOpen) return;
-                          switch (coupon.userCouponStatus) {
-                            case MSXWelfareCenterCouponStatus.init:
-                              final repository = MSXWelfareCenterRepository();
-                              repository
-                                  .welfareCouponTask(coupon
-                                      .couponDistributeRecordId
-                                      .toString())
-                                  .then((task) {
-                                if (task != null && context.mounted) {
-                                  onActivateAction(coupon, task);
-                                }
-                              }).onError((error, stackTrace) {});
-                              break;
-                            case MSXWelfareCenterCouponStatus.active:
-
-                              /// 判断是否是赠金卡券：couponType 为 futureExperience
-                              if (coupon.couponType ==
-                                  MSXWelfareCenterCouponType.futureExperience) {
-                                if (!context.mounted) return;
-                                final futuresCouponModel =
-                                    MSX_CouponCard._convertToFuturesCouponModel(
-                                        coupon);
-                                showCouponOrderConfirmDialog(
-                                  context,
-                                  coinType: coinType,
-                                  couponM: futuresCouponModel,
-                                );
-                              } else if (coupon.couponType ==
-                                      MSXWelfareCenterCouponType.futureBonus ||
-                                  coupon.couponType ==
-                                      MSXWelfareCenterCouponType.deduction) {
-                                // 体验金或抵扣金，先检查兑换条件
-                                MSX_CouponCard._checkRedemptionConditionsForCard(
-                                  context: context,
-                                  coupon: coupon,
-                                  coinType: coinType,
-                                  onSuccess: () {
-                                    MSX_CouponCard
-                                        ._showRedemptionDialogAndExchangeForCard(
-                                      context: context,
-                                      coupon: coupon,
-                                      onRefresh: onUseAction,
-                                    );
-                                  },
-                                );
-                              } else {
-                                pushToWelfareCenterUse(
-                                  market: coupon.symbol,
-                                  id: coupon.couponDistributeRecordId
-                                      .toString(),
-                                  type: coupon.couponType?.value,
-                                );
-                              }
-                              break;
-                            default:
-                              break;
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatAmount(num? amount) {
-    if (amount == null) {
-      return '--';
-    }
-    final text = amount.toStringAsFixed(4);
-    final trimmed = text.contains('.')
-        ? text.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '')
-        : text;
-    return trimmed.isEmpty ? '0' : trimmed;
-  }
-
-  List<String> _buildTags(BuildContext context) {
-    final List<String> tags = [];
-    if ((coupon.lever ?? 0) > 0) {
-      final leverageText = (() {
-        final template =
-            "${context.l10n().futures_coupons_limited_leverage}${coupon.lever.toString()}X";
-        return template;
-      })();
-      tags.add(leverageText);
-    }
-    if (coupon.underlyingType != null) {
-      tags.add(
-        coupon.underlyingType?.toUpperCase() == 'U_BASED'
-            ? context.l10n().futures_coupons_u_contract
-            : context.l10n().futures_coupons_coin_contract,
-      );
-    }
-    if (coupon.symbols != null && coupon.symbols!.isNotEmpty) {
-      // 使用 symbols 字段（字符串数组），格式化为 BTCUSDT（去掉下划线）
-      final formattedSymbols = _formatSymbols(coupon.symbols!);
-      tags.add(formattedSymbols);
-    }
-    return tags;
-  }
-
-  /// 检查兑换条件（静态方法，用于 MSX_CouponCard）
-  static Future<void> _checkRedemptionConditionsForCard({
-    required BuildContext context,
-    required MSXWelfareCenterCouponModel coupon,
-    required MSXKlineMarketType coinType,
-    required VoidCallback onSuccess,
-  }) async {
-    // 1. 检查是否开通合约
-    final isOpen = await checkIsOpenFutures();
-    if (!isOpen) return;
-
-    // 2. 检查账户余额是否满足要求
-    if (coupon.balanceLowerLimit != null && coupon.balanceLowerLimit! > 0) {
-      try {
-        final repository = MSXFuturesRepository(type: coinType);
-        final currency = coupon.currency?.toLowerCase() ?? 'usdt';
-        final balance = await repository.coinBanlance(coin: currency);
-        final walletBalance =
-            double.tryParse(balance.walletBalance ?? '0') ?? 0;
-
-        if (walletBalance < coupon.balanceLowerLimit!) {
-          // 余额不足，显示提示
-          if (!context.mounted) return;
-          showBasicDialog(
-            context: context,
-            title: context.l10n().hint,
-            content: context.l10n().redemption_failed_balance.format([
-              coupon.balanceLowerLimit.toString(),
-              coupon.currency?.toUpperCase() ?? '',
-            ]),
-            positiveText: context.l10n().i_know,
-          );
-          return;
-        }
-      } catch (e) {
-        // 获取余额失败，继续执行（后端会再次检查）
-      }
-    }
-    onSuccess();
-  }
-
-  static void _showRedemptionDialogAndExchangeForCard({
-    required BuildContext context,
-    required MSXWelfareCenterCouponModel coupon,
-    required VoidCallback onRefresh,
-  }) {
-    showRedemptionInstructionsDialog(
-      context: context,
-      couponDistributeRecordId: coupon.couponDistributeRecordId.toString(),
-      balanceLowerLimit: coupon.balanceLowerLimit,
-      currencyName: coupon.currency,
-      onRefresh: onRefresh,
-      showToastOnSuccess: true,
-      isDeduct: coupon.couponType == MSXWelfareCenterCouponType.deduction
-    );
-  }
-}
-
-class MSX_CouponMetaRow extends StatelessWidget {
-  const MSX_CouponMetaRow({super.key, 
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: context.cvColors().textSecond.s12W400,
-          ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: context.cvColors().textFirst.s14W500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class MSX_TagChip extends StatelessWidget {
-  const MSX_TagChip({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: context.cvColors().bgSecond,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: context.cvColors().textThird,
-          fontSize: 12,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-    );
-  }
-}
-
-class MSX_CouponActionButton extends StatelessWidget {
-  const MSX_CouponActionButton({super.key, 
-    required this.label,
-    required this.backgroundColor,
-    required this.textColor,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color backgroundColor;
-  final Color textColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: textColor.s14W500,
         ),
       ),
     );
@@ -1222,19 +634,61 @@ class MSX_SummaryCard extends StatelessWidget {
   }
 }
 
+class MSX_FuturesCouponsHeader extends StatelessWidget {
+  const MSX_FuturesCouponsHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            context.l10n().futures_coupons_list_title,
+            style: context.cvColors().textFirst.s14W500,
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => MSXCouponCenterRouters.open(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n().futures_my_coupons,
+                  style: context.cvColors().textFirst.s14W500,
+                ),
+                const SizedBox(width: 4),
+                SvgPicture.asset(
+                  ImagesIconAsset.assetSvgChevronRight,
+                  width: 14,
+                  height: 14,
+                  colorFilter: ColorFilter.mode(
+                    context.cvColors().textFirst,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class MSX_BottomActions extends StatelessWidget {
   const MSX_BottomActions({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // 暂时隐藏交易合约「我的卡券」中的卡券中心入口，保留代码便于恢复。
-        // MSX_BottomButton(
-        //   label: context.l10n().futures_coupons_view_more_data,
-        //   onTap: () => MSXCouponCenterRouters.open(context),
-        // ),
+        MSX_BottomButton(
+          label: context.l10n().futures_coupons_view_more_data,
+          onTap: () => MSXCouponCenterRouters.open(context),
+        ),
       ],
     );
   }
@@ -1263,421 +717,7 @@ class MSX_BottomButton extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: context.cvColors().textFirst.s12W400,
-        ),
-      ),
-    );
-  }
-}
-
-class MSX_CouponRuleContent extends StatelessWidget {
-  const MSX_CouponRuleContent({super.key, 
-    required this.coupon,
-    required this.task,
-  });
-
-  final MSXWelfareCenterCouponModel coupon;
-  final MSXWelfareCenterCouponTaskModel task;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<Widget> children = [
-      MSX_CouponRuleRow(
-        title: context.l10n().welfare_center_coupon_status,
-        value: coupon.couponType == MSXWelfareCenterCouponType.futureBonus
-            ? (coupon.userCouponStatus == MSXWelfareCenterCouponStatus.active
-                ? context.l10n().otc_pay_method_used
-                : coupon.userCouponStatus?.name(context) ??
-                    context.l10n().no_data)
-            : coupon.userCouponStatus?.name(context) ?? context.l10n().no_data,
-      ),
-      const SizedBox(height: 8),
-    ];
-
-    /// 激活方式
-    switch (coupon.userCouponStatus) {
-      case MSXWelfareCenterCouponStatus.init:
-      case MSXWelfareCenterCouponStatus.active:
-      case MSXWelfareCenterCouponStatus.used:
-      case MSXWelfareCenterCouponStatus.expire:
-        if (task.taskItemTypeConditions?.isNotEmpty ?? false) {
-          Widget? defaultTaskItem;
-          Widget? kycTaskItem;
-
-          for (var element in task.taskItemTypeConditions!) {
-            switch (element?.taskItemType) {
-              case MSXWelfareCenterTaskItemType.depositTotalNetAssets:
-                defaultTaskItem = MSX_RuleTaskItemDescription(
-                  description: context
-                      .l10n()
-                      .welfare_center_task_deposit
-                      .format([
-                    element?.taskItemTypeConditions?.toDecimalString() ?? '-'
-                  ]),
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.futuresFirstTradeVolume:
-                defaultTaskItem = MSX_RuleTaskItemDescription(
-                  description: context
-                      .l10n()
-                      .welfare_center_task_futures_first_trade
-                      .format([
-                    element?.taskItemTypeConditions?.toDecimalString() ?? '-'
-                  ]),
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.futuresNDayTradeVolume:
-                final thresholds = element?.taskItemTypeConditions?.split(',');
-                defaultTaskItem = MSX_RuleTaskItemDescription(
-                  description: context
-                      .l10n()
-                      .welfare_center_task_futures_trade
-                      .format([
-                    thresholds?.firstOrNull ?? '-',
-                    thresholds?.lastOrNull?.toDecimalString() ?? '-'
-                  ]),
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.futuresFirstTransferInAssets:
-                defaultTaskItem = MSX_RuleTaskItemDescription(
-                  description: context
-                      .l10n()
-                      .welfare_center_task_futures_first_transfer
-                      .format([
-                    element?.taskItemTypeConditions?.toDecimalString() ?? '-'
-                  ]),
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.futuresTransferInTotalAssets:
-                defaultTaskItem = MSX_RuleTaskItemDescription(
-                  description: context
-                      .l10n()
-                      .welfare_center_task_futures_transfer
-                      .format([
-                    element?.taskItemTypeConditions?.toDecimalString() ?? '-'
-                  ]),
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.kycPrimaryCertification:
-                kycTaskItem = MSX_RuleTaskItemDescription(
-                  description: context.l10n().auth_verification,
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.kycAdvancedCertification:
-                kycTaskItem = MSX_RuleTaskItemDescription(
-                  description: context.l10n().auth_verification,
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              case MSXWelfareCenterTaskItemType.kycEnterpriseCertification:
-                kycTaskItem = MSX_RuleTaskItemDescription(
-                  description:
-                      context.l10n().welfare_center_task_kyc_enterprise,
-                  isFinished: element?.isFinished ?? false,
-                );
-                break;
-              default:
-                break;
-            }
-          }
-
-          List<Widget> activeItems = [];
-          if (kycTaskItem != null) {
-            activeItems.add(kycTaskItem);
-            if (defaultTaskItem != null) {
-              activeItems.add(const SizedBox(height: 8));
-            }
-          }
-          if (defaultTaskItem != null) {
-            activeItems.add(defaultTaskItem);
-          }
-          if (activeItems.isNotEmpty) {
-            Widget activeTypeWidget =
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                context.l10n().welfare_center_active_mode,
-                style: context.h4(),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: activeItems),
-              )
-            ]);
-            children.add(activeTypeWidget);
-            children.add(const SizedBox(height: 8));
-          }
-
-          if (defaultTaskItem != null) {
-            double progress = 0;
-            if (coupon.thresholdValue != null && coupon.thresholdValue != 0) {
-              progress = (coupon.currentValue ?? 0) / coupon.thresholdValue!;
-            }
-
-            /// 进度
-            Widget progressWidget = Column(children: [
-              MSX_CouponRuleRow(
-                title: context.l10n().welfare_center_progress,
-                value:
-                    '${coupon.currentValue?.toDecimalString() ?? '-'}/${coupon.thresholdValue?.toDecimalString() ?? '-'}',
-              ),
-              const SizedBox(height: 6),
-              Container(
-                height: 6,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: LinearProgressIndicator(
-                  value: progress,
-                  backgroundColor: context.cvColors().blackWhiteA8,
-                  color: context.cvColors().main,
-                ),
-              )
-            ]);
-            children.add(progressWidget);
-            children.add(const SizedBox(height: 20));
-          }
-        }
-        break;
-      default:
-        break;
-    }
-
-    /// 限定条件:合约赠金限定条件(杠杆、交易对),合约体验金限定条件（抵扣比例、合约账户自有资金余额）
-    /// 抵扣金只显示状态和抵扣比例
-    if (coupon.couponType == MSXWelfareCenterCouponType.deduction) {
-      // 抵扣金只显示抵扣比例
-      if (coupon.deductionRatio != null) {
-        children.add(MSX_CouponRuleRow(
-          title: context.l10n().deduction_ratio,
-          value:
-              '${(coupon.deductionRatio!.decimal * 100.decimal).toString().toPercentsString(mode: MSXRoundingMode.truncate, scale: 0)}%',
-        ));
-      }
-    } else {
-      children.add(Column(children: [
-        MSX_CouponRuleRow(
-            title:
-                coupon.couponType == MSXWelfareCenterCouponType.futureExperience
-                    ? context.l10n().welfare_center_lever_limit
-                    : context.l10n().deduction_ratio,
-            value: coupon.couponType ==
-                    MSXWelfareCenterCouponType.futureExperience
-                ? '${coupon.lever ?? '-'}X'
-                : '${coupon.deductionRatio == null ? "-%" : (coupon.deductionRatio!.decimal * 100.decimal).toString().toPercentsString(mode: MSXRoundingMode.truncate, scale: 0)}%'),
-        const SizedBox(height: 8),
-        Visibility(
-          visible: coupon.couponType != MSXWelfareCenterCouponType.futureBonus ||
-              (coupon.balanceLowerLimit != null &&
-                  coupon.balanceLowerLimit!.toDouble() > 0),
-          child: MSX_CouponRuleRow(
-              title: coupon.couponType ==
-                      MSXWelfareCenterCouponType.futureExperience
-                  ? context.l10n().welfare_center_symbol_limit
-                  : context.l10n().futures_balance_own_funds,
-              value: coupon.couponType ==
-                      MSXWelfareCenterCouponType.futureExperience
-                  ? (coupon.symbols != null && coupon.symbols!.isNotEmpty
-                      ? _formatSymbols(coupon.symbols!)
-                      : '-')
-                  : '≥ ${coupon.balanceLowerLimit} ${coupon.currency?.toUpperCase() ?? '-'}'),
-        ),
-      ]));
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: children,
-    );
-  }
-
-  String _statusValue(BuildContext context) {
-    if (coupon.couponType == MSXWelfareCenterCouponType.futureBonus &&
-        coupon.userCouponStatus == MSXWelfareCenterCouponStatus.active) {
-      return context.l10n().otc_pay_method_used;
-    }
-    return coupon.userCouponStatus?.name(context) ?? context.l10n().no_data;
-  }
-
-  bool _shouldShowBalanceLimit() {
-    if (coupon.couponType != MSXWelfareCenterCouponType.futureBonus) {
-      return true;
-    }
-    return coupon.balanceLowerLimit != null &&
-        coupon.balanceLowerLimit!.toDouble() > 0;
-  }
-}
-
-class MSX_CouponRuleRow extends StatelessWidget {
-  const MSX_CouponRuleRow({super.key, 
-    required this.title,
-    required this.value,
-  });
-
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 100,
-          child: Text(
-            title,
-            style: context.cvColors().textSecond.s14W400,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: context.cvColors().textFirst.s14W500,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class MSX_RuleTaskItemDescription extends StatelessWidget {
-  const MSX_RuleTaskItemDescription({super.key, 
-    required this.description,
-    required this.isFinished,
-  });
-
-  final String description;
-  final bool isFinished;
-
-  @override
-  Widget build(BuildContext context) {
-    return RichText(
-      textAlign: TextAlign.end,
-      text: TextSpan(
-        style: context.h4().copyWith(color: context.cvColors().textFirst),
-        children: [
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Image.asset(
-              isFinished
-                  ? context.asset(MsximageAsset.assetWebpMsxIconsPass,
-                      noDark: true)
-                  : context.asset(MsximageAsset.assetWebpMsxIconsError,
-                      noDark: true),
-              alignment: Alignment.centerLeft,
-              width: 16,
-              height: 14,
-            ),
-          ),
-          TextSpan(text: description),
-        ],
-      ),
-    );
-  }
-}
-
-class MSX_CouponCardHeader extends StatelessWidget {
-  const MSX_CouponCardHeader({super.key, 
-    required this.title,
-    required this.amount,
-  });
-
-  final String title;
-  final String amount;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(12),
-        topRight: Radius.circular(12),
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        child: Stack(
-          children: [
-            // 背景图片 - 宽度不被裁剪，高度自适应
-            Positioned.fill(
-              child: SvgPicture.asset(
-                context
-                    .asset(MsximageAsset.assetSvgMsxFuturesCouponsHeaderBg),
-                fit: BoxFit.fitWidth,
-                alignment: Alignment.topCenter,
-              ),
-            ),
-            // 内描边 - 仅顶部圆角处
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(12),
-                    topRight: Radius.circular(12),
-                  ),
-                  border: Border(
-                    top: BorderSide(
-                      color: context.cvColors().borderSubtle,
-                      width: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // 内容 - 文字垂直居中，用于确定 Stack 的高度
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-              child: Transform.translate(
-                offset: const Offset(0, -4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: context.cvColors().textFirst,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: amount.replaceAll(' USDT', ''),
-                            style: TextStyle(
-                              color: context.cvColors().textWarning,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          TextSpan(
-                            text: ' USDT',
-                            style: TextStyle(
-                              color: context.cvColors().textWarning,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          style: context.cvColors().textFirst.s14W500,
         ),
       ),
     );

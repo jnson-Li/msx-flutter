@@ -11,13 +11,13 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 void main() {
   setUp(() async => Lokalise.initMock());
 
-  testWidgets('合约我的卡券隐藏卡券中心入口，其他入口仍可使用原路由', (tester) async {
-    // 挂载真实底部操作区确认入口隐藏，独立调用原路由验证其他入口不受影响。
+  testWidgets('合约卡券列表头部我的卡券入口显示，点击可跳转到卡券中心', (tester) async {
+    // 挂载头部组件确认入口显示，点击我的卡券验证跳转到卡券中心路由。
     final router = GoRouter(initialLocation: '/futures', routes: [
       GoRoute(
           path: '/futures',
           builder: (context, state) =>
-              const Scaffold(body: MSX_BottomActions())),
+              const Scaffold(body: MSX_FuturesCouponsHeader())),
       GoRoute(
           path: MSXCouponCenterRouters.couponCenterPath,
           builder: (context, state) =>
@@ -34,18 +34,18 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('卡券中心'), findsNothing);
-    expect(find.byType(MSX_BottomButton), findsNothing);
+    expect(find.text('所有卡券'), findsOneWidget);
+    expect(find.text('我的卡券'), findsOneWidget);
+    expect(find.byType(MSX_FuturesCouponsHeader), findsOneWidget);
     expect(router.canPop(), isFalse);
-    MSXCouponCenterRouters.open(
-        tester.element(find.byType(MSX_BottomActions)));
+    await tester.tap(find.text('我的卡券'));
     await tester.pumpAndSettle();
     expect(find.text('app-coupon-center'), findsOneWidget);
     expect(router.canPop(), isTrue);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.byType(MSX_BottomActions), findsOneWidget);
-    expect(find.text('卡券中心'), findsNothing);
+    expect(find.byType(MSX_FuturesCouponsHeader), findsOneWidget);
+    expect(find.text('我的卡券'), findsOneWidget);
     expect(find.text('app-coupon-center'), findsNothing);
   });
 }

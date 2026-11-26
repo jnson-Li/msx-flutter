@@ -11,7 +11,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_article_card.dar
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_history_chips.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_list_footer.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_widgets/msx_dialog.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_search.dart';
@@ -259,14 +259,14 @@ class _MSXNewsPointSearchPageState extends State<MSXNewsPointSearchPage> {
     }
     if (controller.isError.value) {
       return Center(
-        child: MSXNewsPointStateView.error(context,
+        child: MSXStateView.error(context,
             onRetry: () => controller.reload()),
       );
     }
     final items = controller.items.toList();
     if (items.isEmpty) {
       return Center(
-        child: MSXNewsPointStateView.empty(context,
+        child: MSXStateView.empty(context,
             message: context.l10n().news_point_no_search_result),
       );
     }

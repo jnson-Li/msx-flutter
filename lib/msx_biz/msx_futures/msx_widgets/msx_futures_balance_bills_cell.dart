@@ -242,7 +242,7 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
             ? MSXCommonUnderLineText(
                 text: display.amount ?? '',
                 textStyle: valueTextStyle(context),
-                alertContent: '${context.l10n().welfare_center_coupon_name}: ${_billsModel.bonus}')
+                alertContent: '${context.l10n().coupon_center_coupon_name}: ${_billsModel.bonus}')
             : RichText(
                 textAlign: TextAlign.left,
                 text: TextSpan(children: [
@@ -294,8 +294,8 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
           children: [
             Text(
                 (principal == null || principal == 0)
-                    ? "(${context.l10n().welfare_center_coupon_name}${_billsModel.bonus})"
-                    : "(${context.l10n().finance_benjin}$principal,${context.l10n().welfare_center_coupon_name}${_billsModel.bonus})",
+                    ? "(${context.l10n().coupon_center_coupon_name}${_billsModel.bonus})"
+                    : "(${context.l10n().finance_benjin}$principal,${context.l10n().coupon_center_coupon_name}${_billsModel.bonus})",
                 style: context.h6())
           ],
         ),

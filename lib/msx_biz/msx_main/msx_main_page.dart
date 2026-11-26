@@ -39,7 +39,7 @@ import 'package:msx/msx_spot_trade/msx_controller/msx_symbol_change_controller.d
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_main.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 /// 主底部导航 5 个 Tab 与站内资源位展示页面标识的一一映射配置
 const List<MSXResourcePage> kMSXMainTabResourcePages = <MSXResourcePage>[

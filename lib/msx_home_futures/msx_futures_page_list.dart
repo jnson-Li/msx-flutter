@@ -492,6 +492,8 @@ class MSX_JCHomeFuturesPageListState
 
   //
   int _tabIndex = 0;
+  int _couponTabRefreshVersion = 0;
+  bool _refreshCouponsOnReturn = false;
 
   // 是否显示可用体验金券
   bool _isShowValidCoupons = false;
@@ -650,8 +652,7 @@ class MSX_JCHomeFuturesPageListState
   void initState() {
     super.initState();
     final pageTypes = visibleFuturesPages(
-      market: widget.coinType,
-      pageTypes: MSXJCFuturesPageType.none.defaultSort,
+      MSXJCFuturesPageType.none.defaultSort,
     );
     _tabController = TabController(length: pageTypes.length, vsync: this);
     _tabController.addListener(() {
@@ -661,6 +662,8 @@ class MSX_JCHomeFuturesPageListState
     });
     initializeTradingPage();
   }
+
+  void _refreshCouponTab() => setState(() => _couponTabRefreshVersion++);
 
   @protected
   void initializeTradingPage() {
@@ -1062,63 +1065,76 @@ class MSX_JCHomeFuturesPageListState
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
-    // 即使行情配置尚未加载，也应同步布局设置、按钮可见性及公开轮播图（未登录/无symbol时同样展示）。
-    if (event == LifecycleEvent.visible) {
+    if (event == LifecycleEvent.visible || event == LifecycleEvent.active) {
+      // 路由返回会在 Navigator 构建期间同步分发生命周期事件，此时不能更新 Provider。
+      scheduleMicrotask(() {
+        if (!mounted ||
+            currentLifecycleState == LifecycleEvent.invisible ||
+            currentLifecycleState == LifecycleEvent.pop) {
+          return;
+        }
+        _resumeTradingPage(event);
+      });
+    } else if (event == LifecycleEvent.invisible) {
+      _refreshCouponsOnReturn = true;
+      if (_symbol.isEmpty) return;
+      _trackStayTime();
+      // 生命周期可能在 dispose 期间分发。仍需用全局 Provider 读取持仓以停止订阅。
+      final allPositionList = kGlobalRef
+          .read(futuresStateProvider(type: widget.coinType))
+          .allPositionList;
+      final symbolList = allPositionList.map((e) => e.symbol).toList();
+      _stopAllFollow(symbolList: symbolList);
+    }
+  }
+
+  void _resumeTradingPage(LifecycleEvent event) {
+    final becameVisible = event == LifecycleEvent.visible;
+    // 即使行情配置尚未加载，仍需恢复布局及公开轮播图。
+    if (becameVisible) {
+      // 首次挂载由卡券列表自行加载，只有页面离开后再显示才通知已挂载的列表。
+      if (_refreshCouponsOnReturn) {
+        _refreshCouponsOnReturn = false;
+        final pages = visibleFuturesPages(
+            ref.read(futuresStateProvider(type: widget.coinType)).futuresPageTypes);
+        if (_hasUsableConfig &&
+            pages.indexOf(MSXJCFuturesPageType.coupons) == _tabIndex) {
+          _refreshCouponTab();
+        }
+      }
       _refreshMiniKlineLayout();
+      WidgetsBinding.instance.ensureVisualUpdate();
       _getBannerList();
       _fetchBannerAd();
     }
     if (_symbol.isNullOrEmpty) return;
-    // 在 onLifecycleEvent 中要使用 kGlobalRef, onLifecycleEvent 的 pop 在 disposed 后面
+    _fetchTradeDeductionFee();
 
-    switch (event) {
-      case LifecycleEvent.visible:
-        _fetchTradeDeductionFee();
-        _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-        _localAllDataStore();
+    if (becameVisible) {
+      _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
+      _localAllDataStore();
 
-        /// ---- 页面出来了 ----
-        // 从后台返回时恢复订阅，避免久置或后台回来后 WS 未恢复
-        _dealPositionList();
-        // _postiveNativePathConfig(title: "LifecycleEvent.visible");
-
-        MSXEventsTrackUtil.track(eventContractDetailsPageView, properties: {
-          'contract_name': _symbol,
-          'contract_type': 'USDT本位',
-        });
-        _validOpenFutures();
-        _getPopularActivitys();
-        _fetchUserBalance();
-        _fetchLatestTrades();
-        if (widget.coinType == MSXKlineMarketType.rwaFutures) _fetchTicker();
-        _fetchUserValidCoupon();
-        MSXUserBehaviorTracker().trackPageView('合约主页面显示');
-        // _getOpenFutures();
-        break;
-      case LifecycleEvent.invisible:
-        _trackStayTime();
-
-        /// ---- 页面消失了 ----
-        final allPositionList = kGlobalRef
-            .read(futuresStateProvider(type: widget.coinType))
-            .allPositionList;
-        final symbolList = allPositionList.map((e) => e.symbol).toList();
-        _stopAllFollow(symbolList: symbolList);
-        break;
-      case LifecycleEvent.push:
-        break;
-      case LifecycleEvent.active:
-        _fetchTradeDeductionFee();
-        _fetchLatestTrades();
-        _refreshMissingPositionPrices();
-        if (widget.coinType == MSXKlineMarketType.rwaFutures) {
-          _fetchTicker();
-          // 划转页返回时可能只触发 active；使用与手动刷新相同的余额详情请求。
-          _fetchCoinBalance();
-        }
-        break;
-      default:
-        break;
+      // 从后台返回时恢复持仓订阅。
+      _dealPositionList();
+      MSXEventsTrackUtil.track(eventContractDetailsPageView, properties: {
+        'contract_name': _symbol,
+        'contract_type': 'USDT本位',
+      });
+      _validOpenFutures();
+      _getPopularActivitys();
+      _fetchUserBalance();
+      _fetchLatestTrades();
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) _fetchTicker();
+      _fetchUserValidCoupon();
+      MSXUserBehaviorTracker().trackPageView('合约主页面显示');
+    } else {
+      _fetchLatestTrades();
+      _refreshMissingPositionPrices();
+      if (widget.coinType == MSXKlineMarketType.rwaFutures) {
+        _fetchTicker();
+        // 划转页返回时可能只触发 active，仍需刷新余额详情。
+        _fetchCoinBalance();
+      }
     }
   }
 
@@ -1234,7 +1250,7 @@ class MSX_JCHomeFuturesPageListState
         // 登录后补启轮询，覆盖首次以未登录状态进入页面的场景。
         _handleAccountIdentityChange();
         _startPositionPolling();
-        _refreshData();
+        _refreshData(refreshCoupons: false);
         Future.delayed(const Duration(milliseconds: 1000)).then((value) {
           _needValidOpen = true;
         });
@@ -1715,7 +1731,7 @@ class MSX_JCHomeFuturesPageListState
   }
 
   /// 需要下拉刷新的数据都写在这里
-  Future<void> _refreshData() async {
+  Future<void> _refreshData({bool refreshCoupons = true}) async {
     if (!mounted) return;
     refreshTradeBanners();
     // 首次配置未就绪或失败时，重走配置恢复链路；成功前不发币对行情和深度请求。
@@ -1760,7 +1776,9 @@ class MSX_JCHomeFuturesPageListState
         .allPositionList;
     final symbolList = allPositionList.map((e) => e.symbol).toList();
     _startAllFollow(symbolList: symbolList);
-    eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: widget.coinType));
+    if (refreshCoupons) {
+      eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: widget.coinType));
+    }
   }
 
   /// 下拉刷新入口和页面 State 回归测试共用同一条实际刷新链路。
@@ -3504,23 +3522,7 @@ class MSX_JCHomeFuturesPageListState
                                 const SliverToBoxAdapter(
                                   child: SizedBox(height: 8.5),
                                 ),
-                                SliverPersistentHeader(
-                                  pinned: true,
-                                  delegate: _MSXFuturesTradeTabHeaderDelegate(
-                                    tabController: _tabController,
-                                    coinType: widget.coinType,
-                                    backgroundColor:
-                                        context.cvColors().bgFirst,
-                                  ),
-                                ),
-                                // 列表区同样区分加载失败与真实空数据，保持 Sliver 布局协议。
-                                if (!_hasUsableConfig)
-                                  MSXSpotUnavailableOrders(
-                                    isLoading: _isConfigLoading,
-                                    onRetry: () => _initPageData(forceConfigRefresh: true),
-                                  )
-                                else
-                                  _getTabBarView(),
+                                ...buildTradingTabSlivers(context),
                                 // 底部让出80导航栏高度，避免滑到底部展示不全
                                 const SliverToBoxAdapter(child: SizedBox(height: 80)),
                               ],
@@ -3541,6 +3543,28 @@ class MSX_JCHomeFuturesPageListState
       ),
     );
   }
+
+  /// 合约交易页的吸顶页签和当前列表，配置未就绪时展示配置状态。
+  @protected
+  List<Widget> buildTradingTabSlivers(BuildContext context) => [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _MSXFuturesTradeTabHeaderDelegate(
+            tabController: _tabController,
+            coinType: widget.coinType,
+            couponListAvailable: _hasUsableConfig,
+            onCouponsTabTap: _refreshCouponTab,
+            backgroundColor: context.cvColors().bgFirst,
+          ),
+        ),
+        if (_hasUsableConfig)
+          _getTabBarView()
+        else
+          MSXSpotUnavailableOrders(
+            isLoading: _isConfigLoading,
+            onRetry: () => _initPageData(forceConfigRefresh: true),
+          ),
+      ];
 
   /// 获取合约下面的列表
   /// 底部布局收起时保留 K 线标题栏，展开时展示图表内容。
@@ -3621,8 +3645,7 @@ class MSX_JCHomeFuturesPageListState
   /// 获取合约下面的列表
   Widget _getTabBarView() {
     final futuresPageTypes = visibleFuturesPages(
-      market: widget.coinType,
-      pageTypes: ref.read(futuresStateProvider(type: widget.coinType))
+      ref.read(futuresStateProvider(type: widget.coinType))
           .futuresPageTypes,
     );
     if (_tabIndex >= _tabController.length) {
@@ -3663,10 +3686,7 @@ class MSX_JCHomeFuturesPageListState
       return MSXFuturesCouponsTabSliver(
         key: ValueKey('futures_coupons_tab_${widget.coinType.value}'),
         coinType: widget.coinType,
-        symbol: ref
-            .read(futuresStateProvider(type: widget.coinType))
-            .symbolM
-            .symbol,
+        refreshVersion: _couponTabRefreshVersion,
       );
     }
     else {
@@ -4416,11 +4436,15 @@ class _MSXFuturesTradeTabHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.tabController,
     required this.coinType,
     required this.backgroundColor,
+    required this.couponListAvailable,
+    required this.onCouponsTabTap,
   });
 
   final TabController tabController;
   final MSXKlineMarketType coinType;
   final Color backgroundColor;
+  final bool couponListAvailable;
+  final VoidCallback onCouponsTabTap;
 
   @override
   double get minExtent => 40;
@@ -4439,6 +4463,8 @@ class _MSXFuturesTradeTabHeaderDelegate extends SliverPersistentHeaderDelegate {
       child: MSXJCFuturesTradeTabWidget(
         coinType: coinType,
         tabController: tabController,
+        couponListAvailable: couponListAvailable,
+        onCouponsTabTap: onCouponsTabTap,
       ),
     );
   }
@@ -4447,6 +4473,8 @@ class _MSXFuturesTradeTabHeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _MSXFuturesTradeTabHeaderDelegate oldDelegate) {
     return oldDelegate.tabController != tabController ||
         oldDelegate.coinType != coinType ||
+        oldDelegate.couponListAvailable != couponListAvailable ||
+        oldDelegate.onCouponsTabTap != onCouponsTabTap ||
         oldDelegate.backgroundColor != backgroundColor;
   }
 }

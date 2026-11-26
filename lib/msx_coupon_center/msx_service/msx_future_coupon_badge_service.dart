@@ -3,31 +3,35 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_apis/msx_welfare_center/msx_welfare_center_repository.dart';
+import 'package:msx/msx_apis/msx_coupon_center/msx_coupon_center_repository.dart';
 import 'package:msx/msx_common/msx_context_extension.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_future_coupon_badge_model.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_welfare_center_coupon_model.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_future_coupon_badge_model.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_coupon_center_coupon_model.dart';
 import 'package:get/get.dart';
-
 
 /// 合约角标提醒数据管理服务
 class MSXFutureCouponBadgeService extends GetxService {
-  static MSXFutureCouponBadgeService get instance => Get.find<MSXFutureCouponBadgeService>();
+  static MSXFutureCouponBadgeService get instance =>
+      Get.find<MSXFutureCouponBadgeService>();
 
   MSXFutureCouponBadgeService({
-    MSXWelfareCenterRepository? repository,
+    MSXCouponCenterRepository? repository,
     Future<List<String>> Function()? loadCouponBalances,
     Future<String?> Function()? readTipClosedDate,
-  })  : _repository = repository ?? MSXWelfareCenterRepository(),
+    Future<bool> Function(String)? writeTipClosedDate,
+  })  : _repository = repository ?? MSXCouponCenterRepository(),
         _loadCouponBalances = loadCouponBalances ?? _defaultLoadCouponBalances,
         _readTipClosedDate = readTipClosedDate ??
-            (() => MSXMMKVUtil.getStringAsync(_keyTipClosedDate));
+            (() => MSXMMKVUtil.getStringAsync(_keyTipClosedDate)),
+        _writeTipClosedDate = writeTipClosedDate ??
+            ((date) => MSXMMKVUtil.setStringAsync(_keyTipClosedDate, date));
 
-  final MSXWelfareCenterRepository _repository;
+  final MSXCouponCenterRepository _repository;
   final Future<List<String>> Function() _loadCouponBalances;
   final Future<String?> Function() _readTipClosedDate;
+  final Future<bool> Function(String) _writeTipClosedDate;
   String? _badgeSession;
   int _refreshVersion = 0;
 
@@ -45,10 +49,12 @@ class MSXFutureCouponBadgeService extends GetxService {
   }
 
   /// 角标提醒数据
-  final Rx<MSXFutureCouponBadgeModel?> badgeData = Rx<MSXFutureCouponBadgeModel?>(null);
+  final Rx<MSXFutureCouponBadgeModel?> badgeData =
+      Rx<MSXFutureCouponBadgeModel?>(null);
 
   /// 可用卡券列表
-  final RxList<MSXWelfareCenterCouponModel> availableCoupons = <MSXWelfareCenterCouponModel>[].obs;
+  final RxList<MSXCouponCenterCouponModel> availableCoupons =
+      <MSXCouponCenterCouponModel>[].obs;
 
   /// 是否正在加载
   final RxBool isLoading = false.obs;
@@ -66,7 +72,7 @@ class MSXFutureCouponBadgeService extends GetxService {
   RxBool get hasBadgeRx {
     return RxBool(_hasAvailableCoupons());
   }
-  
+
   /// 是否显示角标（同步方法，不检查关闭状态）
   bool get hasBadge {
     // 检查前置条件：登录且开通合约
@@ -95,10 +101,10 @@ class MSXFutureCouponBadgeService extends GetxService {
         final status = coupon.userCouponStatus;
         final type = coupon.couponType;
         // 只检查待激活和待使用的卡券
-        return (status == MSXWelfareCenterCouponStatus.init ||
-                status == MSXWelfareCenterCouponStatus.active) &&
-            (type == MSXWelfareCenterCouponType.futureExperience ||
-                type == MSXWelfareCenterCouponType.futureBonus);
+        return (status == MSXCouponCenterCouponStatus.init ||
+                status == MSXCouponCenterCouponStatus.active) &&
+            (type == MSXCouponCenterType.futureExperience ||
+                coupon.contractScope == MSXCouponContractScope.crypto);
       });
     }
     if (!hasCoupons && badgeData.value?.hasBadge == true) {
@@ -119,15 +125,15 @@ class MSXFutureCouponBadgeService extends GetxService {
 
     for (var coupon in availableCoupons) {
       final status = coupon.userCouponStatus;
-      if (status != MSXWelfareCenterCouponStatus.init &&
-          status != MSXWelfareCenterCouponStatus.active) {
+      if (status != MSXCouponCenterCouponStatus.init &&
+          status != MSXCouponCenterCouponStatus.active) {
         continue;
       }
 
       final type = coupon.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
+      if (coupon.contractScope == MSXCouponContractScope.crypto) {
         hasExperience = true;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
+      } else if (type == MSXCouponCenterType.futureExperience) {
         hasBonus = true;
       }
     }
@@ -143,9 +149,9 @@ class MSXFutureCouponBadgeService extends GetxService {
     final badge = badgeData.value;
     if (badge != null && badge.hasBadge) {
       final type = badge.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
+      if (type == MSXCouponCenterType.futureBonus) {
         return context.l10n().home_futures_bubble_tips1;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
+      } else if (type == MSXCouponCenterType.futureExperience) {
         return context.l10n().home_futures_bubble_tips2;
       }
     }
@@ -164,34 +170,34 @@ class MSXFutureCouponBadgeService extends GetxService {
 
     for (var coupon in availableCoupons) {
       final status = coupon.userCouponStatus;
-      if (status != MSXWelfareCenterCouponStatus.init &&
-          status != MSXWelfareCenterCouponStatus.active) {
+      if (status != MSXCouponCenterCouponStatus.init &&
+          status != MSXCouponCenterCouponStatus.active) {
         continue;
       }
 
       final type = coupon.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
+      if (coupon.contractScope == MSXCouponContractScope.crypto) {
         hasExperience = true;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
+      } else if (type == MSXCouponCenterType.futureExperience) {
         hasBonus = true;
       }
     }
 
     if (hasBonus) {
-      return context.l10n().welfare_center_to_use;
+      return context.l10n().coupon_center_to_use;
     } else if (hasExperience) {
       return context.l10n().go_redeem;
     } else if (hasCouponBalance.value) {
-      return context.l10n().welfare_center_to_use;
+      return context.l10n().coupon_center_to_use;
     }
 
     final badge = badgeData.value;
     if (badge != null && badge.hasBadge) {
       final type = badge.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
+      if (type == MSXCouponCenterType.futureBonus) {
         return context.l10n().go_redeem;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
-        return context.l10n().welfare_center_to_use;
+      } else if (type == MSXCouponCenterType.futureExperience) {
+        return context.l10n().coupon_center_to_use;
       }
     }
 
@@ -210,16 +216,15 @@ class MSXFutureCouponBadgeService extends GetxService {
 
     for (var coupon in availableCoupons) {
       final status = coupon.userCouponStatus;
-      if (status != MSXWelfareCenterCouponStatus.init &&
-          status != MSXWelfareCenterCouponStatus.active) {
+      if (status != MSXCouponCenterCouponStatus.init &&
+          status != MSXCouponCenterCouponStatus.active) {
         continue;
       }
 
       final type = coupon.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
-        // futureBonus 是体验金
+      if (coupon.contractScope == MSXCouponContractScope.crypto) {
         hasExperience = true;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
+      } else if (type == MSXCouponCenterType.futureExperience) {
         // futureExperience 是赠金
         hasBonus = true;
       }
@@ -239,10 +244,10 @@ class MSXFutureCouponBadgeService extends GetxService {
     final badge = badgeData.value;
     if (badge != null && badge.hasBadge) {
       final type = badge.couponType;
-      if (type == MSXWelfareCenterCouponType.futureBonus) {
+      if (type == MSXCouponCenterType.futureBonus) {
         // futureBonus 是体验金
         return true;
-      } else if (type == MSXWelfareCenterCouponType.futureExperience) {
+      } else if (type == MSXCouponCenterType.futureExperience) {
         // futureExperience 是赠金
         return false;
       }
@@ -260,10 +265,10 @@ class MSXFutureCouponBadgeService extends GetxService {
     return availableCoupons.any((coupon) {
       final status = coupon.userCouponStatus;
       final type = coupon.couponType;
-      return (status == MSXWelfareCenterCouponStatus.init ||
-              status == MSXWelfareCenterCouponStatus.active) &&
-          (type == MSXWelfareCenterCouponType.futureExperience ||
-              type == MSXWelfareCenterCouponType.futureBonus);
+      return (status == MSXCouponCenterCouponStatus.init ||
+              status == MSXCouponCenterCouponStatus.active) &&
+          (type == MSXCouponCenterType.futureExperience ||
+              coupon.contractScope == MSXCouponContractScope.crypto);
     });
   }
 
@@ -309,29 +314,54 @@ class MSXFutureCouponBadgeService extends GetxService {
     }
   }
 
-  Future<List<MSXWelfareCenterCouponModel>> _fetchAvailableCoupons(
+  Future<List<MSXCouponCenterCouponModel>> _fetchAvailableCoupons(
     bool Function() isCurrent,
   ) async {
     try {
-      final coupons = <MSXWelfareCenterCouponModel>[];
+      final coupons = <MSXCouponCenterCouponModel>[];
       for (final status in [
-        MSXWelfareCenterCouponStatus.active,
-        MSXWelfareCenterCouponStatus.init,
+        MSXCouponCenterCouponStatus.active,
+        MSXCouponCenterCouponStatus.init,
       ]) {
-        for (final type in [
-          MSXWelfareCenterCouponType.futureExperience,
-          MSXWelfareCenterCouponType.futureBonus,
-        ]) {
+        // 币币合约提醒只使用该市场的体验金。赠金从未限定市场的列表中筛出。
+        if (!isCurrent()) return [];
+        final trialFunds = await _repository.welfareUserCoupon(
+          status: status,
+          contractScope: MSXCouponContractScope.crypto,
+          limit: 100,
+        );
+        coupons.addAll(trialFunds?.items
+                ?.whereType<MSXCouponCenterCouponModel>()
+                .where((coupon) =>
+                    coupon.contractScope == MSXCouponContractScope.crypto) ??
+            []);
+
+        String? cursor;
+        final seenCursors = <String>{};
+        do {
           if (!isCurrent()) return [];
           final result = await _repository.welfareUserCoupon(
             status: status,
-            type: type,
+            id: cursor,
             limit: 100,
           );
-          coupons.addAll(
-            result?.items?.whereType<MSXWelfareCenterCouponModel>() ?? [],
-          );
-        }
+          final page = result?.items ?? [];
+          final grants = page.whereType<MSXCouponCenterCouponModel>().where(
+              (coupon) =>
+                  coupon.couponType == MSXCouponCenterType.futureExperience);
+          if (grants.isNotEmpty) {
+            coupons.addAll(grants);
+            break;
+          }
+          final nextId =
+              page.isEmpty ? null : page.last?.couponDistributeRecordId;
+          cursor = result?.hasNext == true &&
+                  nextId != null &&
+                  nextId.isNotEmpty &&
+                  seenCursors.add(nextId)
+              ? nextId
+              : null;
+        } while (cursor != null);
       }
       return coupons;
     } catch (error) {
@@ -359,7 +389,8 @@ class MSXFutureCouponBadgeService extends GetxService {
 
       // 获取当前UTC日期
       final now = DateTime.now().toUtc();
-      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final todayStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
       // 如果关闭日期是今天，则返回true
       return closedDateStr == todayStr;
@@ -373,12 +404,15 @@ class MSXFutureCouponBadgeService extends GetxService {
   Future<void> markTipClosed() async {
     try {
       final now = DateTime.now().toUtc();
-      final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-      await MSXMMKVUtil.setString(_keyTipClosedDate, todayStr);
+      final todayStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final saved = await _writeTipClosedDate(todayStr);
+      if (!saved) logger.w('福利提醒关闭日期未写入存储');
       shouldShowTipRx.value = false;
       // 气泡消失后，清除角标数据，个人中心红点也会消失
       clearBadge();
-    } catch (e) {
+    } catch (error) {
+      logger.w('保存福利提醒关闭日期失败: ${error.runtimeType}');
     }
   }
 
@@ -412,4 +446,3 @@ class MSXFutureCouponBadgeService extends GetxService {
   //   return badgeData.value;
   // }
 }
-

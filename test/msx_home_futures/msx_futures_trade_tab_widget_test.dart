@@ -1,16 +1,39 @@
+import 'package:msx/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get/get.dart' show Get, Inst;
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
+import 'package:msx/main.dart' show Global, kGlobalRef;
+import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
+import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
+import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_coupon_widget.dart';
+import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_rule_sheet.dart';
+import 'package:msx/msx_futures/msx_core/msx_futures_provider.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
+import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart'
+    as futures_account;
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_position_model.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_order_model.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_tab_widget.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_futures_coupons_tab.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 
 void main() {
-  setUp(() async => Lokalise.initMock());
+  setUp(() async {
+    await Lokalise.initMock();
+    couponRedeemKycCheckOverride = (_) async => true;
+  });
+  tearDown(() => couponRedeemKycCheckOverride = null);
   test('顶部持仓数量只统计有效持仓', () {
     final positions = [
       MSXFuturesPositionModel.fromMap({'positionSize': '2'}),
@@ -25,11 +48,497 @@ void main() {
     expect(countActiveFuturesPositions(const []), 0);
   });
 
-  // 挂载真实 TabBar，验证 RWA 标题数量与两页内容一致，普通合约仍保留卡券。
+  Future<void> verifyCouponFlow(
+    WidgetTester tester,
+    MSXKlineMarketType market,
+    String scope,
+  ) async {
+    final isRwa = market == MSXKlineMarketType.rwaFutures;
+    final balancePath = isRwa
+        ? '/ex/future-u/user/rwa/balance/detail'
+        : '/ex/future-u/user/balance/detail';
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 844);
+    addTearDown(tester.view.reset);
+    final session = MSXUserInfoCase();
+    final previousUser = session.getUserInfoCase;
+    final previousKey = Global.navigatorKey;
+    final previousAccountStatus = futures_account.hasOpen;
+    futures_account.hasOpen = !isRwa;
+    final navigatorKey = GlobalKey<NavigatorState>();
+    Global.navigatorKey = navigatorKey;
+    session.setUserInfoCase = MSXUserInfoModel(userId: 1, token: 'fixture-session');
+    final http = MSXRequest();
+    final previousHost = http.host;
+    http.host = 'fixture.invalid';
+    void Function(Object?)? completeRule;
+    const limit = '9007199254740992.0002';
+    var walletBalance = '9007199254740992.0001';
+    final redeemed = <String>[];
+    var listRequests = 0;
+    var rwaAccountRequests = 0;
+    bool? rwaAccountOpen;
+
+    // 拦截真实列表、余额和规则请求，规则响应由测试决定何时返回。
+    final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+      void replyRaw(String data) => handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: data,
+          ));
+      void reply(Object? data) => handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'rc': 0, 'result': data},
+          ));
+
+      if (options.uri.path.endsWith('/coupon-task/rule-fixture')) {
+        expect(options.responseType, ResponseType.plain);
+        completeRule = reply;
+      } else if (options.uri.path.endsWith('/coupon-task/bonus-fixture')) {
+        reply({'taskItemTypeConditions': []});
+      } else if (options.uri.path.endsWith('/user-coupon')) {
+        listRequests++;
+        expect(options.responseType, ResponseType.plain);
+        expect(options.queryParameters['contractScope'], scope);
+        expect(options.queryParameters, isNot(contains('couponType')));
+        expect(options.queryParameters['userCouponStatus'], 'ACTIVE');
+        replyRaw('''{"rc":0,"result":{"items":[
+            {
+              "couponDistributeRecordId":"rule-fixture",
+              "contractScope":"$scope",
+              "userCouponStatus":"ACTIVE",
+              "currency":"USDT",
+              "distributeAmount":2.67505,
+              "deductionRatio":0.58,
+              "underlyingType":"U_BASED",
+              "balanceLowerLimit":$limit
+            },
+            ${redeemed.isEmpty ? '''{
+              "couponDistributeRecordId":"bonus-fixture",
+              "contractScope":"$scope",
+              "userCouponStatus":"ACTIVE",
+              "currency":"USDT",
+              "distributeAmount":10.12345,
+              "underlyingType":"U_BASED"
+            },''' : ''}
+            {
+              "couponDistributeRecordId":"other-market-bonus",
+              "contractScope":"${isRwa ? 'CRYPTO' : 'RWA'}",
+              "userCouponStatus":"ACTIVE"
+            },
+            {
+              "couponDistributeRecordId":"unexpected-grant",
+              "couponType":"FUTURE_EXPERIENCE",
+              "userCouponStatus":"ACTIVE",
+              "symbols":["btc_usdt"]
+            },
+            {
+              "couponDistributeRecordId":"unexpected-deduction",
+              "couponType":"DEDUCTION",
+              "userCouponStatus":"ACTIVE"
+            }
+          ]}}''');
+      } else if (options.uri.path.endsWith('/use-bonus/bonus-fixture')) {
+        expect(options.method, 'POST');
+        redeemed.add(options.uri.pathSegments.last);
+        reply(true);
+      } else if (options.uri.path == '/ex/future-u/user/rwa/account/info' && isRwa) {
+        rwaAccountRequests++;
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'code': 200, 'data': {'open': rwaAccountOpen}},
+        ));
+      } else if (options.uri.path == balancePath) {
+        expect(options.queryParameters['coin'], 'usdt');
+        reply({'bonus': '1.005', 'walletBalance': walletBalance});
+      } else {
+        fail('Unexpected request path: ${options.uri.path}');
+      }
+    });
+    http.dioForTesting.interceptors.insert(0, interceptor);
+    addTearDown(() {
+      http.dioForTesting.interceptors.remove(interceptor);
+      http.host = previousHost;
+      session.setUserInfoCase = previousUser;
+      Global.navigatorKey = previousKey;
+      futures_account.hasOpen = previousAccountStatus;
+    });
+
+    final container = ProviderContainer();
+    final tabs = TabController(length: 3, initialIndex: 2, vsync: tester);
+    addTearDown(container.dispose);
+    addTearDown(tabs.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          theme: MSXJCThemeData.light,
+          navigatorKey: navigatorKey,
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          builder: (_, child) => Overlay(initialEntries: [
+            OverlayEntry(builder: (_) => child!),
+          ]),
+          home: Scaffold(
+            body: Consumer(builder: (_, ref, __) {
+              kGlobalRef = ref;
+              return Column(children: [
+                if (isRwa)
+                  MSXJCFuturesTradeTabWidget(coinType: market, tabController: tabs),
+                Expanded(child: CustomScrollView(slivers: [
+                  MSXFuturesCouponsTabSliver(coinType: market),
+                ])),
+              ]);
+            }),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    Finder couponCard(String id) => find.byWidgetPredicate(
+          (widget) => widget is MSXCouponCenterCouponWidget &&
+              widget.model.couponDistributeRecordId == id,
+        );
+    Finder cardText(Finder card, String text) =>
+        find.descendant(of: card, matching: find.text(text));
+    expect(find.byType(MSXCouponCenterCouponWidget), findsNWidgets(2));
+    expect(couponCard('other-market-bonus'), findsNothing);
+    expect(couponCard('unexpected-grant'), findsNothing);
+    expect(couponCard('unexpected-deduction'), findsNothing);
+    final card = couponCard('rule-fixture');
+    final cardContext = tester.element(card);
+    final l10n = Lt.of(cardContext);
+    expect(MediaQuery.sizeOf(cardContext).width, 320);
+    final cardSurface = find.descendant(of: card, matching: find.byType(Material));
+    expect(tester.getTopLeft(cardSurface.first).dx, 16);
+    expect(find.byType(MSX_SummaryRow), findsNothing);
+    expect(find.text('1.01 USDT'), findsNothing);
+    expect(find.text('9007199254740993.01 USDT'), findsNothing);
+    expect(find.text(l10n.futures_coupons_list_title), findsOneWidget);
+    expect(find.byType(MSX_FuturesCouponsHeader), findsOneWidget);
+    expect(find.text(l10n.futures_my_coupons), findsOneWidget);
+    if (isRwa) expect(find.text('${l10n.futures_my_coupons}(2)'), findsOneWidget);
+    expect(cardText(card, '2.67505'), findsOneWidget);
+    expect(cardText(card, 'USDT'), findsOneWidget);
+    expect(cardText(card, l10n.coupon_center_validity_label.trimRight()),
+        findsOneWidget);
+    if (isRwa) {
+      await tester.tap(cardText(card, l10n.go_redeem));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.futures_account_status_unavailable), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(redeemed, isEmpty);
+      await tester.pump(const Duration(seconds: 2));
+      rwaAccountOpen = true;
+    }
+    expect(find.descendant(
+      of: card,
+      matching: find.textContaining(l10n.futures_balance_own_funds),
+    ), findsNothing);
+    final ruleLink = cardText(card, l10n.coupon_center_coupon_usage_rules);
+    await tester.tap(ruleLink);
+    await tester.pumpAndSettle();
+    expect(completeRule, isNotNull);
+    completeRule!({'taskItemTypeConditions': []});
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    expect(find.byType(MSX_CouponRuleContent), findsOneWidget);
+    expect(find.text('58%'), findsOneWidget);
+    expect(find.text(l10n.futures_balance_own_funds), findsOneWidget);
+    expect(cardText(sheet, l10n.type), findsNothing);
+    expect(cardText(sheet, l10n.futures_coupons_u_contract), findsNothing);
+    await tester.tap(find.descendant(of: sheet, matching: find.text(l10n.go_redeem)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.i_know), findsOneWidget);
+    expect(find.textContaining(limit), findsWidgets);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    // 两个入口在大额近似相等时都应准确拦截，余额恰好达标时显示兑换说明。
+    final redeem = find.descendant(of: card, matching: find.text(l10n.go_redeem));
+    await tester.tap(redeem);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.i_know), findsOneWidget);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    walletBalance = limit;
+    await tester.tap(redeem);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.redeem_trial_fund_confirm_title), findsOneWidget);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    // 券面使用统一的金额和币种展示，卡券限制从规则入口查看。
+    final bonus = couponCard('bonus-fixture');
+    expect(cardText(bonus, '10.12345'), findsOneWidget);
+    expect(cardText(bonus, 'USDT'), findsOneWidget);
+    final bonusSurface =
+        find.descendant(of: bonus, matching: find.byType(Material)).first;
+    expect(tester.getTopLeft(bonusSurface).dy -
+        tester.getBottomLeft(cardSurface.first).dy, 12);
+    expect(tester.takeException(), isNull);
+
+    // 窄屏断言覆盖列表，随后用正常宽度验证兑换流程。
+    tester.view.physicalSize = const Size(480, 844);
+    await tester.pumpAndSettle();
+
+    // 体验金券兑换使用该券的记录并刷新列表。
+    final redeemAction = cardText(bonus, l10n.go_redeem);
+    await tester.ensureVisible(redeemAction);
+    await tester.tap(redeemAction);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.redeem_trial_fund_confirm_title), findsOneWidget);
+    await tester.tap(find.text(l10n.redeem_now));
+    await tester.pumpAndSettle();
+    expect(redeemed, ['bonus-fixture']);
+    expect(listRequests, 2);
+    expect(find.text(l10n.redemption_successful), findsOneWidget);
+    expect(bonus, findsNothing);
+    if (isRwa) {
+      expect(rwaAccountRequests, greaterThan(0));
+      expect(find.text('${l10n.futures_my_coupons}(1)'), findsOneWidget);
+    }
+    await tester.pump(const Duration(seconds: 2));
+
+    completeRule = null;
+    await tester.ensureVisible(ruleLink);
+    await tester.tap(ruleLink);
+    await tester.pumpAndSettle();
+    expect(completeRule, isNotNull);
+    final pendingCardContext = tester.element(card);
+    final tab = find.byType(MSXFuturesCouponsTabSliver);
+    final tabState = tester.state(tab);
+    session.setUserInfoCase = null;
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+    await tester.pumpAndSettle();
+    expect(pendingCardContext.mounted, isFalse);
+    expect(tester.state(tab), same(tabState));
+
+    completeRule!(null);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(l10n.network_error_and_retry), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }
+
+  testWidgets('普通合约只展示币币体验金并保留兑换流程', (tester) async {
+    await verifyCouponFlow(tester, MSXKlineMarketType.uType, 'CRYPTO');
+  });
+
+  testWidgets('RWA 合约只展示 RWA 体验金并用独立账户兑换', (tester) async {
+    await verifyCouponFlow(tester, MSXKlineMarketType.rwaFutures, 'RWA');
+  });
+
+  testWidgets('合约卡券数量按需更新，交易对、持仓和委托更新不查卡券', (tester) async {
+    const market = MSXKlineMarketType.uType;
+    final session = MSXUserInfoCase();
+    final previousUser = session.getUserInfoCase;
+    session.setUserInfoCase = MSXUserInfoModel(userId: 1, token: 'fixture-session');
+    final request = MSXRequest();
+    final previousHost = request.host;
+    request.host = 'fixture.invalid';
+    final queries = <Map<String, dynamic>>[];
+    final paths = <String>[];
+    var redeemed = false;
+    var recordId = 'initial-trial';
+    final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+      paths.add(options.uri.path);
+      queries.add(options.queryParameters);
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: redeemed ? '{"rc":0,"result":{"items":[]}}'
+            : '{"rc":0,"result":{"items":['
+            '{"couponType":"FUTURE_BONUS","couponDistributeRecordId":"$recordId",'
+            '"userCouponStatus":"ACTIVE","symbols":["eth_usdt"]},'
+            '{"couponType":"FUTURE_EXPERIENCE","symbols":["btc_usdt"]},'
+            '{"couponType":"DEDUCTION"}]}}',
+      ));
+    });
+    request.dioForTesting.interceptors.insert(0, interceptor);
+    addTearDown(() {
+      request.dioForTesting.interceptors.remove(interceptor);
+      request.host = previousHost;
+      session.setUserInfoCase = previousUser;
+    });
+    final container = ProviderContainer();
+    final controller = TabController(length: 3, vsync: tester);
+    addTearDown(container.dispose);
+    addTearDown(controller.dispose);
+    final state = container.read(futuresStateProvider(type: market).notifier);
+    state.updateSymbol(MSXFuturesSymbolModel.fromMap({'symbol': 'btc_usdt'}));
+    final badge = Get.put(MSXFutureCouponBadgeService(
+      loadCouponBalances: () async => [],
+      readTipClosedDate: () async => null,
+    ));
+    addTearDown(() => Get.delete<MSXFutureCouponBadgeService>(force: true));
+    var refreshVersion = 0;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: Scaffold(body: StatefulBuilder(builder: (_, setState) {
+            // 与合约页一致，只挂载当前列表，并将同一页签再次点击传给现有列表。
+            return Column(children: [
+              MSXJCFuturesTradeTabWidget(
+                coinType: market,
+                tabController: controller,
+                onCouponsTabTap: () => setState(() => refreshVersion++),
+              ),
+              Expanded(child: AnimatedBuilder(
+                animation: controller,
+                builder: (_, __) => CustomScrollView(slivers: [
+                  if (controller.index == 2)
+                    MSXFuturesCouponsTabSliver(
+                      coinType: market,
+                      refreshVersion: refreshVersion,
+                    ),
+                ]),
+              )),
+            ]);
+          })),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(queries.single, containsPair('contractScope', 'CRYPTO'));
+    expect(queries.single, isNot(contains('couponType')));
+    expect(queries.single, containsPair('userCouponStatus', 'ACTIVE'));
+    expect(find.text('我的卡券(1)'), findsOneWidget);
+    state.updateSymbol(MSXFuturesSymbolModel.fromMap({'symbol': 'eth_usdt'}));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(1));
+    expect(find.text('我的卡券(1)'), findsOneWidget);
+
+    // 模拟持仓和委托轮询写入 Provider，两个页签仍更新各自的数量。
+    state.updateAllPositionList([
+      MSXFuturesPositionModel.fromMap({'positionSize': '2'}),
+    ]);
+    state.updateAllLimitMarketEntrustList([
+      MSXFuturesOrderModel.fromMap({'symbol': 'eth_usdt'}),
+    ]);
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(MSXJCFuturesTradeTabWidget));
+    final l10n = Lt.of(context);
+    expect(find.text('${l10n.futures_position_name}(1)'), findsOneWidget);
+    expect(find.text('${l10n.current_ordering}(1)'), findsOneWidget);
+    badge.availableCoupons.refresh();
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(1));
+
+    final oldSession = session.sessionGeneration;
+    session.setUserInfoCase = null;
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+    await tester.pumpAndSettle();
+    expect(find.text('我的卡券'), findsOneWidget);
+    expect(queries, hasLength(1));
+
+    session.setUserInfoCase = MSXUserInfoModel(userId: 2, token: 'fixture-session');
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(2));
+    expect(queries.last, containsPair('contractScope', 'CRYPTO'));
+    expect(find.text('我的卡券(1)'), findsOneWidget);
+
+    // 当前是持仓页签，卡券列表未挂载，页签数独立刷新。
+    eventBus.fire(MSXFuturesCouponRedeemedEvent(
+        coinType: market, session: oldSession));
+    eventBus.fire(MSXFuturesCouponRedeemedEvent(
+        coinType: MSXKlineMarketType.rwaFutures,
+        session: session.sessionGeneration));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(2));
+
+    redeemed = true;
+    eventBus.fire(MSXFuturesCouponRedeemedEvent(
+        coinType: market, session: session.sessionGeneration));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(3));
+    expect(queries.last, containsPair('contractScope', 'CRYPTO'));
+    expect(find.text('我的卡券'), findsOneWidget);
+
+    final couponTab = find.descendant(
+      of: find.byType(TabBar),
+      matching: find.byType(Tab),
+    ).at(2);
+    final positionTab = find.descendant(
+      of: find.byType(TabBar),
+      matching: find.byType(Tab),
+    ).first;
+    final cards = find.byType(MSXCouponCenterCouponWidget);
+    redeemed = false;
+    recordId = 'opened';
+    await tester.tap(couponTab);
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(4));
+    expect(tester.widget<MSXCouponCenterCouponWidget>(cards).model
+        .couponDistributeRecordId, 'opened');
+    expect(find.widgetWithText(Tab, '我的卡券(1)'), findsOneWidget);
+
+    redeemed = true;
+    await tester.tap(couponTab);
+    // 已选中的页签没有切换动画，先绘制一帧让列表接收本次点击。
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(5));
+    expect(cards, findsNothing);
+    expect(find.widgetWithText(Tab, '我的卡券'), findsOneWidget);
+
+    await tester.tap(positionTab);
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(5));
+    redeemed = false;
+    recordId = 'reopened';
+    await tester.tap(couponTab);
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(6));
+    expect(tester.widget<MSXCouponCenterCouponWidget>(cards).model
+        .couponDistributeRecordId, 'reopened');
+
+    // 卡券页已打开时，登录只通过列表更新卡片和页签数。
+    session.setUserInfoCase = null;
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: false));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(6));
+    expect(cards, findsNothing);
+    session.setUserInfoCase = MSXUserInfoModel(userId: 3, token: 'fixture-session');
+    eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(7));
+    expect(cards, findsOneWidget);
+
+    await tester.tap(positionTab);
+    await tester.pumpAndSettle();
+    redeemed = true;
+    eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: market));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(8));
+    expect(find.widgetWithText(Tab, '我的卡券'), findsOneWidget);
+
+    expect(paths, everyElement('/ex/act/welfare/user-coupon'));
+    expect(queries, everyElement(containsPair('contractScope', 'CRYPTO')));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  // 挂载真实 TabBar，验证两种合约均提供持仓、委托和卡券三个页签。
   // 使用默认未登录 Provider 状态，不访问账号接口或初始化外部服务。
   for (final market in [MSXKlineMarketType.rwaFutures, MSXKlineMarketType.uType]) {
     testWidgets('trade header coupon visibility for ${market.name}', (tester) async {
-      final count = market == MSXKlineMarketType.rwaFutures ? 2 : 3;
+      const count = 3;
       final controller = TabController(length: count, vsync: tester);
       addTearDown(controller.dispose);
       await tester.pumpWidget(ProviderScope(
@@ -48,10 +557,13 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(tester.widget<TabBar>(find.byType(TabBar)).tabs, hasLength(count));
-      expect(find.text('我的卡券'), count == 2 ? findsNothing : findsOneWidget);
+      expect(find.text('我的卡券'), findsOneWidget);
       await tester.tap(find.byType(Tab).at(1));
       await tester.pumpAndSettle();
       expect(controller.index, 1);
+      await tester.tap(find.text('我的卡券'));
+      await tester.pumpAndSettle();
+      expect(controller.index, 2);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });

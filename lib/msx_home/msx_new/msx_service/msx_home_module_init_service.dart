@@ -15,7 +15,7 @@ import 'package:msx/msx_home/msx_new/msx_navigation/msx_home_navigation_controll
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_detail_service.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 /// 首页模块初始化服务
 class MSXHomeModuleInitService extends GetxService {

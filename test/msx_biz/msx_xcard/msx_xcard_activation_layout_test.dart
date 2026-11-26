@@ -78,8 +78,7 @@ void main() {
   });
   tearDown(Get.reset);
 
-  testWidgets('Duo 横向未绑卡单列居中，首屏完整显示手续费和绑定按钮',
-      (tester) async {
+  testWidgets('Duo 横向未绑卡单列居中，首屏完整显示手续费和绑定按钮', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(951, 669);
     tester.view.padding = const FakeViewPadding(right: 84, bottom: 34);
@@ -121,13 +120,13 @@ void main() {
     const safeCenter = (951 - 84) / 2;
     expect(card.center.dx, closeTo(safeCenter, .01));
     expect(bindRect.center.dx, closeTo(safeCenter, .01));
-    expect(find.byKey(const Key('xcard_activation_introduction')), findsNothing);
+    expect(
+        find.byKey(const Key('xcard_activation_introduction')), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('真实钱包未绑卡内容在不对称安全区内居中，矮窗口可滚动且绑定固定',
-      (tester) async {
+  testWidgets('真实钱包未绑卡内容在不对称安全区内居中，矮窗口可滚动且绑定固定', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1100, 800);
     tester.view.padding =
@@ -149,7 +148,8 @@ void main() {
     expect(card.height, lessThanOrEqualTo(265));
     expect(card.left, greaterThanOrEqualTo(64));
     final t = Lt.of(tester.element(activation));
-    expect(find.byKey(const Key('xcard_activation_introduction')), findsNothing);
+    expect(
+        find.byKey(const Key('xcard_activation_introduction')), findsNothing);
     const safeCenter = (64 + 1100 - 84) / 2;
     expect(card.center.dx, closeTo(safeCenter, .01));
     for (final label in [

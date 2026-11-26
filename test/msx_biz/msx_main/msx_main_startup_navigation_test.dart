@@ -18,8 +18,8 @@ import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_future_coupon_badge_model.dart';
-import 'package:msx/msx_welfare_center/msx_service/msx_future_coupon_badge_service.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_future_coupon_badge_model.dart';
+import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

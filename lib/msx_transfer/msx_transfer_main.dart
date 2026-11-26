@@ -220,6 +220,12 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         account == MSXTransferAccountTag.CoinFutures.value;
   }
 
+  /// 转出账户是否可能持有体验金：币币 U/币本位合约和 RWA 合约。
+  /// 这些账户转出时需要提示体验金将被回收。
+  bool get _isBonusTransferSource =>
+      _isClassicFuturesAccount(fromAccount) ||
+      fromAccount == MSXTransferAccountTag.RwaContract.value;
+
   /// 转出账户是币币合约且未开通时，不再请求余额/持仓。
   /// 页面黄条已承接未开通状态；继续请求只会反复触发全局 toast。
   bool get _shouldSkipClassicFuturesAmountRequest =>
@@ -912,7 +918,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     // RWA 合约尚未确认已开通：可转数量按 0，跳过余额请求，避免「RWA合约未开通」toast。
     if (_shouldSkipRwaContractAmountRequest) {
       if (!polling) {
-        applyAmount("0");
+        applyAmount("0", bonus: "0");
       }
       return;
     }
@@ -1027,18 +1033,19 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       // 列表失败时首次按 0，避免把钱包余额划出去；轮询失败保留上一次余额。
       try {
         final value =
-            await _walletRepository.getRwaContractAvailableAmount();
+            await _walletRepository.getRwaContractTransferAmounts();
         if (value == null) {
           // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
-          applyFailure();
+          applyFailure(resetBonus: true);
         } else {
-          applyAmount(value);
+          // 同时更新体验金，用于转出前的回收提示。
+          applyAmount(value.available, bonus: value.bonus);
         }
       } catch (error, stackTrace) {
         debugPrint(
           'MSXTransferMainPage rwa contract amount failed: ${error.runtimeType}\n$stackTrace',
         );
-        applyFailure();
+        applyFailure(resetBonus: true);
       }
     } else if (fromAccount == MSXTransferAccountTag.Stock.value) {
       try {
@@ -1817,8 +1824,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   Future<void> _transferBtnClick() async {
     if (ifCanTransfer) {
       ///转出账户为合约需要二次提示
-      if (fromAccount == MSXTransferAccountTag.USDTFutures.value ||
-          fromAccount == MSXTransferAccountTag.CoinFutures.value) {
+      if (_isBonusTransferSource) {
         /// 默认提示
         String remindContent = "";
         if ((msxMoneyDecimal(transferBonus) ?? Decimal.zero) > Decimal.zero) {
@@ -1830,7 +1836,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
             "$transferBonus",
             "${currencyName?.toUpperCase()}"
           ]);
-        } else if (allPositionList.isNotEmpty) {
+        } else if (_isClassicFuturesAccount(fromAccount) &&
+            allPositionList.isNotEmpty) {
+          // 持仓列表只来自币币合约，RWA 合约转出不能沿用它。
           /// 有持仓提示
           remindContent =
               context
@@ -1923,13 +1931,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const MSXCommonDividerLine(),
                 const SizedBox(height: 12),
                 Visibility(
-                  visible:
-                  (fromAccount == MSXTransferAccountTag.USDTFutures.value ||
-                      fromAccount ==
-                          MSXTransferAccountTag.CoinFutures.value) &&
+                  visible: _isBonusTransferSource &&
                       (msxMoneyDecimal(transferBonus) ?? Decimal.zero) > Decimal.zero,
                   child: Padding(
                     padding:
@@ -1940,11 +1944,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                           .transferred_trial_fund_tips
                           .format(
                           ["$transferBonus ${currencyName?.toUpperCase()}"]),
-                      style: context.font12().copyWith(
-                          fontWeight: MSXFontWeightXT.medium,
-                          color: context
+                      style: context
                               .cvColors()
-                              .red),
+                              .textSuccess.s12W500,
                       textAlign: TextAlign.start,
                     ),
                   ),

@@ -2,31 +2,43 @@
   "counts": {
     "image_path_mapping.constant_mapping.json": {
       "input": 484,
-      "resolved": 484,
-      "unresolved": 0
+      "resolved": 482,
+      "unresolved": 2
     },
     "image_path_mapping.constant_to_path.json": {
       "input": 484,
-      "resolved": 484,
-      "unresolved": 0
+      "resolved": 482,
+      "unresolved": 2
     },
     "image_path_mapping.json": {
       "input": 484,
-      "resolved": 484,
-      "unresolved": 0
+      "resolved": 482,
+      "unresolved": 2
     },
     "image_path_mapping.md5.json": {
       "input": 483,
-      "resolved": 483,
-      "unresolved": 0
+      "resolved": 481,
+      "unresolved": 2
     }
   },
   "description": "未找到现有文件或唯一生成常量的记录；不参与有效映射，补齐资源后可重新刷新。",
   "schemaVersion": 1,
   "unresolvedMappings": {
-    "image_path_mapping.constant_mapping.json": {},
-    "image_path_mapping.constant_to_path.json": {},
-    "image_path_mapping.json": {},
-    "image_path_mapping.md5.json": {}
+    "image_path_mapping.constant_mapping.json": {
+      "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBg": "MsximageAsset.assetSvgMsxFuturesCouponsHeaderBg",
+      "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBgDark": "MsximageAsset.assetSvgMsxFuturesCouponsHeaderBgDark"
+    },
+    "image_path_mapping.constant_to_path.json": {
+      "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBg": "assets/msxImage/msx_futures_coupons_header_bg.svg",
+      "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBgDark": "assets/msxImage/msx_futures_coupons_header_bg_dark.svg"
+    },
+    "image_path_mapping.json": {
+      "assets/imageRes/coinvex_futures_coupons_header_bg.svg": "assets/msxImage/msx_futures_coupons_header_bg.svg",
+      "assets/imageRes/coinvex_futures_coupons_header_bg_dark.svg": "assets/msxImage/msx_futures_coupons_header_bg_dark.svg"
+    },
+    "image_path_mapping.md5.json": {
+      "9f55d83ea414705c7dc4ac67d2399579": "assets/msxImage/msx_futures_coupons_header_bg.svg",
+      "d965969df6575f994a20a5afc2fd88bb": "assets/msxImage/msx_futures_coupons_header_bg_dark.svg"
+    }
   }
 }

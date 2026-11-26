@@ -15,7 +15,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_hero_carousel.da
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_meta_line.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_refresh.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_section_view.dart';
-import 'package:msx/msx_news_point/views/widgets/msx_news_point_state_view.dart';
+import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_text_group.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_ticker_bar.dart';
 import 'package:msx/msx_apis/msx_news_point/mock/msx_news_point_mock_data.dart';
@@ -338,13 +338,13 @@ void main() {
         }
         await tester.pump();
         await tester.pump();
-        final stateView = find.byType(MSXNewsPointStateView);
+        final stateView = find.byType(MSXStateView);
         expect(stateView, findsOneWidget);
         expect(categorySkeleton, findsNothing);
         expect(search, findsOneWidget);
 
         if (fails) {
-          tester.widget<MSXNewsPointStateView>(stateView).onRetry!();
+          tester.widget<MSXStateView>(stateView).onRetry!();
           await tester.pump();
           expect(sectionRequests, 2);
           expect(categorySkeleton, findsNothing);

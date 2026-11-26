@@ -342,6 +342,73 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('转出 RWA 合约有体验金：展示转出后失效提示并在划转前二次确认', (tester) async {
+      final balances = _Wallet()
+        ..rwaOpened = true
+        ..rwaContractBonus = '12.50000001'
+        ..rwaContract = () async => '8';
+      final transfers = _Transfers();
+      final strings = await _mount(
+        tester,
+        balances,
+        transfers,
+        from: 'FUTURES_RWA_U',
+        to: 'FUND',
+      );
+      expect(
+          find.text(strings.transferred_trial_fund_tips
+              .replaceFirst('%1\$s', '12.50000001 USDT')),
+          findsOneWidget);
+
+      await tester.enterText(field, '1');
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      // 有体验金时先弹回收确认，确认前不发起划转。
+      expect(
+          find.text(strings.transfer_bonus_remind
+              .replaceFirst('%1\$s', '12.50000001')
+              .replaceFirst('%2\$s', 'USDT')),
+          findsOneWidget);
+      expect(transfers.submissions, isEmpty);
+      await tester.tap(find.text(strings.cancel));
+      await tester.pumpAndSettle();
+      expect(transfers.submissions, isEmpty);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(strings.confirm));
+      await tester.pumpAndSettle();
+      final submitted = transfers.submissions.single;
+      expect(submitted.from, 'FUTURES_RWA_U');
+      expect(submitted.to, 'FUND');
+      expect(submitted.amount, '1');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('转出 RWA 合约无体验金：不展示体验金提示', (tester) async {
+      final balances = _Wallet()
+        ..rwaOpened = true
+        ..rwaContract = () async => '8';
+      final transfers = _Transfers();
+      final strings = await _mount(
+        tester,
+        balances,
+        transfers,
+        from: 'FUTURES_RWA_U',
+        to: 'FUND',
+      );
+      expect(find.textContaining('体验金'), findsNothing);
+      // 无体验金时直接发起划转，不弹回收确认。
+      await tester.enterText(field, '1');
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text(strings.jc_reminder), findsNothing);
+      expect(transfers.submissions.single.from, 'FUTURES_RWA_U');
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('转出 RWA 合约已开通：请求可转余额', (tester) async {
       final balances = _Wallet()
         ..rwaOpened = true
@@ -404,6 +471,7 @@ class _Wallet extends MSXWalletRepository {
   Future<String?> Function() fund = () async => null;
   Future<String?> Function() rwaSpot = () async => null;
   Future<String?> Function() rwaContract = () async => null;
+  String rwaContractBonus = '0';
   bool rwaOpened = false;
   int fundCalls = 0;
   int rwaContractCalls = 0;
@@ -418,9 +486,12 @@ class _Wallet extends MSXWalletRepository {
   Future<String?> getRwaSpotAvailableAmount() => rwaSpot();
 
   @override
-  Future<String?> getRwaContractAvailableAmount() {
+  Future<MSXRwaContractTransferAmounts?> getRwaContractTransferAmounts() async {
     rwaContractCalls++;
-    return rwaContract();
+    final available = await rwaContract();
+    if (available == null) return null;
+    return MSXRwaContractTransferAmounts(
+        available: available, bonus: rwaContractBonus);
   }
 
   @override

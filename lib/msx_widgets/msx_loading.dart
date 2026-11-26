@@ -39,10 +39,10 @@ class MSXLoading {
     return false;
   }
 
-  static dismiss() {
+  static dismiss({bool animation = true}) {
     _canDismissByUser = true;
     if (EasyLoading.isShow) {
-      EasyLoading.dismiss();
+      EasyLoading.dismiss(animation: animation);
     }
     BackButtonInterceptor.remove(interceptor);
   }

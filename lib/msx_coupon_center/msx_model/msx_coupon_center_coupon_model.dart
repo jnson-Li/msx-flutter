@@ -1,7 +1,17 @@
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
+import 'package:decimal/decimal.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_utils/msx_coupon_decimal.dart';
+
+Decimal? _readCouponAmount(Map<String, dynamic> json, String key) {
+  final raw = json[key];
+  if (raw == null) return null;
+  final amount = parseCouponDecimal(raw);
+  if (amount == null) throw FormatException('无效的卡券数值字段 $key');
+  return amount;
+}
 
 /// 卡券
-class MSXWelfareCenterCouponModel {
+class MSXCouponCenterCouponModel {
   /// 卡券发放记录id
   String? couponDistributeRecordId;
 
@@ -15,7 +25,10 @@ class MSXWelfareCenterCouponModel {
   int? couponUsedTime;
 
   /// 卡券类型
-  MSXWelfareCenterCouponType? couponType;
+  MSXCouponCenterType? couponType;
+
+  /// 体验金适用的合约市场。旧版通用体验金缺少该字段时按币币合约处理。
+  MSXCouponContractScope? contractScope;
 
   /// 币种
   String? currency;
@@ -24,7 +37,7 @@ class MSXWelfareCenterCouponModel {
   int? currencyId;
 
   /// 面值
-  num? distributeAmount;
+  Decimal? distributeAmount;
 
   /// 限定杠杆倍数
   int? lever;
@@ -39,34 +52,36 @@ class MSXWelfareCenterCouponModel {
   int? symbolId;
 
   /// 卡券状态
-  MSXWelfareCenterCouponStatus? userCouponStatus;
+  MSXCouponCenterCouponStatus? userCouponStatus;
 
   /// 任务项类型
-  MSXWelfareCenterTaskItemType? taskItemType;
+  MSXCouponCenterTaskItemType? taskItemType;
 
   /// 任务进度
-  num? currentValue;
+  Decimal? currentValue;
 
   /// 任务目标 数字
-  num? thresholdValue;
+  Decimal? thresholdValue;
 
   /// 激活任务 存的数字 如果任务项类型为 FUTURES_N_DAY_TRADE_VOLUME 数字存两个 第一个是N天 第二个是交易量
   String? taskItemTypeConditions;
 
   /// 合约体验金新增
   /// 抵扣比例
-  num? deductionRatio;
+  Decimal? deductionRatio;
+
   /// 合约账户最低自有资金余额
-  num? balanceLowerLimit;
+  Decimal? balanceLowerLimit;
 
   /// 合约福利券类型
   String? underlyingType;
 
-  MSXWelfareCenterCouponModel(
+  MSXCouponCenterCouponModel(
       {this.couponDistributeRecordId,
       this.couponExpireTime,
       this.taskExpireTime,
       this.couponType,
+      MSXCouponContractScope? contractScope,
       this.currency,
       this.currencyId,
       this.distributeAmount,
@@ -81,17 +96,28 @@ class MSXWelfareCenterCouponModel {
       this.taskItemTypeConditions,
       this.deductionRatio,
       this.balanceLowerLimit,
-      this.underlyingType});
+      this.underlyingType})
+      : contractScope = contractScope ??
+            (couponType == MSXCouponCenterType.futureBonus
+                ? MSXCouponContractScope.crypto
+                : null);
 
-  MSXWelfareCenterCouponModel.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterCouponModel.fromJson(Map<String, dynamic> json) {
     couponDistributeRecordId = json['couponDistributeRecordId'];
     couponExpireTime = json['couponExpireTime'];
     taskExpireTime = json['taskExpireTime'];
     couponUsedTime = json['couponUsedTime'];
-    couponType = MSXWelfareCenterCouponType.fromString(json['couponType']);
+    couponType = MSXCouponCenterType.fromString(json['couponType']);
+    final scope = json['contractScope'];
+    if (couponType == null || couponType == MSXCouponCenterType.futureBonus) {
+      contractScope =
+          scope == null && couponType == MSXCouponCenterType.futureBonus
+              ? MSXCouponContractScope.crypto
+              : MSXCouponContractScope.fromString(scope);
+    }
     currency = json['currency'];
     currencyId = json['currencyId'];
-    distributeAmount = json['distributeAmount'];
+    distributeAmount = _readCouponAmount(json, 'distributeAmount');
     lever = json['lever'];
     symbol = json['symbol'];
     if (json['symbols'] != null) {
@@ -102,13 +128,13 @@ class MSXWelfareCenterCouponModel {
     }
     symbolId = json['symbolId'];
     userCouponStatus =
-        MSXWelfareCenterCouponStatus.fromString(json['userCouponStatus']);
-    taskItemType = MSXWelfareCenterTaskItemType.fromString(json['taskItemType']);
-    currentValue = json['currentValue'];
-    thresholdValue = json['thresholdValue'];
+        MSXCouponCenterCouponStatus.fromString(json['userCouponStatus']);
+    taskItemType = MSXCouponCenterTaskItemType.fromString(json['taskItemType']);
+    currentValue = _readCouponAmount(json, 'currentValue');
+    thresholdValue = _readCouponAmount(json, 'thresholdValue');
     taskItemTypeConditions = json['taskItemTypeConditions'];
-    deductionRatio = json['deductionRatio'];
-    balanceLowerLimit = json['balanceLowerLimit'];
+    deductionRatio = _readCouponAmount(json, 'deductionRatio');
+    balanceLowerLimit = _readCouponAmount(json, 'balanceLowerLimit');
     underlyingType = json['underlyingType'];
   }
 
@@ -119,40 +145,41 @@ class MSXWelfareCenterCouponModel {
     data['taskExpireTime'] = taskExpireTime;
     data['couponUsedTime'] = couponUsedTime;
     data['couponType'] = couponType?.value;
+    data['contractScope'] = contractScope?.value;
     data['currency'] = currency;
     data['currencyId'] = currencyId;
-    data['distributeAmount'] = distributeAmount;
+    data['distributeAmount'] = distributeAmount?.toString();
     data['lever'] = lever;
     data['symbol'] = symbol;
     data['symbols'] = symbols;
     data['symbolId'] = symbolId;
     data['userCouponStatus'] = userCouponStatus?.value;
     data['taskItemType'] = taskItemType?.value;
-    data['currentValue'] = currentValue;
-    data['thresholdValue'] = thresholdValue;
+    data['currentValue'] = currentValue?.toString();
+    data['thresholdValue'] = thresholdValue?.toString();
     data['taskItemTypeConditions'] = taskItemTypeConditions;
-    data['deductionRatio'] = deductionRatio;
-    data['balanceLowerLimit'] = balanceLowerLimit;
+    data['deductionRatio'] = deductionRatio?.toString();
+    data['balanceLowerLimit'] = balanceLowerLimit?.toString();
     data['underlyingType'] = underlyingType;
     return data;
   }
 }
 
 /// 卡券分页
-class MSXWelfareCenterCouponPaging {
+class MSXCouponCenterCouponPaging {
   bool? hasNext;
   bool? hasPrev;
-  List<MSXWelfareCenterCouponModel?>? items;
+  List<MSXCouponCenterCouponModel?>? items;
 
-  MSXWelfareCenterCouponPaging({this.hasNext, this.hasPrev, this.items});
+  MSXCouponCenterCouponPaging({this.hasNext, this.hasPrev, this.items});
 
-  MSXWelfareCenterCouponPaging.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterCouponPaging.fromJson(Map<String, dynamic> json) {
     hasNext = json['hasNext'];
     hasPrev = json['hasPrev'];
     if (json['items'] != null) {
-      items = <MSXWelfareCenterCouponModel>[];
+      items = <MSXCouponCenterCouponModel>[];
       json['items'].forEach((v) {
-        items!.add(MSXWelfareCenterCouponModel.fromJson(v));
+        items!.add(MSXCouponCenterCouponModel.fromJson(v));
       });
     }
   }
@@ -167,7 +194,7 @@ class MSXWelfareCenterCouponPaging {
 }
 
 /// 任务
-class MSXWelfareCenterCouponTaskModel {
+class MSXCouponCenterCouponTaskModel {
   /// 创建时间
   int? createdTime;
 
@@ -178,30 +205,31 @@ class MSXWelfareCenterCouponTaskModel {
   int? taskExpireTime;
 
   /// 任务项类型
-  MSXWelfareCenterTaskItemType? taskItemType;
+  MSXCouponCenterTaskItemType? taskItemType;
 
   /// 任务目标
-  List<MSXWelfareCenterTaskConditionModel?>? taskItemTypeConditions;
+  List<MSXCouponCenterTaskConditionModel?>? taskItemTypeConditions;
 
   /// 任务进度
-  num? currentValue;
+  Decimal? currentValue;
 
   /// 任务目标 数字
-  num? thresholdValue;
+  Decimal? thresholdValue;
 
   /// 任务类型
-  MSXWelfareCenterTaskType? taskType;
+  MSXCouponCenterTaskType? taskType;
 
   /// 任务状态
-  MSXWelfareCenterTaskStatus? userTaskStatus;
+  MSXCouponCenterTaskStatus? userTaskStatus;
 
   /// 合约体验金新增
   /// 抵扣比例
-  num? deductionRatio;
-  /// 合约账户最低自有资金余额
-  num? balanceLowerLimit;
+  Decimal? deductionRatio;
 
-  MSXWelfareCenterCouponTaskModel(
+  /// 合约账户最低自有资金余额
+  Decimal? balanceLowerLimit;
+
+  MSXCouponCenterCouponTaskModel(
       {this.createdTime,
       this.taskCreatedTime,
       this.taskExpireTime,
@@ -214,26 +242,26 @@ class MSXWelfareCenterCouponTaskModel {
       this.deductionRatio,
       this.balanceLowerLimit});
 
-  MSXWelfareCenterCouponTaskModel.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterCouponTaskModel.fromJson(Map<String, dynamic> json) {
     createdTime = json['createdTime'];
     taskCreatedTime = json['taskCreatedTime'];
     taskExpireTime = json['taskExpireTime'];
-    taskItemType = MSXWelfareCenterTaskItemType.fromString(json['taskItemType']);
+    taskItemType = MSXCouponCenterTaskItemType.fromString(json['taskItemType']);
     if (json['taskItemTypeConditions'] != null) {
-      taskItemTypeConditions = <MSXWelfareCenterTaskConditionModel>[];
+      taskItemTypeConditions = <MSXCouponCenterTaskConditionModel>[];
       json['taskItemTypeConditions'].forEach((v) {
         taskItemTypeConditions!
-            .add(MSXWelfareCenterTaskConditionModel.fromJson(v));
-      },
-      );
+            .add(MSXCouponCenterTaskConditionModel.fromJson(v));
+      });
     }
-    currentValue = json['currentValue'];
-    thresholdValue = json['thresholdValue'];
-    taskType = MSXWelfareCenterTaskType.fromString(json['taskType']);
-    userTaskStatus = MSXWelfareCenterTaskStatus.fromString(json['userTaskStatus']);
+    currentValue = _readCouponAmount(json, 'currentValue');
+    thresholdValue = _readCouponAmount(json, 'thresholdValue');
+    taskType = MSXCouponCenterTaskType.fromString(json['taskType']);
+    userTaskStatus =
+        MSXCouponCenterTaskStatus.fromString(json['userTaskStatus']);
 
-    deductionRatio = json['deductionRatio'];
-    balanceLowerLimit = json['balanceLowerLimit'];
+    deductionRatio = _readCouponAmount(json, 'deductionRatio');
+    balanceLowerLimit = _readCouponAmount(json, 'balanceLowerLimit');
   }
 
   Map<String, dynamic> toJson() {
@@ -242,34 +270,35 @@ class MSXWelfareCenterCouponTaskModel {
     data['taskCreatedTime'] = taskCreatedTime;
     data['taskExpireTime'] = taskExpireTime;
     data['taskItemType'] = taskItemType?.value;
-    data['taskItemTypeConditions'] = taskItemTypeConditions?.map((v) => v?.toJson()).toList();
-    data['currentValue'] = currentValue;
-    data['thresholdValue'] = thresholdValue;
+    data['taskItemTypeConditions'] =
+        taskItemTypeConditions?.map((v) => v?.toJson()).toList();
+    data['currentValue'] = currentValue?.toString();
+    data['thresholdValue'] = thresholdValue?.toString();
     data['taskType'] = taskType?.value;
     data['userTaskStatus'] = userTaskStatus?.value;
-    data['deductionRatio'] = deductionRatio;
-    data['balanceLowerLimit'] = balanceLowerLimit;
+    data['deductionRatio'] = deductionRatio?.toString();
+    data['balanceLowerLimit'] = balanceLowerLimit?.toString();
     return data;
   }
 }
 
 /// 任务目标
-class MSXWelfareCenterTaskConditionModel {
+class MSXCouponCenterTaskConditionModel {
   /// 是否完成 0-未完成 1-完成
   bool? isFinished;
 
   /// 任务项类型
-  MSXWelfareCenterTaskItemType? taskItemType;
+  MSXCouponCenterTaskItemType? taskItemType;
 
   /// 激活任务 存的数字
   String? taskItemTypeConditions;
 
-  MSXWelfareCenterTaskConditionModel(
+  MSXCouponCenterTaskConditionModel(
       {this.isFinished, this.taskItemType, this.taskItemTypeConditions});
 
-  MSXWelfareCenterTaskConditionModel.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterTaskConditionModel.fromJson(Map<String, dynamic> json) {
     isFinished = json['isFinished'];
-    taskItemType = MSXWelfareCenterTaskItemType.fromString(json['taskItemType']);
+    taskItemType = MSXCouponCenterTaskItemType.fromString(json['taskItemType']);
     taskItemTypeConditions = json['taskItemTypeConditions'];
   }
 
@@ -283,20 +312,20 @@ class MSXWelfareCenterTaskConditionModel {
 }
 
 /// 任务分页
-class MSXWelfareCenterCouponTaskPaging {
+class MSXCouponCenterCouponTaskPaging {
   bool? hasNext;
   bool? hasPrev;
-  List<MSXWelfareCenterCouponTaskModel?>? items;
+  List<MSXCouponCenterCouponTaskModel?>? items;
 
-  MSXWelfareCenterCouponTaskPaging({this.hasNext, this.hasPrev, this.items});
+  MSXCouponCenterCouponTaskPaging({this.hasNext, this.hasPrev, this.items});
 
-  MSXWelfareCenterCouponTaskPaging.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterCouponTaskPaging.fromJson(Map<String, dynamic> json) {
     hasNext = json['hasNext'];
     hasPrev = json['hasPrev'];
     if (json['items'] != null) {
-      items = <MSXWelfareCenterCouponTaskModel>[];
+      items = <MSXCouponCenterCouponTaskModel>[];
       json['items'].forEach((v) {
-        items!.add(MSXWelfareCenterCouponTaskModel.fromJson(v));
+        items!.add(MSXCouponCenterCouponTaskModel.fromJson(v));
       });
     }
   }
@@ -311,19 +340,20 @@ class MSXWelfareCenterCouponTaskPaging {
 }
 
 /// 卡券数量
-class MSXWelfareCenterCouponCountModel {
+class MSXCouponCenterCouponCountModel {
   /// 卡券数量
   int? couponCount;
 
   /// 卡券状态
-  MSXWelfareCenterCouponStatus? userCouponStatusEnum;
+  MSXCouponCenterCouponStatus? userCouponStatusEnum;
 
-  MSXWelfareCenterCouponCountModel({this.couponCount, this.userCouponStatusEnum});
+  MSXCouponCenterCouponCountModel(
+      {this.couponCount, this.userCouponStatusEnum});
 
-  MSXWelfareCenterCouponCountModel.fromJson(Map<String, dynamic> json) {
+  MSXCouponCenterCouponCountModel.fromJson(Map<String, dynamic> json) {
     couponCount = json['couponCount'];
     userCouponStatusEnum =
-        MSXWelfareCenterCouponStatus.fromString(json['userCouponStatusEnum']);
+        MSXCouponCenterCouponStatus.fromString(json['userCouponStatusEnum']);
   }
 
   Map<String, dynamic> toJson() {

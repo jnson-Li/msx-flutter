@@ -29,6 +29,7 @@ Future<bool> checkIsOpenFutures({
   bool isShowOpenDialog = true,
   BuildContext? context,
   MSXFuturesAccountRepository? accountRepository,
+  VoidCallback? onBeforeOpenDialog,
 }) async {
   // 判断是否登录
   if (checkLogin && MSXUserInfoManager().isLogin() == false) {
@@ -67,13 +68,15 @@ Future<bool> checkIsOpenFutures({
       isShowOpenDialog &&
       entryContext != null &&
       entryContext.mounted) {
-    MSXLoading.dismiss();
-    showOpenFuturesAlert(
+    if (onBeforeOpenDialog == null) MSXLoading.dismiss();
+    final opening = showOpenFuturesAlert(
       entryContext,
       coinType: MSXKlineMarketType.uType,
       fromFuturesPage: false,
       accountRepository: account,
+      onBeforeShow: onBeforeOpenDialog,
     );
+    if (onBeforeOpenDialog != null) await opening;
   }
   return isOpen;
 }
@@ -95,6 +98,8 @@ Future<bool> ensureRwaFuturesAccount(
   BuildContext context, {
   bool needReadRiskBook = false,
   MSXFuturesAccountRepository? accountRepository,
+  Future<bool?> Function(MSXFuturesAccountRepository)? loadAccountStatus,
+  VoidCallback? onBeforeOpenDialog,
 }) async {
   if (!context.mounted || _isEnsuringRwaAccount) return false;
   _isEnsuringRwaAccount = true;
@@ -105,13 +110,14 @@ Future<bool> ensureRwaFuturesAccount(
       currentAccount: MSXFuturesAccountRepository.currentAccount,
       isActive: () => context.mounted,
       requestLogin: pushToLogin,
-      loadIsOpen: account.isOpen,
+      loadIsOpen: () => loadAccountStatus?.call(account) ?? account.isOpen(),
       showOpening: () async {
         var opened = false;
         await showOpenRwaFuturesAlert(
           context,
           needReadRiskBook: needReadRiskBook,
           accountRepository: account,
+          onBeforeShow: onBeforeOpenDialog,
           onOpened: () => opened = true,
         );
         return opened;
@@ -140,6 +146,7 @@ Future<void> showOpenRwaFuturesAlert(
   bool needReadRiskBook = false,
   MSXFuturesAccountRepository? accountRepository,
   VoidCallback? onOpened,
+  VoidCallback? onBeforeShow,
 }) async {
   if (!context.mounted) return;
   var opened = false;
@@ -149,6 +156,7 @@ Future<void> showOpenRwaFuturesAlert(
     accountRepository: accountRepository,
     needReadRiskBook: needReadRiskBook,
     fromFuturesPage: false,
+    onBeforeShow: onBeforeShow,
     onOpened: () => opened = true,
   );
   if (opened && context.mounted) onOpened?.call();
@@ -162,6 +170,7 @@ Future showOpenFuturesAlert(
   bool fromFuturesPage = true,
   VoidCallback? onOpened,
   MSXFuturesAccountRepository? accountRepository,
+  VoidCallback? onBeforeShow,
 }) async {
   // 地区查询只控制邀请码展示，空响应按无需邀请码继续；最终开户权限由提交接口校验。
   // 请求失败或登录会话已失效时，仍按对应市场的异常处理规则中止或降级。
@@ -183,6 +192,7 @@ Future showOpenFuturesAlert(
   if (!context.mounted || !account.isCurrentSession) {
     return;
   }
+  onBeforeShow?.call();
   await showCustomBottomSheet(
     context,
     title: '',

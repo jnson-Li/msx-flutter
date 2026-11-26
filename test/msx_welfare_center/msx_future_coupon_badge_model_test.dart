@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:msx/msx_welfare_center/msx_enum/msx_welfare_center_enum.dart';
-import 'package:msx/msx_welfare_center/msx_model/msx_future_coupon_badge_model.dart';
+import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
+import 'package:msx/msx_coupon_center/msx_model/msx_future_coupon_badge_model.dart';
 
 void main() {
   test('完整发放记录保留券种和交易对，往返转换仍可显示角标', () {
@@ -14,7 +14,7 @@ void main() {
     final model = MSXFutureCouponBadgeModel.fromJson(payload);
 
     expect(model.hasBadge, isTrue);
-    expect(model.couponType, MSXWelfareCenterCouponType.futureBonus);
+    expect(model.couponType, MSXCouponCenterType.futureBonus);
     expect(model.symbols, ['btc_usdt', 'eth_usdt']);
     expect(model.toJson(), payload);
   });

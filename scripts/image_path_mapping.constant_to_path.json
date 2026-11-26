@@ -37,8 +37,6 @@
   "ImageresAsset.assetSvgCoinvexFuturesBtnTransfer": "assets/msxImage/msx_futures_btn_transfer.svg",
   "ImageresAsset.assetSvgCoinvexFuturesCalculator": "assets/msxImage/msx_futures_calculator.svg",
   "ImageresAsset.assetSvgCoinvexFuturesCancelfavorites": "assets/msxImage/msx_futures_cancelFavorites.svg",
-  "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBg": "assets/msxImage/msx_futures_coupons_header_bg.svg",
-  "ImageresAsset.assetSvgCoinvexFuturesCouponsHeaderBgDark": "assets/msxImage/msx_futures_coupons_header_bg_dark.svg",
   "ImageresAsset.assetSvgCoinvexFuturesCouponsIcon": "assets/msxImage/msx_futures_coupons_icon.svg",
   "ImageresAsset.assetSvgCoinvexFuturesCouponsIconDark": "assets/msxImage/msx_futures_coupons_icon_dark.svg",
   "ImageresAsset.assetSvgCoinvexFuturesDialogClose": "assets/msxImage/msx_futures_dialog_close.svg",

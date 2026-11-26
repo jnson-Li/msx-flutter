@@ -11,7 +11,6 @@ import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
-import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_spot_unavailable_panel.dart';
 
 void main() {
@@ -74,24 +73,14 @@ void main() {
     }
   });
 
-  test('RWA hides My Coupons while other futures retain the tab', () {
+  test('futures tab titles and content include My Coupons and skip placeholders', () {
     const pages = [
       MSXJCFuturesPageType.position,
       MSXJCFuturesPageType.orders,
       MSXJCFuturesPageType.coupons,
     ];
     expect(
-      visibleFuturesPages(
-        market: MSXKlineMarketType.rwaFutures,
-        pageTypes: pages,
-      ),
-      [MSXJCFuturesPageType.position, MSXJCFuturesPageType.orders],
-    );
-    expect(
-      visibleFuturesPages(
-        market: MSXKlineMarketType.uType,
-        pageTypes: pages,
-      ),
+      visibleFuturesPages([MSXJCFuturesPageType.none, ...pages]),
       pages,
     );
   });

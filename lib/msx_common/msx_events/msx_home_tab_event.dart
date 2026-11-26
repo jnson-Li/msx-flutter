@@ -163,3 +163,19 @@ class MSXFuturesCouponsRefreshEvent {
   final MSXKlineMarketType coinType;
   MSXFuturesCouponsRefreshEvent({required this.coinType});
 }
+
+/// 卡券中心兑换成功后，通知同一账户和市场的合约页刷新。
+class MSXFuturesCouponRedeemedEvent extends MSXFuturesCouponsRefreshEvent {
+  MSXFuturesCouponRedeemedEvent({required super.coinType, required this.session});
+
+  final int session;
+}
+
+/// 列表成功刷新后同步同市场的卡券页签数量。
+class MSXFuturesCouponCountEvent {
+  const MSXFuturesCouponCountEvent(this.coinType, this.count, this.session);
+
+  final MSXKlineMarketType coinType;
+  final int count;
+  final int session;
+}
