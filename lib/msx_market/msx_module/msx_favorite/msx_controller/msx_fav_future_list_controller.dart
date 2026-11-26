@@ -26,6 +26,16 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
   static const String waitingStatusChange = 'waitingStatusChange';
   static const String convertCoinUnitChange = 'convertCoinUnitChange';
 
+  /// [quotaRepository]、[tickersRepository] 只给测试注入。为空时仍用真实仓库和 U 本位订阅。
+  MSXFavFutureController({
+    MSXFuturesQuotaRepo? quotaRepository,
+    MSXTickersRepo? tickersRepository,
+  })  : _quotaRepositoryOverride = quotaRepository,
+        _tickersRepositoryOverride = tickersRepository;
+
+  final MSXFuturesQuotaRepo? _quotaRepositoryOverride;
+  final MSXTickersRepo? _tickersRepositoryOverride;
+
   /// 页面列表数据
   List<MSXFuturesQuotaListBean> listData = [];
 
@@ -89,11 +99,13 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
 
   /// 实例化
   void _initData() {
-    _futuresQuotaRepository = MSXFuturesQuotaRepo();
-    _tickersRepository = MSXFuturesTickersRepo(
-      delegate: this,
-      type: MSXKlineMarketType.uType,
-    );
+    _futuresQuotaRepository =
+        _quotaRepositoryOverride ?? MSXFuturesQuotaRepo();
+    _tickersRepository = _tickersRepositoryOverride ??
+        MSXFuturesTickersRepo(
+          delegate: this,
+          type: MSXKlineMarketType.uType,
+        );
     sortType = MSXQuotaSortTypeEnum.none;
   }
 

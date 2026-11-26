@@ -379,7 +379,15 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
 
 /// 加密货币行情：自选、币币现货、币币合约。合约开关不再藏起币币合约。
 class MSXCryptoQuotaPage extends StatefulWidget {
-  const MSXCryptoQuotaPage({super.key});
+  const MSXCryptoQuotaPage({
+    super.key,
+    this.tabBuilder,
+  });
+
+  /// 测试替换点：按下标创建 0 自选、1 币币现货、2 币币合约。
+  /// 生产环境保持 null，使用真实页面。
+  @visibleForTesting
+  final Widget Function(BuildContext context, int index)? tabBuilder;
 
   @override
   State<MSXCryptoQuotaPage> createState() => _MSXCryptoQuotaPageState();
@@ -457,19 +465,21 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
     switch (index) {
       case 0:
         if (_optionalPage == null) {
-          _optionalPage = _buildOptional();
+          _optionalPage = widget.tabBuilder?.call(context, 0) ?? _buildOptional();
           created = true;
         }
         break;
       case 1:
         if (_spotPage == null) {
-          _spotPage = const MSXSpotQuotaPage();
+          _spotPage =
+              widget.tabBuilder?.call(context, 1) ?? const MSXSpotQuotaPage();
           created = true;
         }
         break;
       case 2:
         if (_futuresPage == null) {
-          _futuresPage = const MSXFutureQuotaPage();
+          _futuresPage = widget.tabBuilder?.call(context, 2) ??
+              const MSXFutureQuotaPage();
           created = true;
         }
         break;
