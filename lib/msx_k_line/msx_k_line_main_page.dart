@@ -872,18 +872,23 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
                   ),
           ),
           // 公司行动提醒横幅（设计稿位置：行情摘要下方、K 线上方）：
-          // 仅 RWA 现货：C-4 停牌展示「公司行动停牌中」，未停牌但有拆合股预告时，
+          // 仅 RWA 现货和 RWA 合约：C-4 停牌展示「公司行动停牌中」，未停牌但有拆合股预告时，
           // 用 next 的类型、比例、日期加上本页的公司名和 RWA 代码生成本地化文案。
-          if (_marketType == MSXKlineMarketType.stock)
+          // RWA 合约不展示现金派息预告（includeDividend: false）。
+          if (_showsCorporateActionBanner)
             SliverToBoxAdapter(
               child: MSXKlineCorporateActionBanner(
                 controller: _haltController,
                 symbol: _symbol,
                 companyName: _rwaCompanyLoading ? '' : _rwaCompanyName(),
-                symbolCode: (_rwaSymbol?.config.baseCurrency ??
-                        _spotMarketConfig?.baseCurrency ??
-                        _symbol.split('_').first)
+                symbolCode: (_marketType == MSXKlineMarketType.rwaFutures
+                        ? (_futuresMarketConfig?.baseCoin ??
+                            _symbol.split('_').first)
+                        : (_rwaSymbol?.config.baseCurrency ??
+                            _spotMarketConfig?.baseCurrency ??
+                            _symbol.split('_').first))
                     .toUpperCase(),
+                includeDividend: _marketType != MSXKlineMarketType.rwaFutures,
               ),
             ),
           // K 线仍走现有仓库；失败时点按重试，不挡住上方行情摘要。
@@ -1210,10 +1215,15 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     });
   }
 
-  /// 只有 RWA 现货详情需要公司行动提醒。请求不在 build 中发起；
+  /// RWA 现货和 RWA 合约详情需要公司行动提醒横幅
+  bool get _showsCorporateActionBanner =>
+      _marketType == MSXKlineMarketType.stock ||
+      _marketType == MSXKlineMarketType.rwaFutures;
+
+  /// RWA 现货和 RWA 合约详情需要公司行动提醒。请求不在 build 中发起；
   /// 切换交易对后重新请求，旧请求晚到会被控制器丢弃。
   void _loadCorporateActionHalt() {
-    if (_marketType != MSXKlineMarketType.stock) return;
+    if (!_showsCorporateActionBanner) return;
     _haltController.load(_symbol);
   }
 

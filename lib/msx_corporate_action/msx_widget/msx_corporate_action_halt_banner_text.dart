@@ -16,11 +16,15 @@ const msxCorporateActionMissingPlaceholder = '-';
 ///
 /// [companyName] 为空或 `--` 时用 [symbolCode] 代替，避免出现空括号前缀；
 /// [symbolCode] 为空时不展示预告，因为文案无法标明是哪只标的。
+///
+/// [includeDividend] 为 false 时去掉第 2 条里的现金派息预告（RWA 合约不展示派息），
+/// 派息类型的 `next` 按「无法确定文案」处理不展示；停牌文案不受影响。默认 true，RWA 现货保持原行为。
 String? msxCorporateActionHaltBannerText(
   BuildContext context,
   MSXCorporateActionHaltStatus status, {
   required String? companyName,
   required String? symbolCode,
+  bool includeDividend = true,
 }) {
   final l10n = context.l10n();
   if (status.halted) return l10n.corporate_action_halting_banner;
@@ -45,6 +49,7 @@ String? msxCorporateActionHaltBannerText(
       return l10n.corporate_action_reverse_split_notice(
           name, code, exDate, orPlaceholder(next.ratioText));
     case 'DIVIDEND':
+      if (!includeDividend) return null;
       // 金额用 Decimal 校验并原样展示，不经过 double；缺失、非法或非正数用占位符
       final amount = Decimal.tryParse(next.dividendPerShare);
       final amountText = amount == null || amount <= Decimal.zero

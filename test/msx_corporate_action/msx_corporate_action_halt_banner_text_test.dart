@@ -45,6 +45,7 @@ void main() {
     String? companyName = '苹果',
     String? symbolCode = 'AAPL',
     Locale locale = const Locale('zh', 'CN'),
+    bool includeDividend = true,
   }) async {
     String? result;
     await tester.pumpWidget(MaterialApp(
@@ -53,7 +54,9 @@ void main() {
       supportedLocales: Lt.supportedLocales,
       home: Builder(builder: (context) {
         result = msxCorporateActionHaltBannerText(context, status,
-            companyName: companyName, symbolCode: symbolCode);
+            companyName: companyName,
+            symbolCode: symbolCode,
+            includeDividend: includeDividend);
         return const SizedBox();
       }),
     ));
@@ -61,6 +64,35 @@ void main() {
     await tester.pump();
     return result;
   }
+
+  group('RWA 合约：不展示派息预告', () {
+    testWidgets('派息 next 不展示横幅', (tester) async {
+      expect(await textOf(tester, _dividend(), includeDividend: false), isNull);
+    });
+
+    testWidgets('停牌、拆股、合股仍正常展示', (tester) async {
+      expect(
+          await textOf(tester, _status(halted: true), includeDividend: false),
+          '公司行动停牌中');
+      expect(await textOf(tester, _status(), includeDividend: false),
+          contains('1:10 拆股'));
+      expect(
+          await textOf(tester, _status(type: 'REVERSE_SPLIT', ratio: '10:1'),
+              includeDividend: false),
+          contains('10:1 合股'));
+    });
+
+    testWidgets('停牌时即使 next 是派息也展示停牌文案', (tester) async {
+      const status = MSXCorporateActionHaltStatus(
+          halted: true,
+          next: MSXCorporateActionHaltNext(
+              type: 'DIVIDEND',
+              ratioText: '',
+              exDate: '2026-11-20',
+              dividendPerShare: '0.175'));
+      expect(await textOf(tester, status, includeDividend: false), '公司行动停牌中');
+    });
+  });
 
   group('停牌优先', () {
     testWidgets('halted 为 true：展示「公司行动停牌中」', (tester) async {

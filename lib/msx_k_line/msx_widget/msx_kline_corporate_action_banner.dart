@@ -15,7 +15,11 @@ class MSXKlineCorporateActionBanner extends StatelessWidget {
     required this.symbol,
     this.companyName,
     this.symbolCode,
+    this.includeDividend = true,
   });
+
+  /// 是否展示现金派息预告；RWA 合约传 false，只展示停牌和拆合股预告
+  final bool includeDividend;
 
   final MSXCorporateActionHaltController controller;
 
@@ -40,6 +44,7 @@ class MSXKlineCorporateActionBanner extends StatelessWidget {
           controller.statusOf(symbol),
           companyName: companyName,
           symbolCode: symbolCode,
+          includeDividend: includeDividend,
         );
         if (text == null) return const SizedBox.shrink();
         return MSXCorporateActionNoticeBanner.text(key: bannerKey, text: text);
