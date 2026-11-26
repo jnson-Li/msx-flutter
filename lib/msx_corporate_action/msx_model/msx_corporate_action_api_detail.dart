@@ -146,12 +146,19 @@ class MSXCorporateActionApiDetail {
         expectedPayout: payout,
         expectedPayoutCurrency: payout == null ? null : 'USDT',
         payDate: r.payDate,
-        // 到账时间：仅已完成的现金派息有值，按美东展示到秒
+        // 到账时间：仅已完成的现金派息有值，按系统（本地）时区展示到秒
         arrivedAt: isDividend && isCompleted && payoutAt != null
-            ? MSXCorporateActionApiRecord.easternDateTime(payoutAt!,
-                withSeconds: true)
+            ? _localDateTime(payoutAt!)
             : null,
       ),
     );
+  }
+
+  /// 毫秒时间戳按系统本地时区格式化为 `yyyy-MM-dd HH:mm:ss`
+  static String _localDateTime(int millis) {
+    final t = DateTime.fromMillisecondsSinceEpoch(millis);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
   }
 }

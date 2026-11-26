@@ -159,7 +159,7 @@ void main() {
   });
 
   group('现金派息', () {
-    test('已完成：展示实际到账金额、预扣税、毛额、到账时间（美东，带秒）', () {
+    test('已完成：展示实际到账金额、预扣税、毛额、到账时间（系统时区，带秒）', () {
       // 2026-10-15 13:05:12 UTC = 美东夏令时 09:05:12
       final payoutAt =
           DateTime.utc(2026, 10, 15, 13, 5, 12).millisecondsSinceEpoch;
@@ -189,7 +189,13 @@ void main() {
       expect(d.expectedPayoutCurrency, 'USDT');
       expect(d.exDate, '2026-10-06');
       expect(d.payDate, '2026-10-15');
-      expect(d.arrivedAt, '2026-10-15 09:05:12');
+      // 到账时间按系统本地时区展示
+      final local = DateTime.fromMillisecondsSinceEpoch(payoutAt);
+      String two(int v) => v.toString().padLeft(2, '0');
+      expect(
+          d.arrivedAt,
+          '${local.year}-${two(local.month)}-${two(local.day)} '
+          '${two(local.hour)}:${two(local.minute)}:${two(local.second)}');
     });
 
     test('已完成但没有实际到账金额时，退回预计到账金额', () {
