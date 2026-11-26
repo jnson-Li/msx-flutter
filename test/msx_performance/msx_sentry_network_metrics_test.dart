@@ -11,9 +11,14 @@ import 'package:sentry/sentry.dart';
 
 class _Transport implements Transport {
   final points = <Map<String, dynamic>>[];
+  final events = <Map<String, dynamic>>[];
 
   @override
   Future<SentryId?> send(SentryEnvelope envelope) async {
+    for (final item in envelope.items.where((item) => item.header.type == 'event')) {
+      events.add(jsonDecode(utf8.decode(await item.dataFactory()))
+          as Map<String, dynamic>);
+    }
     for (final item in envelope.items.where((item) =>
         item.header.contentType ==
         'application/vnd.sentry.items.trace-metric+json')) {
@@ -135,6 +140,51 @@ void main() {
         .singleWhere((point) => point['name'] == 'msx.api.requests');
     expect(_attribute(count, 'network.outcome'), 'success');
     expect(_attribute(count, 'http.status_code'), 200);
+    expect(transport.events, isEmpty);
+  });
+
+  test('QA 业务 500 告警和请求指标包含脱敏 HTTPS 接口', () async {
+    await initialize(MSXEnv.test);
+    await Sentry.configureScope(
+        (scope) => scope.setUser(SentryUser(id: 'private-fixture')));
+    final request = makeRequest((_) => _json('{"code":500}'));
+    await expectLater(
+      request.get(
+          path: 'https://fixture.invalid/ex/app/public/banner/list?ref=private-fixture#detail',
+          apiErrorHandler: (_) => true),
+      throwsA(isA<MSXJCBizError>()),
+    );
+    await flushMetrics();
+
+    final event = transport.events.single;
+    expect(event['environment'], 'qa');
+    expect(event['tags'], containsPair('monitor.source', 'api.qa.biz500'));
+    expect(event['tags'], containsPair('http.status_code', '200'));
+    expect(event['tags'], containsPair('business.response_code', '500'));
+    expect(event['tags'], containsPair('http.endpoint',
+        'https://fixture.invalid/ex/app/public/banner/list'));
+    expect(event['request'], isNull);
+    expect(event['user'], isNull);
+    expect(event.toString(), isNot(contains('private-fixture')));
+    final count = transport.points
+        .singleWhere((point) => point['name'] == 'msx.api.requests');
+    expect(_attribute(count, 'http.endpoint'),
+        'https://fixture.invalid/ex/app/public/banner/list');
+  });
+
+  test('pre 的业务 500 保留 URL 指标且不产生 QA 告警事件', () async {
+    await initialize(MSXEnv.pre);
+    final request = makeRequest((_) => _json('{"code":500}'));
+    await expectLater(
+      request.get(path: '/private-id', apiErrorHandler: (_) => true),
+      throwsA(isA<MSXJCBizError>()),
+    );
+    await flushMetrics();
+    expect(transport.events, isEmpty);
+    final count = transport.points
+        .singleWhere((point) => point['name'] == 'msx.api.requests');
+    expect(_attribute(count, 'http.status_code'), 200);
+    expect(_attribute(count, 'http.endpoint'), 'https://fixture.invalid/:redacted');
   });
 
   test('最终结果只计一次，业务 500、HTTP 500 和取消使用独立口径', () async {
@@ -147,7 +197,7 @@ void main() {
           return _json('{"code":0,"data":{"code":500}}');
         case 'business':
           return _json('{"code":500,"mc":"ORDER_REJECTED","ma":[]}');
-        case 'http':
+        case 'list':
           return _json('{"code":500}', 500);
         case 'malformed':
           return _json('{');
@@ -164,7 +214,10 @@ void main() {
       request.get(path: '/business', apiErrorHandler: (_) => true),
       throwsA(isA<MSXJCBizError>()),
     );
-    await expectLater(request.get(path: '/http'), throwsA(isA<DioException>()));
+    await expectLater(
+      request.get(path: '/ex/app/public/banner/list?ref=private-fixture#detail'),
+      throwsA(isA<DioException>()),
+    );
     await expectLater(
         request.get(path: '/malformed'), throwsA(isA<DioException>()));
     await expectLater(
@@ -202,7 +255,13 @@ void main() {
     expect(_attribute(http, 'http.status_code'), 500);
     expect(_attribute(http, 'business.response_code'), isNull);
     expect(_attribute(http, 'business.code'), isNull);
+    expect(_attribute(http, 'http.endpoint'),
+        'https://fixture.invalid/ex/app/public/banner/list');
+    expect(transport.events.single['tags'], containsPair('http.status_code', '200'));
+    expect(transport.events.single['tags'], containsPair('http.endpoint',
+        'https://fixture.invalid/:redacted'));
     expect(_attribute(byOutcome['success']!, 'business.response_code'), isNull);
+    expect(_attribute(byOutcome['success']!, 'http.endpoint'), isNull);
     expect(_attribute(byOutcome['success']!, 'http.route'), 'other');
     expect(transport.points.toString(), isNot(contains('private-fixture')));
     expect(transport.points.toString(), isNot(contains('private-id')));

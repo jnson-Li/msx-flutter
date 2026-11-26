@@ -6,6 +6,7 @@ import 'package:sentry/sentry.dart';
 /// 手动错误采集与既有 Crashlytics 并行；不安装第二套自动错误集成。
 class MSXSentryErrorMonitor {
   static final instance = MSXSentryErrorMonitor();
+  static const _qaBusiness500 = 'api.qa.biz500';
 
   String? Function() userIdProvider = () => null;
   String Function() pagePathProvider = () => '/unknown';
@@ -92,9 +93,54 @@ class MSXSentryErrorMonitor {
     }
   }
 
+  Future<void> captureQaBusiness500({
+    required String method,
+    required Uri? endpoint,
+  }) async {
+    try {
+      await Sentry.captureEvent(
+        SentryEvent(
+          level: SentryLevel.error,
+          environment: 'qa',
+          fingerprint: const [_qaBusiness500],
+          tags: {
+            'monitor.source': _qaBusiness500,
+            'business.response_code': '500',
+            'http.status_code': '200',
+            'http.method': method,
+            if (endpoint != null) 'http.endpoint': endpoint.toString(),
+          },
+        ),
+        withScope: (scope) => scope.clear(),
+      );
+    } catch (error) {
+      debugPrint('[SentryError] QA business 500 capture failed: ${error.runtimeType}');
+    }
+  }
+
   /// 只允许本模块的事件。重建传输事件，排除错误正文、请求和全局附加数据。
   static SentryEvent? beforeSend(SentryEvent event, Hint hint) {
     final source = event.tags?['monitor.source'];
+    if (source == _qaBusiness500 && event.environment == 'qa') {
+      final tags = event.tags!;
+      return SentryEvent(
+        eventId: event.eventId,
+        timestamp: event.timestamp,
+        environment: event.environment,
+        release: event.release,
+        level: SentryLevel.error,
+        message: SentryMessage('MSX QA 业务 code=500'),
+        fingerprint: const [_qaBusiness500],
+        tags: {
+          'monitor.source': _qaBusiness500,
+          'business.response_code': '500',
+          'http.status_code': '200',
+          if (tags['http.method'] != null) 'http.method': tags['http.method']!,
+          if (tags['http.endpoint'] != null)
+            'http.endpoint': tags['http.endpoint']!,
+        },
+      );
+    }
     if (!const ['flutter.framework', 'dart.unhandled', 'home.http', 'page.http']
         .contains(source)) {
       return null;

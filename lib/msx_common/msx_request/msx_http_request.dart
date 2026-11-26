@@ -1,5 +1,6 @@
 import 'package:msx/msx_performance/msx_network_clients.dart';
 import 'package:msx/msx_performance/msx_sentry_network_metrics.dart';
+import 'package:msx/msx_performance/msx_sentry_error_monitor.dart';
 import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_common/msx_request/msx_platform_headers.dart';
@@ -140,6 +141,7 @@ class MSXRequest {
     final stopwatch = Sentry.isEnabled ? (Stopwatch()..start()) : null;
     final environment = jcEnv;
     Response<T>? response;
+    Uri? failedResponseUri;
     int? status;
     String? errorCode;
     String? responseCode;
@@ -169,6 +171,9 @@ class MSXRequest {
     } on DioException catch (error) {
       status = error.response?.statusCode ?? status;
       outcome = MSXSentryNetworkMetrics.dioOutcome(error);
+      if (stopwatch != null && status == 500 && outcome == 'http_error') {
+        failedResponseUri = error.response?.realUri;
+      }
       decodeHttpError?.call(error);
       if (trace.isTracked && error.type == DioExceptionType.badResponse) {
         errorCode = _businessErrorCode(
@@ -181,6 +186,14 @@ class MSXRequest {
     } finally {
       trace.finish(errorCode: errorCode);
       if (stopwatch != null) {
+        final isBusiness500 = outcome == 'biz_error' && responseCode == '500';
+        final isHttp500 = outcome == 'http_error' && status == 500;
+        final responseUri = isBusiness500 || isHttp500
+            ? failedResponseUri ?? response?.realUri
+            : null;
+        final endpoint = responseUri != null
+            ? MSXSentryNetworkMetrics.httpsEndpoint(responseUri)
+            : null;
         MSXSentryNetworkMetrics.record(
           environment: environment,
           method: method,
@@ -190,7 +203,12 @@ class MSXRequest {
           status: status,
           businessCode: outcome == 'biz_error' ? errorCode : null,
           responseCode: responseCode,
+          endpoint: endpoint,
         );
+        if (isBusiness500 && environment == MSXEnv.test) {
+          unawaited(MSXSentryErrorMonitor.instance
+              .captureQaBusiness500(method: method, endpoint: endpoint));
+        }
       }
     }
   }

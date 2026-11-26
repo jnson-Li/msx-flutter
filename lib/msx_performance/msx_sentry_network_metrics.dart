@@ -24,6 +24,7 @@ class MSXSentryNetworkMetrics {
     'network.outcome',
     'business.code',
     'business.response_code',
+    'http.endpoint',
     'sentry.environment',
     'sentry.release',
     'sentry.sdk.name',
@@ -49,6 +50,16 @@ class MSXSentryNetworkMetrics {
     return metric;
   }
 
+  static Uri? httpsEndpoint(Uri uri) {
+    if (uri.scheme != 'https' || uri.host.isEmpty) return null;
+    return Uri(
+      scheme: 'https',
+      host: uri.host,
+      port: uri.hasPort ? uri.port : null,
+      path: _knownEndpoints.contains(uri.path) ? uri.path : '/:redacted',
+    );
+  }
+
   static void record({
     required MSXEnv environment,
     required String method,
@@ -58,6 +69,7 @@ class MSXSentryNetworkMetrics {
     int? status,
     String? businessCode,
     String? responseCode,
+    Uri? endpoint,
   }) {
     try {
       final path = Uri.tryParse(url)?.path;
@@ -74,7 +86,13 @@ class MSXSentryNetworkMetrics {
         if (responseCode != null)
           'business.response_code': SentryAttribute.string(responseCode),
       };
-      Sentry.metrics.count(_requests, 1, attributes: attributes);
+      Sentry.metrics.count(_requests, 1,
+          attributes: endpoint == null
+              ? attributes
+              : {
+                  ...attributes,
+                  'http.endpoint': SentryAttribute.string(endpoint.toString()),
+                });
       if (outcome != 'cancelled') {
         Sentry.metrics.distribution(
           _duration,
