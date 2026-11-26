@@ -56,7 +56,7 @@ void main() {
               closeTo(18, 0.01));
         }
       }
-      final role = find.text('Maker');
+      final role = find.text(product == MSXSpotProduct.rwa ? '--' : 'Maker');
       expect(tester.widget<Text>(role).style!.fontSize, 14);
       expect(tester.getBottomRight(role).dx,
           tester.view.physicalSize.width / tester.view.devicePixelRatio - 20);

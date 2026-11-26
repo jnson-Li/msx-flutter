@@ -35,6 +35,13 @@ class MSXHistoryDealItem extends StatelessWidget {
 
   final bool isDetailPage;
 
+  String get _roleTitle {
+    final role = itemModel?.takerMaker;
+    // RWA 接口未提供角色时展示未知，避免把空值误标为 Maker。
+    if (product == MSXSpotProduct.rwa && role == null) return '--';
+    return role == MSXTakerMaker.taker ? 'Taker' : 'Maker';
+  }
+
   @override
   Widget build(BuildContext context) {
     return isDetailPage ? _getDetailPageBody(context) : _getBody(context);
@@ -231,8 +238,7 @@ class MSXHistoryDealItem extends StatelessWidget {
                 rowTwoTitleWidget(
                   context: context,
                   leftTitle: context.l10n().spot_role,
-                  rightTitle:
-                  itemModel?.takerMaker == MSXTakerMaker.taker ? 'Taker' : 'Maker',
+                  rightTitle: _roleTitle,
                   leftTitleStyle: context.cvColors().textThird.s14W400,
                   rightTitleStyle: context.cvColors().textFirst.s14W400,
                   onTapTitle: () {
@@ -406,8 +412,7 @@ class MSXHistoryDealItem extends StatelessWidget {
           rowTwoTitleWidget(
             context: context,
             leftTitle: context.l10n().spot_role,
-            rightTitle:
-                itemModel?.takerMaker == MSXTakerMaker.taker ? 'Taker' : 'Maker',
+            rightTitle: _roleTitle,
             leftTitleStyle: context.cvColors().textSecond.s14W500,
             rightTitleStyle: context.cvColors().textFirst.s14W500,
             onTapTitle: () {
