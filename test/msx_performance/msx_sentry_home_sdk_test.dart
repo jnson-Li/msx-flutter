@@ -33,7 +33,8 @@ void main() {
       options.transport = transport;
     });
     expect(Sentry.isEnabled, isTrue);
-    expect(configured.integrations, isEmpty);
+    expect(configured.integrations.whereType<IsolateErrorIntegration>(),
+        isEmpty);
     expect(configured.sendDefaultPii, isFalse);
     expect(configured.maxBreadcrumbs, 0);
     expect(configured.tracePropagationTargets, isEmpty);

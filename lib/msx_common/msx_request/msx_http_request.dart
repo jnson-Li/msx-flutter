@@ -1,4 +1,6 @@
 import 'package:msx/msx_performance/msx_network_clients.dart';
+import 'package:msx/msx_performance/msx_sentry_network_metrics.dart';
+import 'package:msx/msx_env_config.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
 import 'package:msx/msx_common/msx_request/msx_platform_headers.dart';
 import 'dart:async';
@@ -15,6 +17,7 @@ import 'package:msx/msx_common/msx_request/msx_debug_proxy.dart';
 import 'package:msx/msx_common/msx_request/msx_gzip_json.dart';
 // import 'package:dio_opentelemetry/dio_opentelemetry.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sentry/sentry.dart';
 import 'package:msx/msx_common/msx_app_network_util.dart';
 import 'package:msx/msx_common/msx_device_info_util.dart';
 import 'package:msx/msx_common/msx_lang_utils.dart';
@@ -127,33 +130,68 @@ class MSXRequest {
 
   /// 将业务解包结果交给同一次 HTTP 采样，避免重复上报或重复请求。
   Future<R> _withBusinessTrace<T, R>(
+    String url,
+    String method,
     Future<Response<T>> Function(Map<String, dynamic> extra) send,
     FutureOr<R> Function(Response<T> response) decode, {
     void Function(DioException)? decodeHttpError,
   }) async {
     final trace = MSXBusinessNetworkTrace();
+    final stopwatch = Sentry.isEnabled ? (Stopwatch()..start()) : null;
+    final environment = jcEnv;
     Response<T>? response;
+    int? status;
     String? errorCode;
+    String? responseCode;
+    var outcome = 'client_error';
     try {
       response = await send(trace.requestExtra);
-      return await decode(response);
+      status = response.statusCode;
+      final result = await decode(response);
+      outcome = status == null
+          ? 'network_error'
+          : status >= 200 && status < 300
+              ? 'success'
+              : 'http_error';
+      return result;
     } on MSXJCBizError catch (error) {
-      if (trace.isTracked && response?.statusCode == 200) {
-        errorCode = _businessErrorCode(error.responseBody ?? response?.data);
+      outcome = status == 200 ? 'biz_error' : 'http_error';
+      if ((trace.isTracked || stopwatch != null) && status == 200) {
+        final envelope =
+            _businessErrorEnvelope(error.responseBody ?? response?.data);
+        errorCode = _businessErrorCode(envelope);
+        responseCode = _safeBusinessErrorCode(envelope?['code']);
         if (errorCode == null && error.type == MSXJCErrorType.unauthorized) {
           errorCode = _safeBusinessErrorCode(error.code);
         }
       }
       rethrow;
     } on DioException catch (error) {
+      status = error.response?.statusCode ?? status;
+      outcome = MSXSentryNetworkMetrics.dioOutcome(error);
       decodeHttpError?.call(error);
       if (trace.isTracked && error.type == DioExceptionType.badResponse) {
-        errorCode = _businessErrorCode(error.response?.data,
-            httpStatus: error.response?.statusCode);
+        errorCode = _businessErrorCode(
+            _businessErrorEnvelope(error.response?.data), httpStatus: status);
       }
+      rethrow;
+    } catch (_) {
+      if (response != null) outcome = 'decode_error';
       rethrow;
     } finally {
       trace.finish(errorCode: errorCode);
+      if (stopwatch != null) {
+        MSXSentryNetworkMetrics.record(
+          environment: environment,
+          method: method,
+          url: url,
+          outcome: outcome,
+          elapsed: stopwatch.elapsed,
+          status: status,
+          businessCode: outcome == 'biz_error' ? errorCode : null,
+          responseCode: responseCode,
+        );
+      }
     }
   }
 
@@ -167,8 +205,7 @@ class MSXRequest {
     return _businessErrorCodePattern.stringMatch(code) == code ? code : null;
   }
 
-  /// 仅统计已知协议字段中的短错误标识，排除文案、参数和重复的 HTTP 状态码。
-  static String? _businessErrorCode(Object? body, {int? httpStatus}) {
+  static Map<dynamic, dynamic>? _businessErrorEnvelope(Object? body) {
     Object? envelope = body;
     if (body is String && body.length <= 4096) {
       try {
@@ -177,7 +214,13 @@ class MSXRequest {
         return null;
       }
     }
-    if (envelope is! Map) return null;
+    return envelope is Map ? envelope : null;
+  }
+
+  /// 仅统计已知协议字段中的短错误标识，排除文案、参数和重复的 HTTP 状态码。
+  static String? _businessErrorCode(Map<dynamic, dynamic>? envelope,
+      {int? httpStatus}) {
+    if (envelope == null) return null;
     final detail = envelope['error'];
     final messageInfo = envelope['msgInfo'];
     for (final candidate in [
@@ -213,6 +256,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
             options: Options(extra: extra, headers: headers),
@@ -284,6 +329,8 @@ class MSXRequest {
         "==========> post url = ${Uri.tryParse(url)?.path}, queryParameters = ${msxAuthLogValue(queryParameters)}");
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
             options: Options(
@@ -350,6 +397,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
             options: Options(
@@ -417,6 +466,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'GET',
         (extra) => _dio.get(url,
             data: data,
             options: Options(extra: extra, headers: headers),
@@ -485,6 +536,8 @@ class MSXRequest {
     int? diagnosticHttpStatus;
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'GET',
         (extra) => _dio.get(url,
             data: data,
             options: Options(
@@ -573,6 +626,8 @@ class MSXRequest {
     Object? failure;
     try {
       return await _withBusinessTrace(
+        url,
+        'GET',
         (extra) => _dio.get<List<int>>(url,
             queryParameters: queryParameters,
             // 第一次下载进度回调即第一块响应体到达，用来拆分“等待”和“下载”。
@@ -677,6 +732,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       return await _withBusinessTrace(
+        url,
+        'GET',
         (extra) => _dio.get<List<int>>(url,
             queryParameters: queryParameters,
             options: Options(
@@ -760,6 +817,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'PUT',
         (extra) => _dio.put(url,
             data: data,
             options: Options(extra: extra, headers: headers),
@@ -805,6 +864,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
+        url,
+        'DELETE',
         (extra) => _dio.delete(url,
             data: data,
             options: Options(extra: extra),
@@ -850,6 +911,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       return await _withBusinessTrace(
+        url,
+        'POST',
         (extra) => _dio.post(
           url,
           data: formData,

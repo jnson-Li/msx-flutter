@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sentry/sentry.dart';
 
+import '../msx_env_config.dart';
 import 'msx_sentry_error_monitor.dart';
+import 'msx_sentry_network_metrics.dart';
 
 // 监控失败只记录类型，不让第三方 SDK 异常改变页面或请求结果。
 T? _record<T>(T Function() operation) {
@@ -172,8 +174,6 @@ class MSXSentryHomePerformance {
       await Sentry.init((options) => configureOptions(
             options,
             dsn: dsn,
-            environment: const String.fromEnvironment('SENTRY_ENVIRONMENT',
-                defaultValue: 'qa'),
             release: const String.fromEnvironment('SENTRY_RELEASE'),
             rate: const String.fromEnvironment('SENTRY_TRACES_SAMPLE_RATE',
                 defaultValue: '0.1'),
@@ -188,13 +188,13 @@ class MSXSentryHomePerformance {
   static void configureOptions(
     SentryOptions options, {
     required String dsn,
-    String environment = 'qa',
+    String? environment,
     String release = '',
     String rate = '0.1',
   }) {
     options
       ..dsn = dsn
-      ..environment = environment
+      ..environment = environment ?? MSXSentryNetworkMetrics.environmentFor(jcEnv)
       ..release = release.isEmpty ? null : release
       ..debug = false
       ..sendDefaultPii = false
@@ -202,6 +202,7 @@ class MSXSentryHomePerformance {
       ..traceLifecycle = SentryTraceLifecycle.static
       ..tracesSampleRate = sampleRate(rate)
       ..beforeSend = MSXSentryErrorMonitor.beforeSend
+      ..beforeSendMetric = MSXSentryNetworkMetrics.beforeSend
       ..beforeSendTransaction = ((event, hint) {
         if (!pagePaths.contains(event.transaction)) return null;
         // 使用加载开始时的 UID 快照，覆盖 scope 中可能残留的其他账号资料。
@@ -209,8 +210,9 @@ class MSXSentryHomePerformance {
         event.user = SentryUser(id: event.tags?['uid'], ipAddress: '{{auto}}');
         return event;
       });
-    // SDK 返回只读 integration 列表，使用公开移除 API，避免初始化失败。
-    for (final integration in options.integrations.toList()) {
+    // 保留 SDK 的 Metrics 初始化和批量发送，异常继续由应用显式采集。
+    for (final integration
+        in options.integrations.whereType<IsolateErrorIntegration>().toList()) {
       options.removeIntegration(integration);
     }
     options.tracePropagationTargets.clear();
