@@ -17,6 +17,8 @@ import 'package:msx/msx_widgets/msx_horizontal_safe_area.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:msx/msx_biz/msx_security_center/msx_close_account/msx_close_account_page.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_anti_phishing/msx_anti_phishing_edit_page.dart';
+import 'package:msx/msx_biz/msx_security_center/msx_anti_phishing/msx_anti_phishing_manage_page.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_security_center_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_google_authenticator/msx_google_authenticator_download_page.dart';
@@ -77,6 +79,12 @@ class MSXSecurityCenterRouters {
 
   /// 关闭账号
   static const closeAccount = '/close-account';
+
+  /// 防钓鱼码管理页
+  static const antiPhishingManage = '/anti-phishing-manage';
+
+  /// 防钓鱼码设置/修改页
+  static const antiPhishingEdit = '/anti-phishing-edit';
 
   /// 跳转 下载并安装 谷歌验证器
   static void goGoogleAuthDownloadPage(BuildContext context,
@@ -249,6 +257,36 @@ class MSXSecurityCenterRouters {
   static void goPasskeysManagerPage(BuildContext context,
       {required MSXSecurityFaStatus status}) {
     context.push(passkeysManager, extra: status);
+  }
+
+  /// 防钓鱼码管理页（通过 extra 传递防钓鱼码，避免进入路由 URL）
+  static void goAntiPhishingManagePage(
+    BuildContext context, {
+    String? initialCode,
+    bool replace = false,
+  }) {
+    if (replace) {
+      context.pushReplacement(antiPhishingManage, extra: initialCode);
+    } else {
+      context.push(antiPhishingManage, extra: initialCode);
+    }
+  }
+
+  /// 防钓鱼码设置/修改页（通过 extra 传递校验凭证，避免敏感 ID 暴露于 URL）
+  static Future<bool?> goAntiPhishingEditPage(
+    BuildContext context, {
+    required bool isUpdate,
+    required String faCheckId,
+    required String faResultId,
+  }) {
+    return context.push<bool>(
+      antiPhishingEdit,
+      extra: MSXAntiPhishingEditArgs(
+        isUpdate: isUpdate,
+        faCheckId: faCheckId,
+        faResultId: faResultId,
+      ),
+    );
   }
 
   /// 去创建密码页面
@@ -503,5 +541,46 @@ class MSXSecurityCenterRouters {
         return const MSXCloseAccountPage();
       },
     ),
+    _safeRoute(
+      path: antiPhishingManage,
+      builder: (context, state) {
+        final extra = state.extra;
+        final initialCode = extra is String ? extra : null;
+        return MSXAntiPhishingManagePage(initialCode: initialCode);
+      },
+    ),
+    _safeRoute(
+      path: antiPhishingEdit,
+      builder: (context, state) {
+        final extra = state.extra;
+        if (extra is MSXAntiPhishingEditArgs) {
+          return MSXAntiPhishingEditPage(
+            isUpdate: extra.isUpdate,
+            faCheckId: extra.faCheckId,
+            faResultId: extra.faResultId,
+          );
+        }
+        final isUpdate = state.queryParams['isUpdate'] == 'true';
+        final faCheckId = state.queryParams['faCheckId'] ?? '';
+        final faResultId = state.queryParams['faResultId'] ?? '';
+        return MSXAntiPhishingEditPage(
+          isUpdate: isUpdate,
+          faCheckId: faCheckId,
+          faResultId: faResultId,
+        );
+      },
+    ),
   ];
+}
+
+class MSXAntiPhishingEditArgs {
+  const MSXAntiPhishingEditArgs({
+    required this.isUpdate,
+    required this.faCheckId,
+    required this.faResultId,
+  });
+
+  final bool isUpdate;
+  final String faCheckId;
+  final String faResultId;
 }

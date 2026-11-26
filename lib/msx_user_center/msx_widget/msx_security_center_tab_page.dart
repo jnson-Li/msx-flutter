@@ -25,6 +25,7 @@ import 'package:msx/msx_common/msx_constants/msx_str_constants.dart';
 import 'package:msx/msx_local_auth/msx_widget/msx_local_auth.dart';
 import 'package:msx/msx_untils/msx_deep_link_util.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_widget/msx_security_level_widget.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 // const kIOSLocalAuthOpenKey = 'kLocalAuthIsOpen';
@@ -40,7 +41,21 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 // const kGesturePasswordValueKey = 'kGesturePasswordValueKey';
 
 class MSXSecurityCenterTabPage extends StatefulWidget {
-  const MSXSecurityCenterTabPage({super.key});
+  const MSXSecurityCenterTabPage({
+    super.key,
+    this.request,
+    this.onRequest2Fa,
+  });
+
+  /// 可注入请求替身，仅用于单元测试隔离网络
+  final MSXRequest? request;
+
+  /// 可注入 2FA 跳转回调，仅用于单元测试隔离 2FA 路由
+  final Future<String?> Function(
+    BuildContext context,
+    MSXFaBizType bizType,
+    MSXFaAuthItemsModel model,
+  )? onRequest2Fa;
 
   @override
   State<MSXSecurityCenterTabPage> createState() =>
@@ -53,6 +68,9 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   bool get wantKeepAlive => true;
   final _hostRepository = MSXHostAppRepository();
 
+  final passwordSettingsGroup = [
+    MSXSecurityCenterMainItem.antiPhishingCode,
+  ];
   final withdrawSettingsGroup = [
     MSXSecurityCenterMainItem.quickWithdraw,
   ];
@@ -60,9 +78,12 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
     MSXSecurityCenterMainItem.closeAccount,
   ];
 
-  final _repository = MSXSecurityCenterRepository();
+  late final _repository = MSXSecurityCenterRepository(request: widget.request);
 
   MSXUserFaConfigs? _configs;
+
+  /// 当前防钓鱼码
+  String? _antiPhishingCode;
 
   /// 是否开启快捷提币
   bool _isOpenWithdrawFast = false;
@@ -88,6 +109,7 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   @override
   void initState() {
     super.initState();
+    _antiPhishingCode = MSXUserInfoManager().getUserInfo()?.antiFishingCode;
     setMethodCallHandler(context);
   }
 
@@ -173,6 +195,7 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
             ]
           : [
               ...twoFAGroup,
+              ...passwordSettingsGroup,
               ...passwordAndLoginManagementGroup,
               ...withdrawSettingsGroup,
               ...accountManagementGroup,
@@ -200,11 +223,20 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
       logger.e(error.toString());
     });
     _repository.getFastWithdrawStatus().then((value) {
+      if (!mounted) return;
       setState(() {
         _isOpenWithdrawFast = value;
       });
     }).onError((error, stackTrace) {
       logger.e(error.toString());
+    });
+    _repository.getUserInfo().then((value) {
+      if (!mounted || value == null) return;
+      setState(() {
+        _antiPhishingCode = value.antiFishingCode;
+      });
+    }).onError((error, stackTrace) {
+      logger.e('Security center getUserInfo failed: ${error.runtimeType}');
     });
 
     _getCheckPwd();
@@ -365,6 +397,15 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
       case MSXSecurityCenterMainItem.loginPassword:
         rightWidget = _arrowWidget(context, enable: _isSetPwd);
         break;
+      case MSXSecurityCenterMainItem.antiPhishingCode:
+        final hasAntiPhishing = (_antiPhishingCode ?? '').trim().isNotEmpty;
+        rightWidget = _arrowWidget(
+          context,
+          statusText: hasAntiPhishing
+              ? context.l10n().anti_phishing_status_view
+              : context.l10n().anti_phishing_status_unset,
+        );
+        break;
       case MSXSecurityCenterMainItem.faceID:
       case MSXSecurityCenterMainItem.touchID:
         rightWidget = Expanded(
@@ -524,16 +565,22 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
   }
 
   /// 箭头widget
-  Widget _arrowWidget(BuildContext context, {bool? enable}) {
+  Widget _arrowWidget(BuildContext context, {bool? enable, String? statusText}) {
+    final displayText = statusText ??
+        (enable != null
+            ? (enable
+                ? context.l10n().recharge_change
+                : context.l10n().safewallet_status_unbind)
+            : null);
     return Expanded(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          enable != null
+          displayText != null
               ? Text(
-                enable?context.l10n().recharge_change:context.l10n().safewallet_status_unbind,
-                style: context.cvColors().textSecond.s14W400,
-              )
+                  displayText,
+                  style: context.cvColors().textSecond.s14W400,
+                )
               : const SizedBox(),
           const SizedBox(width: MSXUIConstants.px_4),
           SvgPicture.asset(
@@ -597,6 +644,9 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
           MSXSecurityCenterRouters.pushToCreatePasswordPage(context);
         }
         break;
+      case MSXSecurityCenterMainItem.antiPhishingCode:
+        _onTapAntiPhishingCode();
+        break;
       case MSXSecurityCenterMainItem.faceID:
       case MSXSecurityCenterMainItem.touchID:
       case MSXSecurityCenterMainItem.gesture:
@@ -608,5 +658,54 @@ class MSX_SecurityCenterTabPageState extends State<MSXSecurityCenterTabPage>
         context.push(MSXSecurityCenterRouters.closeAccount);
         break;
     }
+  }
+
+  /// 点击防钓鱼码入口：已设置跳管理页，未设置先完成 2FA 再跳设置页
+  void _onTapAntiPhishingCode() {
+    final currentCode = (_antiPhishingCode ?? '').trim();
+    if (currentCode.isNotEmpty) {
+      MSXSecurityCenterRouters.goAntiPhishingManagePage(
+        context,
+        initialCode: currentCode,
+      );
+      return;
+    }
+
+    MSXLoading.show();
+    _repository
+        .getFaCheckItem(faBizType: MSXFaBizType.setAntiPhishingCode.value)
+        .then((value) {
+      MSXLoading.dismiss();
+      if (!mounted || value == null) return;
+      final requester = widget.onRequest2Fa ?? _defaultRequest2Fa;
+      requester(context, MSXFaBizType.setAntiPhishingCode, value)
+          .then((faResultId) {
+        if (!mounted || faResultId == null || !faResultId.isNotNullOrBlank) {
+          return;
+        }
+        MSXSecurityCenterRouters.goAntiPhishingEditPage(
+          context,
+          isUpdate: false,
+          faCheckId: value.faCheckId ?? '',
+          faResultId: faResultId,
+        );
+      });
+    }).onError((error, stackTrace) {
+      MSXLoading.dismiss();
+      logger.e('anti-phishing getFaCheckItem failed: ${error.runtimeType}');
+    });
+  }
+
+  Future<String?> _defaultRequest2Fa(
+    BuildContext context,
+    MSXFaBizType bizType,
+    MSXFaAuthItemsModel model,
+  ) {
+    return MSXSecurityAuthenticationRouters().flutterPushToAuth(
+      context,
+      faBizType: bizType,
+      model: model,
+      puzzleValidateString: '',
+    );
   }
 }

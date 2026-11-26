@@ -7,27 +7,32 @@ enum MSXSecurityCenterMainGroup implements Comparable<MSXSecurityCenterMainGroup
   /// 双重身份认证
   twoFA(0),
 
+  /// 密码设置
+  passwordSettings(1),
+
   /// 密码和登录管理
-  passwordAndLoginManagement(1),
+  passwordAndLoginManagement(2),
 
   /// 提币设置
-  withdrawSettings(2),
+  withdrawSettings(3),
 
   /// 账号管理
-  accountManagement(3);
+  accountManagement(4);
 
   final int value;
 
   const MSXSecurityCenterMainGroup(this.value);
 
   @override
-  int compareTo(MSXSecurityCenterMainGroup other) => value > other.value ? 1 : 0;
+  int compareTo(MSXSecurityCenterMainGroup other) => value.compareTo(other.value);
 
   /// 标题
   String title(BuildContext context) {
     switch (this) {
       case MSXSecurityCenterMainGroup.twoFA:
         return context.l10n().tfa_Identity_auth;
+      case MSXSecurityCenterMainGroup.passwordSettings:
+        return context.l10n().security_password_settings;
       case MSXSecurityCenterMainGroup.passwordAndLoginManagement:
         return context.l10n().tfa_pwd_manage;
       case MSXSecurityCenterMainGroup.withdrawSettings:
@@ -54,6 +59,9 @@ enum MSXSecurityCenterMainItem {
 
   /// 登录密码
   loginPassword,
+
+  /// 防钓鱼码
+  antiPhishingCode,
 
   /// 关联账号
   linkedAccount,
@@ -88,6 +96,8 @@ enum MSXSecurityCenterMainItem {
         return context.l10n().account_linking;
       case MSXSecurityCenterMainItem.loginPassword:
         return context.l10n().user_login_pwd;
+      case MSXSecurityCenterMainItem.antiPhishingCode:
+        return context.l10n().anti_phishing_code;
       case MSXSecurityCenterMainItem.faceID:
         return context.l10n().face_id_unlock;
       case MSXSecurityCenterMainItem.touchID:
@@ -110,6 +120,8 @@ enum MSXSecurityCenterMainItem {
       case MSXSecurityCenterMainItem.loginPassword:
       case MSXSecurityCenterMainItem.passkeys:
         return MSXSecurityCenterMainGroup.twoFA;
+      case MSXSecurityCenterMainItem.antiPhishingCode:
+        return MSXSecurityCenterMainGroup.passwordSettings;
       case MSXSecurityCenterMainItem.linkedAccount:
       case MSXSecurityCenterMainItem.faceID:
       case MSXSecurityCenterMainItem.touchID:
