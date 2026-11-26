@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -226,6 +227,12 @@ class MSXXcardController extends GetxController {
 
   /// 拉取用户卡列表：未登录时不请求私有接口，并发或登出期间通过版本号拦截过期响应
   Future<void> fetchCardList({bool showLoading = true}) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'xcard_list', () => _sentryFetchCardList(showLoading: showLoading),
+        pages: {'/main/wallet'});
+  }
+
+  Future<void> _sentryFetchCardList({bool showLoading = true}) async {
     final loginChecker = _isLoggedIn;
     if (loginChecker != null && !loginChecker()) {
       resetUserState();
@@ -506,6 +513,16 @@ class MSXXcardController extends GetxController {
   /// 2. 网络抖动报错时记录脱敏日志并保留上一次已知状态，不误关横幅与轮询；
   /// 3. 仅在当次查询完成后按需调度下一次单次 `Timer`，杜绝慢网下并发重叠轮询。
   Future<void> checkActiveCardBindAndB2cStatus({
+    Duration pollInterval = const Duration(seconds: 5),
+  }) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'xcard_status',
+        () =>
+            _sentryCheckActiveCardBindAndB2cStatus(pollInterval: pollInterval),
+        pages: {'/main/wallet'});
+  }
+
+  Future<void> _sentryCheckActiveCardBindAndB2cStatus({
     Duration pollInterval = const Duration(seconds: 5),
   }) async {
     if (isClosed ||

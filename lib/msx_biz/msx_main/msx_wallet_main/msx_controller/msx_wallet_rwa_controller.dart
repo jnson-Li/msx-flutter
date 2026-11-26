@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -284,6 +285,12 @@ class MSXWalletRwaController extends GetxController {
   /// 合约进行中时默认复用同一次加载；[force] 为 true 时作废进行中的请求并重新发起，
   /// 用于下拉刷新和登录状态变化。
   Future<void> loadBalance({bool force = false}) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'assets_rwa_spot', () => _sentryLoadBalance(force: force),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadBalance({bool force = false}) async {
     if (type != MSXWalletRwaAccountType.spot) {
       await _requestContract(force: force);
       return;
@@ -398,6 +405,12 @@ class MSXWalletRwaController extends GetxController {
 
   /// 先确认账户已开通。未开通不请求余额，查询失败不用 0 代替。
   Future<void> _loadContract() async {
+    return await MSXSentryHomePerformance.observePageData(
+        'assets_rwa_futures', () => _sentryLoadContract(),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadContract() async {
     if (!MSXUserInfoManager().isLogin()) {
       clearContract();
       return;

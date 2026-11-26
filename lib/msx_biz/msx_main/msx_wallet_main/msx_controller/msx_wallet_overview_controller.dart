@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_modal.dart';
 import 'package:msx/msx_apis/msx_public/msx_futures_public_repository.dart';
@@ -267,21 +268,24 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     final fiat = (context as WidgetRef).read(fiatConvertProvider);
     _loadExtraAccountBalances();
 
-    repository.value.getOverviewData(convert: fiat).then((value) {
-      //设置资金数据。RWA 合约行只读 FUTURES_RWA_U，不再加进头部总额。
-      if (value != null) {
-        overViewModel.value = value;
-        _settingData();
-        _applyRwaContractOverview(value);
-      } else {
-        _markRwaContractOverviewFailed();
-      }
-      update();
-    }).onError((error, stackTrace) {
-      _markRwaContractOverviewFailed();
-      refreshListener?.onRefreshEnded(false);
-      update();
-    });
+    MSXSentryHomePerformance.observePageData(
+        'assets_overview',
+        () => repository.value.getOverviewData(convert: fiat).then((value) {
+              //设置资金数据。RWA 合约行只读 FUTURES_RWA_U，不再加进头部总额。
+              if (value != null) {
+                overViewModel.value = value;
+                _settingData();
+                _applyRwaContractOverview(value);
+              } else {
+                _markRwaContractOverviewFailed();
+              }
+              update();
+            }).onError((error, stackTrace) {
+              _markRwaContractOverviewFailed();
+              refreshListener?.onRefreshEnded(false);
+              update();
+            }),
+        pages: {'/main/assets'});
   }
 
   /// 获取盈亏数据
@@ -296,45 +300,50 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     }
     // 初始化时设置为加载状态
     isWaitingLoad.value = true;
-    final analysisFuture =
-        debugAnalysisFetcher?.call(type) ?? profitLossRepository.analysis(type);
-    analysisFuture.then((value) {
-      isWaitingLoad.value = false;
-      if (value != null) {
-        msxWalletBalanceModel.value.profitStats.value = value;
-        String amount;
-        // 只刷新趋势点，保留用户当前选择的 1/7/30 日周期，避免下拉或切 Tab 后被打回 1 日。
-        initTrendItems?.value = value.trendList
-                ?.map((e) => MSXAssetTrendItem(
-                      period: e.period?.toInt() ?? 0,
-                      valuationUsdt: e.valuationUsdt ?? '',
-                    ))
-                .toList() ??
-            [];
-        if (msxWalletBalanceModel.value.coinCovert.toLowerCase() == "btc") {
-          msxWalletBalanceModel.value.totalAssetsAmount.value =
-              value.totalBalanceBtc?.toTotalAssetDecimalString() ??
-                  getBtcZeroAssetText();
-          amount = getProfitLossString(
-              value.todayPnlBtc?.toTotalAssetDecimalString() ??
-                  getBtcZeroAssetText(),
-              value.todayPnlRate);
-        } else {
-          msxWalletBalanceModel.value.totalAssetsAmount.value =
-              value.totalBalanceUsdt?.toTotalAssetDecimalString() ??
-                  getUSDTZeroAssetText();
-          amount = getProfitLossString(
-              value.todayPnl?.toTotalAssetDecimalString() ??
-                  getUSDTZeroAssetText(),
-              value.todayPnlRate);
-        }
-        msxWalletBalanceModel.value.todayProfitLossAmount.value = amount;
-      }
-      update();
-    }).onError((error, stackTrace) {
-      isWaitingLoad.value = false;
-      update();
-    });
+    MSXSentryHomePerformance.observePageData(
+        'assets_analysis',
+        () => (debugAnalysisFetcher?.call(type) ??
+                    profitLossRepository.analysis(type))
+                .then((value) {
+              isWaitingLoad.value = false;
+              if (value != null) {
+                msxWalletBalanceModel.value.profitStats.value = value;
+                String amount;
+                // 只刷新趋势点，保留用户当前选择的 1/7/30 日周期，避免下拉或切 Tab 后被打回 1 日。
+                initTrendItems?.value = value.trendList
+                        ?.map((e) => MSXAssetTrendItem(
+                              period: e.period?.toInt() ?? 0,
+                              valuationUsdt: e.valuationUsdt ?? '',
+                            ))
+                        .toList() ??
+                    [];
+                if (msxWalletBalanceModel.value.coinCovert.toLowerCase() ==
+                    "btc") {
+                  msxWalletBalanceModel.value.totalAssetsAmount.value =
+                      value.totalBalanceBtc?.toTotalAssetDecimalString() ??
+                          getBtcZeroAssetText();
+                  amount = getProfitLossString(
+                      value.todayPnlBtc?.toTotalAssetDecimalString() ??
+                          getBtcZeroAssetText(),
+                      value.todayPnlRate);
+                } else {
+                  msxWalletBalanceModel.value.totalAssetsAmount.value =
+                      value.totalBalanceUsdt?.toTotalAssetDecimalString() ??
+                          getUSDTZeroAssetText();
+                  amount = getProfitLossString(
+                      value.todayPnl?.toTotalAssetDecimalString() ??
+                          getUSDTZeroAssetText(),
+                      value.todayPnlRate);
+                }
+                msxWalletBalanceModel.value.todayProfitLossAmount.value =
+                    amount;
+              }
+              update();
+            }).onError((error, stackTrace) {
+              isWaitingLoad.value = false;
+              update();
+            }),
+        pages: {'/main/assets'});
   }
 
   //设置数据
@@ -450,6 +459,13 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
 
   /// RWA 合约开通状态，和币币合约行一样未开通时显示「未开通」。查询失败置 null，不把失败显示成未开通。
   Future<void> _loadRwaContractOpenState(int requestId) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'RwaContractOpenState',
+        () => _sentryLoadRwaContractOpenState(requestId),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadRwaContractOpenState(int requestId) async {
     try {
       final account = await repository.value.getRwaContractAccountInfo();
       if (!_extraBalanceStillCurrent(requestId)) {
@@ -469,6 +485,12 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   }
 
   Future<void> _loadFundOverviewRow(int requestId) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'FundOverviewRow', () => _sentryLoadFundOverviewRow(requestId),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadFundOverviewRow(int requestId) async {
     try {
       final balances = await repository.value.getFundAccountBalances();
       if (!_extraBalanceStillCurrent(requestId)) {
@@ -493,6 +515,12 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
   }
 
   Future<void> _loadRwaSpotOverviewRow(int requestId) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'RwaSpotOverviewRow', () => _sentryLoadRwaSpotOverviewRow(requestId),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadRwaSpotOverviewRow(int requestId) async {
     try {
       final balances = await repository.value.getRwaSpotBalances();
       if (!_extraBalanceStillCurrent(requestId)) {
@@ -541,6 +569,12 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
 
   /// Pre-IPO 总览只用估值接口。解析失败显示 --，不用持仓列表加总，也不改头部总资产。
   Future<void> _loadPreIpoOverviewRow(int requestId) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'PreIpoOverviewRow', () => _sentryLoadPreIpoOverviewRow(requestId),
+        pages: {'/main/assets'});
+  }
+
+  Future<void> _sentryLoadPreIpoOverviewRow(int requestId) async {
     try {
       final valuation = await repository.value.getPreIpoValuation();
       if (!_extraBalanceStillCurrent(requestId)) {

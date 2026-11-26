@@ -333,16 +333,14 @@ class MSXHomeViewState extends State<MSXMainPage>
                               '/main/${kMSXMainTabResourcePages[entry.key].apiValue}',
                           active:
                               _pageIndex == entry.key && _isMainRouteVisible,
-                          // 首页、行情和交易分别计时，仅采集当前可见 Tab。
-                          child: entry.key <= 2
-                              ? MSXSentryHomeObserver(
-                                  active: _pageIndex == entry.key &&
-                                      _isMainRouteVisible,
-                                  performance: MSXSentryPages.tabs[entry.key],
-                                  identityChanges: _sentryIdentityChanges,
-                                  child: entry.value,
-                                )
-                              : entry.value,
+                          // 五个主 Tab 分别计时，仅采集当前可见页面。
+                          child: MSXSentryHomeObserver(
+                            active:
+                                _pageIndex == entry.key && _isMainRouteVisible,
+                            performance: MSXSentryPages.tabs[entry.key],
+                            identityChanges: _sentryIdentityChanges,
+                            child: entry.value,
+                          ),
                         );
                       }).toList(),
                     ),
@@ -384,7 +382,7 @@ class MSXHomeViewState extends State<MSXMainPage>
     _trackBottomTabClick(i);
 
     // 先开启监控，再发布 Tab 事件，覆盖保活页面在下一帧之前发起的刷新。
-    if (_isMainRouteVisible && i <= 2) {
+    if (_isMainRouteVisible) {
       if (_pageIndex == i) {
         MSXSentryPages.tabs[i].reload();
       } else {
