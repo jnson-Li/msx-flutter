@@ -20,7 +20,6 @@ import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_rule_sheet.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
-import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import 'package:msx/msx_futures/msx_dialog/msx_futures_open_dialog.dart';
@@ -73,8 +72,7 @@ class MSX_CouponCenterMyCouponPageState
   int? _listSession;
   MSXCouponContractScope? _listScope;
   int _taskRequest = 0;
-  bool _redeemPending = false;
-  bool _showingRedeemLoading = false;
+  final _redeemLoading = MSXCouponRedeemLoading();
 
   int get _session => MSXUserInfoCase().sessionGeneration;
 
@@ -129,7 +127,7 @@ class MSX_CouponCenterMyCouponPageState
 
   @override
   void dispose() {
-    _dismissRedeemLoading();
+    _redeemLoading.dismiss();
     MSXEventFilter.remove(_ruleDialogThrottleKey);
     MSXEventFilter.remove(_useThrottleKey);
     MSXEventFilter.remove(_taskThrottleKey);
@@ -402,18 +400,6 @@ class MSX_CouponCenterMyCouponPageState
   Future<bool?> _loadRwaAccountStatus(MSXFuturesAccountRepository account) =>
       _rwaCouponAccountStatus.load(account.isOpen);
 
-  void _showRedeemLoading() {
-    if (_showingRedeemLoading) return;
-    _showingRedeemLoading = true;
-    MSXLoading.show(blockTouches: true);
-  }
-
-  void _dismissRedeemLoading() {
-    if (!_showingRedeemLoading) return;
-    _showingRedeemLoading = false;
-    MSXLoading.dismiss(animation: false);
-  }
-
   Future<void> _onCouponAction(
     MSXCouponCenterCouponModel coupon, {
     MSXCouponCenterCouponTaskModel? task,
@@ -440,11 +426,7 @@ class MSX_CouponCenterMyCouponPageState
     }
 
     final isRedeeming = status == MSXCouponCenterCouponStatus.active;
-    if (isRedeeming) {
-      if (_redeemPending) return;
-      _redeemPending = true;
-    }
-    final beforeDialog = isRedeeming ? _dismissRedeemLoading : null;
+    final beforeDialog = isRedeeming ? _redeemLoading.dismiss : null;
 
     // 券面和规则弹窗共用对应市场的开户校验，忽略换账号或刷新前的结果。
     final listRequest = _listRequest;
@@ -453,8 +435,7 @@ class MSX_CouponCenterMyCouponPageState
     bool canShowRedemption() =>
         isCurrent() && ModalRoute.isCurrentOf(context) != false;
 
-    try {
-      if (isRedeeming) _showRedeemLoading();
+    Future<void> checkAndAct() async {
       final accountCheck = scope == MSXCouponContractScope.rwa
           ? ensureRwaFuturesAccount(
               context,
@@ -476,7 +457,7 @@ class MSX_CouponCenterMyCouponPageState
         return;
       }
       if (!mounted || !canShowRedemption()) return;
-      _showRedeemLoading();
+      _redeemLoading.show();
       await showRedemptionInstructionsDialog(
         context: context,
         couponDistributeRecordId: id,
@@ -485,13 +466,14 @@ class MSX_CouponCenterMyCouponPageState
         onRefresh: _onRefresh,
         contractScope: scope,
         canShow: canShowRedemption,
-        onBeforeDialog: _dismissRedeemLoading,
+        onBeforeDialog: _redeemLoading.dismiss,
       );
-    } finally {
-      if (isRedeeming) {
-        _redeemPending = false;
-        _dismissRedeemLoading();
-      }
+    }
+
+    if (isRedeeming) {
+      await _redeemLoading.run(checkAndAct);
+    } else {
+      await checkAndAct();
     }
   }
 

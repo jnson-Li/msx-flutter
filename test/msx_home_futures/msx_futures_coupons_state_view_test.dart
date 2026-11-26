@@ -219,4 +219,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(listRequests, 2);
   });
+
+  testWidgets('券记录 ID 重复或缺失时仍逐张展示，刷新后无异常', (tester) async {
+    arrange(loggedIn: true);
+    String coupon(String? id) => '{${id == null ? '' : '"couponDistributeRecordId":"$id",'}'
+        '"contractScope":"CRYPTO","userCouponStatus":"ACTIVE",'
+        '"currency":"USDT","distributeAmount":1,"underlyingType":"U_BASED"}';
+    listBody = '{"rc":0,"result":{"items":['
+        '${coupon('dup')},${coupon('dup')},${coupon(null)},${coupon(null)},'
+        '${coupon('unique')}]}}';
+    await mount(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MSXCouponCenterCouponWidget), findsNWidgets(5));
+
+    // 刷新后重复与缺失 ID 的卡片继续正常展示。
+    refreshVersion.value++;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MSXCouponCenterCouponWidget), findsNWidgets(5));
+    // 卸载后推进时间，释放卡片上的待执行定时器。
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
 }

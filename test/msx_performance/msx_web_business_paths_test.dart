@@ -44,7 +44,6 @@ void main() {
       MSXCommonlH5Url.preIPOUrl,
       MSXCommonlH5Url.wealCenterUseUrl,
       MSXCommonlH5Url.powerSubsidyUrl,
-      MSXCommonlH5Url.rateDiscount,
       MSXCommonlH5Url.DEPOSIT_GUIDE,
       MSXCommonlH5Url.about,
       'dsAuth?hidNav=true',

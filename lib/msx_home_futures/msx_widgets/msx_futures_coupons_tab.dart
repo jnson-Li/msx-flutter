@@ -53,6 +53,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
   static const String _ruleDialogThrottleKey = 'futuresCouponsRulePositive';
 
   final MSXCouponCenterRepository _repository = MSXCouponCenterRepository();
+  final _redeemLoading = MSXCouponRedeemLoading();
   bool _hasError = false;
   List<MSXCouponCenterCouponModel> _coupons = [];
   bool _isRuleDialogOpening = false;
@@ -86,6 +87,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       } else if (!event.isLogin && mounted) {
         _loadRequest++;
         _refreshTimer?.cancel();
+        _redeemLoading.dismiss();
         setState(() {
           _coupons = [];
           _couponSession = null;
@@ -124,6 +126,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
 
   @override
   void dispose() {
+    _redeemLoading.dismiss();
     _loginSubscription?.cancel();
     _refreshSubscription?.cancel();
     _refreshTimer?.cancel();
@@ -204,96 +207,126 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       _couponSession == session &&
       MSXUserInfoCase().sessionGeneration == session;
 
-  void _showRedemptionDialogAndExchange({
-    required MSXCouponCenterCouponModel coupon,
-  }) {
-    showRedemptionInstructionsDialog(
-      context: context,
-      couponDistributeRecordId: coupon.couponDistributeRecordId.toString(),
-      balanceLowerLimit: coupon.balanceLowerLimit,
-      currencyName: coupon.currency,
-      contractScope: coupon.contractScope,
-      onRefresh: () => _refreshAllData(refreshBadge: true),
-      showToastOnSuccess: true,
-    );
-  }
-
-  /// 开户校验通过后检查兑换门槛，卡片移除时忽略在途余额响应。
-  Future<void> _checkRedemptionConditions(
+  /// 开户后检查余额门槛。查询失败时保留现有的服务端资格校验。
+  Future<bool> _checkRedemptionBalance(
     BuildContext sourceContext, {
     required MSXCouponCenterCouponModel coupon,
-    required int session,
-    required VoidCallback onSuccess,
+    required bool Function() canShow,
   }) async {
     final lowerLimit = coupon.balanceLowerLimit;
-    if (lowerLimit != null && lowerLimit > Decimal.zero) {
-      try {
-        final repository = MSXFuturesRepository(type: widget.coinType);
-        final currency = coupon.currency?.toLowerCase() ?? 'usdt';
-        final balance = await repository.coinBanlance(coin: currency);
-        if (!_canUseCoupon(sourceContext, session)) return;
-        final walletBalance =
-            parseCouponDecimal(balance.walletBalance) ?? Decimal.zero;
-
-        if (walletBalance < lowerLimit) {
-          // 余额不足，显示提示
-          showBasicDialog(
-            context: sourceContext,
-            title: context.l10n().hint,
-            content: context.l10n().redemption_failed_balance.format([
-              lowerLimit.toString(),
-              coupon.currency?.toUpperCase() ?? '',
-            ]),
-            positiveText: context.l10n().i_know,
-          );
-          return;
-        }
-      } catch (error) {
-        // 余额查询失败时沿用服务端资格校验，只记录异常类型。
-        logger.w('查询卡券兑换余额失败: ${error.runtimeType}');
-      }
+    if (lowerLimit == null || lowerLimit <= Decimal.zero) return true;
+    final Decimal walletBalance;
+    try {
+      final repository = MSXFuturesRepository(type: widget.coinType);
+      final currency = coupon.currency?.toLowerCase() ?? 'usdt';
+      final balance = await repository.coinBanlance(coin: currency);
+      walletBalance = parseCouponDecimal(balance.walletBalance) ?? Decimal.zero;
+    } catch (error) {
+      logger.w('查询卡券兑换余额失败: ${error.runtimeType}');
+      return true;
     }
 
-    // 持仓和委托等兑换资格仍由后端检查。
-    if (_canUseCoupon(sourceContext, session)) onSuccess();
+    if (!sourceContext.mounted || !canShow()) return false;
+    if (walletBalance >= lowerLimit) return true;
+    _redeemLoading.dismiss();
+    final l10n = sourceContext.l10n();
+    showBasicDialog(
+      context: sourceContext,
+      title: l10n.hint,
+      content: l10n.redemption_failed_balance.format([
+        lowerLimit.toString(),
+        coupon.currency?.toUpperCase() ?? '',
+      ]),
+      positiveText: l10n.i_know,
+    );
+    return false;
   }
 
-  Future<bool> _ensureCouponAccount(BuildContext context) =>
-      _isRwa ? ensureRwaFuturesAccount(context) : checkIsOpenFutures();
+  Future<bool> _ensureCouponAccount(BuildContext source,
+          {VoidCallback? onBeforeOpenDialog}) =>
+      _isRwa
+          ? ensureRwaFuturesAccount(source, onBeforeOpenDialog: onBeforeOpenDialog)
+          : checkIsOpenFutures(
+              context: source,
+              onBeforeOpenDialog: onBeforeOpenDialog,
+            );
+
+  Future<void> _redeemCoupon(
+    BuildContext source,
+    MSXCouponCenterCouponModel coupon,
+    int session,
+  ) async {
+    // 校验期间列表可因回前台或账号变化刷新，刷新会生成新的券对象，
+    // 因此按券记录 ID 判断卡片是否仍在列表中；缺少记录 ID 时只认同一个对象，
+    // 避免把多张无 ID 的券当成同一张。
+    final recordId = coupon.couponDistributeRecordId;
+    bool isListed() => recordId == null
+        ? _coupons.contains(coupon)
+        : _coupons.any((item) => item.couponDistributeRecordId == recordId);
+    bool canShow() => _canUseCoupon(source, session) &&
+        isListed() &&
+        ModalRoute.isCurrentOf(source) != false;
+
+    if (!canShow()) return;
+    await _redeemLoading.run(() async {
+      final isOpen = await _ensureCouponAccount(
+        source,
+        onBeforeOpenDialog: _redeemLoading.dismiss,
+      );
+      if (!isOpen || !source.mounted || !canShow()) return;
+      // RWA 开户表单关闭后继续等待余额和实名校验。
+      _redeemLoading.show();
+      final hasEnoughBalance = await _checkRedemptionBalance(
+        source,
+        coupon: coupon,
+        canShow: canShow,
+      );
+      if (!hasEnoughBalance || !mounted || !canShow()) return;
+      await showRedemptionInstructionsDialog(
+        context: context,
+        couponDistributeRecordId: coupon.couponDistributeRecordId.toString(),
+        balanceLowerLimit: coupon.balanceLowerLimit,
+        currencyName: coupon.currency,
+        contractScope: coupon.contractScope,
+        onRefresh: () => _refreshAllData(refreshBadge: true),
+        showToastOnSuccess: true,
+        canShow: canShow,
+        onBeforeDialog: _redeemLoading.dismiss,
+      );
+    });
+  }
 
   Future<void> _onCouponUseTap(
     BuildContext cardContext,
-    MSXCouponCenterCouponModel coupon,
-  ) async {
-    final session = MSXUserInfoCase().sessionGeneration;
+    MSXCouponCenterCouponModel coupon, {
+    required int session,
+    MSXCouponCenterCouponTaskModel? task,
+  }) async {
     if (!_canUseCoupon(cardContext, session)) return;
-    // 体验金激活和兑换均先校验是否已开通合约。
+    if (coupon.userCouponStatus == MSXCouponCenterCouponStatus.active) {
+      await _redeemCoupon(cardContext, coupon, session);
+      return;
+    }
+    if (coupon.userCouponStatus != MSXCouponCenterCouponStatus.init) return;
     final isOpen = await _ensureCouponAccount(cardContext);
-    if (!isOpen || !_canUseCoupon(cardContext, session)) return;
-
-    switch (coupon.userCouponStatus) {
-      case MSXCouponCenterCouponStatus.init:
-        final recordId = coupon.couponDistributeRecordId;
-        if (recordId == null) return;
-        try {
-          final task = await _repository.welfareCouponTask(recordId);
-          if (task != null && _canUseCoupon(cardContext, session)) {
-            _handleActivateAction(task);
-          }
-        } catch (error) {
-          logger.w('加载卡券激活任务失败: ${error.runtimeType}');
-        }
-        break;
-      case MSXCouponCenterCouponStatus.active:
-        await _checkRedemptionConditions(
-          cardContext,
-          coupon: coupon,
-          session: session,
-          onSuccess: () => _showRedemptionDialogAndExchange(coupon: coupon),
-        );
-        break;
-      default:
-        break;
+    if (!isOpen || !cardContext.mounted || !_canUseCoupon(cardContext, session)) {
+      return;
+    }
+    if (task != null) {
+      _handleActivateAction(task);
+      return;
+    }
+    final recordId = coupon.couponDistributeRecordId;
+    if (recordId == null) return;
+    try {
+      final activationTask = await _repository.welfareCouponTask(recordId);
+      if (activationTask != null &&
+          cardContext.mounted &&
+          _canUseCoupon(cardContext, session)) {
+        _handleActivateAction(activationTask);
+      }
+    } catch (error) {
+      logger.w('加载卡券激活任务失败: ${error.runtimeType}');
     }
   }
 
@@ -311,14 +344,14 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     try {
       final task = await _repository.welfareCouponTask(recordId);
       // 请求期间卡片可能被移除，状态仍挂载也要检查点击来源。
-      if (!_canUseCoupon(context, session)) return;
+      if (!context.mounted || !_canUseCoupon(context, session)) return;
       if (task == null) {
         XCMToast.warning(context.l10n().network_error_and_retry);
         return;
       }
-      await _showCouponRuleDialog(coupon, task, session);
+      await _showCouponRuleDialog(context, coupon, task, session);
     } catch (_) {
-      if (!_canUseCoupon(context, session)) return;
+      if (!context.mounted || !_canUseCoupon(context, session)) return;
       XCMToast.warning(context.l10n().network_error_and_retry);
     } finally {
       _isRuleDialogOpening = false;
@@ -326,6 +359,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
   }
 
   Future<void> _showCouponRuleDialog(
+    BuildContext source,
     MSXCouponCenterCouponModel coupon,
     MSXCouponCenterCouponTaskModel task,
     int session,
@@ -341,30 +375,8 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       confirmTitle: positiveText,
       onConfirm: MSXEventFilter.throttle(_ruleDialogThrottleKey, () async {
         if (!mounted) return;
-        final source = context;
         Navigator.of(context).pop();
-        if (!_canUseCoupon(source, session)) return;
-        final isOpen = await _ensureCouponAccount(source);
-        if (!isOpen || !_canUseCoupon(source, session)) return;
-        switch (coupon.userCouponStatus) {
-          case MSXCouponCenterCouponStatus.init:
-            _handleActivateAction(task);
-            break;
-          case MSXCouponCenterCouponStatus.active:
-            _checkRedemptionConditions(
-              source,
-              coupon: coupon,
-              session: session,
-              onSuccess: () {
-                _showRedemptionDialogAndExchange(
-                  coupon: coupon,
-                );
-              },
-            );
-            break;
-          default:
-            break;
-        }
+        await _onCouponUseTap(source, coupon, session: session, task: task);
       }),
     );
   }
@@ -473,16 +485,32 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     ];
 
     if (hasCoupons) {
+      // 记录 ID 在列表内唯一时才作为卡片 key；缺失或重复时退回对象标识，保证 key 不冲突。
+      final idCounts = <String, int>{};
       for (final coupon in _coupons) {
-        // 规则和使用请求持有这张卡片的上下文，列表刷新或切换后可识别已移除的卡片。
+        final id = coupon.couponDistributeRecordId;
+        if (id != null) idCounts[id] = (idCounts[id] ?? 0) + 1;
+      }
+      for (final coupon in _coupons) {
+        // 规则和使用请求持有这张卡片的上下文，卡片被移除时上下文会卸载。
+        // 刷新会生成新的券对象，因此按记录 ID 复用卡片，并配合下方的
+        // findChildIndexCallback 在卡片位置变化时仍复用原卡片，避免校验中途被误判为已移除。
+        final recordId = coupon.couponDistributeRecordId;
+        final Key cardKey = recordId != null && idCounts[recordId] == 1
+            ? ValueKey<String>(recordId)
+            : ObjectKey(coupon);
         children.add(
           Builder(
-            key: ObjectKey(coupon),
+            key: cardKey,
             builder: (cardContext) => MSXCouponCenterCouponWidget(
               model: coupon,
               useActionLabel: cardContext.l10n().go_redeem,
               taskAction: () => _onCouponRuleTap(cardContext, coupon),
-              useAction: () => _onCouponUseTap(cardContext, coupon),
+              useAction: () => _onCouponUseTap(
+                cardContext,
+                coupon,
+                session: MSXUserInfoCase().sessionGeneration,
+              ),
             ),
           ),
         );
@@ -518,6 +546,11 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
         delegate: SliverChildBuilderDelegate(
           (context, index) => children[index],
           childCount: children.length,
+          // 卡片前面增删券时按 key 找到新位置，保留原卡片的上下文。
+          findChildIndexCallback: (key) {
+            final index = children.indexWhere((child) => child.key == key);
+            return index < 0 ? null : index;
+          },
         ),
       ),
     );

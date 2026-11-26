@@ -611,16 +611,6 @@ void pushToWebView({
   });
 }
 
-/// 福利中心 使用券
-void pushToWelfareCenterUse({String? market, String? id, String? type}) {
-  MSXRouteNavigator.pushWithUri(
-      '${MSXRouteScheme.baseUri}/welfare-center/use?market=${market ?? ''}&id=${id ?? ''}&type=${type ?? ''}');
-}
-
-void pushToWelfareCenterCoupon() {
-  MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/activity/coupon');
-}
-
 /// 卡券中心
 void pushToCouponCenter() {
   MSXRouteNavigator.pushWithUri('${MSXRouteScheme.baseUri}/coupon-center');

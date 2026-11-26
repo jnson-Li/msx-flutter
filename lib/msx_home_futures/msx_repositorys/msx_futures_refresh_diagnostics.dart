@@ -3,12 +3,10 @@ import 'package:decimal/decimal.dart';
 import 'package:msx/msx_futures/msx_models/msx_futures_position_updated_time.dart';
 import 'package:flutter/foundation.dart';
 
-/// 合约刷新诊断：Debug 默认开启，测试包可通过 dart-define 显式启用。
+/// 合约刷新诊断：当前全局关闭，不向控制台输出任何刷新诊断。
+/// 如需恢复，可将 enabled 改回带 kDebugMode 默认值的 bool.fromEnvironment。
 class MSXFuturesRefreshDiagnostics {
-  static const bool enabled = bool.fromEnvironment(
-    'MSX_FUTURES_REFRESH_DIAGNOSTICS',
-    defaultValue: kDebugMode,
-  );
+  static const bool enabled = false;
 
   static int _sequence = 0;
 
@@ -25,11 +23,13 @@ class MSXFuturesRefreshDiagnostics {
   }
 
   /// 缺失/非法时间是协议诊断错误；只输出持仓白名单，不输出整包或非法时间原文。
-  static void reportInvalidPositionUpdatedTime(Map fields, {
+  static void reportInvalidPositionUpdatedTime(
+    Map fields, {
     required String socketType,
     String? wsTrace,
     void Function(String)? writeError,
   }) {
+    if (!enabled) return;
     if (parseFuturesPositionUpdatedTime(fields['updatedTime']) != null) return;
     final details = <String, Object?>{
       'wsTrace': wsTrace,
@@ -38,7 +38,8 @@ class MSXFuturesRefreshDiagnostics {
       ...positionUpdatedTimeMetadata(fields),
     };
     const event = 'position.websocket.invalid-updated-time';
-    final payload = details.entries.map((entry) => '${entry.key}=${entry.value}').join(' ');
+    final payload =
+        details.entries.map((entry) => '${entry.key}=${entry.value}').join(' ');
     if (writeError != null) {
       writeError('[FuturesRefresh][ERROR] $event $payload');
     } else {
@@ -54,31 +55,37 @@ class MSXFuturesRefreshDiagnostics {
     final side = fields['positionSide'];
     final rawSize = fields['positionSize'];
     final size = rawSize is String || rawSize is num
-        ? Decimal.tryParse(rawSize.toString()) : null;
+        ? Decimal.tryParse(rawSize.toString())
+        : null;
     return {
       'symbol': symbol is String &&
-          RegExp(r'^[a-zA-Z0-9_./-]{1,64}$').hasMatch(symbol) ? symbol : null,
+              RegExp(r'^[a-zA-Z0-9_./-]{1,64}$').hasMatch(symbol)
+          ? symbol
+          : null,
       'positionSide': side == 'LONG' || side == 'SHORT' ? side : null,
       'positionSize': size?.toString(),
       'isZeroPosition': size == null ? null : size == Decimal.zero,
-      'welfareAccount': fields['welfareAccount'] is bool ? fields['welfareAccount'] : null,
+      'welfareAccount':
+          fields['welfareAccount'] is bool ? fields['welfareAccount'] : null,
     };
   }
 
   /// 记录字段是否存在和解析状态；非法原文可能含秘密，禁止直接输出。
   static Map<String, Object?> positionUpdatedTimeMetadata(Map fields) => {
-    'hasUpdatedTime': fields.containsKey('updatedTime'),
-    'updatedTimeType': fields['updatedTime'].runtimeType.toString(),
-    'updatedTimeValid': parseFuturesPositionUpdatedTime(fields['updatedTime']) != null,
-    'updatedTime': parseFuturesPositionUpdatedTime(fields['updatedTime']),
-  };
+        'hasUpdatedTime': fields.containsKey('updatedTime'),
+        'updatedTimeType': fields['updatedTime'].runtimeType.toString(),
+        'updatedTimeValid':
+            parseFuturesPositionUpdatedTime(fields['updatedTime']) != null,
+        'updatedTime': parseFuturesPositionUpdatedTime(fields['updatedTime']),
+      };
 
   /// 仅采集候选时序字段的数字值，不输出整包、用户标识或任意字符串。
   /// updatedTime 由持仓模型解析并参与比较，其余候选字段只诊断，不推断语义。
   static Map<String, Object?> positionEnvelopeMetadata(
       Map<String, dynamic> envelope) {
     final result = <String, Object?>{};
-    for (final source in {'envelope': envelope, 'data': envelope['data']}.entries) {
+    for (final source
+        in {'envelope': envelope, 'data': envelope['data']}.entries) {
       final fields = source.value;
       if (fields is! Map) continue;
       for (final key in [

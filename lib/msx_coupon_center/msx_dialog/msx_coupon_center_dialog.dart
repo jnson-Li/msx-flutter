@@ -10,6 +10,7 @@ import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
+import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/generated/jc_assets.dart';
 
 import '../../msx_upgrade/msx_localization_utils.dart';
@@ -57,6 +58,36 @@ void goToFuturesTradeForCoupon(
 /// 测试替换实名检查，避免页面测试请求真实用户资料；业务代码不得设置。
 @visibleForTesting
 Future<bool> Function(BuildContext)? couponRedeemKycCheckOverride;
+
+/// 一轮兑换校验只持有一层全局加载，弹引导前释放，返回后可继续显示。
+class MSXCouponRedeemLoading {
+  bool _pending = false;
+  bool _showing = false;
+
+  Future<void> run(Future<void> Function() check) async {
+    if (_pending) return;
+    _pending = true;
+    try {
+      show();
+      await check();
+    } finally {
+      _pending = false;
+      dismiss();
+    }
+  }
+
+  void show() {
+    if (_showing) return;
+    _showing = true;
+    MSXLoading.show(blockTouches: true);
+  }
+
+  void dismiss() {
+    if (!_showing) return;
+    _showing = false;
+    MSXLoading.dismiss(animation: false);
+  }
+}
 
 /// 展示兑换说明并发起兑换。
 ///

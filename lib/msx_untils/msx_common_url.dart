@@ -35,9 +35,6 @@ class MSXCommonlH5Url {
   /// 算力补贴url
   static const powerSubsidyUrl = 'futures/hash-rate?hidNav=false';
 
-  /// 福利中心
-  static const rateDiscount = 'rate';
-
   ///充值引导
   static const DEPOSIT_GUIDE = '/deposit-guide?hidNav=false';
 

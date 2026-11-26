@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:msx/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart' show Get, Inst;
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -27,6 +30,8 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_futures_trade_tab_widget.da
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_coupons_tab.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+import 'package:msx/msx_widgets/msx_loading.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
   setUp(() async {
@@ -54,6 +59,7 @@ void main() {
     String scope,
   ) async {
     final isRwa = market == MSXKlineMarketType.rwaFutures;
+    MSXLoading.config(false);
     final balancePath = isRwa
         ? '/ex/future-u/user/rwa/balance/detail'
         : '/ex/future-u/user/balance/detail';
@@ -78,9 +84,13 @@ void main() {
     var listRequests = 0;
     var rwaAccountRequests = 0;
     bool? rwaAccountOpen;
+    Completer<void>? pendingBalance;
+    var balanceRequests = 0;
+    // 为 true 时列表在最前面多返回一张券，用于模拟校验期间卡片位置变化。
+    var prependCoupon = false;
 
     // 拦截真实列表、余额和规则请求，规则响应由测试决定何时返回。
-    final interceptor = InterceptorsWrapper(onRequest: (options, handler) {
+    final interceptor = InterceptorsWrapper(onRequest: (options, handler) async {
       void replyRaw(String data) => handler.resolve(Response(
             requestOptions: options,
             statusCode: 200,
@@ -104,6 +114,14 @@ void main() {
         expect(options.queryParameters, isNot(contains('couponType')));
         expect(options.queryParameters['userCouponStatus'], 'ACTIVE');
         replyRaw('''{"rc":0,"result":{"items":[
+            ${prependCoupon ? '''{
+              "couponDistributeRecordId":"prepended-fixture",
+              "contractScope":"$scope",
+              "userCouponStatus":"ACTIVE",
+              "currency":"USDT",
+              "distributeAmount":1,
+              "underlyingType":"U_BASED"
+            },''' : ''}
             {
               "couponDistributeRecordId":"rule-fixture",
               "contractScope":"$scope",
@@ -151,7 +169,9 @@ void main() {
           data: {'code': 200, 'data': {'open': rwaAccountOpen}},
         ));
       } else if (options.uri.path == balancePath) {
+        balanceRequests++;
         expect(options.queryParameters['coin'], 'usdt');
+        await pendingBalance?.future;
         reply({'bonus': '1.005', 'walletBalance': walletBalance});
       } else {
         fail('Unexpected request path: ${options.uri.path}');
@@ -180,9 +200,9 @@ void main() {
           locale: const Locale('zh', 'CN'),
           localizationsDelegates: Lt.localizationsDelegates,
           supportedLocales: Lt.supportedLocales,
-          builder: (_, child) => Overlay(initialEntries: [
+          builder: EasyLoading.init(builder: (_, child) => Overlay(initialEntries: [
             OverlayEntry(builder: (_) => child!),
-          ]),
+          ])),
           home: Scaffold(
             body: Consumer(builder: (_, ref, __) {
               kGlobalRef = ref;
@@ -231,6 +251,7 @@ void main() {
       await tester.tap(cardText(card, l10n.go_redeem));
       await tester.pumpAndSettle();
       expect(find.text(l10n.futures_account_status_unavailable), findsOneWidget);
+      expect(EasyLoading.isShow, isFalse);
       expect(find.byType(BottomSheet), findsNothing);
       expect(redeemed, isEmpty);
       await tester.pump(const Duration(seconds: 2));
@@ -253,9 +274,16 @@ void main() {
     expect(find.text(l10n.futures_balance_own_funds), findsOneWidget);
     expect(cardText(sheet, l10n.type), findsNothing);
     expect(cardText(sheet, l10n.futures_coupons_u_contract), findsNothing);
+    pendingBalance = Completer<void>();
     await tester.tap(find.descendant(of: sheet, matching: find.text(l10n.go_redeem)));
+    await tester.pump();
+    expect(EasyLoading.isShow, isTrue);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    pendingBalance.complete();
+    pendingBalance = null;
     await tester.pumpAndSettle();
     expect(find.text(l10n.i_know), findsOneWidget);
+    expect(EasyLoading.isShow, isFalse);
     expect(find.textContaining(limit), findsWidgets);
     navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
@@ -269,11 +297,62 @@ void main() {
     await tester.pumpAndSettle();
 
     walletBalance = limit;
+    final pendingKyc = Completer<bool>();
+    var kycChecks = 0;
+    couponRedeemKycCheckOverride = (_) {
+      kycChecks++;
+      return pendingKyc.future;
+    };
+    pendingBalance = Completer<void>();
     await tester.tap(redeem);
+    for (var frame = 0; frame < 20 && balanceRequests < 3; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(balanceRequests, 3);
+    expect(EasyLoading.isShow, isTrue);
+    expect(kycChecks, 0);
+    await tester.tapAt(tester.getCenter(redeem));
+    await tester.pump();
+    expect(balanceRequests, 3);
+    pendingBalance.complete();
+    pendingBalance = null;
+    for (var frame = 0; frame < 20 && kycChecks == 0; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(kycChecks, 1);
+    expect(EasyLoading.isShow, isTrue);
+    expect(find.text(l10n.redeem_trial_fund_confirm_title), findsNothing);
+    // 实名校验期间列表刷新会换成新的券对象，且前面插入新券使卡片下移，
+    // 同一张券仍应继续弹出兑换说明。
+    final cardIndexBefore = tester
+        .widgetList<MSXCouponCenterCouponWidget>(
+            find.byType(MSXCouponCenterCouponWidget))
+        .toList()
+        .indexWhere((w) => w.model.couponDistributeRecordId == 'rule-fixture');
+    final requestsBeforeRefresh = listRequests;
+    prependCoupon = true;
+    eventBus.fire(MSXFuturesCouponsRefreshEvent(coinType: market));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(listRequests, greaterThan(requestsBeforeRefresh));
+    expect(couponCard('prepended-fixture'), findsOneWidget);
+    expect(
+        tester
+            .widgetList<MSXCouponCenterCouponWidget>(
+                find.byType(MSXCouponCenterCouponWidget))
+            .toList()
+            .indexWhere(
+                (w) => w.model.couponDistributeRecordId == 'rule-fixture'),
+        cardIndexBefore + 1);
+    expect(EasyLoading.isShow, isTrue);
+    pendingKyc.complete(true);
     await tester.pumpAndSettle();
+    expect(EasyLoading.isShow, isFalse);
+    expect(redeemed, isEmpty);
     expect(find.text(l10n.redeem_trial_fund_confirm_title), findsOneWidget);
     navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
+    prependCoupon = false;
 
     // 券面使用统一的金额和币种展示，卡券限制从规则入口查看。
     final bonus = couponCard('bonus-fixture');
@@ -298,7 +377,8 @@ void main() {
     await tester.tap(find.text(l10n.redeem_now));
     await tester.pumpAndSettle();
     expect(redeemed, ['bonus-fixture']);
-    expect(listRequests, 2);
+    // 首次加载、校验期间的主动刷新、兑换成功后的刷新各一次。
+    expect(listRequests, 3);
     expect(find.text(l10n.redemption_successful), findsOneWidget);
     expect(bonus, findsNothing);
     if (isRwa) {
@@ -312,6 +392,18 @@ void main() {
     await tester.tap(ruleLink);
     await tester.pumpAndSettle();
     expect(completeRule, isNotNull);
+    final kycBeforeLogout = Completer<bool>();
+    var logoutKycChecks = 0;
+    couponRedeemKycCheckOverride = (_) {
+      logoutKycChecks++;
+      return kycBeforeLogout.future;
+    };
+    await tester.tap(redeem);
+    for (var frame = 0; frame < 20 && logoutKycChecks == 0; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(logoutKycChecks, 1);
+    expect(EasyLoading.isShow, isTrue);
     final pendingCardContext = tester.element(card);
     final tab = find.byType(MSXFuturesCouponsTabSliver);
     final tabState = tester.state(tab);
@@ -320,10 +412,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(pendingCardContext.mounted, isFalse);
     expect(tester.state(tab), same(tabState));
+    expect(EasyLoading.isShow, isFalse);
 
     completeRule!(null);
+    kycBeforeLogout.complete(true);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
+    expect(redeemed, ['bonus-fixture']);
     expect(find.text(l10n.network_error_and_retry), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

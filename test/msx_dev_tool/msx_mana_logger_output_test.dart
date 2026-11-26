@@ -67,8 +67,7 @@ void main() {
         ['first fixture', 'second fixture']);
   });
 
-  test('invalid WS times reach real error events without injected error sink',
-      () async {
+  test('disabled WS diagnostics do not reach real error events', () async {
     final previous = app_logging.logger;
     final logger = app_logging.createAppLogger(
         collectForMana: true, consoleOutput: _MemoryOutput());
@@ -88,27 +87,12 @@ void main() {
       }, socketType: 'futures-u', wsTrace: 'position-ws-test');
     }
     await Future<void>.delayed(const Duration(milliseconds: 110));
-    final errors =
-        ManaLoggerCollector().logs.value.where((e) => e.level == Level.error);
-    expect(errors, hasLength(4));
-    for (final event in errors) {
-      expect(event.origin.message,
-          contains('position.websocket.invalid-updated-time'));
-      expect(event.origin.message, contains('wsTrace=position-ws-test'));
-      expect(event.origin.message, isNot(contains('secret')));
-    }
-    MSXFuturesRefreshDiagnostics.reportInvalidPositionUpdatedTime({
-      'symbol': 'btc_usdt',
-      'positionSide': 'LONG',
-      'positionSize': '2',
-      'updatedTime': 1793419296874,
-    }, socketType: 'futures-u');
     expect(
         ManaLoggerCollector().logs.value.where((e) => e.level == Level.error),
-        hasLength(4));
+        isEmpty);
   });
 
-  testWidgets('Error view displays invalid-time WS and excludes Debug and Info',
+  testWidgets('Error view displays error logs and excludes Debug and Info',
       (tester) async {
     final previousDebugPrint = debugPrint;
     ManaLoggerCollector.redirectDebugPrint();
@@ -137,11 +121,9 @@ void main() {
       ]))));
       logger.d('[ERROR] debug text must remain Debug');
       logger.i('ordinary info');
-      MSXFuturesRefreshDiagnostics.reportInvalidPositionUpdatedTime({
-        'symbol': 'btc_usdt',
-        'positionSide': 'LONG',
-        'positionSize': '500',
-      }, socketType: 'futures-u', wsTrace: 'position-ws-ui');
+      logger
+          .e('[FuturesRefresh][ERROR] position.websocket.invalid-updated-time '
+              'wsTrace=position-ws-ui positionSize=500');
       await tester.pumpAndSettle();
       final rows =
           tester.widgetList<LogItemWidget>(find.byType(LogItemWidget)).toList();

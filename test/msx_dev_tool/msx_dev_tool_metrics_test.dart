@@ -127,7 +127,8 @@ void main() {
       final rect = tester.getRect(metric);
       expect(rect.top, greaterThanOrEqualTo(previousBottom));
       expect((rect.topLeft - ball.center).distance, lessThan(ball.width / 2));
-      expect((rect.bottomRight - ball.center).distance, lessThan(ball.width / 2));
+      expect(
+          (rect.bottomRight - ball.center).distance, lessThan(ball.width / 2));
       previousBottom = rect.bottom;
     }
     expect(tester.hasRunningAnimations, isFalse);
@@ -277,7 +278,8 @@ Widget _standaloneMetrics({
               dimension: 50,
               child: MSXDevToolMetrics(
                 key: _metricsKey,
-                readResidentBytes: readResidentBytes ?? () => 1130 * 1024 * 1024,
+                readResidentBytes:
+                    readResidentBytes ?? () => 1130 * 1024 * 1024,
               ),
             ),
           ),

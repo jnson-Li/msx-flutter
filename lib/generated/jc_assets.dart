@@ -142,8 +142,6 @@ class ImagesCouponCenterAsset {
 
   static const String assetSvgCouponRightHighIcon = 'assets/images/coupon_center/coupon_right_high_icon.svg';
   static const String assetSvgCouponLeftGrayIconDark = 'assets/images/coupon_center/coupon_left_gray_icon_dark.svg';
-  static const String assetSvgCouponRight = 'assets/images/coupon_center/coupon_right.svg';
-  static const String assetSvgCouponLeft = 'assets/images/coupon_center/coupon_left.svg';
   static const String assetSvgCouponLeftGrayIcon = 'assets/images/coupon_center/coupon_left_gray_icon.svg';
 }
 
@@ -1054,7 +1052,6 @@ class MsximageAsset {
   static const String assetSvgMsxSpotInfoIcon = 'assets/msxImage/msx_spot_info_icon.svg';
   static const String assetSvgMsxInvitationInviteCommissionRatioDark = 'assets/msxImage/msx_invitation_invite_commission_ratio_dark.svg';
   static const String assetSvgMsxIdentityRetry = 'assets/msxImage/msx_identity_retry.svg';
-  static const String assetSvgMsxWelfareCenterImage = 'assets/msxImage/msx_welfare_center_image.svg';
   static const String assetSvgMsxKEarlyWarningArrowRight = 'assets/msxImage/msx_k_early_warning_arrow_right.svg';
   static const String assetSvgMsxWalletsWalletAccountOnchain = 'assets/msxImage/msx_wallets_wallet_account_onchain.svg';
   static const String assetWebpMsxHomeIconRefresh = 'assets/msxImage/msx_home_icon_refresh.webp';
