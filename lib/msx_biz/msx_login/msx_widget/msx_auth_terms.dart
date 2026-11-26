@@ -25,7 +25,7 @@ class _MSXAuthTermsState extends State<MSXAuthTerms> {
         isScrollControlled: true,
         backgroundColor: context.cvColors().bgFirst,
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
         builder: (_) => MSXAuthDocumentSheet(privacy: privacy));
   }
 

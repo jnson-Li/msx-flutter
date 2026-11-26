@@ -5,10 +5,12 @@ MSXCommonButton msxAuthButton(BuildContext context, String text,
     {Key? key,
     bool enable = true,
     VoidCallback? onTap,
-    bool secondary = false}) {
+    bool secondary = false,
+    double height = MSXUIConstants.px_48}) {
   final colors = context.cvColors();
   return MSXCommonButton(text,
       key: key,
+      height: height,
       enable: enable,
       onTap: onTap,
       borderRadius: 24,

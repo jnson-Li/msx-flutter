@@ -116,6 +116,39 @@ void main() {
       final closeCenterY = tester.getCenter(closeButtonFinder).dy;
       expect(closeCenterY, greaterThan(tester.getTopLeft(titleFinder).dy));
       expect(closeCenterY, lessThan(tester.getBottomLeft(updatedFinder).dy));
+      // 设计稿间距：标题距弹层顶 12、距左 16；标题与更新时间 2；头部到正文 24；
+      // 更新时间 12px；弹层顶部圆角 12；关闭图标 16px。
+      final sheetRect = tester.getRect(find.byType(BottomSheet));
+      final titleRect = tester.getRect(titleFinder);
+      final updatedRect = tester.getRect(updatedFinder);
+      expect(titleRect.top - sheetRect.top, 12);
+      expect(titleRect.left - sheetRect.left, 16);
+      expect(updatedRect.top - titleRect.bottom, 2);
+      expect(tester.getTopLeft(bodyFinder).dy - updatedRect.bottom, 24);
+      expect(tester.widget<Text>(updatedFinder).style?.fontSize, 12);
+      expect(tester.widget<BottomSheet>(find.byType(BottomSheet)).shape,
+          const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(12))));
+      // 设计稿弹层内容高度 625px（不含底部安全区），小屏限制为屏幕高度 90%；确认按钮高 40。
+      final screenHeight = tester.view.physicalSize.height /
+          tester.view.devicePixelRatio;
+      expect(sheetRect.height,
+          closeTo(screenHeight * .9 < 625 ? screenHeight * .9 : 625, 0.01));
+      expect(
+          tester
+              .getSize(find.byKey(const ValueKey('auth-document-confirm')))
+              .height,
+          40);
+      // 关闭按钮点击区不小于 44x44，且保留按钮语义；视觉图标距头部顶 8px、右侧贴齐 16px 边距。
+      final closeSize = tester.getSize(closeButtonFinder);
+      expect(closeSize.width, greaterThanOrEqualTo(44));
+      expect(closeSize.height, greaterThanOrEqualTo(44));
+      expect(tester.widget<IconButton>(closeButtonFinder).tooltip, isNotEmpty);
+      final iconRect = tester.getRect(find.descendant(
+          of: closeButtonFinder, matching: find.byIcon(Icons.close)));
+      expect(iconRect.top - sheetRect.top, 12 + 8);
+      expect(sheetRect.right - iconRect.right, 16);
+      expect(iconRect.size, const Size(16, 16));
       await screenshot(
           tester, boundary, privacy ? 'privacy-document' : 'terms-document');
       final body =
