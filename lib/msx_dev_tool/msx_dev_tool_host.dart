@@ -3,6 +3,7 @@ import 'package:flutter_mana/flutter_mana.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_metrics.dart';
 
 /// 只切换 Mana 工具层，保持业务导航树与页面状态；监听随组件销毁自动释放。
 class MSXDevToolHost extends StatelessWidget {
@@ -17,6 +18,7 @@ class MSXDevToolHost extends StatelessWidget {
       child: child,
       builder: (context, enabled, child) => ManaWidget(
         enable: enabled,
+        floatingButtonContent: const MSXDevToolMetrics(),
         // 关闭入口固定在主面板底部；只移除工具层，不重启或清空业务页面。
         panelFooter: Column(
           mainAxisSize: MainAxisSize.min,

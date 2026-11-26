@@ -200,6 +200,7 @@ class MellowRidgeSynchronizer: FlutterViewController,
         setupSocialShareChannel()
         MSXEnvironmentBootstrap.register(engineBindings.engine.binaryMessenger)
         MSXWebViewITraceChannel.register(engineBindings.engine)
+        MSXDevToolMetricsChannel.register(engineBindings.engine.binaryMessenger)
         // 仅 Xcode Debug 模拟器同步 VM Service，Profile/Release 启动不触碰本地 launch.json。
         #if targetEnvironment(simulator) && DEBUG
         setupVMServiceBridge()

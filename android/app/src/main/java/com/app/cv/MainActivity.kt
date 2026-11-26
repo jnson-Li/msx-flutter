@@ -132,6 +132,7 @@ class MainActivity : FlutterFragmentActivity(), EngineBindingsDelegate, HostCont
         com.app.cv.bridge.MsxWebViewSessionChannel.register(flutterEngine)
         GeneratedPluginRegistrant.registerWith(flutterEngine);
         com.app.cv.bridge.MsxWebViewITraceChannel.register(flutterEngine)
+        com.app.cv.bridge.MsxDevToolMetricsChannel.register(flutterEngine.dartExecutor.binaryMessenger)
     }
 
 

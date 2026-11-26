@@ -48,6 +48,9 @@ class ManaWidget extends StatefulWidget {
   /// Optional content pinned below the main plugin grid.
   final Widget? panelFooter;
 
+  /// Optional content for the floating button. Tap and drag stay owned by Mana.
+  final Widget? floatingButtonContent;
+
   /// The list of locales that this app has been localized for.
   /// If not provided, the default locale from the platform will be used.
   ///
@@ -70,6 +73,7 @@ class ManaWidget extends StatefulWidget {
     required this.child,
     this.enable = true,
     this.panelFooter,
+    this.floatingButtonContent,
     this.supportedLocales,
     this.localizationsDelegates = defaultLocalizationsDelegates,
   });
@@ -141,12 +145,15 @@ class _ManaWidgetState extends State<ManaWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Prevent multiple insertions.
       // 防止多次插入。
-      if (_overlayEntryInserted) {
+      if (!mounted || _overlayEntryInserted) {
         return;
       }
       if (widget.enable) {
         _overlayEntry = OverlayEntry(
-          builder: (_) => ManaOverlay(panelFooter: widget.panelFooter),
+          builder: (_) => ManaOverlay(
+            panelFooter: widget.panelFooter,
+            floatingButtonContent: widget.floatingButtonContent,
+          ),
         );
         // Insert the overlay entry using the global key.
         // 使用全局 key 插入 OverlayEntry。

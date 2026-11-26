@@ -9,6 +9,7 @@ export 'src/mana_widget.dart' show ManaWidget, manaRootKey, manaOverlayKey;
 
 /// 内置插件
 export 'src/plugins/plugins.dart';
+export 'src/plugins/mana_fps_monitor/rendered_fps.dart' show manaRenderedFps;
 
 /// 工具
 export 'src/utils/hit_test_utils.dart' show HitTestUtils;

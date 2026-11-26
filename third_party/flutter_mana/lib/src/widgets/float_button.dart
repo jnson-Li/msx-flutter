@@ -27,7 +27,10 @@ class FloatButton extends StatefulWidget {
   /// 构造一个 [FloatButton]。
   const FloatButton({
     super.key,
+    this.content,
   });
+
+  final Widget? content;
 
   @override
   State<FloatButton> createState() => _FloatButtonState();
@@ -173,29 +176,33 @@ class _FloatButtonState extends State<FloatButton> {
         // 处理垂直和水平拖动的拖动更新事件。
         onHorizontalDragUpdate: dragEvent,
         onVerticalDragUpdate: dragEvent,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10.0),
-            color: Colors.white,
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black12,
-                offset: Offset(0.0, 0.0),
-                blurRadius: 2.0,
-                spreadRadius: 1.0,
-              ),
-            ],
-          ),
+        child: SizedBox(
           width: dotSize.width,
           height: dotSize.height,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              // Display the plugin icon or a default icon if none is available.
-              // 显示插件图标，如果没有可用图标则显示默认图标。
-              child: Image(image: icon ?? iconImage),
-            ),
+          child: widget.content ?? _buildIcon(icon),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIcon(ImageProvider? icon) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10.0),
+        color: Colors.white,
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            offset: Offset(0.0, 0.0),
+            blurRadius: 2.0,
+            spreadRadius: 1.0,
           ),
+        ],
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Image(image: icon ?? iconImage),
         ),
       ),
     );

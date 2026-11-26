@@ -20,6 +20,7 @@
 		2D717C7D2E5CBC210006CF73 /* SteadyKeelAuroraParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BBF2E5CBC210006CF73 /* SteadyKeelAuroraParser.swift */; };
 		2D717C7F2E5CBC210006CF73 /* String+extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BDD2E5CBC210006CF73 /* String+extension.swift */; };
 		2D717C802E5CBC210006CF73 /* MellowRidgeSynchronizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BD42E5CBC210006CF73 /* MellowRidgeSynchronizer.swift */; };
+		53FB65BC17F04895944FD679 /* MSXDevToolMetricsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6A9536ACBB5464C89165BD8 /* MSXDevToolMetricsChannel.swift */; };
 		2D717C812E5CBC210006CF73 /* App+CVService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C2A2E5CBC210006CF73 /* App+CVService.swift */; };
 		2D717C832E5CBC210006CF73 /* CrispNimbusPlateauFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717BAD2E5CBC210006CF73 /* CrispNimbusPlateauFormatter.swift */; };
 		2D717C842E5CBC210006CF73 /* App+FirebaseSDK.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D717C292E5CBC210006CF73 /* App+FirebaseSDK.swift */; };
@@ -132,6 +133,7 @@
 		2D717BD22E5CBC210006CF73 /* TrustedHarborlineSynchronizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedHarborlineSynchronizer.swift; sourceTree = "<group>"; };
 		2D717BD32E5CBC210006CF73 /* DuneNimbusCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuneNimbusCache.swift; sourceTree = "<group>"; };
 		2D717BD42E5CBC210006CF73 /* MellowRidgeSynchronizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MellowRidgeSynchronizer.swift; sourceTree = "<group>"; };
+		C6A9536ACBB5464C89165BD8 /* MSXDevToolMetricsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MSXDevToolMetricsChannel.swift; sourceTree = "<group>"; };
 		2D717BD72E5CBC210006CF73 /* LightPlateauHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightPlateauHandler.swift; sourceTree = "<group>"; };
 		2D717BD92E5CBC210006CF73 /* Array+extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+extension.swift"; sourceTree = "<group>"; };
 		2D717BDC2E5CBC210006CF73 /* Int+extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Int+extension.swift"; sourceTree = "<group>"; };
@@ -299,6 +301,7 @@
 				2D717BD22E5CBC210006CF73 /* TrustedHarborlineSynchronizer.swift */,
 				2D717BD32E5CBC210006CF73 /* DuneNimbusCache.swift */,
 				2D717BD42E5CBC210006CF73 /* MellowRidgeSynchronizer.swift */,
+				C6A9536ACBB5464C89165BD8 /* MSXDevToolMetricsChannel.swift */,
 			);
 			path = XCXCXCMFlutter;
 			sourceTree = "<group>";
@@ -805,6 +808,7 @@
 				2D717C7D2E5CBC210006CF73 /* SteadyKeelAuroraParser.swift in Sources */,
 				2D717C7F2E5CBC210006CF73 /* String+extension.swift in Sources */,
 				2D717C802E5CBC210006CF73 /* MellowRidgeSynchronizer.swift in Sources */,
+				53FB65BC17F04895944FD679 /* MSXDevToolMetricsChannel.swift in Sources */,
 				2D717C812E5CBC210006CF73 /* App+CVService.swift in Sources */,
 				2D717C832E5CBC210006CF73 /* CrispNimbusPlateauFormatter.swift in Sources */,
 				2D717C842E5CBC210006CF73 /* App+FirebaseSDK.swift in Sources */,
