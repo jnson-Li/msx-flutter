@@ -4102,6 +4102,8 @@
   "market_session_countdown_regular": "เปิดตลาดใน %1$s",
   "market_session_liquidity_high": "สภาพคล่องสูง",
   "market_session_liquidity_medium": "สภาพคล่องปานกลาง",
+  "market_session_halted": "หยุดซื้อขาย",
+  "market_session_status_halted": "กำลังหยุดซื้อขาย",
   "market_session_non_trading": "นอกเวลาซื้อขาย",
   "market_session_pre_market": "ก่อนเปิดตลาด",
   "market_session_pre_market_trading": "การซื้อขายก่อนเปิดตลาด",

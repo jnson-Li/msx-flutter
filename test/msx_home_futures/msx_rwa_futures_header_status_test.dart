@@ -73,7 +73,7 @@ void main() {
   });
 
   // 通过真实解析模拟空接口响应，验证 K 线同样的“首次隐藏、刷新保留”规则。
-  testWidgets('已有休市状态后接口返回空，保留状态、图标和休市限制', (tester) async {
+  testWidgets('已有休市状态后接口返回空，保留休市文案和休市限制', (tester) async {
     final previous = session('CLOSED');
     await pump(tester, previous);
     final incoming = MSXRwaSpotSession.parse({
@@ -86,7 +86,7 @@ void main() {
     );
     await pump(tester, retained);
     expect(find.text('休市'), findsOneWidget);
-    expect(find.byKey(MSXMarketSessionTag.iconKey), findsOneWidget);
+    expect(find.byKey(MSXMarketSessionTag.iconKey), findsNothing);
     expect(find.text('+0.90%'), findsOneWidget);
     expect(isRwaFuturesSessionClosed(retained, previous.now()), isTrue);
   });
@@ -140,7 +140,7 @@ void main() {
     'REGULAR': MapEntry(MSXMarketSession.regular, '盘中'),
     'POST_MARKET': MapEntry(MSXMarketSession.afterHours, '盘后'),
     'CLOSED': MapEntry(MSXMarketSession.closed, '休市'),
-    'HALTED': MapEntry(MSXMarketSession.nonTrading, '非交易时段'),
+    'HALTED': MapEntry(MSXMarketSession.halted, '停牌'),
     'UNKNOWN': MapEntry(MSXMarketSession.nonTrading, '非交易时段'),
     'UNRECOGNIZED': MapEntry(MSXMarketSession.closed, '休市'),
   };

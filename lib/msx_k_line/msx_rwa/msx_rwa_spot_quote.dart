@@ -188,7 +188,7 @@ bool msxKlineTradeHalted({
     msxRwaTickerIsHalted(marketSession);
 
 /// 详情 `state` 使用 PRE_MARKET / POST_MARKET，时间表使用 PRE / POST。
-/// HALTED、UNKNOWN 没有独立图标，归到非交易时段。
+/// HALTED 单独显示停牌；UNKNOWN 仍是非交易时段。两者都不展示图标。
 MSXMarketSession? msxRwaSessionFromCode(String? code) {
   switch (code?.toUpperCase()) {
     case 'PRE_MARKET':
@@ -202,6 +202,7 @@ MSXMarketSession? msxRwaSessionFromCode(String? code) {
     case 'CLOSED':
       return MSXMarketSession.closed;
     case 'HALTED':
+      return MSXMarketSession.halted;
     case 'UNKNOWN':
       return MSXMarketSession.nonTrading;
     default:
@@ -220,8 +221,10 @@ String? msxRwaSessionCode(MSXMarketSession? session) {
       return 'POST_MARKET';
     case MSXMarketSession.closed:
       return 'CLOSED';
-    case MSXMarketSession.nonTrading:
+    case MSXMarketSession.halted:
       return 'HALTED';
+    case MSXMarketSession.nonTrading:
+      return 'UNKNOWN';
     case null:
       return null;
   }

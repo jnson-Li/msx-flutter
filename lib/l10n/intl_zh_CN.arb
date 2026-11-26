@@ -4102,6 +4102,8 @@
     "market_session_countdown_regular": "%1$s 后盘中",
     "market_session_liquidity_high": "高流动性",
     "market_session_liquidity_medium": "中等流动性",
+    "market_session_halted": "停牌",
+    "market_session_status_halted": "停牌中",
     "market_session_non_trading": "非交易时段",
     "market_session_pre_market": "盘前",
     "market_session_pre_market_trading": "盘前交易",

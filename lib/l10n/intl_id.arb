@@ -4102,6 +4102,8 @@
   "market_session_countdown_regular": "Jam reguler di %1$s",
   "market_session_liquidity_high": "Likuiditas Tinggi",
   "market_session_liquidity_medium": "Likuiditas Sedang",
+  "market_session_halted": "Penghentian",
+  "market_session_status_halted": "Sedang dihentikan",
   "market_session_non_trading": "Jam Non-Perdagangan",
   "market_session_pre_market": "Pra-Pasar",
   "market_session_pre_market_trading": "Perdagangan Pra-Pasar",

@@ -73,7 +73,7 @@ void main() {
           permission: false,
           general: true,
           label: '不可交易',
-          tag: '非交易时段'),
+          tag: '停牌'),
     ]) {
       testWidgets(
           '$side ${scenario.state} permission=${scenario.permission} general=${scenario.general}',
@@ -89,7 +89,9 @@ void main() {
                 ? MSXMarketSession.closed
                 : scenario.state == 'REGULAR'
                     ? MSXMarketSession.regular
-                    : MSXMarketSession.nonTrading);
+                    : scenario.state == 'HALTED'
+                        ? MSXMarketSession.halted
+                        : MSXMarketSession.nonTrading);
         expect(h.container.read(rwaFuturesSessionClosedProvider(104)), isTrue);
         expect(find.text(scenario.tag), findsOneWidget);
         for (final key in h.keys) {

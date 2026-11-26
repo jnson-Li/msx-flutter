@@ -68,7 +68,7 @@ void main() {
     'REGULAR': const MapEntry(MSXMarketSession.regular, '盘中'),
     'POST_MARKET': const MapEntry(MSXMarketSession.afterHours, '盘后'),
     'CLOSED': const MapEntry(MSXMarketSession.closed, '休市'),
-    'HALTED': const MapEntry(MSXMarketSession.nonTrading, '非交易时段'),
+    'HALTED': const MapEntry(MSXMarketSession.halted, '停牌'),
   }.entries) {
     testWidgets('${entry.key} 显示状态标签并保留涨跌幅', (tester) async {
       await _pumpHead(tester, session: _session(entry.key));
@@ -126,11 +126,39 @@ void main() {
     latest = _session('HALTED', windows: windows);
     final tag =
         tester.widget<MSXMarketSessionTag>(find.byType(MSXMarketSessionTag));
-    expect(tag.statusOverrideOf?.call(), MSXMarketSession.nonTrading);
+    expect(tag.statusOverrideOf?.call(), MSXMarketSession.halted);
     expect(tag.currentIndexOf?.call(), isNull);
     await tester.tap(find.byKey(MSXMarketSessionTag.rootKey));
     await tester.pumpAndSettle();
+    expect(find.text('停牌中'), findsOneWidget);
+    expect(find.byKey(MSXMarketSessionPanel.countdownKey), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('非交易时段弹窗运行状态显示非交易时段', (tester) async {
+    final now = DateTime.utc(2026, 10, 31);
+    await _pumpHead(
+      tester,
+      session: _session('UNKNOWN', windows: [
+        MSXRwaSpotSessionWindow(
+          session: MSXMarketSession.regular,
+          startAt: now,
+          endAt: now.add(const Duration(hours: 6)),
+          tradable: true,
+        ),
+      ]),
+    );
     expect(find.text('非交易时段'), findsOneWidget);
+    expect(find.text('停牌'), findsNothing);
+    await tester.tap(find.byKey(MSXMarketSessionTag.rootKey));
+    await tester.pumpAndSettle();
+    expect(find.byKey(MSXMarketSessionPanel.statusKey), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(MSXMarketSessionPanel.statusKey)).data,
+      '非交易时段',
+    );
+    expect(find.text('停牌中'), findsNothing);
+    expect(find.byKey(MSXMarketSessionPanel.countdownKey), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

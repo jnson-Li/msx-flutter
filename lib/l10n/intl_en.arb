@@ -4102,6 +4102,8 @@
     "market_session_countdown_regular": "Regular hours in %1$s",
     "market_session_liquidity_high": "High Liquidity",
     "market_session_liquidity_medium": "Medium Liquidity",
+    "market_session_halted": "Halted",
+    "market_session_status_halted": "Trading Halted",
     "market_session_non_trading": "Non-Trading Hours",
     "market_session_pre_market": "Pre-Market",
     "market_session_pre_market_trading": "Pre-Market Trading",

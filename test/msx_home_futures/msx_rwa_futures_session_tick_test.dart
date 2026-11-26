@@ -126,7 +126,7 @@ void main() {
     },
   );
 
-  test('停牌保持非交易时段，未到重试点不刷新', () {
+  test('停牌保持停牌状态，未到重试点不刷新', () {
     final data = session(
       state: 'HALTED',
       serverTime: closedEnd,
@@ -138,7 +138,7 @@ void main() {
       now: closedEnd,
       nextFetchAt: later,
     );
-    expect(tick.session, MSXMarketSession.nonTrading);
+    expect(tick.session, MSXMarketSession.halted);
     expect(tick.closed, isTrue);
     expect(tick.fetchDue, isFalse);
     expect(

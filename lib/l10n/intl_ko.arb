@@ -4097,6 +4097,8 @@
     "market_session_countdown_regular": "%1$s 후 정규장",
     "market_session_liquidity_high": "높은 유동성",
     "market_session_liquidity_medium": "보통 유동성",
+    "market_session_halted": "거래정지",
+    "market_session_status_halted": "거래 정지 중",
     "market_session_non_trading": "거래 시간 외",
     "market_session_pre_market": "프리마켓",
     "market_session_pre_market_trading": "프리마켓 거래",

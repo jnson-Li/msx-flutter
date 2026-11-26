@@ -4102,6 +4102,8 @@
   "market_session_countdown_regular": "Horario habitual en %1$s",
   "market_session_liquidity_high": "Alta liquidez",
   "market_session_liquidity_medium": "Liquidez media",
+  "market_session_halted": "Suspensión",
+  "market_session_status_halted": "Suspendido",
   "market_session_non_trading": "Horario no comercial",
   "market_session_pre_market": "Pre-comercialización",
   "market_session_pre_market_trading": "Negociación previa a la comercialización",

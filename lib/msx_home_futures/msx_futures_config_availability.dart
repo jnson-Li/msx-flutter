@@ -30,11 +30,12 @@ MSXRwaSpotSession? rwaFuturesHeaderSessionAfterRefresh({
 }) =>
     incoming ?? previous;
 
-/// 交易页只在 RWA session 表示 CLOSED 或 HALTED 时显示“休市中”。
+/// 交易页在休市、停牌或非交易时段拦截市价。顶部标签各自显示，不都改成休市。
 bool isRwaFuturesSessionClosed(MSXRwaSpotSession? session, DateTime now) {
   if (session == null) return false;
   final status = resolveRwaSpotSession(session, now);
   return status == MSXMarketSession.closed ||
+      status == MSXMarketSession.halted ||
       status == MSXMarketSession.nonTrading;
 }
 

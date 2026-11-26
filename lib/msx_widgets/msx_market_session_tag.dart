@@ -22,10 +22,13 @@ enum MSXMarketSession {
   /// 盘后
   afterHours,
 
-  /// 休市
+  /// 休市。顶部标签不展示图标，闪电图标只出现在时段弹窗卡片。
   closed,
 
-  /// 非交易时段，不展示图标
+  /// 停牌，不展示图标。弹窗运行状态用「停牌中」。
+  halted,
+
+  /// 非交易时段，不展示图标。弹窗运行状态仍是「非交易时段」。
   nonTrading,
 }
 
@@ -282,7 +285,8 @@ class MSXMarketSessionTag extends StatelessWidget {
   static const iconSize = MSXUIConstants.px_12;
   static const lineHeight = 1.3;
 
-  /// 前缀图标资源，盘前与盘后共用太阳图标、靠颜色区分
+  /// 顶部标签前缀图标。盘前与盘后共用太阳图标、靠颜色区分。
+  /// 休市、停牌和非交易时段返回 null，顶部只显示文案。
   static String? iconAssetOf(MSXMarketSession session) {
     switch (session) {
       case MSXMarketSession.preMarket:
@@ -291,7 +295,7 @@ class MSXMarketSessionTag extends StatelessWidget {
       case MSXMarketSession.regular:
         return ImagesIconAsset.assetSvgMarketSessionRegular;
       case MSXMarketSession.closed:
-        return ImagesIconAsset.assetSvgDatabase;
+      case MSXMarketSession.halted:
       case MSXMarketSession.nonTrading:
         return null;
     }
@@ -308,6 +312,7 @@ class MSXMarketSessionTag extends StatelessWidget {
         return colors.textWarning;
       case MSXMarketSession.closed:
         return colors.textSecond;
+      case MSXMarketSession.halted:
       case MSXMarketSession.nonTrading:
         return null;
     }
@@ -323,6 +328,8 @@ class MSXMarketSessionTag extends StatelessWidget {
         return l10n.market_session_after_hours;
       case MSXMarketSession.closed:
         return l10n.market_session_closed;
+      case MSXMarketSession.halted:
+        return l10n.market_session_halted;
       case MSXMarketSession.nonTrading:
         return l10n.market_session_non_trading;
     }
@@ -527,6 +534,8 @@ class MSXMarketSessionPanel extends StatefulWidget {
         return l10n.market_session_after_hours_trading;
       case MSXMarketSession.closed:
         return l10n.market_session_closed;
+      case MSXMarketSession.halted:
+        return l10n.market_session_halted;
       case MSXMarketSession.nonTrading:
         return l10n.market_session_non_trading;
     }
@@ -542,6 +551,8 @@ class MSXMarketSessionPanel extends StatefulWidget {
         return l10n.market_session_status_after_hours;
       case MSXMarketSession.closed:
         return l10n.market_session_status_closed;
+      case MSXMarketSession.halted:
+        return l10n.market_session_status_halted;
       case MSXMarketSession.nonTrading:
         return l10n.market_session_non_trading;
     }
@@ -565,6 +576,7 @@ class MSXMarketSessionPanel extends StatefulWidget {
         template = l10n.market_session_countdown_after_hours;
         break;
       case MSXMarketSession.closed:
+      case MSXMarketSession.halted:
       case MSXMarketSession.nonTrading:
         template = l10n.market_session_countdown_closed;
         break;
@@ -958,7 +970,14 @@ class _MSXMarketSessionPanelState extends State<MSXMarketSessionPanel> {
   Widget _periodCard(int index, MSXColors colors, Lt l10n) {
     final period = _schedule.periods[index];
     final color = _segmentColor(period, colors);
-    final asset = MSXMarketSessionTag.iconAssetOf(period.session);
+    // 休市顶部标签没有图标。闪电图标只放在弹窗休市卡片，其他时段仍用顶部同款图标。
+    final asset = period.session == MSXMarketSession.closed
+        ? ImagesIconAsset.assetSvgFileFlash
+        : MSXMarketSessionTag.iconAssetOf(period.session);
+    // 弹窗卡片图标：盘中 20，其余时段 16。圆形底仍是 40。
+    final iconSize = period.session == MSXMarketSession.regular
+        ? MSXUIConstants.px_20
+        : MSXUIConstants.px_16;
     final level = period.liquidity
         .clamp(0, MSXMarketSessionPanel.liquidityBarCount)
         .toInt();
@@ -990,8 +1009,8 @@ class _MSXMarketSessionPanelState extends State<MSXMarketSessionPanel> {
               ),
               child: SvgPicture.asset(
                 asset,
-                width: MSXUIConstants.px_24,
-                height: MSXUIConstants.px_24,
+                width: iconSize,
+                height: iconSize,
                 colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
               ),
             ),

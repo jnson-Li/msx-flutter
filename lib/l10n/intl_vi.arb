@@ -4102,6 +4102,8 @@
   "market_session_countdown_regular": "Mở cửa sau %1$s",
   "market_session_liquidity_high": "Thanh khoản cao",
   "market_session_liquidity_medium": "Thanh khoản trung bình",
+  "market_session_halted": "Ngừng giao dịch",
+  "market_session_status_halted": "Đang ngừng giao dịch",
   "market_session_non_trading": "Ngoài giờ giao dịch",
   "market_session_pre_market": "Trước phiên",
   "market_session_pre_market_trading": "Giao dịch trước phiên",

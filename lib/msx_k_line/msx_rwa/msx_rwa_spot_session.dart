@@ -131,7 +131,7 @@ class MSXRwaSpotSession {
 
 /// 拉取时刻先信 `state`。之后只沿时间表向后切，不回到更早的时段。
 ///
-/// 停牌不在 `sessions` 里，保持非交易时段，直到下一次响应。
+/// 停牌不在 `sessions` 里，保持停牌，直到下一次响应。
 /// 当前段后面还有时段时，到 `endAt` 立刻切到下一段。
 /// 已经是最后一段时，到点后继续显示这段，等下一次响应带上新交易日。
 MSXMarketSession resolveRwaSpotSession(
@@ -139,7 +139,7 @@ MSXMarketSession resolveRwaSpotSession(
   DateTime now,
 ) {
   if (data.isHalted) {
-    return MSXMarketSession.nonTrading;
+    return MSXMarketSession.halted;
   }
   final window = currentRwaSpotSessionWindow(data, now);
   if (window == null) {
@@ -190,7 +190,9 @@ DateTime nextRwaSpotSessionFetchAt(MSXRwaSpotSession data, DateTime now) {
 /// 用 `state` 找到本次响应所在的时段。同一代码有多段时，优先取包住服务器时间的那一段。
 MSXRwaSpotSessionWindow? _anchorWindow(MSXRwaSpotSession data) {
   final target = msxRwaSessionFromCode(data.state);
-  if (target == null || target == MSXMarketSession.nonTrading) {
+  if (target == null ||
+      target == MSXMarketSession.halted ||
+      target == MSXMarketSession.nonTrading) {
     return null;
   }
   final server = data.serverTime.toUtc();
@@ -218,6 +220,7 @@ int _liquidityOf(MSXMarketSession session) {
     case MSXMarketSession.afterHours:
       return 2;
     case MSXMarketSession.closed:
+    case MSXMarketSession.halted:
     case MSXMarketSession.nonTrading:
       return 0;
   }
@@ -249,6 +252,7 @@ List<MSXRwaSpotSessionWindow> _windows(dynamic raw) {
     final start = _dateTime(json['startAt']);
     final end = _dateTime(json['endAt']);
     if (session == null ||
+        session == MSXMarketSession.halted ||
         session == MSXMarketSession.nonTrading ||
         start == null ||
         end == null ||

@@ -1872,8 +1872,16 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
     return index < 0 ? -1 : index;
   }
 
+  /// 停牌弹窗显示「停牌中」。非交易时段显示「非交易时段」。两者都隐藏倒计时。
   MSXMarketSession? _rwaSessionStatusOverride() {
-    if (_rwaSpotSession?.isHalted == true) {
+    final data = _rwaSpotSession;
+    if (data == null) {
+      return null;
+    }
+    if (data.isHalted) {
+      return MSXMarketSession.halted;
+    }
+    if (_rwaDisplayedSession == MSXMarketSession.nonTrading) {
       return MSXMarketSession.nonTrading;
     }
     return null;

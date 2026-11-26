@@ -59,7 +59,7 @@ class MSXRwaTradeHeaderStatus extends StatelessWidget {
     if (data == null || data.state.trim().isEmpty) return rate;
 
     // 展示图标和排期共用 K 线组件；现货等待边界请求更新 state 后再切换标签，
-    // 合约仍沿用原有排期解析。停牌均使用非交易时段文案且不展示图标。
+    // 合约仍沿用原有排期解析。停牌和非交易时段都不展示图标，弹窗文案各自独立。
     final tag = MSXMarketSessionTag(
       session: useServerState
           ? msxRwaSessionFromCode(data.state) ?? MSXMarketSession.closed
@@ -74,11 +74,10 @@ class MSXRwaTradeHeaderStatus extends StatelessWidget {
         if (window == null) return -1;
         return latest.sessions.indexOf(window);
       },
-      statusOverrideOf: () => useServerState
-          ? msxRwaSessionFromCode(_latest?.state)
-          : _latest?.isHalted == true
-              ? MSXMarketSession.nonTrading
-              : null,
+      statusOverrideOf: () => _headerStatusOverride(
+        useServerState: useServerState,
+        latest: _latest,
+      ),
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -91,4 +90,25 @@ class MSXRwaTradeHeaderStatus extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 现货弹窗跟随接口 state。合约停牌显示「停牌中」，非交易时段显示「非交易时段」。
+MSXMarketSession? _headerStatusOverride({
+  required bool useServerState,
+  required MSXRwaSpotSession? latest,
+}) {
+  if (useServerState) {
+    return msxRwaSessionFromCode(latest?.state);
+  }
+  if (latest == null) {
+    return null;
+  }
+  if (latest.isHalted) {
+    return MSXMarketSession.halted;
+  }
+  if (resolveRwaSpotSession(latest, latest.now()) ==
+      MSXMarketSession.nonTrading) {
+    return MSXMarketSession.nonTrading;
+  }
+  return null;
 }

@@ -4097,6 +4097,8 @@
     "market_session_countdown_regular": "%1$s 後にレギュラー開始",
     "market_session_liquidity_high": "流動性が高い",
     "market_session_liquidity_medium": "流動性が中程度",
+    "market_session_halted": "取引停止",
+    "market_session_status_halted": "取引停止中",
     "market_session_non_trading": "取引時間外",
     "market_session_pre_market": "プレマーケット",
     "market_session_pre_market_trading": "プレマーケット取引",

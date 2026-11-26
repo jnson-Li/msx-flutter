@@ -4102,6 +4102,8 @@
   "market_session_countdown_regular": "Dibuka dalam %1$s",
   "market_session_liquidity_high": "Kecairan Tinggi",
   "market_session_liquidity_medium": "Kecairan Sederhana",
+  "market_session_halted": "Penggantungan",
+  "market_session_status_halted": "Sedang digantung",
   "market_session_non_trading": "Luar Waktu Dagangan",
   "market_session_pre_market": "Pra-Pasaran",
   "market_session_pre_market_trading": "Dagangan Pra-Pasaran",
