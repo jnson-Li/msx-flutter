@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'dart:async';
 
@@ -126,6 +127,9 @@ class MSXVajraCardController extends GetxController
   }
 
   Future<void> _loadCustomVajra(int session, int revision) async {
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('home_vajra');
     if (_cacheDatas == null) isLoaded.value = false;
     try {
       final datas = await _loadCustomVajras();
@@ -135,9 +139,11 @@ class MSXVajraCardController extends GetxController
         _applyVajraData(datas, context);
       }
     } catch (error) {
+      performanceTask?.finish(outcome: 'error');
       // 刷新失败保留当前会话旧内容，异常类型足够定位此处，不输出响应数据。
       logger.w('加载自定义金刚区失败，保留已有内容（${error.runtimeType}）');
     } finally {
+      performanceTask?.finish();
       if (!isClosed && revision == _revision && _currentSession == session) {
         isLoaded.value = true;
       }

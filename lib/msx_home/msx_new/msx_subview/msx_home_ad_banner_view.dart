@@ -1,3 +1,4 @@
+import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
@@ -7,7 +8,6 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_banner_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:get/get.dart';
 
 /// News 卡片数据模型

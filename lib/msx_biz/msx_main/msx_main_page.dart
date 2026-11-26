@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_observer.dart';
 import 'package:msx/msx_performance/msx_page_load_observer.dart';
 import 'dart:async';
 import 'dart:io';
@@ -93,6 +94,8 @@ class MSXHomeViewState extends State<MSXMainPage>
   // StreamSubscription? _sub;
 
   final MSXHomeRepository _homeRepository = MSXHomeRepository();
+  // 事件流在页面实例中固定，首页观察组件负责订阅与释放。
+  late final _sentryIdentityChanges = eventBus.on<MSXUserLoginStatusEvent>();
 
   bool futureBanned = false;
 
@@ -327,7 +330,13 @@ class MSXHomeViewState extends State<MSXMainPage>
                         return MSXPageFirstFrame(
                           page: '/main/${kMSXMainTabResourcePages[entry.key].apiValue}',
                           active: _pageIndex == entry.key && _isMainRouteVisible,
-                          child: entry.value,
+                          child: entry.key == 0
+                              ? MSXSentryHomeObserver(
+                                  active: _pageIndex == 0 && _isMainRouteVisible,
+                                  identityChanges: _sentryIdentityChanges,
+                                  child: entry.value,
+                                )
+                              : entry.value,
                         );
                       }).toList(),
                     ),

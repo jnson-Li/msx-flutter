@@ -2304,6 +2304,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "4.2.3"
+  sentry:
+    dependency: "direct main"
+    description:
+      name: sentry
+      sha256: "79b087ccc713bf7e6d44a4b3b081ee6f2c3e76045e1e2ae2b8c2ccee7ef21a96"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "9.30.2"
   share_plus:
     dependency: "direct main"
     description:

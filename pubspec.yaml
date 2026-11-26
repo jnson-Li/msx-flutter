@@ -220,6 +220,8 @@ dependencies:
   # 与 iOS Podfile.lock 的 Intercom 19.8.4 配套，避免 CI 解析到要求更高原生版本的插件。
   intercom_flutter: 9.6.31
   add_2_calendar: ^3.0.1
+  # 首页手动性能追踪；纯 Dart SDK，保留现有 Firebase 崩溃处理。
+  sentry: 9.30.2
 
 dev_dependencies:
   # 提交门禁使用语法树区分可执行逻辑与纯声明，沿用当前锁定的 analyzer 版本。

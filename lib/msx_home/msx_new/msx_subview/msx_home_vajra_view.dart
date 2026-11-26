@@ -1,3 +1,4 @@
+import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
@@ -9,7 +10,6 @@ import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_new/msx_controller/msx_vajra_card_controller.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_theme/msx_typography.dart';
-import 'package:msx/msx_widgets/msx_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 

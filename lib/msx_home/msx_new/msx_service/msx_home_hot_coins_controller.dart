@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
@@ -102,25 +103,29 @@ class MSXHomeHotsCoinController extends GetxController
       isLoading.value = true;
       // 获取市场配置数据
       //记录一下请求的时间 10秒后才能请求
-      _homeRepository.getKline('btc_usdt').then((value) {
+      // 每条 K 线完成模型写入后再结束数据任务；保留原先三条请求并发执行。
+      MSXSentryHomePerformance.instance.observeData('hot_coin_kline',
+          () => _homeRepository.getKline('btc_usdt').then((value) {
         if (value != null) {
           btcUsdtKlineModel.clear();
           btcUsdtKlineModel.addAll(value);
         }
-      });
+      }));
 
-      _homeRepository.getKline('eth_usdt').then((value) {
+      MSXSentryHomePerformance.instance.observeData('hot_coin_kline',
+          () => _homeRepository.getKline('eth_usdt').then((value) {
         if (value != null) {
           ethUsdtKlineModel.clear();
           ethUsdtKlineModel.addAll(value);
         }
-      });
-      _homeRepository.getKline('sol_usdt').then((value) {
+      }));
+      MSXSentryHomePerformance.instance.observeData('hot_coin_kline',
+          () => _homeRepository.getKline('sol_usdt').then((value) {
         if (value != null) {
           solUsdtKlineModel.clear();
           solUsdtKlineModel.addAll(value);
         }
-      });
+      }));
     } catch (e) { 
       logger.e(e);
     } finally {

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_fear_greed_view.dart';
 import 'package:get/get.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -39,6 +40,10 @@ class MSXHomeMarketConfigService extends GetxController {
 
   /// 加载市场配置数据
   Future<void> loadMarketConfigData({bool forceRefresh = false}) async {
+    // 将解析及状态写入也纳入首页数据就绪边界。
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('market_config');
     try {
       isLoading.value = true;
       
@@ -64,8 +69,10 @@ class MSXHomeMarketConfigService extends GetxController {
       _lastUpcomingWasNull = currentUpcomingIsNull;
       
     } catch (e) {
+      performanceTask?.finish(outcome: 'error');
       hasLoadedData.value = true;
     } finally {
+      performanceTask?.finish();
       isLoading.value = false;
       update(); // 加载状态变化时总是更新UI
     }

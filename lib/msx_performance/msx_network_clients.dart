@@ -1,3 +1,4 @@
+import 'msx_sentry_home_performance.dart';
 import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
 
@@ -10,6 +11,7 @@ Dio msxCreateMonitoredDio(
   final dio = Dio(options);
   dio.interceptors.add(
       MSXNetworkInterceptor(performance ?? MSXNetworkPerformance.instance));
+  dio.interceptors.add(MSXSentryHomeInterceptor());
   return dio;
 }
 

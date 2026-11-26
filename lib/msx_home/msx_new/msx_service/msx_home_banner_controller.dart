@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -45,6 +46,9 @@ class MSXHomeBannerController extends GetxController {
 
   /// 加载 News 数据
   Future<void> loadNewsData({bool forceRefresh = false}) async {
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('home_banner');
     isLoading.value = true;
     try {
       // 获取最新活动数据 (actType: 0)
@@ -64,6 +68,7 @@ class MSXHomeBannerController extends GetxController {
           newsList.assignAll(newsModels);
           _lastUpdateTime = DateTime.now();
         } catch (e) {
+          performanceTask?.finish(outcome: 'error');
           debugPrint(
             '[MSXHomeBannerController] parse loadNewsData failed: ${e.runtimeType}',
           );
@@ -73,16 +78,21 @@ class MSXHomeBannerController extends GetxController {
         newsList.clear();
       }
     } catch (e) {
+      performanceTask?.finish(outcome: 'error');
       debugPrint(
         '[MSXHomeBannerController] loadNewsData failed: ${e.runtimeType}',
       );
     } finally {
+      performanceTask?.finish();
       isLoading.value = false;
       update();
     }
   }
 
   Future<void> refreshNewsData() async {
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('home_banner');
     try {
       // 获取最新活动数据 (actType: 0)
       List<MSXHomeBannerModel>? bannerList = await _bannerFetcher(
@@ -102,6 +112,7 @@ class MSXHomeBannerController extends GetxController {
           update();
           _oldListData = bannerList;
         } catch (e) {
+          performanceTask?.finish(outcome: 'error');
           debugPrint(
             '[MSXHomeBannerController] parse refreshNewsData failed: ${e.runtimeType}',
           );
@@ -112,9 +123,12 @@ class MSXHomeBannerController extends GetxController {
         update();
       }
     } catch (e) {
+      performanceTask?.finish(outcome: 'error');
       debugPrint(
         '[MSXHomeBannerController] refreshNewsData failed: ${e.runtimeType}',
       );
+    } finally {
+      performanceTask?.finish();
     }
   }
 

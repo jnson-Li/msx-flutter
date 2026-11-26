@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 
@@ -120,6 +121,9 @@ class MSXHomeBalanceCardController extends GetxController {
     }
     final requestId = ++_balanceRequestId;
     balanceFailed.value = false;
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('home_balance');
     try {
       final result = await _balanceFetcher(quoteCurrency: coinConvert, type: 1);
       if (isClosed || session != MSXUserInfoCase().sessionGeneration ||
@@ -137,10 +141,13 @@ class MSXHomeBalanceCardController extends GetxController {
       _applyBalanceResult(result!);
       hasBalanceData.value = true;
     } catch (error) {
+      performanceTask?.finish(outcome: 'error');
       if (!isClosed && session == MSXUserInfoCase().sessionGeneration &&
           requestId == _balanceRequestId) {
         balanceFailed.value = true;
       }
+    } finally {
+      performanceTask?.finish();
     }
   }
 

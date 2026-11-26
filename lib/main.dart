@@ -1,3 +1,6 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
+import 'package:msx/msx_performance/msx_sentry_error_monitor.dart';
+import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_performance/msx_page_performance.dart';
 import 'package:msx/msx_performance/msx_firebase_trace_context.dart';
 import 'dart:async';
@@ -55,6 +58,7 @@ import 'package:msx/msx_upgrade/msx_app_info_utils.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
 import 'package:msx/msx_common/msx_app_lifecycle_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_native_sp_migrate.dart';
@@ -123,6 +127,22 @@ void main() async {
     return;
   }
 
+  // 性能与异常均在采集时读取 UID 快照，不向全局 Sentry scope 写入账号。
+  MSXSentryHomePerformance.instance.userIdProvider = () {
+    final manager = MSXUserInfoManager();
+    return manager.isLogin() ? manager.userId : null;
+  };
+  await MSXSentryHomePerformance.initialize();
+  MSXSentryErrorMonitor.instance.userIdProvider =
+      MSXSentryHomePerformance.instance.userIdProvider;
+  // 使用路由静态模板，排除地址参数、查询串和业务对象 ID。
+  MSXSentryErrorMonitor.instance.pagePathProvider = () {
+    final matches = routers.routerDelegate.currentConfiguration;
+    return MSXSentryHomePerformance.pagePathForRoute(
+        matches.isEmpty ? '/startup' : matches.fullpath,
+        mainRoute: MSXRouterManifest.mainPage);
+  };
+
   // 多线程 池管理
   // // VS Code Debug 下多个 isolate 会被 Dart 调试器分别暂停在 ENTRY，
   // // 导致启动时必须逐个点击继续。Debug 使用单 worker，Release 保持并发池。
@@ -164,6 +184,7 @@ void main() async {
       return true;
     }
   };
+  MSXSentryErrorMonitor.instance.installHandlers();
 
   hostAppRepository = MSXHostAppRepository();
   final appInfo = await MSXAppInfoUtils().getAppInfo();

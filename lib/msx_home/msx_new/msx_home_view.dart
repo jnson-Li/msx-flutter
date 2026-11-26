@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:msx/msx_Routers.dart';
@@ -329,6 +330,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                       enablePullDown: true,
                       enablePullUp: false,
                       onRefresh: () async {
+                      MSXSentryHomePerformance.instance.reload();
                         try {
                           await controller.refreshAllCardsData(context).timeout(
                                 const Duration(seconds: 8),

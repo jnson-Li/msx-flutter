@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
@@ -471,6 +472,9 @@ class MSXHomeCardController extends GetxController {
       return;
     }
 
+    // 覆盖请求返回后的模型应用，再由首页观察器等待绘制帧。
+    final performanceTask =
+        MSXSentryHomePerformance.instance.beginData('home_cards');
     _isLoading.value = true;
 
     // 声明存储服务变量
@@ -518,6 +522,7 @@ class MSXHomeCardController extends GetxController {
       // 更新可见卡片列表
       _updateVisibleCards();
     } finally {
+      performanceTask?.finish();
       _isLoading.value = false;
     }
   }

@@ -1,0 +1,6 @@
+{
+  "SENTRY_DSN": "",
+  "SENTRY_ENVIRONMENT": "qa",
+  "SENTRY_RELEASE": "msx@1.10.2+1",
+  "SENTRY_TRACES_SAMPLE_RATE": "1.0"
+}
