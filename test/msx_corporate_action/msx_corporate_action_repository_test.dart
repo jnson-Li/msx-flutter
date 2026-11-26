@@ -456,16 +456,37 @@ void main() {
       final item = _item(_json(
         type: 'DIVIDEND',
         statusUser: 'COMPLETED',
-        extra: {'netAmountUsdt': '175', 'updatedAt': updated},
+        extra: {
+          'netAmountUsdt': '175',
+          'updatedAt': updated,
+          'taxRate': '0.3'
+        },
       ));
       expect(item.status, MSXCorporateActionStatus.completed);
       expect(item.actualPayout, '175');
       expect(item.actualPayoutCurrency, 'USDT');
       expect(item.endDate, '2026-10-15');
-      // 列表接口没有税率，已完成派息固定展示 30% 预扣税说明
+      // 预扣税百分比读取接口 taxRate（0.3 → 30）
       expect(item.withholdingTaxPercent, '30');
       expect(item.expectedPayout, isNull);
       expect(item.snapshotShares, isNull);
+    });
+
+    test('已完成现金派息：税率按接口值换算，为空或 0 时不展示预扣税说明', () {
+      final rated = _item(_json(
+        type: 'DIVIDEND',
+        statusUser: 'COMPLETED',
+        extra: {'netAmountUsdt': '175', 'taxRate': '0.125'},
+      ));
+      expect(rated.withholdingTaxPercent, '12.5');
+      for (final rate in [null, '', '0', '0.0']) {
+        final item = _item(_json(
+          type: 'DIVIDEND',
+          statusUser: 'COMPLETED',
+          extra: {'netAmountUsdt': '175', 'taxRate': rate},
+        ));
+        expect(item.withholdingTaxPercent, isNull, reason: '$rate');
+      }
     });
 
     test('已完成合股：变动结果与碎股补偿', () {

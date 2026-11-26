@@ -22,6 +22,7 @@ class MSXCorporateActionApiRecord {
     this.qtyAfter,
     this.snapshotQty,
     this.dividendPerShare,
+    this.taxRate,
     this.netAmountUsdt,
     this.cashInLieuUsdt,
     this.updatedAt,
@@ -49,6 +50,9 @@ class MSXCorporateActionApiRecord {
   final String? qtyAfter;
   final String? snapshotQty;
   final String? dividendPerShare;
+
+  /// 派息预扣税率小数（0.3 表示 30%）；非派息为 null
+  final String? taxRate;
   final String? netAmountUsdt;
   final String? cashInLieuUsdt;
   final int? updatedAt;
@@ -78,6 +82,7 @@ class MSXCorporateActionApiRecord {
       qtyAfter: _text(json['qtyAfter']),
       snapshotQty: _text(json['snapshotQty']),
       dividendPerShare: _text(json['dividendPerShare']),
+      taxRate: _text(json['taxRate']),
       netAmountUsdt: _text(json['netAmountUsdt']),
       cashInLieuUsdt: _text(json['cashInLieuUsdt']),
       updatedAt: _millis(json['updatedAt']),
@@ -144,9 +149,6 @@ class MSXCorporateActionApiRecord {
     final endText = sameDay ? _easternClock(end) : easternDateTime(end);
     return '$startText - $endText';
   }
-
-  /// 已完成派息卡片的预扣税百分比（列表接口暂无税率，固定 30）
-  static const listWithholdingTaxPercent = '30';
 
   /// 预扣税比例的整数百分比文本：接口 `taxRate` 为小数（0.3 表示 30%），
   /// 用 Decimal 精确乘 100，不经过浮点；非法、负数或为 0 时返回 null（不展示扣税行）。
@@ -249,10 +251,10 @@ class MSXCorporateActionApiRecord {
           : null,
       actualPayout: isCompleted && isDividend ? netAmountUsdt : null,
       actualPayoutCurrency: isCompleted && isDividend ? 'USDT' : null,
-      // C-1 列表不返回 taxRate，已完成派息的「已扣 30% 预扣税」说明按产品确认写死；
-      // 后端在列表补充税率字段后，改为读取接口值（详情页已读取 C-2 的 taxRate）
+      // 已完成派息的「已扣 xx% 预扣税」说明读取接口 taxRate；
+      // taxRate 为空、非法或 0 时为 null，卡片不展示该文案
       withholdingTaxPercent:
-          isCompleted && isDividend ? listWithholdingTaxPercent : null,
+          isCompleted && isDividend ? taxPercentText(taxRate) : null,
       cancelReason: status == MSXCorporateActionStatus.cancelled
           ? MSXCorporateActionCancelReason.upstreamCancelled
           : null,
