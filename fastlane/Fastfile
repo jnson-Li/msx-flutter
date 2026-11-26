@@ -9,6 +9,7 @@ require "yaml"
 require "open3"
 require_relative "devtool_config"
 require_relative "diagnostic_archive_build"
+require_relative "sentry_build_config"
 require_relative "android_store_artifacts"
 require_relative "ios_store_artifacts"
 require_relative "../scripts/testflight_changelog_formatter"
@@ -129,6 +130,7 @@ def fvm_flutter_build(args, signing_mode: nil)
 end
 
 def run_flutter_build(args)
+  args = MSXSentryBuildConfig.flutter(args, root: PROJECT_ROOT)
   key = MSXDiagnosticArchiveBuild.ci_key
   if key
     return MSXDiagnosticArchiveBuild.flutter(
@@ -168,6 +170,7 @@ def run_flutter_build(args)
 end
 
 def android_flutter_build(args)
+  args = MSXSentryBuildConfig.flutter(args, root: PROJECT_ROOT)
   key = MSXDiagnosticArchiveBuild.ci_key
   return fvm_flutter(MSXDiagnosticArchiveBuild.without_key(args)) unless key
 
@@ -177,6 +180,7 @@ def android_flutter_build(args)
 end
 
 def android_gradle_build(args)
+  args = MSXSentryBuildConfig.gradle(args, root: PROJECT_ROOT)
   key = MSXDiagnosticArchiveBuild.ci_key
   unless key
     args = MSXDiagnosticArchiveBuild.without_key(args, gradle: true)

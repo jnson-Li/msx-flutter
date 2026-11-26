@@ -122,21 +122,50 @@ def fixture_build
   FileUtils.mkdir_p(mapping)
   File.write(File.join(mapping, 'mapping.txt'), 'fixture mapping')
 end
+# 保留真实 Sentry 参数注入，确认命名测试使用的临时项目与正式构建输入一致。
+def verify_sentry_build(args, gradle: false)
+  defines = if gradle
+    encoded = args.find { |arg| arg.start_with?('-Pdart-defines=') }
+    raise 'Missing Gradle defines' unless encoded
+    encoded.delete_prefix('-Pdart-defines=').split(',').map { |value| Base64.strict_decode64(value) }
+  else
+    args.filter_map { |arg| arg.delete_prefix('--dart-define=') if arg.start_with?('--dart-define=') }
+  end
+  environment = {'test' => 'qa', 'pre' => 'preproduction', 'prd' => 'production'}.fetch($options[:netenv])
+  version = $options[:build_name] || '3.2.1'
+  expected = [
+    'SENTRY_DSN=https://public@example.invalid/1',
+    "SENTRY_ENVIRONMENT=#{environment}",
+    "SENTRY_RELEASE=msx@#{version}+1800000000",
+    'SENTRY_TRACES_SAMPLE_RATE=1.0'
+  ]
+  raise 'Missing Sentry build defines' unless (expected - defines).empty?
+end
 def fvm_flutter(args)
   return unless args.first == 'build'
+  verify_sentry_build(args)
   if $options[:netenv] == 'prd'
     expected = $options[:build_name] || '3.2.1'
     raise 'Build version mismatch' unless args.include?("--build-name=#{expected}") && ENV['ORG_GRADLE_PROJECT_build-name'] == expected
   end
   fixture_build
 end
-def sh(*); fixture_build; end
+def sh(*args)
+  verify_sentry_build(args, gradle: true)
+  fixture_build
+end
 $options = JSON.parse(ARGV[1], symbolize_names: true)
 Dir.mktmpdir('android-lane-delivery-') do |root|
   Object.send(:remove_const, :PROJECT_ROOT)
   Object.const_set(:PROJECT_ROOT, root)
   FileUtils.mkdir_p(File.join(root, 'android'))
   File.write(File.join(root, 'android/config.gradle'), "ext { android = [versionName : '3.2.1'] }")
+  # 真实 lane 也会读取 Flutter 版本及 Sentry 配置；仅补齐夹具，不跳过生产校验。
+  File.write(File.join(root, 'pubspec.yaml'), "name: fixture\nversion: 3.2.1+56\n")
+  FileUtils.mkdir_p(File.join(root, 'config'))
+  sentry_config = JSON.parse(File.read(File.join(ARGV[0], 'config/sentry.build.json')))
+  sentry_config['SENTRY_DSN'] = 'https://public@example.invalid/1'
+  File.write(File.join(root, 'config/sentry.build.json'), JSON.generate(sentry_config))
   $lanes.fetch('android').call($options.merge(build_number: '1800000000'))
   paths = Dir.glob(File.join(root, '**/MSXPro*')).select { |p| File.file?(p) }
   raise 'Expected one delivery file' unless paths.length == 1
@@ -180,6 +209,9 @@ end
           'CI': ci ? 'true' : '',
           'GITLAB_CI': ci ? 'true' : '',
           'CI_COMMIT_REF_PROTECTED': 'true',
+          'SENTRY_DSN': 'https://public@example.invalid/1',
+          'SENTRY_ENABLED': 'true',
+          'SENTRY_TRACES_SAMPLE_RATE': '1',
           'USER_BEHAVIOR_LOG_AES_KEY': List.filled(64, 'a').join(),
         });
         expect(result.exitCode, 0, reason: '${result.stderr}');
