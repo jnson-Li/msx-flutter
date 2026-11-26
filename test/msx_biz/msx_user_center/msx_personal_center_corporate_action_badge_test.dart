@@ -171,13 +171,13 @@ void main() {
     expect(badge, findsOneWidget);
     // 角标在公司行动入口内，而不是别的入口
     expect(find.descendant(of: entry, matching: badge), findsOneWidget);
-    // 是橙色小圆点：圆形、8x8、颜色取项目的橙色警示色
+    // 是红色小圆点：圆形、6x6、颜色取 text/error
     final box = tester.widget<Container>(badge);
     final decoration = box.decoration as BoxDecoration;
     expect(decoration.shape, BoxShape.circle);
-    expect(tester.getSize(badge), const Size(8, 8));
+    expect(tester.getSize(badge), const Size(6, 6));
     final colors = tester.element(entry).cvColors();
-    expect(decoration.color, colors.textWarning);
+    expect(decoration.color, colors.textError);
     // 圆点在图标右上角：位于入口图标的右侧、上方
     final icon = find.descendant(of: entry, matching: find.byType(Stack)).first;
     final iconRect = tester.getRect(icon);
@@ -187,7 +187,7 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    testWidgets('${dark ? '暗色' : '亮色'}模式：角标描边取页面背景色，暗色下没有白边', (tester) async {
+    testWidgets('${dark ? '暗色' : '亮色'}模式：角标为无描边红点', (tester) async {
       login();
       final repository = _FakeSummaryRepository(
           summary: const MSXCorporateActionSummary(hasOngoing: true));
@@ -197,17 +197,10 @@ void main() {
 
       final decoration =
           tester.widget<Container>(badge).decoration as BoxDecoration;
-      final border = decoration.border! as Border;
       final colors = tester.element(entry).cvColors();
-      // 描边和页面背景同色，圆点才能和背景「抠开」
-      expect(border.top.color, colors.bgFirst);
-      expect(border.top.width, 1.5);
-      // 圆点本身仍是橙色
-      expect(decoration.color, colors.textWarning);
-      if (dark) {
-        // 暗色背景下描边不能是白色，否则圆点外会露出一圈白边
-        expect(border.top.color, isNot(const Color(0xFFFFFFFF)));
-      }
+      // UI 稿：无描边，圆点本身为 text/error 红色
+      expect(decoration.border, isNull);
+      expect(decoration.color, colors.textError);
     });
   }
 

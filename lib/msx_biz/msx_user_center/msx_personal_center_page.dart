@@ -1038,28 +1038,23 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                   );
                 }),
               // 公司行动入口角标：已登录且 C-3 返回 hasOngoing 为 true 时，
-              // 在图标右上角展示橙色小圆点；退出登录或请求前不展示
+              // 在图标右上角展示红色小圆点（UI 稿：6x6、无描边、text/error 色）；
+              // 退出登录或请求前不展示
               if (isCompanyAction)
                 ValueListenableBuilder<bool>(
                   valueListenable: _corporateActionBadge,
                   builder: (context, show, _) {
                     if (!show) return const SizedBox.shrink();
                     return Positioned(
-                      top: -2,
-                      right: -2,
+                      top: -3,
+                      right: -3,
                       child: Container(
                         key: const ValueKey('personal_center_company_action_badge'),
-                        width: 8,
-                        height: 8,
+                        width: 6,
+                        height: 6,
                         decoration: BoxDecoration(
-                          color: context.cvColors().textWarning,
+                          color: context.cvColors().textError,
                           shape: BoxShape.circle,
-                          // 描边取页面背景色，让圆点在亮色、暗色下都和背景「抠开」；
-                          // 写死白色会在暗色背景上露出一圈白边
-                          border: Border.all(
-                            color: context.cvColors().bgFirst,
-                            width: 1.5,
-                          ),
                         ),
                       ),
                     );
