@@ -24,6 +24,7 @@ class _FakeRequest implements MSXRequest {
     bool showNetError = false,
     bool isBehaviorTracker = false,
     dynamic Function(Response<dynamic>)? responseDecoder,
+    ResponseType? responseType,
   }) async {
     this.path = path;
     query = queryParameters;

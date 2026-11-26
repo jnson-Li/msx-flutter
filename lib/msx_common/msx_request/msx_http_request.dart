@@ -476,6 +476,7 @@ class MSXRequest {
     bool showNetError = false,
     bool isBehaviorTracker = false,
     dynamic Function(Response<dynamic>)? responseDecoder,
+    ResponseType? responseType,
   }) async {
     if (showNetError) {
       checkNetWork();
@@ -486,7 +487,11 @@ class MSXRequest {
       final tracedResponse = await _withBusinessTrace(
         (extra) => _dio.get(url,
             data: data,
-            options: Options(extra: extra, headers: headers),
+            options: Options(
+              extra: extra,
+              headers: headers,
+              responseType: responseType,
+            ),
             queryParameters: queryParameters,
             cancelToken: cancelToken),
         (response) {

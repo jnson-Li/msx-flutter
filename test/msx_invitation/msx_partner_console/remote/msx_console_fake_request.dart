@@ -59,6 +59,7 @@ class FakeConsoleRequest implements MSXRequest {
     bool showNetError = false,
     bool isBehaviorTracker = false,
     dynamic Function(Response<dynamic>)? responseDecoder,
+    ResponseType? responseType,
   }) =>
       _respond('GET', path, queryParameters, data, apiErrorHandler);
 

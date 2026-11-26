@@ -59,6 +59,37 @@ void main() {
   // 失败分支会进入通用错误处理，需要 Flutter binding。
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('GET 默认按 JSON 解包，显式 plain 将响应原文交给解码器', () async {
+    const body = '{"code":200,"data":{"amount":123456789.123456789}}';
+    final adapter = _BytesAdapter(utf8.encode(body), headers: _jsonHeaders);
+    final request = _request(adapter);
+
+    final decoded = await request.get(path: _path);
+    expect(adapter.lastOptions?.responseType, ResponseType.json);
+    expect(decoded, isA<Map<String, dynamic>>());
+
+    final raw = await request.get(
+      path: _path,
+      responseType: ResponseType.plain,
+      responseDecoder: (response) => response.data,
+    );
+    expect(adapter.lastOptions?.responseType, ResponseType.plain);
+    expect(raw, body);
+  });
+
+  test('GET 自定义解码失败时保留原始异常', () async {
+    final adapter = _BytesAdapter(utf8.encode('{}'), headers: _jsonHeaders);
+    const error = FormatException('invalid response');
+
+    final result = _request(adapter).get(
+      path: _path,
+      responseType: ResponseType.plain,
+      responseDecoder: (_) => throw error,
+    );
+
+    await expectLater(result, throwsA(same(error)));
+  });
+
   test('文件下载请求显式使用 Excel 的 Accept，而不是 application/json', () async {
     final adapter = _BytesAdapter(_xlsx, headers: _excelHeaders);
 

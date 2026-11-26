@@ -39,6 +39,7 @@ class _WithoutBehaviorStorage extends MSXRequest {
     bool showNetError = false,
     bool isBehaviorTracker = false,
     dynamic Function(Response<dynamic>)? responseDecoder,
+    ResponseType? responseType,
   }) {
     onGet?.call(path, topDomain);
     return super.get(
@@ -52,6 +53,7 @@ class _WithoutBehaviorStorage extends MSXRequest {
         showNetError: showNetError,
         isBehaviorTracker: false,
         responseDecoder: responseDecoder,
+        responseType: responseType,
       );
   }
 }
