@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_pnl_price_preference.dart';
 import 'dart:math';
 
@@ -1158,6 +1159,19 @@ class MSXKlineDataRepository
   // k线数据处理
   void _processingKlineData(List<KLineEntity> data, String symbol,
       {String? contextKey}) async {
+    return await MSXSentryHomePerformance.observePageData('kline_indicators',
+        () => _sentryProcessingKlineData(data, symbol, contextKey: contextKey),
+        pages: {
+          '/k-line-main',
+          '/stock-k-line',
+          '/on-chain-k-line',
+          '/k-line-fullscreen'
+        },
+        once: true);
+  }
+
+  Future<void> _sentryProcessingKlineData(List<KLineEntity> data, String symbol,
+      {String? contextKey}) async {
     // 指标计算会跨过 await。期间如果价格基准已经切走，这次结果属于上一套价格。
     final generation = _displayedBars.capture();
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
@@ -1165,15 +1179,16 @@ class MSXKlineDataRepository
     var secondaryChartStyle = SecondaryChartStyle();
     mainChartStyle = MSXKlineIndicatorSettingsUtils.initMainChartStyle(
         mainChartStyle, params.ma, params.ema, params.boll, params.sar);
-    secondaryChartStyle = MSXKlineIndicatorSettingsUtils.initSecondaryChartStyle(
-        secondaryChartStyle,
-        params.macd,
-        params.kdj,
-        params.rsi,
-        params.wr,
-        params.obv,
-        params.stochRSI);
-    DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
+    secondaryChartStyle =
+        MSXKlineIndicatorSettingsUtils.initSecondaryChartStyle(
+            secondaryChartStyle,
+            params.macd,
+            params.kdj,
+            params.rsi,
+            params.wr,
+            params.obv,
+            params.stochRSI);
+    await DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
       (value) {
         if (!_displayedBars.accepts(generation)) {
           return;

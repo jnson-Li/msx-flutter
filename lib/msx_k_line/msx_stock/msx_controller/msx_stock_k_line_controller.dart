@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 
 import 'dart:async';
 
@@ -288,21 +289,35 @@ class MSXStockKLineController extends GetxController
 
   // K 线数据处理：仅允许最新市场上下文的异步计算结果更新图表。
   void _processingKlineData(List<KLineEntity> data, String contextKey) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'kline_indicators', () => _sentryProcessingKlineData(data, contextKey),
+        pages: {
+          '/k-line-main',
+          '/stock-k-line',
+          '/on-chain-k-line',
+          '/k-line-fullscreen'
+        },
+        once: true);
+  }
+
+  Future<void> _sentryProcessingKlineData(
+      List<KLineEntity> data, String contextKey) async {
     final processingVersion = ++_klineProcessingVersion;
     final params = await MSXKlineIndicatorPrefs.getAwaitIndicatorSP();
     var mainChartStyle = MainChartStyle();
     var secondaryChartStyle = SecondaryChartStyle();
     mainChartStyle = MSXKlineIndicatorSettingsUtils.initMainChartStyle(
         mainChartStyle, params.ma, params.ema, params.boll, params.sar);
-    secondaryChartStyle = MSXKlineIndicatorSettingsUtils.initSecondaryChartStyle(
-        secondaryChartStyle,
-        params.macd,
-        params.kdj,
-        params.rsi,
-        params.wr,
-        params.obv,
-        params.stochRSI);
-    DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
+    secondaryChartStyle =
+        MSXKlineIndicatorSettingsUtils.initSecondaryChartStyle(
+            secondaryChartStyle,
+            params.macd,
+            params.kdj,
+            params.rsi,
+            params.wr,
+            params.obv,
+            params.stochRSI);
+    await DataUtil.resolveData(data, mainChartStyle, secondaryChartStyle).then(
       (value) {
         if (processingVersion != _klineProcessingVersion) {
           return;

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -535,6 +536,16 @@ class MSXSpotQuotaListController extends GetxController {
 
   /// 刷新数据
   Future<void> refreshData(
+      {bool forceRefresh = false, bool isRefreshMarketConfig = false}) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'market_crypto_spot',
+        () => _sentryRefreshData(
+            forceRefresh: forceRefresh,
+            isRefreshMarketConfig: isRefreshMarketConfig),
+        pages: {'/main/market'});
+  }
+
+  Future<void> _sentryRefreshData(
       {bool forceRefresh = false, bool isRefreshMarketConfig = false}) async {
     if (isRefreshing.value && !forceRefresh) {
       return;

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -95,6 +96,15 @@ class MSXRwaFuturesQuotaListController extends GetxController {
   /// 重新读取当前板块行情，只有最新且仍存活的列表请求可以发布结果。
   /// 区分成功、失败与取消；业务 Controller 不持有 Widget 的刷新资源。
   Future<MSXRwaFuturesRefreshResult> refreshData({
+    bool force = false,
+    bool notifyPeers = false,
+  }) async {
+    return await MSXSentryHomePerformance.observePageData('market_rwa_futures',
+        () => _sentryRefreshData(force: force, notifyPeers: notifyPeers),
+        pages: {'/main/market'});
+  }
+
+  Future<MSXRwaFuturesRefreshResult> _sentryRefreshData({
     bool force = false,
     bool notifyPeers = false,
   }) async {

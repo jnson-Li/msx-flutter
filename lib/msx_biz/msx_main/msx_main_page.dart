@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_pages.dart';
 import 'package:msx/msx_performance/msx_sentry_home_observer.dart';
 import 'package:msx/msx_performance/msx_page_load_observer.dart';
 import 'dart:async';
@@ -328,11 +329,16 @@ class MSXHomeViewState extends State<MSXMainPage>
                         ),
                       ].asMap().entries.map((entry) {
                         return MSXPageFirstFrame(
-                          page: '/main/${kMSXMainTabResourcePages[entry.key].apiValue}',
-                          active: _pageIndex == entry.key && _isMainRouteVisible,
-                          child: entry.key == 0
+                          page:
+                              '/main/${kMSXMainTabResourcePages[entry.key].apiValue}',
+                          active:
+                              _pageIndex == entry.key && _isMainRouteVisible,
+                          // 首页、行情和交易分别计时，仅采集当前可见 Tab。
+                          child: entry.key <= 2
                               ? MSXSentryHomeObserver(
-                                  active: _pageIndex == 0 && _isMainRouteVisible,
+                                  active: _pageIndex == entry.key &&
+                                      _isMainRouteVisible,
+                                  performance: MSXSentryPages.tabs[entry.key],
                                   identityChanges: _sentryIdentityChanges,
                                   child: entry.value,
                                 )
@@ -377,6 +383,14 @@ class MSXHomeViewState extends State<MSXMainPage>
     // 底部tab点击埋点
     _trackBottomTabClick(i);
 
+    // 先开启监控，再发布 Tab 事件，覆盖保活页面在下一帧之前发起的刷新。
+    if (_isMainRouteVisible && i <= 2) {
+      if (_pageIndex == i) {
+        MSXSentryPages.tabs[i].reload();
+      } else {
+        MSXSentryPages.tabs[i].prepare();
+      }
+    }
     kGlobalRef.read(appNavIndexProvider.notifier).update((state) => i);
     setState(() {
       _pageIndex = i;

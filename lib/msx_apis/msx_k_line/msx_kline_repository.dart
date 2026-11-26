@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_spot_k_line_repository.dart';
 import 'package:msx/msx_apis/web_socket/futures_web_socket_manager.dart';
@@ -86,23 +87,35 @@ abstract class MSXKlineRepository {
   void _getData({required String symbol, required String interval}) {
     final token = _klineRequestToken;
     int timezone = timeZoneSettingController.timezone;
-    _getKline(symbol: symbol, interval: interval, timezone: timezone).then((value) {
-      // 价格基准或交易对已经换过，这份回包属于上一次订阅。
-      if (token != _klineRequestToken) {
-        return;
-      }
-      if (value != null) {
-        _receiveNewDatas(value, symbol: symbol, interval: interval, timezone: timezone);
-        _addFollow(symbol: symbol, interval: interval, timezone: timezone);
-      } else {
-        delegate?.loadKlineDatasFailure();
-      }
-    }).onError((error, stackTrace) {
-      if (token != _klineRequestToken) {
-        return;
-      }
-      delegate?.loadKlineDatasFailure();
-    });
+    MSXSentryHomePerformance.observePageData(
+        'kline_snapshot',
+        () => _getKline(symbol: symbol, interval: interval, timezone: timezone)
+                .then((value) {
+              // 价格基准或交易对已经换过，这份回包属于上一次订阅。
+              if (token != _klineRequestToken) {
+                return;
+              }
+              if (value != null) {
+                _receiveNewDatas(value,
+                    symbol: symbol, interval: interval, timezone: timezone);
+                _addFollow(
+                    symbol: symbol, interval: interval, timezone: timezone);
+              } else {
+                delegate?.loadKlineDatasFailure();
+              }
+            }).onError((error, stackTrace) {
+              if (token != _klineRequestToken) {
+                return;
+              }
+              delegate?.loadKlineDatasFailure();
+            }),
+        pages: {
+          '/k-line-main',
+          '/stock-k-line',
+          '/on-chain-k-line',
+          '/k-line-fullscreen',
+          '/main/trade'
+        });
   }
 
   /// 请求 k 线数据

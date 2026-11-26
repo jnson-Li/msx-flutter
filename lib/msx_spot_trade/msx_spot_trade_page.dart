@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'package:msx/msx_widgets/msx_duo_trade_layout.dart';
 import 'package:msx/msx_widgets/msx_duo_layout.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
@@ -1709,6 +1710,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   final _rwaInitialLoad = MSXRwaSpotInitialLoad();
 
   Future<void> _loadRwaMarket({bool forceRefresh = false}) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'loadRwaMarket', () => _sentryLoadRwaMarket(forceRefresh: forceRefresh),
+        pages: {'/main/trade'});
+  }
+
+  Future<void> _sentryLoadRwaMarket({bool forceRefresh = false}) async {
     var requestId = _symbolRequestId;
     var forceGetPrecision = false;
     // 配置和行情分两阶段。重试共享配置请求，用户主动切币后放弃本轮结果。
@@ -1751,6 +1758,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   //从sp中获取用户上次存储的市场
   Future<void> _getSPMarket() async {
+    return await MSXSentryHomePerformance.observePageData(
+        'getSPMarket', () => _sentryGetSPMarket(),
+        pages: {'/main/trade'});
+  }
+
+  Future<void> _sentryGetSPMarket() async {
     if (_isBindingDefaultMarket) {
       return;
     }
@@ -1820,6 +1833,15 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
 
   // 配置、标题和订阅使用同一个解析结果；请求序号阻止旧币对覆盖新选择。
   Future<void> _getShowMarketConfig(String symbol, bool forceGetPrecision,
+      {bool isRefresh = false, bool deferMarketData = false}) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'getShowMarketConfig',
+        () => _sentryGetShowMarketConfig(symbol, forceGetPrecision,
+            isRefresh: isRefresh, deferMarketData: deferMarketData),
+        pages: {'/main/trade'});
+  }
+
+  Future<void> _sentryGetShowMarketConfig(String symbol, bool forceGetPrecision,
       {bool isRefresh = false, bool deferMarketData = false}) async {
     final requestId = ++_symbolRequestId;
     _requestedSymbol = symbol;
@@ -2259,6 +2281,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
   /// 普通轮询更新资产快照；修改成本后仅替换目标币种的持仓字段。
   /// 请求代次与登录会话共同校验，防止旧轮询或上一账号的数据回写。
   Future<void> getSpotAssetList({String? holdingCurrency}) async {
+    return await MSXSentryHomePerformance.observePageData('getSpotAssetList',
+        () => _sentryGetSpotAssetList(holdingCurrency: holdingCurrency),
+        pages: {'/main/trade'});
+  }
+
+  Future<void> _sentryGetSpotAssetList({String? holdingCurrency}) async {
     final generation = ++_spotAssetGeneration;
     final session = MSXUserInfoManager().getUserInfo()?.token;
     try {

@@ -1,3 +1,5 @@
+import 'package:msx/msx_performance/msx_sentry_route_page.dart';
+import 'package:msx/msx_performance/msx_sentry_home_observer.dart';
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_performance/msx_page_load_observer.dart';
 import 'package:msx/msx_biz/msx_web_game/msx_web_game_page.dart';
@@ -737,6 +739,7 @@ final GoRouter routers = GoRouter(
   navigatorKey: Global.navigatorKey,
   observers: SANavigatorObserver.wrap([
     _navigatorObserver,
+    MSXSentryHomeObserver.routes,
     _pageLoadObserver,
     defaultLifecycleObserver,
     dialogObserver,
@@ -853,39 +856,55 @@ final GoRouter routers = GoRouter(
     GoRoute(
       path: MSXRouterManifest.onChainKLinePath,
       builder: (context, state) {
-        return MSXOnChainKlineOrientationPage(
-          symbol: state.queryParams['symbol'] ?? '',
-          chain: state.queryParams['chain'] ?? '',
-          address: state.queryParams['address'] ?? '',
-          enterFrom: state.queryParams['enterFrom'] ?? '',
+        return MSXSentryRoutePage(
+          path: MSXRouterManifest.onChainKLinePath,
+          name: '链上K线详情',
+          child: MSXOnChainKlineOrientationPage(
+            symbol: state.queryParams['symbol'] ?? '',
+            chain: state.queryParams['chain'] ?? '',
+            address: state.queryParams['address'] ?? '',
+            enterFrom: state.queryParams['enterFrom'] ?? '',
+          ),
         );
       },
     ),
     GoRoute(
       path: MSXRouterManifest.kLineMainPath,
       builder: (context, state) {
-        return MSXKlineOrientationPage(
-          marketType: state.queryParams['marketType'] ?? '1',
-          symbol: state.queryParams['symbol'] ?? 'btc_usdt',
-          initPrice: state.queryParams['initPrice'] ?? '--',
-          enterFrom: state.queryParams['enterFrom'] ?? '',
+        return MSXSentryRoutePage(
+          path: MSXRouterManifest.kLineMainPath,
+          name: 'K线详情',
+          child: MSXKlineOrientationPage(
+            marketType: state.queryParams['marketType'] ?? '1',
+            symbol: state.queryParams['symbol'] ?? 'btc_usdt',
+            initPrice: state.queryParams['initPrice'] ?? '--',
+            enterFrom: state.queryParams['enterFrom'] ?? '',
+          ),
         );
       },
     ),
     GoRoute(
       path: MSXRouterManifest.stockKLinePath,
       builder: (context, state) {
-        return MSXStockKlineOrientationPage(
-          symbol: state.queryParams['symbol'] ?? 'apple_usdt',
+        return MSXSentryRoutePage(
+          path: MSXRouterManifest.stockKLinePath,
+          name: '股票K线详情',
+          child: MSXStockKlineOrientationPage(
+            symbol: state.queryParams['symbol'] ?? 'apple_usdt',
+          ),
         );
       },
     ),
     GoRoute(
       path: MSXRouterManifest.kLineFullscreenPath,
       builder: (context, state) {
-        return MSXKLineFullscreenPage(
-          marketType: state.queryParams['marketType'] ?? '1',
-          symbol: state.queryParams['symbol'] ?? 'btc_usdt',
+        return MSXSentryRoutePage(
+          path: MSXRouterManifest.kLineFullscreenPath,
+          name: '全屏K线',
+          child: MSXKLineFullscreenPage(
+            marketType: state.queryParams['marketType'] ?? '1',
+            symbol: state.queryParams['symbol'] ?? 'btc_usdt',
+          ),
         );
       },
     ),

@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 
 import 'package:msx/msx_apis/msx_config/msx_convert_repository.dart';
@@ -99,6 +100,13 @@ class MSXRwaSpotQuotaListController extends GetxController {
 
   /// 重新读取当前板块行情，并沿用表头已经选中的排序。
   Future<void> refreshData(
+      {bool force = false, bool notifyPeers = false}) async {
+    return await MSXSentryHomePerformance.observePageData('market_rwa_spot',
+        () => _sentryRefreshData(force: force, notifyPeers: notifyPeers),
+        pages: {'/main/market'});
+  }
+
+  Future<void> _sentryRefreshData(
       {bool force = false, bool notifyPeers = false}) async {
     if (isRefreshing && !force) {
       return;

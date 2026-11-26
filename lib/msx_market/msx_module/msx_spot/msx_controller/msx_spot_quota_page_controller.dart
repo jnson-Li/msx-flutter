@@ -1,3 +1,4 @@
+import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -87,6 +88,12 @@ class MSXSpotQuotaPageController extends GetxController
   }
 
   Future<void> loadInitialData(BuildContext context) async {
+    return await MSXSentryHomePerformance.observePageData(
+        'market_crypto_directory', () => _sentryLoadInitialData(context),
+        pages: {'/main/market'});
+  }
+
+  Future<void> _sentryLoadInitialData(BuildContext context) async {
     try {
       // Tab 文案依赖 context，在异步请求前生成，避免请求返回后使用失效的 context。
       final List<MSXQuotaItemModel> tabList = _quotaRepository.obtainQuotaTabList(
