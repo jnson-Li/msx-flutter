@@ -3418,6 +3418,7 @@ class MSX_JCHomeFuturesPageListState
                     await MSXMarketFuture.openSpotDrawer(
                   context: context,
                   initialMarketType: widget.coinType,
+                  useTradePairSheet: true,
                 );
                 if (result != null) {
                   _symbolChangeController.changeFuturesSymbol(

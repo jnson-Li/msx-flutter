@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_symbol_view.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_ranking_list_title_view.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_body_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
@@ -115,12 +116,68 @@ void main() {
           ));
           await tester.pumpAndSettle();
           final price = find.widgetWithText(AutoSizeText, '123,456.78');
+          final converted = find.text('\$123,456.78');
           expect(tester.getSize(price).width, greaterThan(50));
           expect(tester.getRect(price).right,
               lessThanOrEqualTo(width - right - 16));
+          expect(tester.getRect(price).right,
+              closeTo(tester.getRect(converted).right, 0.01),
+              reason: '$kind $width $right');
           expect(tester.takeException(), isNull, reason: '$kind $width $right');
         }
       }
+    }
+  });
+
+  testWidgets('首页 RWA 现货最新价与第二行价格和表头对齐', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final size in const [Size(466, 678), Size(951, 669)]) {
+      tester.view.physicalSize = size;
+      MSXJCScreenUtil.get();
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            padding: const EdgeInsets.only(right: 84),
+          ),
+          child: Scaffold(
+            body: MSXHomeBodyLayout(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: [
+                    MSXRankingListTitleView(),
+                    MSXRankingListSymbolView(
+                      symbolName: 'AAPL.M',
+                      baseCode: 'AAPL',
+                      quoteName: 'USDT',
+                      logoWidget: const SizedBox(width: 24),
+                      closePrice: '350.64',
+                      convertPrice: '\$350.07',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final latest = find.widgetWithText(AutoSizeText, '350.64');
+      final convert = find.text('\$350.07');
+      final heading = find.text('最新价');
+      expect(tester.getTopRight(latest).dx,
+          closeTo(tester.getTopRight(heading).dx, 0.01));
+      expect(tester.getTopRight(convert).dx,
+          closeTo(tester.getTopRight(heading).dx, 0.01));
+      expect(tester.getTopLeft(find.text('AAPL.M')).dx, 48);
+      expect(tester.takeException(), isNull);
     }
   });
 }

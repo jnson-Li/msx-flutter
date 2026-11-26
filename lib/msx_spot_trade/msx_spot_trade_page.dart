@@ -48,6 +48,7 @@ import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_mini_k_line_widget.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_market/msx_module/msx_spot/msx_ui/msx_spot_drawer_page.dart';
+import 'package:msx/msx_widgets/msx_dialogs/msx_trade_pair_sheet.dart';
 import 'package:msx/msx_notifications/msx_utils/msx_notification_popular_activity_utils.dart';
 import 'package:msx/msx_notifications/msx_widget/msx_notification_popular_activity_widget.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
@@ -634,20 +635,12 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
       await _spotMarketConfigRepository.ensureMarketConfigReady();
       if (!mounted) return;
     }
-    return showModalBottomSheet(
-        useSafeArea: true,
-        isScrollControlled: true,
-        isDismissible: true,
+    return showMSXTradePairSheet(
         context: context,
-        backgroundColor: context.cvColors().layerModel,
-        // 顶部左右圆角 12。不裁切时列表底色会把圆角盖成直角。
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height - 100),
         builder: (context) {
           return MSXSpotDrawer(
             product: widget.product,
+            showHeader: false,
             rwaSymbols: widget.product == MSXSpotProduct.rwa
                 ? _spotMarketConfigRepository.getAllMarketConfig() : const [],
             onRwaSymbolSelected: (symbol) {

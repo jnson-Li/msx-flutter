@@ -15,12 +15,13 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 class MSXSpotDrawer extends StatefulWidget {
   const MSXSpotDrawer({super.key, this.clickSymbolCallback,
       this.product = MSXSpotProduct.spot, this.rwaSymbols = const [],
-      this.onRwaSymbolSelected});
+      this.onRwaSymbolSelected, this.showHeader = true});
 
   final ValueChanged<Map<String, dynamic>>? clickSymbolCallback;
   final MSXSpotProduct product;
   final List<MSXSpotMarketConfig> rwaSymbols;
   final ValueChanged<String>? onRwaSymbolSelected;
+  final bool showHeader;
 
   /// RWA 使用自己的交易对缓存，搜索规则与现货抽屉保持一致。
   static List<MSXSpotMarketConfig> filterRwaSymbols(
@@ -76,7 +77,7 @@ class MSX_JuSpotDrawerState extends State<MSXSpotDrawer> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const MSXCommonDialogHeaderWidget(),
+          if (widget.showHeader) const MSXCommonDialogHeaderWidget(),
           _getInputWidget(context),
           Expanded(
             child: widget.product == MSXSpotProduct.rwa

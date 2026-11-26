@@ -17,9 +17,11 @@ class MSXFutureDrawer extends StatefulWidget {
   const MSXFutureDrawer({
     super.key,
     this.initialMarketType = MSXKlineMarketType.uType,
+    this.showHeader = true,
   });
 
   final MSXKlineMarketType initialMarketType;
+  final bool showHeader;
 
   @override
   State<MSXFutureDrawer> createState() => MSX_JuFutureDrawerState();
@@ -78,7 +80,7 @@ class MSX_JuFutureDrawerState extends State<MSXFutureDrawer> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const MSXCommonDialogHeaderWidget(),
+          if (widget.showHeader) const MSXCommonDialogHeaderWidget(),
           _getInputWidget(context),
           Expanded(
             child: IndexedStack(

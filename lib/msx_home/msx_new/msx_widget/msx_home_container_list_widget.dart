@@ -103,6 +103,7 @@ class MSX_HomeListViewState extends State<MSX_HomeListView> with AutomaticKeepAl
                     MSXHomeCardType.quickActions,
                     MSXHomeCardType.vajra,
                     MSXHomeCardType.unLoginGift,
+                    MSXHomeCardType.hotCoins,
                     MSXHomeCardType.news,
                     MSXHomeCardType.marketRanking,
                   ].contains(card.type),

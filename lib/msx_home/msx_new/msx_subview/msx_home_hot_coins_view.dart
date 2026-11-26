@@ -150,13 +150,14 @@ class MSXHomeHotCoinsViewState extends State<MSXHomeHotCoinsView> {
         child: InkWell(
           onTap: onTap,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(symbol,
                       style: context.cvColors().textFirst.s14W500.copyWith(height: 20 / 14)),
-                  const SizedBox(width: 4),
                   Text(
                     rate,
                     style: color.s12W400.copyWith(height: 16 / 12),

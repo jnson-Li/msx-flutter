@@ -105,8 +105,9 @@ class MSXRankingListSymbolView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // 名称最多占一半可用宽度，短名称按内容收缩，价格始终保留空间。
+                      // 短名称腾出的空间留在两列之间，最新价与第二行价格共用右边缘。
                       Flexible(child: _buildNameWidget(context)),
                       Expanded(child: _buildClosePrice(context)),
                     ],
