@@ -4,6 +4,7 @@ import 'package:msx/msx_Routers.dart';
 import 'package:msx/msx_apis/msx_host/msx_two_fa_result_obs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_provider.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_route_resume_gate.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_config_service.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_constant.dart';
@@ -61,6 +62,10 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
   final ScrollController _scrollController = ScrollController();
   double _appBarOpacity = 0.0;
 
+  /// 从个人中心返回时，页面可见发生在转场中途。刷新推迟到动画结束。
+  final MSXRouteResumeGate _resumeGate = MSXRouteResumeGate();
+  Animation<double>? _secondaryAnimation;
+
   @override
   void initState() {
     super.initState();
@@ -101,7 +106,14 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _secondaryAnimation = ModalRoute.of(context)?.secondaryAnimation;
+  }
+
+  @override
   void dispose() {
+    _resumeGate.cancel();
     // 页面销毁时上报停留时长
     _trackStayTime();
 
@@ -120,10 +132,22 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
 
   /// 统一的页面状态管理
   void _setPageState(bool visible, {String reason = ''}) {
+    // 可见性超过一半时转场往往还没结束，这时刷新资产和行情会把返回动画卡住。
+    if (visible &&
+        reason == 'visibility_change' &&
+        !msxPageRouteCoverIsClear(_secondaryAnimation)) {
+      _resumeGate.runWhenSettled(_secondaryAnimation, () {
+        if (!mounted || _isPageVisible) return;
+        _setPageState(true, reason: reason);
+      });
+      return;
+    }
+    _resumeGate.cancel();
     if (_isPageVisible != visible) {
       _isPageVisible = visible;
       _updateWebSocketPageState(visible);
       if (visible) {
+        _visibleTimestamp ??= DateTime.now().millisecondsSinceEpoch;
         //页面可见
         _smartRefreshData(reason: reason);
         onPageVisible();
@@ -228,18 +252,17 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
         onVisibilityChanged: (VisibilityInfo info) {
           // 当页面可见性变化时更新状态
           if (info.visibleFraction > 0.5) {
-            // 页面超过50%可见时认为可见
-            if (!_isPageVisible) {
-              // Tab 切换到当前页面，记录可见时间
-              _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
+            // 页面超过50%可见时认为可见。转场未结束时只登记一次，避免每帧重复登记。
+            if (!_isPageVisible && !_resumeGate.isWaiting) {
               _setPageState(true, reason: 'visibility_change');
             }
           } else {
-            // 页面不可见时
+            // 页面不可见时。还在等转场结束就离开，取消这次恢复。
             if (_isPageVisible) {
-              // Tab 切换离开当前页面，上报停留时长
               _trackStayTime();
               _setPageState(false, reason: 'visibility_change');
+            } else {
+              _resumeGate.cancel();
             }
           }
         },

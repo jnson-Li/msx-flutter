@@ -16,6 +16,7 @@ import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_rwa_home_ranking_data.dart';
 import 'package:msx/msx_home/msx_model/msx_favorite_item_order.dart';
+import 'package:msx/msx_home/msx_model/msx_latest_work_coalescer.dart';
 import 'package:msx/msx_home/msx_model/msx_home_model.dart';
 import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
@@ -150,6 +151,22 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   bool _notifiedSpotRankFailure = false;
   bool _notifiedFuturesRankFailure = false;
+
+  /// 离开首页时递增。已经发出的排序回来后不能再刷新界面。
+  int _sortEpoch = 0;
+
+  /// 当前是否正在订阅首页榜单。停止后的回包不能再排队排序。
+  bool _following = false;
+
+  /// 每次开始或停止订阅都换一代。上一代配置回包不能排序，也不能通知失败。
+  int _followGeneration = 0;
+
+  bool _acceptsFollowResult(int generation) {
+    return _following && generation == _followGeneration;
+  }
+
+  /// 配置回包和行情推送会连着触发排序，进行中的只补跑最新一次。
+  final MSXLatestWorkCoalescer _sortCoalescer = MSXLatestWorkCoalescer();
   bool _spotFavoritesDelivered = false;
   bool _futureFavoritesDelivered = false;
 
@@ -163,10 +180,18 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   final MSXTopMarketNewListener? delegate;
 
+  /// 测试注入排行配置请求。为空时仍请求首页配置接口。
+  final Future<MSXHomeTopConfig?> Function()? topConfigRequest;
+
+  /// 测试只走排行配置回包，不拉行情、不建立订阅。
+  final bool skipLiveFollowLoads;
+
   MSXTopMarketNewRepository({
     this.itemCount = 10,
     this.newestItemCount = 6,
     this.delegate,
+    this.topConfigRequest,
+    this.skipLiveFollowLoads = false,
     MSXQuotaRepo? quotaRepository,
     MSXFuturesQuotaRepo? futuresQuotaRepository,
   }) {
@@ -179,6 +204,12 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   }
 
   void startTopMarketFollow() {
+    _following = true;
+    _followGeneration++;
+    if (skipLiveFollowLoads) {
+      _getTopConfig();
+      return;
+    }
     _traceStartMs = DateTime.now().millisecondsSinceEpoch;
     // marketConfig 返回/更新时，主动触发一次刷新（首次安装时“自选”依赖 marketConfig，可能出现一直 Shimmer）
     _spotMarketConfigListener ??= () {
@@ -186,7 +217,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       _marketConfigRefreshDebounce =
           Timer(const Duration(milliseconds: 120), () {
         // 只有在我们已进入 follow 状态（traceStartMs 有值）时才刷新，避免后台频繁触发
-        if (_traceStartMs == null) return;
+        if (!_following || _traceStartMs == null) return;
         // 重新拉一次自选（会在 marketConfig 就绪后补齐默认自选/精度等）
         getSpotOptionSymbolList();
         // 触发榜单重算（如果 _spotMarketConfigs 已更新，会更快出数据）
@@ -206,6 +237,10 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   }
 
   void stopTopMarketFollow() {
+    _following = false;
+    _followGeneration++;
+    _sortEpoch++;
+    _sortCoalescer.cancel();
     _marketConfigRefreshDebounce?.cancel();
     _marketConfigRefreshDebounce = null;
     if (_spotMarketConfigListener != null) {
@@ -213,15 +248,21 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
           .removeListener(_spotMarketConfigListener!);
       _spotMarketConfigListener = null;
     }
-    _stopData();
+    if (!skipLiveFollowLoads) {
+      _stopData();
+    }
   }
 
   /// 排行榜配置
   void _getTopConfig() {
-    MSXHomeRepository().topConfig().then((value) {
+    final generation = _followGeneration;
+    final load = topConfigRequest ?? () => MSXHomeRepository().topConfig();
+    load().then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       _config = value;
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
       // 排行配置不到，现货和合约榜都排不出来。
       _notifySpotRankFailure();
@@ -231,8 +272,10 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
 
   /// 市场配置
   void _getMarketConfig() {
+    final generation = _followGeneration;
     // 币种配置
     MSXCurrencyConfigRepository().getCurrencyConfigFromApi().then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       for (var element in value) {
         final coin = element.currency;
         if (coin != null) {
@@ -241,11 +284,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
     });
 
     // 现货市场配置
     MSXSpotMarketConfigRepository().getSpotMarketConfigFromApi().then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       final displayList = value
           .filter((element) =>
               element.displayLevel == MSXSpotMarketDisplayLevel.full)
@@ -258,6 +303,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
       // 现货市场配置是两边榜单的入口，失败时都不能继续排。
       _notifySpotRankFailure();
@@ -268,6 +314,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     MSXLeverMarketConfigRepository()
         .getLeverMarketConfigFromApi()
         .then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       final availables = value.mapNotNull((e) => e).toList();
       for (var element in availables) {
         final symbol = element.symbol?.toLowerCase();
@@ -277,11 +324,13 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
     });
 
     /// etf市场配置
     MSXEtfMarketConfigRepository().getEtfMarketConfigFromApi().then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       for (var element in value) {
         final symbol = element.symbol?.toLowerCase();
         if (symbol != null) {
@@ -290,6 +339,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
     });
 
@@ -297,6 +347,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     MSXFuturesMarketDataRepository.instance
         .load(MSXKlineMarketType.uType)
         .then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       final available = value.mapNotNull((e) => e).toList();
       _futuresUMarketConfigs.clear();
       for (var element in available) {
@@ -305,6 +356,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
       _notifyFuturesRankFailure();
     });
@@ -349,7 +401,9 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
   }
 
   void _loadSpotTickers() {
+    final generation = _followGeneration;
     MSXSpotRepository().tickers24hFromCache().then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       if (value != null) {
         final list = value.map((e) => e.toTickerModel()).toList();
         for (var element in list) {
@@ -361,15 +415,18 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
       _notifySpotRankFailure();
     });
   }
 
   void _loadFuturesTickers() {
+    final generation = _followGeneration;
     MSXFuturesQuotaRepo()
         .obtainFuturesTickersFromCache(typeApi: 'future-u')
         .then((value) {
+      if (!_acceptsFollowResult(generation)) return;
       if (value != null) {
         final list = value.map((e) => e.toTickerModel()).toList();
         for (var element in list) {
@@ -381,6 +438,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       }
       _sortData();
     }).onError((error, stackTrace) {
+      if (!_acceptsFollowResult(generation)) return;
       logger.e(error.toString());
       _notifyFuturesRankFailure();
     });
@@ -423,7 +481,14 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
     _futuresTickersRepository.stopTickerFollow();
   }
 
-  void _sortData() async {
+  void _sortData() {
+    // 停止订阅后的回包如果在这里取代数，会和离开时递增后的代数相同，排序仍会发布。
+    if (!_following) return;
+    final epoch = _sortEpoch;
+    _sortCoalescer.schedule(() => _sortDataNow(epoch));
+  }
+
+  Future<void> _sortDataNow(int epoch) async {
     final groupingSeparator = MSXAppInfoManager().groupSeparator();
     final decimalSeparator = MSXAppInfoManager().decimalSeparator();
 
@@ -452,6 +517,8 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       );
       final resp =
           await workerManager.execute(() => _computeTopMarket(message));
+      // 离开首页后这次结果作废，避免返回动画期间把榜单整页刷出来。
+      if (epoch != _sortEpoch || !_following) return;
       // final resp = await compute(_computeTopMarket, message);
       // 行情或合约配置还没到时，空榜留在加载中。输入到齐后的空列表才是暂无数据。
       _up = msxHomeRankingSnapshot(
@@ -496,6 +563,7 @@ class MSXTopMarketNewRepository implements MSXTickersListener {
       );
     }
 
+    if (epoch != _sortEpoch || !_following) return;
     delegate?.didReceiveTopMarketData(
       up: _up,
       down: _down,

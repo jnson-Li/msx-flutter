@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_route_resume_gate.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_list_favorites.dart';
@@ -40,6 +41,10 @@ class MSXHomeMarketRankingListViewState
   /// 当前这张榜单占住的订阅代数。旧卡片销毁时用自己的代数停止，不能取消新卡片。
   int? _followGeneration;
   bool _followHeld = false;
+
+  /// 从个人中心返回时，visible 在转场开始就到了。榜单重拉要等动画结束。
+  final MSXRouteResumeGate _resumeGate = MSXRouteResumeGate();
+  Animation<double>? _secondaryAnimation;
 
   /// 行情推送会反复通知榜单刷新。页面创建后沿用同一个实例，避免把列表状态拆掉。
   int? _contentIndex;
@@ -95,7 +100,14 @@ class MSXHomeMarketRankingListViewState
   }
 
   @override
+  void didChangeDependencies() {
+    _secondaryAnimation = ModalRoute.of(context)?.secondaryAnimation;
+    super.didChangeDependencies();
+  }
+
+  @override
   void dispose() {
+    _resumeGate.cancel();
     _appTabSubscription?.cancel();
     _tabController.dispose();
     super.dispose();
@@ -292,6 +304,14 @@ class MSXHomeMarketRankingListViewState
     );
   }
 
+  /// 返回动画还在走时先不拉榜单，等覆盖页完全收回再占住订阅。
+  void _scheduleHoldRankingFollow() {
+    _resumeGate.runWhenSettled(_secondaryAnimation, () {
+      if (!mounted) return;
+      _holdRankingFollow();
+    });
+  }
+
   /// 占住榜单订阅。重复进入只换代，不把已经发出的列表请求取消。
   void _holdRankingFollow() {
     _followHeld = true;
@@ -317,7 +337,8 @@ class MSXHomeMarketRankingListViewState
         break;
       case LifecycleEvent.visible:
         // 首次 push 后如果插入过一次不可见，不能把这次 visible 丢掉，否则加载已被取消且不会再拉。
-        _holdRankingFollow();
+        // visible 在返回动画开始时就到，重拉推迟到转场结束。
+        _scheduleHoldRankingFollow();
         break;
       case LifecycleEvent.active:
         break;
@@ -325,6 +346,7 @@ class MSXHomeMarketRankingListViewState
         break;
       case LifecycleEvent.invisible:
       case LifecycleEvent.pop:
+        _resumeGate.cancel();
         _releaseRankingFollow();
         break;
     }

@@ -11,6 +11,7 @@ import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_tab_h
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_biz/msx_xcard/msx_ui/msx_xcard_main_page.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
+import 'package:msx/msx_common/msx_route_resume_gate.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_native_events.dart';
@@ -65,6 +66,11 @@ class MSXHomeViewState extends State<MSXMainPage>
   // 主页面路由当前是否处于可见顶层（压入子页面时置为 false，返回主页面时恢复 true）
   bool _isMainRouteVisible = true;
 
+  /// 返回动画结束前不恢复主页面的可见标记和进入刷新。
+  final MSXRouteResumeGate _routeVisibleGate = MSXRouteResumeGate();
+  final MSXRouteResumeGate _visibleWorkGate = MSXRouteResumeGate();
+  Animation<double>? _secondaryAnimation;
+
   // 当前打开的drawer的biz类型
   String currentDrawerBizType = '';
 
@@ -103,6 +109,19 @@ class MSXHomeViewState extends State<MSXMainPage>
 
   static const int _xcardPageIndex = kMSXMainXcardTabIndex;
   static const int _walletPageIndex = kMSXMainAssetsTabIndex;
+
+  @override
+  void didChangeDependencies() {
+    _secondaryAnimation = ModalRoute.of(context)?.secondaryAnimation;
+    super.didChangeDependencies();
+  }
+
+  @override
+  void dispose() {
+    _routeVisibleGate.cancel();
+    _visibleWorkGate.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -214,13 +233,18 @@ class MSXHomeViewState extends State<MSXMainPage>
               onLifecycleEvent: (event) {
                 if (event == LifecycleEvent.visible || event == LifecycleEvent.push) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) {
+                    if (!mounted) return;
+                    // 返回刚开始时路由已经 visible，资源位和整页重建要等转场结束。
+                    _routeVisibleGate.runWhenSettled(_secondaryAnimation, () {
+                      if (!mounted || _isMainRouteVisible) return;
                       setState(() {
                         _isMainRouteVisible = true;
                       });
-                    }
+                    });
                   });
-                } else if (event == LifecycleEvent.invisible || event == LifecycleEvent.pop) {
+                } else if (event == LifecycleEvent.invisible ||
+                    event == LifecycleEvent.pop) {
+                  _routeVisibleGate.cancel();
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted && _isMainRouteVisible) {
                       setState(() {
@@ -518,10 +542,14 @@ class MSXHomeViewState extends State<MSXMainPage>
   void onLifecycleEvent(LifecycleEvent event) {
     switch (event) {
       case LifecycleEvent.visible:
-        MSXSpotTickerCacheManager().get24HTickerFromCache();
-        _serverStatus();
-        MSXHostAppRepository().hostAppInfoApi.sendNotification(MSXNativeEventNames.EVENT_APP_HOST,
-            {"host": MSXLineSwitchManager().currentLine.appHost});
+        _visibleWorkGate.runWhenSettled(_secondaryAnimation, () {
+          if (!mounted) return;
+          _refreshMainRouteOnVisible();
+        });
+        break;
+      case LifecycleEvent.invisible:
+      case LifecycleEvent.pop:
+        _visibleWorkGate.cancel();
         break;
       case LifecycleEvent.active:
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -532,6 +560,16 @@ class MSXHomeViewState extends State<MSXMainPage>
         break;
       default:
     }
+  }
+
+  /// 回到主页面后的进入刷新。转场未结束时不会调用。
+  void _refreshMainRouteOnVisible() {
+    MSXSpotTickerCacheManager().get24HTickerFromCache();
+    _serverStatus();
+    MSXHostAppRepository().hostAppInfoApi.sendNotification(
+      MSXNativeEventNames.EVENT_APP_HOST,
+      {"host": MSXLineSwitchManager().currentLine.appHost},
+    );
   }
 
   void _serverStatus() {

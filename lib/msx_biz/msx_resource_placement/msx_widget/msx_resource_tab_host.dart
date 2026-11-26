@@ -11,6 +11,7 @@ import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_floating_resou
 import 'package:msx/msx_biz/msx_resource_placement/msx_widget/msx_resource_popup_dialog.dart';
 import 'package:msx/msx_biz/msx_user_center/msx_line_switch/msx_line_switch_manager.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
+import 'package:msx/msx_common/msx_route_resume_gate.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/msx_quota/msx_data/msx_lan_change_notify.dart';
@@ -157,14 +158,12 @@ class _MSXResourceTabHostState extends State<MSXResourceTabHost>
 
   bool _resolveIsHostPageTop(BuildContext context) {
     final hostRoute = ModalRoute.of(context);
-    if (hostRoute == null || hostRoute.isCurrent) {
+    if (hostRoute == null) {
       return true;
     }
-    // 仅当被另一个 PageRoute（真实子页面）压栈覆盖时才视为离开当前页（此时 secondaryAnimation 处于非 dismissed 态）；
-    // 若仅被页内 PopupRoute（Dialog / BottomSheet / Dropdown 等）覆盖，secondaryAnimation 保持 isDismissed，仍视为停留在当前页。
-    final isCoveredByPageRoute =
-        !(hostRoute.secondaryAnimation?.isDismissed ?? true);
-    return !isCoveredByPageRoute;
+    // 返回刚开始时 isCurrent 已经是 true，不能据此提前恢复弹窗。
+    // 弹窗不推动 secondaryAnimation，动画保持 dismissed，仍算停留在当前页。
+    return msxPageRouteCoverIsClear(hostRoute.secondaryAnimation);
   }
 
   void _refreshRouteCurrentState() {
