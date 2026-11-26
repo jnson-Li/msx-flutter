@@ -86,7 +86,6 @@ void main() {
         .readAsStringSync();
     expect('msxCreateMonitoredDio(options)'.allMatches(source).length, 2);
     for (final path in [
-      'lib/msx_common/msx_request/msx_base_rpc_request.dart',
       'lib/msx_biz/msx_web_game/msx_open_platform_repository.dart',
       'lib/msx_biz/msx_web_game/msx_web_game_domain_selector.dart',
       'lib/msx_untils/msx_image_download_util.dart',

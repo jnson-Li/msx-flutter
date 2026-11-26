@@ -1,5 +1,4 @@
 import 'package:msx/msx_common/msx_common_export.dart';
-import 'package:msx/msx_common/msx_request/msx_base_rpc_request.dart';
 import 'package:flutter_mana/flutter_mana.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -682,7 +681,6 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
                     MSXDevToolConfig.proxyIp = _ipController.text.trim();
                     MSXDevToolConfig.proxyPort = _portController.text.trim();
                     MSXRequest().configProxy();
-                    MSXRpcRequest().configProxy();
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -711,7 +709,6 @@ class MSX_JCDevToolState extends State<MSXJCDevTool> {
                     MSXDevToolConfig.proxyIp = '';
                     MSXDevToolConfig.proxyPort = '';
                     MSXRequest().resetProxy();
-                    MSXRpcRequest().resetProxy();
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
