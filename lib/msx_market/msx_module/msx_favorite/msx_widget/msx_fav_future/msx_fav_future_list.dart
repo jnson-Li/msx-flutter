@@ -15,10 +15,14 @@ class MSXFavFutureList extends StatefulWidget {
   const MSXFavFutureList({
     super.key,
     required this.index,
+    this.controllerBuilder,
   });
 
   /// 页面索引
   final int index;
+
+  /// 测试注入控制器。生产环境为空，仍由列表自己创建。
+  final MSXFavFutureController Function()? controllerBuilder;
 
   @override
   State<MSXFavFutureList> createState() => MSX_FavFutureListState();
@@ -35,35 +39,55 @@ class MSX_FavFutureListState extends State<MSXFavFutureList>
   /// 页面是否已执行LifecycleEvent.push
   bool isPushed = false;
 
+  /// 同一类型只注册一个控制器。后创建的列表接管删除权，
+  /// 避免先建新页再销毁旧页时，旧页把新页正在使用的控制器关掉。
+  static int _nextListOwner = 0;
+  static int? _listOwner;
+  late final int _listOwnerId;
+
+  bool get _ownsListController => _listOwner == _listOwnerId;
+
   @override
   void initState() {
-    super.initState();
-
+    // LifecycleMixin 在 super.initState 里立刻派发 push。控制器和删除权必须先就绪，
+    // 否则这次 push 会落空，旧列表随后销毁时也会停掉新列表的订阅。
     refreshController = RefreshController();
-    if (!Get.isRegistered<MSXFavFutureController>()) {
-      MSXFavFutureController vc = MSXFavFutureController();
-      controller = Get.put<MSXFavFutureController>(vc);
-    }
+    controller = Get.isRegistered<MSXFavFutureController>()
+        ? Get.find<MSXFavFutureController>()
+        : Get.put<MSXFavFutureController>(
+            widget.controllerBuilder?.call() ?? MSXFavFutureController(),
+          );
+    _listOwnerId = ++_nextListOwner;
+    _listOwner = _listOwnerId;
+    super.initState();
     favLog("[FavListFuture] MSXFavFutureList initState");
   }
 
   @override
   void dispose() {
+    // pop 由 LifecycleMixin 在 super.dispose 里派发。只有当前持有者才能停订阅并注销。
     super.dispose();
 
     favLog("[FavListFuture] MSXFavFutureList dispose");
-    Get.delete<MSXFavFutureController>();
+    if (_ownsListController) {
+      if (Get.isRegistered<MSXFavFutureController>() &&
+          identical(Get.find<MSXFavFutureController>(), controller)) {
+        Get.delete<MSXFavFutureController>();
+      }
+      if (_listOwner == _listOwnerId) {
+        _listOwner = null;
+      }
+    }
   }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     favLog("[FavListFuture] onLifecycleEvent: $event");
-
-    final MSXFavFutureController? c =
-    Get.isRegistered<MSXFavFutureController>()
-        ? Get.find<MSXFavFutureController>()
-        : null;
-    if (c == null) return;
+    if (!_ownsListController || !Get.isRegistered<MSXFavFutureController>()) {
+      return;
+    }
+    final MSXFavFutureController c = Get.find<MSXFavFutureController>();
+    if (!identical(c, controller)) return;
     controller = c;
 
 

@@ -25,7 +25,15 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
   static const String waitingStatusChange = 'waitingStatusChange';
   static const String convertCoinUnitChange = 'convertCoinUnitChange';
 
-  MSXFavSpotController();
+  /// [quotaRepository]、[tickersRepository] 只给测试注入。为空时仍用真实仓库和现货订阅。
+  MSXFavSpotController({
+    MSXQuotaRepo? quotaRepository,
+    MSXTickersRepo? tickersRepository,
+  })  : _quotaRepositoryOverride = quotaRepository,
+        _tickersRepositoryOverride = tickersRepository;
+
+  final MSXQuotaRepo? _quotaRepositoryOverride;
+  final MSXTickersRepo? _tickersRepositoryOverride;
 
   /// 页面列表数据
   List<MSXSpotQuotaListModel> listData = [];
@@ -83,8 +91,9 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
 
   /// 实例化
   void _initData() {
-    _tickersRepository = MSXSpotTickersRepos(delegate: this);
-    _quotaRepository = MSXQuotaRepo();
+    _tickersRepository =
+        _tickersRepositoryOverride ?? MSXSpotTickersRepos(delegate: this);
+    _quotaRepository = _quotaRepositoryOverride ?? MSXQuotaRepo();
     _sortType = MSXQuotaSortTypeEnum.none;
   }
 

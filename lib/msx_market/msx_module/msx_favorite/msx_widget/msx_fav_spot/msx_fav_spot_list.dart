@@ -21,12 +21,16 @@ class MSXFavSpotList extends StatefulWidget {
     super.key,
     required this.index,
     this.controllerTag,
+    this.controllerBuilder,
   });
 
   /// 页面索引
   final int index;
 
   final String? controllerTag;
+
+  /// 测试注入控制器。生产环境为空，仍由列表自己创建。
+  final MSXFavSpotController Function()? controllerBuilder;
 
   @override
   State<MSXFavSpotList> createState() => MSX_FavSpotListState();
@@ -49,6 +53,14 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
   /// 是否已上报加载时长
   bool _hasReportedLoadTime = false;
 
+  /// 同一 tag 只注册一个控制器。后创建的列表接管删除权，
+  /// 避免先建新页再销毁旧页时，旧页把新页正在使用的控制器关掉。
+  static int _nextListOwner = 0;
+  static final Map<String?, int> _listOwners = <String?, int>{};
+  late final int _listOwnerId;
+
+  bool _ownsListController(String? tag) => _listOwners[tag] == _listOwnerId;
+
   /// 上报加载时长
   void _trackLoadTime() {
     if(controller.listData.isEmpty || controller.isOptionalEmpty == true) return;
@@ -65,36 +77,51 @@ class MSX_FavSpotListState extends State<MSXFavSpotList>
 
   @override
   void initState() {
-    super.initState();
-
-    // 记录加载开始时间
+    // LifecycleMixin 在 super.initState 里立刻派发 push。控制器和删除权必须先就绪，
+    // 否则这次 push 会落空，旧列表随后销毁时也会停掉新列表的订阅。
     _visibleTimestamp = DateTime.now().millisecondsSinceEpoch;
-
     refreshController = RefreshController();
     // 普通现货和 RWA 现货复用布局，但分别持有列表订阅，避免退出一页清理另一页。
-    controller = Get.isRegistered<MSXFavSpotController>(tag: widget.controllerTag)
-        ? Get.find<MSXFavSpotController>(tag: widget.controllerTag)
-        : Get.put<MSXFavSpotController>(MSXFavSpotController(), tag: widget.controllerTag);
+    final tag = widget.controllerTag;
+    controller = Get.isRegistered<MSXFavSpotController>(tag: tag)
+        ? Get.find<MSXFavSpotController>(tag: tag)
+        : Get.put<MSXFavSpotController>(
+            widget.controllerBuilder?.call() ?? MSXFavSpotController(),
+            tag: tag,
+          );
+    _listOwnerId = ++_nextListOwner;
+    _listOwners[tag] = _listOwnerId;
+    super.initState();
     favLog("[FavListSpot] MSXFavSpotList initState");
   }
 
   @override
   void dispose() {
+    // pop 由 LifecycleMixin 在 super.dispose 里派发。只有当前持有者才能停订阅并注销。
     super.dispose();
 
     favLog("[FavListSpot] MSXFavSpotList dispose");
-    Get.delete<MSXFavSpotController>(tag: widget.controllerTag);
+    final tag = widget.controllerTag;
+    if (_ownsListController(tag)) {
+      if (Get.isRegistered<MSXFavSpotController>(tag: tag) &&
+          identical(Get.find<MSXFavSpotController>(tag: tag), controller)) {
+        Get.delete<MSXFavSpotController>(tag: tag);
+      }
+      _listOwners.remove(tag);
+    }
     refreshController.dispose();
   }
 
   @override
   void onLifecycleEvent(LifecycleEvent event) {
     favLog("[FavListSpot] onLifecycleEvent: $event");
-
-    final MSXFavSpotController? c = Get.isRegistered<MSXFavSpotController>(tag: widget.controllerTag)
-        ? Get.find<MSXFavSpotController>(tag: widget.controllerTag)
-        : null;
-    if (c == null) return;
+    final tag = widget.controllerTag;
+    if (!_ownsListController(tag) ||
+        !Get.isRegistered<MSXFavSpotController>(tag: tag)) {
+      return;
+    }
+    final MSXFavSpotController c = Get.find<MSXFavSpotController>(tag: tag);
+    if (!identical(c, controller)) return;
     controller = c;
 
     switch (event) {
