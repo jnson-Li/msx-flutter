@@ -9,7 +9,7 @@ import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/m
 import 'package:msx/msx_biz/msx_identity_verification/msx_default_verification/msx_default_verification_video_page.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_identity_verification_main_v2_page.dart';
-import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_upload_image_widget.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_kyc_upload_card.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_reset/msx_reset_fa_item_answer_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -77,13 +77,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    // 验证：仅渲染一个上传图片组件（正面），隐藏反面上传组件
-    expect(find.byType(MSXUploadImageWidget), findsOneWidget);
+    // 验证：仅渲染正面证件照卡片与视频卡片（共 2 张），隐藏反面证件照上传卡片
+    expect(find.byType(MSXKycUploadCard), findsNWidgets(2));
     expect(find.text('护照正面'), findsOneWidget);
-    expect(find.text('上传证件照反面'), findsNothing);
+    expect(find.text('证件反面照'), findsNothing);
   });
 
-  testWidgets('当证件类型为身份证时，正常展示正面与反面两个上传组件', (tester) async {
+  testWidgets('当证件类型为身份证时，正常展示正面、反面与视频共三个上传卡片', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -102,13 +102,13 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    // 验证：渲染正面和反面两个上传组件
-    expect(find.byType(MSXUploadImageWidget), findsNWidgets(2));
-    expect(find.text('上传证件照正面'), findsOneWidget);
-    expect(find.text('上传证件照反面'), findsOneWidget);
+    // 验证：渲染正面、反面与视频三个上传卡片
+    expect(find.byType(MSXKycUploadCard), findsNWidgets(3));
+    expect(find.text('证件正面照'), findsOneWidget);
+    expect(find.text('证件反面照'), findsOneWidget);
   });
 
-  testWidgets('当证件类型为驾驶证时，正常展示正面与反面两个上传组件', (tester) async {
+  testWidgets('当证件类型为驾驶证时，正常展示正面、反面与视频共三个上传卡片', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -127,10 +127,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    // 验证：渲染正面和反面两个上传组件
-    expect(find.byType(MSXUploadImageWidget), findsNWidgets(2));
-    expect(find.text('上传证件照正面'), findsOneWidget);
-    expect(find.text('上传证件照反面'), findsOneWidget);
+    // 验证：渲染正面、反面与视频三个上传卡片
+    expect(find.byType(MSXKycUploadCard), findsNWidgets(3));
+    expect(find.text('证件正面照'), findsOneWidget);
+    expect(find.text('证件反面照'), findsOneWidget);
   });
 
   testWidgets('实名认证照片页支持接收前置 2FA 凭据 faResultId 并正常渲染', (tester) async {
@@ -190,9 +190,10 @@ void main() {
       final button = tester.widget<MSXRoundedButton>(
         find.byType(MSXRoundedButton),
       );
-      expect(button.backgroundColor, colors.bgInversePrimary);
-      expect(button.textColor, colors.textInverseMain);
+      expect(button.backgroundColor, colors.bgInput);
+      expect(button.textColor, colors.textDisable);
       expect(button.borderRadius, 24);
+      expect(button.onPressed, isNull);
     });
 
     testWidgets(
