@@ -10,6 +10,7 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_announcement_repository.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_announcement_detail_page.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_home_information_feed.dart';
 import 'package:msx/msx_notifications/msx_notification_detail_page.dart';
 import 'package:msx/msx_single_webview/msx_webview_page.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -67,6 +68,29 @@ void main() {
     await Lokalise.initMock();
   });
 
+  testWidgets('公开列表的第二页也清除登录凭据', (tester) async {
+    final adapter = _DetailAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      options.headers['Authorization'] = 'Bearer test-token';
+      handler.next(options);
+    }));
+    addTearDown(() => dio.close());
+    final controller = MSXHomeInformationController(
+        announcements: MSXHomeAnnouncementRepository(detailDio: dio));
+    addTearDown(controller.dispose);
+    await tester.runAsync(() async {
+      await controller.loadAnnouncements();
+      await controller.loadMoreAnnouncements();
+    });
+    expect(controller.notices.length, 11);
+    expect(adapter.requests.last.data['pageIndex'], 2);
+    expect(
+        adapter.requests
+            .every((request) => request.headers['Authorization'] == ''),
+        isTrue);
+  });
+
   testWidgets('公开详情清除自动附加的登录凭据并解包真实接口响应', (tester) async {
     final adapter = _DetailAdapter();
     final dio = Dio()..httpClientAdapter = adapter;
@@ -121,6 +145,53 @@ void main() {
     expect((await repository.detail('id')).publishTime, isNull);
     response = {'title': '标题'};
     await expectLater(repository.detail('id'), throwsFormatException);
+  });
+
+  testWidgets('首页点击公告请求公开详情并使用原生正文页面', (tester) async {
+    final pending = Completer<dynamic>();
+    final calls = <String>[];
+    final repository = MSXHomeAnnouncementRepository(post: (path, data) {
+      calls.add(path);
+      return pending.future;
+    });
+    final controller = MSXHomeInformationController(announcements: repository);
+    controller.category = const MSXHomeAnnouncementCategory(
+        id: 6, name: '活动公告', slug: 'activity');
+    controller.notices = [
+      const MSXHomeAnnouncement(id: 'id-1', title: '首页公告', slug: 'notice')
+    ];
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: Scaffold(body: MSXHomeInformationBody(controller: controller)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('首页公告'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(MSXHomeAnnouncementDetailPage), findsOneWidget);
+    expect(find.byType(MSXLogoLoadingIndicator), findsOneWidget);
+    expect(find.text('公告'), findsOneWidget);
+    expect(calls, ['/api/v1/help-center/article/detail']);
+    pending.complete({
+      'uniqueId': 'id-1',
+      'title': '完整标题',
+      'content': '<p>正文内容</p>',
+      'publishTime': 1795177860
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXNotificationDetailPage), findsOneWidget);
+    expect(find.byType(HtmlWidget), findsOneWidget);
+    expect(find.text('完整标题'), findsOneWidget);
+    expect(find.text('公告'), findsOneWidget);
+    expect(find.byType(MSXWebViewPage), findsNothing);
+    expect(calls.length, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('公开详情失败可重试，正文图片由原生组件渲染', (tester) async {

@@ -7,7 +7,9 @@ import 'package:msx/msx_widgets/msx_duo_card_flow.dart';
 
 /// 首页列表组件
 class MSXHomeContainerListWidget extends StatefulWidget {
-  const MSXHomeContainerListWidget({Key? key}) : super(key: key);
+  const MSXHomeContainerListWidget({Key? key, this.bottomPadding = 80}) : super(key: key);
+
+  final double bottomPadding;
 
   @override
   State<MSXHomeContainerListWidget> createState() => MSX_HomeContainerListWidgetState();
@@ -22,7 +24,7 @@ class MSX_HomeContainerListWidgetState extends State<MSXHomeContainerListWidget>
       
       return Obx(() {
         try {
-          return MSX_HomeListView(cards: controller.visibleCards.toList());
+          return MSX_HomeListView(cards: controller.visibleCards.toList(), bottomPadding: widget.bottomPadding);
         } catch (e) {
           logger.e('MSXHomeContainerListWidget Obx 内部错误: $e');
           return const MSX_ErrorWidget();
@@ -71,7 +73,8 @@ class MSX_ErrorWidget extends StatelessWidget {
 /// 列表视图
 class MSX_HomeListView extends StatefulWidget {
   final List<MSXHomeCardModel> cards;
-  const MSX_HomeListView({required this.cards, this.cardBuilder});
+  const MSX_HomeListView({required this.cards, this.cardBuilder, this.bottomPadding = 80});
+  final double bottomPadding;
   final Widget Function(MSXHomeCardModel card)? cardBuilder;
 
   @override
@@ -86,7 +89,7 @@ class MSX_HomeListViewState extends State<MSX_HomeListView> with AutomaticKeepAl
   Widget build(BuildContext context) {
     super.build(context);
     return Container(
-      padding: const EdgeInsets.only(bottom: 80), // 为底部导航栏留出空间
+      padding: EdgeInsets.only(bottom: widget.bottomPadding), // 为底部导航栏留出空间
       color: context.cvColors().whiteBlack,
       // 所有尺寸使用同一棵卡片树；跨两列的资产/快捷入口保留原顺序和状态。
       child: ListView(

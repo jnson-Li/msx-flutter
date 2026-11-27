@@ -30,6 +30,7 @@ import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_detail_service.
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_module_init_service.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_container_list_widget.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_body_layout.dart';
+import 'package:msx/msx_home/msx_new/msx_widget/msx_home_information_feed.dart';
 
 import '../../msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/main.dart';
@@ -62,6 +63,8 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
 
   final ScrollController _scrollController = ScrollController();
   double _appBarOpacity = 0.0;
+  final GlobalKey _homeCardsKey = GlobalKey();
+  final MSXHomeInformationController _informationController = MSXHomeInformationController();
 
   /// 从个人中心返回时，页面可见发生在转场中途。刷新推迟到动画结束。
   final MSXRouteResumeGate _resumeGate = MSXRouteResumeGate();
@@ -78,6 +81,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
 
     // 初始化控制器
     _initController();
+    _informationController.loadAnnouncements();
     // 初始化首页模块
     _initHomeModule();
     if (Global.channelConfigModel?.appConfig?.hideStock == false) {
@@ -127,6 +131,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     // 页面销毁时通知WebSocket服务
     _updateWebSocketPageState(false);
 
+    _informationController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -324,25 +329,53 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                       ? const Color(0xFF000000)
                       : const Color(0xFFFFFFFF),
                   child: MSXHomeBodyLayout(
-                    child: SmartRefresher(
-                      controller: _refreshController,
+                    child: MSXHomeInformationDock(
+                      controller: _informationController,
                       scrollController: _scrollController,
-                      enablePullDown: true,
-                      enablePullUp: false,
-                      onRefresh: () async {
-                      MSXSentryHomePerformance.instance.reload();
-                        try {
-                          await controller.refreshAllCardsData(context).timeout(
-                                const Duration(seconds: 8),
-                                onTimeout: () {},
-                              );
-                          _refreshController.refreshCompleted();
-                        } catch (e) {
-                          // 即使有异常，也标记刷新完成，避免一直显示刷新中
-                          _refreshController.refreshCompleted();
-                        }
-                      },
-                      child: const MSXHomeContainerListWidget(),
+                      cardsKey: _homeCardsKey,
+                      child: SmartRefresher(
+                        controller: _refreshController,
+                        scrollController: _scrollController,
+                        enablePullDown: true,
+                        enablePullUp: false,
+                        onRefresh: () async {
+                          MSXSentryHomePerformance.instance.reload();
+                          try {
+                            await controller.refreshAllCardsData(context).timeout(
+                                  const Duration(seconds: 8),
+                                  onTimeout: () {},
+                                );
+                            if (!mounted) return;
+                            if (_informationController.selected == 1) {
+                              _informationController.reloadNewsView();
+                            } else {
+                              await _informationController.loadAnnouncements();
+                            }
+                            _refreshController.refreshCompleted();
+                          } catch (e) {
+                            // 即使有异常，也标记刷新完成，避免一直显示刷新中
+                            _refreshController.refreshCompleted();
+                          }
+                        },
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: SizeChangedLayoutNotifier(
+                                child: MSXHomeContainerListWidget(
+                                  key: _homeCardsKey, bottomPadding: 0),
+                              ),
+                            ),
+                            SliverPersistentHeader(
+                              pinned: true,
+                              delegate: MSXHomeInformationHeader(_informationController),
+                            ),
+                            MSXHomeInformationContentSliver(
+                              controller: _informationController,
+                            ),
+                          ],
+                        ),
+                      ),
+
                     ),
                   ),
                 ),
