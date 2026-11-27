@@ -229,7 +229,8 @@ class MSXSpotRepository {
   /// 取消收藏。单个取消不区分资产类型。
   Future<dynamic> deleteSymbolStar({required String symbol}) async {
     await MSXRequest()
-        .delete(path: '$_spotV4Account/symbol-star/cancel/$symbol');
+        .delete(path: '$_spotV4Account/symbol-star/cancel/$symbol',
+            routeTemplate: '$_spotV4Account/symbol-star/cancel/:symbol');
     return;
   }
 
@@ -252,7 +253,8 @@ class MSXSpotRepository {
   /// 获取币种介绍
   Future<MSXCurrencyInfo?> getCurrencyInfo({required String currency}) async {
     final result = await MSXRequest()
-        .get(path: '$_spotV4Balance/public/currency-info/$currency');
+        .get(path: '$_spotV4Balance/public/currency-info/$currency',
+            routeTemplate: '$_spotV4Balance/public/currency-info/:currency');
     return result != null ? MSXCurrencyInfo.fromJson(result) : null;
   }
 
@@ -271,7 +273,8 @@ class MSXSpotRepository {
   Future<MSXCurrencyOverview?> currencyOverview(
       {required String currency}) async {
     final result = await MSXRequest()
-        .get(path: '/ex/price/public/currency/price/$currency');
+        .get(path: '/ex/price/public/currency/price/$currency',
+            routeTemplate: '/ex/price/public/currency/price/:currency');
     return result != null ? MSXCurrencyOverview.fromJson(result) : null;
   }
 

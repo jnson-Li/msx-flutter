@@ -648,8 +648,10 @@ class MSXWalletRepository {
 
   ///获取充值详情
   Future<MSXWalletsBillDetailModel?> getDepositDetail(String bizId) async {
-    String path = spotBillRechageDetailPath + bizId;
-    final result = await MSXRequest().get(path: path);
+    final result = await MSXRequest().get(
+      path: '$spotBillRechageDetailPath$bizId',
+      routeTemplate: '$spotBillRechageDetailPath:bizId',
+    );
     if (result == null) {
       return null;
     }
@@ -675,13 +677,13 @@ class MSXWalletRepository {
   ///获取提现详情
   Future<MSXWalletsBillWithdrawDetailModel?> getWithdrawDetail(
       String bizId, bool fromHistory) async {
-    String path = '';
-    if (fromHistory) {
-      path = spotBillWithdrawV2DetailPath + bizId;
-    } else {
-      path = spotBillWithdrawDetailPath + bizId;
-    }
-    final result = await MSXRequest().get(path: path);
+    final prefix = fromHistory
+        ? spotBillWithdrawV2DetailPath
+        : spotBillWithdrawDetailPath;
+    final result = await MSXRequest().get(
+      path: '$prefix$bizId',
+      routeTemplate: '$prefix:bizId',
+    );
     if (result == null) {
       return null;
     }
@@ -691,15 +693,19 @@ class MSXWalletRepository {
 
   //提现加急
   Future<dynamic> withdrawUrge(String id) async {
-    String url = spotBillUrgeActionPath + id;
-    final result = await MSXRequest().put(path: url);
+    final result = await MSXRequest().put(
+      path: '$spotBillUrgeActionPath$id',
+      routeTemplate: '$spotBillUrgeActionPath:id',
+    );
     return result;
   }
 
   ///取消提现
   Future<dynamic> cancleWithdraw(String id) async {
-    String path = spotBillWithdrawCanclePath + id;
-    final result = await MSXRequest().delete(path: path);
+    final result = await MSXRequest().delete(
+      path: '$spotBillWithdrawCanclePath$id',
+      routeTemplate: '$spotBillWithdrawCanclePath:id',
+    );
     return result;
   }
 

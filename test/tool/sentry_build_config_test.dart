@@ -133,6 +133,36 @@ end
         hasLength(1));
   });
 
+  test('Debug 开发和测试包按实际启动环境取默认 DSN，显式关闭优先', () async {
+    for (final environment in ['develop', 'test', 'pre', 'prd']) {
+      final args = [
+        'build', 'apk', '--debug', '--dart-define=MSXEnv=$environment',
+        '--dart-define=SENTRY_DSN=https://old@example.invalid/3',
+      ];
+      final result = flutterDefines(await build('flutter', args));
+      final enabled = environment == 'pre' || environment == 'prd';
+      expect(result['SENTRY_DSN'],
+          enabled ? 'https://public@example.invalid/1' : isNull);
+      expect(result['SENTRY_TRACES_SAMPLE_RATE'], enabled ? '1.0' : isNull);
+
+      final disabled = flutterDefines(await build('flutter', args,
+          env: {'SENTRY_ENABLED': 'false'}));
+      expect(disabled['SENTRY_DSN'], '');
+      expect(disabled['SENTRY_TRACES_SAMPLE_RATE'], '0.0');
+    }
+
+    final encoded = ['MSXEnv=test', 'SENTRY_DSN=https://old@example.invalid/3']
+        .map((value) => base64Encode(utf8.encode(value)))
+        .join(',');
+    final result = await build('gradle',
+        [':app:assembleMSXTestDebug', '-Pdart-defines=$encoded']);
+    final args = (result['args'] as List).cast<String>();
+    final defines = args.last.substring(15).split(',')
+        .map((value) => utf8.decode(base64Decode(value)));
+    expect(defines, contains('MSXEnv=test'));
+    expect(defines.where((value) => value.startsWith('SENTRY_DSN=')), isEmpty);
+  });
+
   test('Android 未覆盖版本时与 Gradle 默认版本一致，不误用 pubspec', () async {
     final result = await build('flutter',
         ['build', 'apk', '--dart-define=MSXEnv=test', '--build-number=123']);

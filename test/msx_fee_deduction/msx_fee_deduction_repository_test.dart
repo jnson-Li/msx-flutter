@@ -16,6 +16,7 @@ class _FailingPreferenceRequest implements MSXRequest {
   @override
   Future put(
       {required String path,
+      String? routeTemplate,
       Map<String, dynamic>? data,
       Map<String, dynamic>? queryParameters,
       CancelToken? cancelToken,

@@ -393,7 +393,9 @@ class MSXSpotTradeRepository {
         ? (Map<String, String?>.from(mapValue)..remove('orderId'))
         : mapValue;
     final resultJson = await MSXRequest().put(
-        path: '$_order/${mapValue['orderId']}', data: requestData);
+        path: '$_order/${mapValue['orderId']}',
+        routeTemplate: '$_order/:orderId',
+        data: requestData);
     return resultJson;
   }
 
@@ -548,6 +550,9 @@ class MSXSpotTradeRepository {
           path: value.first == MSXSpotDoOrderModel.market
               ? '$_order?orderId=${value.second}'
               : '$_entrustOrderCancel${value.second}',
+          routeTemplate: value.first == MSXSpotDoOrderModel.market
+              ? null
+              : '$_entrustOrderCancel:orderId',
           isBehaviorTracker: true);
       return resultJson;
     }
@@ -560,6 +565,8 @@ class MSXSpotTradeRepository {
             path: product == MSXSpotProduct.rwa
                 ? '$_preOrder/${value.second}'
                 : '$_preOrder?orderId=${value.second}',
+            routeTemplate:
+                product == MSXSpotProduct.rwa ? '$_preOrder/:orderId' : null,
             isBehaviorTracker: true);
     return resultJson;
   }

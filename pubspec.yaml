@@ -291,6 +291,8 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/webview/itrace_browser.js
+    # 仅包含可随客户端分发的 DSN 和采样配置。
+    - config/sentry.build.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware

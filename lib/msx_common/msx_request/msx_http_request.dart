@@ -78,6 +78,8 @@ bool isUnauthorizedSessionProbeResponse({
   return false;
 }
 
+/// 业务 HTTP 请求。路径含动态段时，传入带有 `:参数名` 的 `routeTemplate`。
+/// 模板仅用于 Sentry 指标，实际请求仍使用原路径。
 class MSXRequest {
   late Dio _dio;
   Dio? _sessionProbeDio;
@@ -121,17 +123,22 @@ class MSXRequest {
   /// 构建完整请求 URL：统一使用 App 当前线路域名（baseHost），并兼容 XCard/内部转账的 /api/v1/ 路径前缀
   String _buildUrl(String path) {
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return "${_getSchemata()}://$baseHost${_canonicalApiPath(path)}";
+  }
+
+  static String _canonicalApiPath(String path) {
     if (path.startsWith("/api/xcard/")) {
       path = path.replaceFirst("/api/xcard/", "/api/v1/xcard/");
     } else if (path.startsWith("/api/int_trf/")) {
       path = path.replaceFirst("/api/int_trf/", "/api/v1/int_trf/");
     }
-    return "${_getSchemata()}://$baseHost$path";
+    return path;
   }
 
   /// 将业务解包结果交给同一次 HTTP 采样，避免重复上报或重复请求。
   Future<R> _withBusinessTrace<T, R>(
-    String url,
+    String path,
+    String? routeTemplate,
     String method,
     Future<Response<T>> Function(Map<String, dynamic> extra) send,
     FutureOr<R> Function(Response<T> response) decode, {
@@ -141,7 +148,7 @@ class MSXRequest {
     final stopwatch = Sentry.isEnabled ? (Stopwatch()..start()) : null;
     final environment = jcEnv;
     Response<T>? response;
-    Uri? failedResponseUri;
+    Response<dynamic>? failedResponse;
     int? status;
     String? errorCode;
     String? responseCode;
@@ -172,7 +179,7 @@ class MSXRequest {
       status = error.response?.statusCode ?? status;
       outcome = MSXSentryNetworkMetrics.dioOutcome(error);
       if (stopwatch != null && status == 500 && outcome == 'http_error') {
-        failedResponseUri = error.response?.realUri;
+        failedResponse = error.response;
       }
       decodeHttpError?.call(error);
       if (trace.isTracked && error.type == DioExceptionType.badResponse) {
@@ -186,18 +193,25 @@ class MSXRequest {
     } finally {
       trace.finish(errorCode: errorCode);
       if (stopwatch != null) {
+        final route = MSXSentryNetworkMetrics.routeFor(_canonicalApiPath(path),
+            routeTemplate:
+                routeTemplate == null ? null : _canonicalApiPath(routeTemplate));
         final isBusiness500 = outcome == 'biz_error' && responseCode == '500';
         final isHttp500 = outcome == 'http_error' && status == 500;
-        final responseUri = isBusiness500 || isHttp500
-            ? failedResponseUri ?? response?.realUri
-            : null;
-        final endpoint = responseUri != null
-            ? MSXSentryNetworkMetrics.httpsEndpoint(responseUri)
-            : null;
+        final result =
+            isBusiness500 || isHttp500 ? failedResponse ?? response : null;
+        Uri? endpoint;
+        if (result != null) {
+          final responseUri = result.realUri;
+          endpoint = MSXSentryNetworkMetrics.httpsEndpoint(responseUri,
+              route: responseUri.path == result.requestOptions.uri.path
+                  ? route
+                  : 'other');
+        }
         MSXSentryNetworkMetrics.record(
           environment: environment,
           method: method,
-          url: url,
+          route: route,
           outcome: outcome,
           elapsed: stopwatch.elapsed,
           status: status,
@@ -258,6 +272,7 @@ class MSXRequest {
   /// post 发送 api 接口请求
   Future post({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     FormData? formData,
     CancelToken? cancelToken,
@@ -274,7 +289,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
@@ -329,6 +345,7 @@ class MSXRequest {
 
   Future postDynamic({
     required String path,
+    String? routeTemplate,
     dynamic data,
     FormData? formData,
     CancelToken? cancelToken,
@@ -347,7 +364,8 @@ class MSXRequest {
         "==========> post url = ${Uri.tryParse(url)?.path}, queryParameters = ${msxAuthLogValue(queryParameters)}");
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
@@ -399,6 +417,7 @@ class MSXRequest {
 
   Future postJson({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     FormData? formData,
     CancelToken? cancelToken,
@@ -415,7 +434,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'POST',
         (extra) => _dio.post(url,
             data: formData ?? data,
@@ -469,6 +489,7 @@ class MSXRequest {
   /// isBehaviorTracker 是否记录用户行为埋点
   Future<Pair<Uri, dynamic>> getOnChainSearch({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -484,7 +505,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'GET',
         (extra) => _dio.get(url,
             data: data,
@@ -536,6 +558,7 @@ class MSXRequest {
   /// isBehaviorTracker 是否记录用户行为埋点
   Future get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -554,7 +577,8 @@ class MSXRequest {
     int? diagnosticHttpStatus;
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'GET',
         (extra) => _dio.get(url,
             data: data,
@@ -635,6 +659,7 @@ class MSXRequest {
   /// 用于定位慢在网络还是本地解析。[onTiming] 仅供测试或调用方额外采集。
   Future getGzipJson({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? queryParameters,
     ApiErrorHandler? apiErrorHandler,
     void Function(MSXGzipJsonTiming timing)? onTiming,
@@ -644,7 +669,8 @@ class MSXRequest {
     Object? failure;
     try {
       return await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'GET',
         (extra) => _dio.get<List<int>>(url,
             queryParameters: queryParameters,
@@ -744,13 +770,15 @@ class MSXRequest {
   /// [FormatException]；空文件同样抛 [FormatException]。日志不输出文件内容。
   Future<Uint8List> getBytes({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? queryParameters,
     ApiErrorHandler? apiErrorHandler,
   }) async {
     final url = _buildUrl(path);
     try {
       return await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'GET',
         (extra) => _dio.get<List<int>>(url,
             queryParameters: queryParameters,
@@ -820,6 +848,7 @@ class MSXRequest {
   /// put 发送 api 接口请求
   Future put({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
@@ -835,7 +864,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'PUT',
         (extra) => _dio.put(url,
             data: data,
@@ -872,6 +902,7 @@ class MSXRequest {
   /// delete 发送 api 接口请求
   Future delete({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
@@ -882,7 +913,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       final tracedResponse = await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'DELETE',
         (extra) => _dio.delete(url,
             data: data,
@@ -919,6 +951,7 @@ class MSXRequest {
   /// 上传文件 api 接口请求
   Future upload({
     required String path,
+    String? routeTemplate,
     FormData? formData,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -929,7 +962,8 @@ class MSXRequest {
     final url = _buildUrl(path);
     try {
       return await _withBusinessTrace(
-        url,
+        path,
+        routeTemplate,
         'POST',
         (extra) => _dio.post(
           url,
@@ -947,32 +981,10 @@ class MSXRequest {
     }
   }
 
-  /// 外部get请求
-  Future externalGet({
-    required String url,
-    Map<String, dynamic>? data,
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    try {
-      final response =
-          await _dio.get(url, data: data, queryParameters: queryParameters);
-      if (response.statusCode == 200) {
-        return response.data;
-      } else {
-        throw MSXJCBizError.other(
-            // 其他 报错
-            requestOptions: response.requestOptions,
-            code: response.statusCode.toString(),
-            reason: response.toString());
-      }
-    } catch (e) {
-      _resolveResponseError(url: url, e: e);
-    }
-  }
-
   /// 获取服务状态
   Future serverStatus({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -982,14 +994,17 @@ class MSXRequest {
   }) async {
     final url = _buildUrl(path);
     try {
-      final response = await _dio.get(url,
-          data: data,
-          options: Options(headers: headers),
-          queryParameters: queryParameters,
-          cancelToken: cancelToken);
-      // logger.e("==========> get url = ${Uri.tryParse(url)?.path}");
-      // logger.e("==========> get queryParameters = ${msxAuthLogValue(queryParameters)}");
-      return response.data;
+      return await _withBusinessTrace(
+        path,
+        routeTemplate,
+        'GET',
+        (_) => _dio.get(url,
+            data: data,
+            options: Options(headers: headers),
+            queryParameters: queryParameters,
+            cancelToken: cancelToken),
+        (response) => response.data,
+      );
     } catch (error) {
       if (error is MSXJCBizError) {
         logger.e(

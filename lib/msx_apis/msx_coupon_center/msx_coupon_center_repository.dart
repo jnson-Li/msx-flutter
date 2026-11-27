@@ -138,6 +138,7 @@ class MSXCouponCenterRepository {
       String couponDistributeRecordId) async {
     final result = await MSXRequest().get(
       path: '$_myWelfareCouponTask$couponDistributeRecordId',
+      routeTemplate: '$_myWelfareCouponTask:recordId',
       responseType: ResponseType.plain,
       responseDecoder: (response) =>
           _decodeCouponResponse(response, _couponAmountKeys),
@@ -151,7 +152,10 @@ class MSXCouponCenterRepository {
   Future<String?> welfareCouponExchange(
       String couponDistributeRecordId) async {
       final result = await MSXRequest()
-        .post(path: '$_myWelfareCouponExchange$couponDistributeRecordId',apiErrorHandler: (error) => true);
+        .post(
+          path: '$_myWelfareCouponExchange$couponDistributeRecordId',
+          routeTemplate: '$_myWelfareCouponExchange:recordId',
+          apiErrorHandler: (error) => true);
       return result != null ? "" : null;
   }
 
@@ -159,7 +163,10 @@ class MSXCouponCenterRepository {
   Future<bool?> welfareCouponReplace(
       String couponDistributeRecordId) async {
     final result = await MSXRequest()
-        .post(path: '$_myWelfareCouponExchange$couponDistributeRecordId?replace=true',apiErrorHandler: (error) => true);
+        .post(
+          path: '$_myWelfareCouponExchange$couponDistributeRecordId?replace=true',
+          routeTemplate: '$_myWelfareCouponExchange:recordId',
+          apiErrorHandler: (error) => true);
     return result;
   }
 

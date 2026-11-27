@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
@@ -108,6 +108,65 @@ void main() {
     });
   }
 
+  test('serverStatus 上报成功指标并返回原始响应', () async {
+    await initialize(MSXEnv.pre);
+    final request = makeRequest((_) => _json('{"alive":true}'));
+
+    expect(await request.serverStatus(path: '/serverStatus'), {'alive': true});
+    await flushMetrics();
+
+    final count = transport.points
+        .singleWhere((point) => point['name'] == 'msx.api.requests');
+    expect(_attribute(count, 'http.route'), '/serverStatus');
+    expect(_attribute(count, 'http.status_code'), 200);
+    expect(_attribute(count, 'network.outcome'), 'success');
+  });
+
+  test('动态模板聚合短字符串与编码路径参数', () async {
+    await initialize(MSXEnv.pre);
+    final requested = <String>[];
+    final request = makeRequest((options) {
+      requested.add(options.uri.path);
+      return _json('{"code":0,"data":true}');
+    });
+    for (final id in ['opaque', 'encoded%2Fvalue']) {
+      expect(await request.get(
+          path: '/orders/detail/$id',
+          routeTemplate: '/orders/detail/:orderId'), isTrue);
+    }
+    await flushMetrics();
+
+    expect(requested, ['/orders/detail/opaque', '/orders/detail/encoded%2Fvalue']);
+    final counts =
+        transport.points.where((point) => point['name'] == 'msx.api.requests');
+    expect(counts, hasLength(2));
+    expect(counts.map((point) => _attribute(point, 'http.route')),
+        everyElement('/orders/detail/:orderId'));
+    expect(transport.points.toString(), isNot(contains('opaque')));
+    expect(transport.points.toString(), isNot(contains('encoded')));
+  });
+
+  test('serverStatus 重定向后仍按原接口统计最终 HTTP 500', () async {
+    await initialize(MSXEnv.pre);
+    final request = makeRequest((_) => _json('{}', 500)
+      ..redirects = [
+        RedirectRecord(302, 'GET',
+            Uri.parse('https://fallback.invalid/private-fixture?ref=fixture')),
+      ]);
+    await expectLater(
+        request.serverStatus(path: '/serverStatus'), throwsA(isA<DioException>()));
+    await flushMetrics();
+
+    final count = transport.points
+        .singleWhere((point) => point['name'] == 'msx.api.requests');
+    expect(_attribute(count, 'http.route'), '/serverStatus');
+    expect(_attribute(count, 'http.status_code'), 500);
+    expect(_attribute(count, 'network.outcome'), 'http_error');
+    expect(_attribute(count, 'http.endpoint'),
+        'https://fallback.invalid/:path-hidden');
+    expect(transport.points.toString(), isNot(contains('private-fixture')));
+  });
+
   test('Dio 内部重试后只上报最终成功', () async {
     await initialize(MSXEnv.pre);
     var attempts = 0;
@@ -132,7 +191,8 @@ void main() {
     }));
     final request = MSXRequest.forTesting(dio, host: 'fixture.invalid');
 
-    expect(await request.get(path: '/retry'), true);
+    expect(await request.get(path: '/retry/private-id',
+        routeTemplate: '/retry/:id'), true);
     expect(attempts, 2);
     await flushMetrics();
 
@@ -140,6 +200,7 @@ void main() {
         .singleWhere((point) => point['name'] == 'msx.api.requests');
     expect(_attribute(count, 'network.outcome'), 'success');
     expect(_attribute(count, 'http.status_code'), 200);
+    expect(_attribute(count, 'http.route'), '/retry/:id');
     expect(transport.events, isEmpty);
   });
 
@@ -151,6 +212,7 @@ void main() {
     await expectLater(
       request.get(
           path: 'https://fixture.invalid/ex/app/public/banner/list?ref=private-fixture#detail',
+          routeTemplate: '/ex/app/public/banner/list',
           apiErrorHandler: (_) => true),
       throwsA(isA<MSXJCBizError>()),
     );
@@ -176,7 +238,7 @@ void main() {
     await initialize(MSXEnv.pre);
     final request = makeRequest((_) => _json('{"code":500}'));
     await expectLater(
-      request.get(path: '/private-id', apiErrorHandler: (_) => true),
+      request.get(path: 'https://fixture.invalid/private-id', apiErrorHandler: (_) => true),
       throwsA(isA<MSXJCBizError>()),
     );
     await flushMetrics();
@@ -184,8 +246,77 @@ void main() {
     final count = transport.points
         .singleWhere((point) => point['name'] == 'msx.api.requests');
     expect(_attribute(count, 'http.status_code'), 200);
-    expect(_attribute(count, 'http.endpoint'), 'https://fixture.invalid/:redacted');
+    expect(_attribute(count, 'http.endpoint'),
+        'https://fixture.invalid/:path-hidden');
   });
+
+  test('Debug 的默认 DSN 配置读取失败时可继续启动并支持显式 DSN', () async {
+    const channel = 'flutter/assets';
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMessageHandler(channel, (_) async => null);
+    addTearDown(() => messenger.setMockMessageHandler(channel, null));
+    jcEnv = MSXEnv.pre;
+    await MSXSentryHomePerformance.initialize(
+        isDebug: true, dsn: null, transport: transport);
+    expect(Sentry.isEnabled, isFalse);
+
+    await MSXSentryHomePerformance.initialize(
+        isDebug: true,
+        dsn: 'https://public@example.invalid/1',
+        transport: transport);
+    expect(Sentry.isEnabled, isTrue);
+  });
+
+  for (final entry in {
+    MSXEnv.pre: 'preproduction',
+    MSXEnv.prd: 'production',
+  }.entries) {
+    test('Debug 在 ${entry.key.name} 使用默认 DSN 并按接口区分两类 500',
+        () async {
+      jcEnv = entry.key;
+      await MSXSentryHomePerformance.initialize(
+          isDebug: true, dsn: null, transport: transport);
+      expect(Sentry.isEnabled, isTrue);
+
+      const paths = [
+        '/ex/future-u/trade/entrust/profit-list',
+        '/ex/future-u/trade/rwa/entrust/profit-list',
+      ];
+      final request = makeRequest((options) => _json('{"code":500}',
+          options.uri.queryParameters['case'] == 'http' ? 500 : 200));
+      for (final path in paths) {
+        await expectLater(
+          request.get(path: '$path?case=http'),
+          throwsA(isA<DioException>()),
+        );
+        await expectLater(
+          request.get(path: '$path?case=biz', apiErrorHandler: (_) => true),
+          throwsA(isA<MSXJCBizError>()),
+        );
+      }
+      await flushMetrics();
+
+      final counts =
+          transport.points.where((point) => point['name'] == 'msx.api.requests');
+      expect(counts, hasLength(4));
+      for (final path in paths) {
+        final byStatus = {
+          for (final count in counts)
+            if (_attribute(count, 'http.route') == path)
+              _attribute(count, 'http.status_code'): count,
+        };
+        expect(byStatus.keys, unorderedEquals([200, 500]));
+        expect(_attribute(byStatus[200]!, 'business.response_code'), '500');
+        expect(_attribute(byStatus[500]!, 'network.outcome'), 'http_error');
+        for (final count in byStatus.values) {
+          expect(_attribute(count, 'http.endpoint'),
+              'https://fixture.invalid$path');
+          expect(_attribute(count, 'sentry.environment'), entry.value);
+        }
+      }
+    });
+  }
 
   test('最终结果只计一次，业务 500、HTTP 500 和取消使用独立口径', () async {
     await initialize(MSXEnv.test);
@@ -208,10 +339,10 @@ void main() {
           throw StateError('unexpected fixture request');
       }
     });
-    expect(await request.get(path: '/private-id/success?secret=fixture'),
+    expect(await request.get(path: 'https://fixture.invalid/private-id/success?secret=fixture'),
         {'code': 500});
     await expectLater(
-      request.get(path: '/business', apiErrorHandler: (_) => true),
+      request.get(path: 'https://fixture.invalid/business', apiErrorHandler: (_) => true),
       throwsA(isA<MSXJCBizError>()),
     );
     await expectLater(
@@ -259,7 +390,7 @@ void main() {
         'https://fixture.invalid/ex/app/public/banner/list');
     expect(transport.events.single['tags'], containsPair('http.status_code', '200'));
     expect(transport.events.single['tags'], containsPair('http.endpoint',
-        'https://fixture.invalid/:redacted'));
+        'https://fixture.invalid/:path-hidden'));
     expect(_attribute(byOutcome['success']!, 'business.response_code'), isNull);
     expect(_attribute(byOutcome['success']!, 'http.endpoint'), isNull);
     expect(_attribute(byOutcome['success']!, 'http.route'), 'other');

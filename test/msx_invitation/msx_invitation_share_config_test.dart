@@ -20,6 +20,7 @@ class _MockMSXRequest implements MSXRequest {
   @override
   Future<dynamic> get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,

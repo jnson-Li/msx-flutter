@@ -50,6 +50,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   Future get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -66,6 +67,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   Future post({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     FormData? formData,
     CancelToken? cancelToken,
@@ -81,6 +83,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   Future put({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
@@ -95,6 +98,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   Future delete({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
@@ -108,6 +112,7 @@ class FakeConsoleRequest implements MSXRequest {
   @override
   Future<Uint8List> getBytes({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? queryParameters,
     ApiErrorHandler? apiErrorHandler,
   }) async {

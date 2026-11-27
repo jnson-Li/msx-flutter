@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:sentry/sentry.dart';
 
 import '../msx_env_config.dart';
@@ -167,24 +169,42 @@ class MSXSentryHomePerformance {
   }
 
   static Future<void> initialize({
-    String dsn = const String.fromEnvironment('SENTRY_DSN'),
+    bool isDebug = kDebugMode,
+    String? dsn = const bool.hasEnvironment('SENTRY_DSN')
+        ? const String.fromEnvironment('SENTRY_DSN')
+        : null,
+    Transport? transport,
   }) async {
     // 按实际启动环境限制整个 SDK，阻止手动注入 DSN 的开发/测试包上报。
-    if ((jcEnv != MSXEnv.pre && jcEnv != MSXEnv.prd) || dsn.isEmpty) {
+    final environment = jcEnv;
+    if (environment != MSXEnv.pre && environment != MSXEnv.prd) {
       return;
     }
     try {
-      await Sentry.init((options) => configureOptions(
-            options,
-            dsn: dsn,
-            release: const String.fromEnvironment('SENTRY_RELEASE'),
-            rate: const String.fromEnvironment('SENTRY_TRACES_SAMPLE_RATE',
-                defaultValue: '0.1'),
-          ));
+      final resolvedDsn = dsn ?? (isDebug ? await _bundledDebugDsn() : '');
+      if (resolvedDsn.isEmpty) return;
+      await Sentry.init((options) {
+        configureOptions(
+          options,
+          dsn: resolvedDsn,
+          environment: MSXSentryNetworkMetrics.environmentFor(environment),
+          release: const String.fromEnvironment('SENTRY_RELEASE'),
+          rate: const String.fromEnvironment('SENTRY_TRACES_SAMPLE_RATE',
+              defaultValue: '0.1'),
+        );
+        if (transport != null) options.transport = transport;
+      });
     } catch (error) {
       // 配置错误不得阻止启动，且不输出可能包含 DSN 的异常正文。
       debugPrint('[SentryHome] initialization failed: ${error.runtimeType}');
     }
+  }
+
+  static Future<String> _bundledDebugDsn() async {
+    final config = jsonDecode(
+        await rootBundle.loadString('config/sentry.build.json', cache: false));
+    final dsn = config is Map<String, dynamic> ? config['SENTRY_DSN'] : null;
+    return dsn is String ? dsn : '';
   }
 
   /// 纯 Dart 手动 transaction 模式；不安装 isolate 错误处理或自动采集。

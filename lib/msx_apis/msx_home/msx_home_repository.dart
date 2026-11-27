@@ -265,6 +265,7 @@ extension MSXHomeRequest on MSXHomeRepository {
   Future<MSXHomeAppFloatAd?> getAppFloatAd({String code = '1000'}) async {
     final result = await MSXRequest().get(
       path: '$_advertSpace/$code',
+      routeTemplate: '$_advertSpace/:code',
     );
     return result != null ? MSXHomeAppFloatAd.fromJson(result) : null;
   }
@@ -281,7 +282,8 @@ extension MSXHomeRequest on MSXHomeRepository {
 
   /// 上报广告点击事件
   Future reportAdEvent({String? code}) async {
-    final result = await MSXRequest().get(path: '$_adClickReport/$code');
+    final result = await MSXRequest().get(
+        path: '$_adClickReport/$code', routeTemplate: '$_adClickReport/:code');
     return result;
   }
 
@@ -437,7 +439,8 @@ extension MSXHomeRequest on MSXHomeRepository {
 
   /// 查询 ETF 单个配置
   Future<MSXETFMarketConfig?> etfConfig({required int symbolId}) async {
-    final result = await MSXRequest().get(path: '$_etfSymbol/$symbolId');
+    final result = await MSXRequest().get(
+        path: '$_etfSymbol/$symbolId', routeTemplate: '$_etfSymbol/:symbolId');
     return result != null ? MSXETFMarketConfig.fromJson(result) : null;
   }
 
@@ -467,7 +470,9 @@ extension MSXHomeRequest on MSXHomeRepository {
   ///补全用户常驻国家信息
   Future<dynamic> completeUserCountry({int? countryId}) async {
     final result =
-        await MSXRequest().post(path: '$_completeUserCountry/$countryId');
+        await MSXRequest().post(
+            path: '$_completeUserCountry/$countryId',
+            routeTemplate: '$_completeUserCountry/:countryId');
     return result;
   }
 

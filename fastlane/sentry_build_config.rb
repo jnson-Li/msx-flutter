@@ -17,6 +17,7 @@ module MSXSentryBuildConfig
     end
     values = resolve(
       root: root, env: env, defines: defines, android: %w[apk appbundle].include?(args[1]),
+      debug: args.include?("--debug"),
       build_name: option(args, "--build-name"),
       build_number: option(args, "--build-number")
     )
@@ -33,6 +34,7 @@ module MSXSentryBuildConfig
     end
     values = resolve(
       root: root, env: env, defines: defines, android: true,
+      debug: args.any? { |arg| arg.match?(/(?:\A|:)(?:assemble|bundle|package)\w*Debug\z/i) },
       build_name: option(args, "-Pbuild-name"),
       build_number: option(args, "-Pbuild-number")
     )
@@ -46,7 +48,7 @@ module MSXSentryBuildConfig
     raise
   end
 
-  def self.resolve(root:, env:, defines:, build_name: nil, build_number: nil, android: false)
+  def self.resolve(root:, env:, defines:, build_name: nil, build_number: nil, android: false, debug: false)
     config_path = File.join(root, "config/sentry.build.json")
     raise ArgumentError, "缺少 Sentry 打包配置文件" unless File.file?(config_path)
     config = JSON.parse(File.read(config_path))
@@ -57,8 +59,11 @@ module MSXSentryBuildConfig
     enabled = env.fetch("SENTRY_ENABLED", "true")
     raise ArgumentError, "SENTRY_ENABLED 必须为 true 或 false" unless %w[true false].include?(enabled)
     # 环境策略优先于 CI 开关，开发/测试包不能通过覆盖 DSN 或采样误开启。
-    reporting = policy.fetch("enabled") == true && enabled == "true"
-    dsn = reporting ? env.fetch("SENTRY_DSN", config.fetch("SENTRY_DSN")) : ""
+    environment_enabled = policy.fetch("enabled") == true
+    reporting = environment_enabled && enabled == "true"
+    # 开发和测试 Debug 包切换环境后，由启动时的实际环境决定是否读取默认 DSN。
+    defer_to_debug = debug && !environment_enabled && enabled == "true"
+    dsn = reporting ? env.fetch("SENTRY_DSN", config.fetch("SENTRY_DSN")) : "" unless defer_to_debug
     validate_dsn(dsn) if reporting
     rate = Float(env.fetch("SENTRY_TRACES_SAMPLE_RATE", policy.fetch("tracesSampleRate")).to_s, exception: false)
     unless rate && rate.finite? && rate.between?(0, 1)
@@ -74,12 +79,15 @@ module MSXSentryBuildConfig
     unless name.to_s.match?(/\A\d[0-9A-Za-z.+_-]*\z/) && number.to_s.match?(/\A\d+\z/)
       raise ArgumentError, "Sentry release 需要有效的包版本与构建号"
     end
-    {
-      "SENTRY_DSN" => dsn,
+    values = {
       "SENTRY_ENVIRONMENT" => policy.fetch("name"),
-      "SENTRY_RELEASE" => "msx@#{name}+#{number}",
-      "SENTRY_TRACES_SAMPLE_RATE" => reporting ? rate.to_s : "0.0"
+      "SENTRY_RELEASE" => "msx@#{name}+#{number}"
     }
+    unless defer_to_debug
+      values["SENTRY_DSN"] = dsn
+      values["SENTRY_TRACES_SAMPLE_RATE"] = reporting ? rate.to_s : "0.0"
+    end
+    values
   end
 
   def self.option(args, name)

@@ -3,13 +3,13 @@
   // preLaunchTask 分配构建序号，不修改 Xcode 构建号；详见 docs/DevTool环境切换与数据清理.md。
   // 本地 Debug 显式开启调试助手，兼容旧版本曾自动写入的关闭状态；不会改写保存偏好。
   "configurations" : [
-    {
+    {// ios debug
       "toolArgs" : [
         // "--verbose",//查看编译日志定位问题
         // //环境可选 develop, test, pre, prd
-        "--dart-define=MSXEnv=test",
-        "--dart-define=ENABLE_DEVTOOL=true",
-        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"
+        "--dart-define=MSXEnv=test", // 设置环境变量
+        "--dart-define=ENABLE_DEVTOOL=true",  //开启调试助手
+        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json" // 读取本地构建序号
       ],
       "flutterMode" : "debug",
       "name" : "MSX · iOS · Debug",
@@ -18,7 +18,7 @@
       "request" : "launch",
       "type" : "dart"
     },
-    {
+    { // ios debug lite
       "toolArgs" : [
         // "--verbose",
         "--no-track-widget-creation", 
@@ -33,12 +33,14 @@
       "request" : "launch",
       "type" : "dart"
     },
-    {
+    {// android debug
       "toolArgs" : [
         "--flavor=MSXTest",
-        "--dart-define=MSXEnv=test",
-        "--dart-define=ENABLE_DEVTOOL=true",
-        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json"
+        // "--verbose",//查看编译日志定位问题
+        // //环境可选 develop, test, pre, prd
+        "--dart-define=MSXEnv=test", // 设置环境变量
+        "--dart-define=ENABLE_DEVTOOL=true",  //开启调试助手
+        "--dart-define-from-file=.dart_tool/msx_local_build_sequence.json" // 读取本地构建序号
       ],
       "flutterMode" : "debug",
       "name" : "MSX · Android · Debug",

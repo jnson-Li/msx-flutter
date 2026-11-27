@@ -25,9 +25,13 @@ class MSXPartnerConsoleRepository {
             entry.key: entry.value,
       };
 
-  Future<dynamic> _get(String path, [Map<String, dynamic> query = const {}]) =>
+  Future<dynamic> _get(String path, [
+    Map<String, dynamic> query = const {},
+    String? routeTemplate,
+  ]) =>
       _request.get(
         path: '$_base$path',
+        routeTemplate: routeTemplate == null ? null : '$_base$routeTemplate',
         queryParameters: _compact(query),
         apiErrorHandler: _handleError,
       );
@@ -36,17 +40,21 @@ class MSXPartnerConsoleRepository {
     String path, {
     Map<String, dynamic>? data,
     Map<String, dynamic>? query,
+    String? routeTemplate,
   }) =>
       _request.put(
         path: '$_base$path',
+        routeTemplate: routeTemplate == null ? null : '$_base$routeTemplate',
         data: data,
         // 写接口的查询参数原样提交，备注可以清空为空字符串
         queryParameters: query,
         apiErrorHandler: _handleError,
       );
 
-  Future<dynamic> _delete(String path) => _request.delete(
+  Future<dynamic> _delete(String path, String routeTemplate) =>
+      _request.delete(
         path: '$_base$path',
+        routeTemplate: '$_base$routeTemplate',
         apiErrorHandler: _handleError,
       );
 
@@ -135,12 +143,14 @@ class MSXPartnerConsoleRepository {
       );
 
   Future<dynamic> updateInviteCodeRemark(String id, String remark) =>
-      _put('/invite-code/remark/$id', data: {'remark': remark});
+      _put('/invite-code/remark/$id',
+          data: {'remark': remark}, routeTemplate: '/invite-code/remark/:id');
 
   Future<dynamic> setDefaultInviteCode(String id) =>
-      _put('/invite-code/default/$id');
+      _put('/invite-code/default/$id', routeTemplate: '/invite-code/default/:id');
 
-  Future<dynamic> deleteInviteCode(String id) => _delete('/invite-code/$id');
+  Future<dynamic> deleteInviteCode(String id) =>
+      _delete('/invite-code/$id', '/invite-code/:id');
 
   // ---------- 我的表现 ----------
 
@@ -162,7 +172,8 @@ class MSXPartnerConsoleRepository {
 
   /// 下级用户资产汇总：总资产、现货、U 本位 / 币本位合约（均为 USDT 折算）
   Future<dynamic> userBalance(String uid) =>
-      _get('/partner/performance/balance/total/$uid', {'uid': uid});
+      _get('/partner/performance/balance/total/$uid', {'uid': uid},
+          '/partner/performance/balance/total/:uid');
 
   /// 当前用户可分配给下级的返佣比例上限
   Future<dynamic> commissionLimit() => _get('/partner/common/commission-limit');
@@ -244,7 +255,8 @@ class MSXPartnerConsoleRepository {
     required int page,
     required int size,
   }) =>
-      _get('/partner/future-position/$uid', {'page': page, 'size': size});
+      _get('/partner/future-position/$uid', {'page': page, 'size': size},
+          '/partner/future-position/:uid');
 
   Future<dynamic> userCash(Map<String, dynamic> query) =>
       _get('/partner/user/cash', query);

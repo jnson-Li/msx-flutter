@@ -16,7 +16,10 @@ class MSXWalletsReposity {
 
   Future<List<MSXWalletsChainInfoModel>> getCoinChain(String coinID) async {
     String path = '${balanceURL}public/currency/$coinID';
-    final requestJSON = await _client.get(path: path);
+    final requestJSON = await _client.get(
+      path: path,
+      routeTemplate: '${balanceURL}public/currency/:currencyId',
+    );
     List<MSXWalletsChainInfoModel> list = [];
     if (requestJSON is List) {
       list = requestJSON.map((e) => MSXWalletsChainInfoModel.fromJson(e)).toList();
@@ -143,6 +146,9 @@ class MSXWalletsReposity {
     String url = '${walletUrl}deposit/defaultAddress/$id';
     // var params = {"id": id};
 
-    await _client.put(path: url);
+    await _client.put(
+      path: url,
+      routeTemplate: '${walletUrl}deposit/defaultAddress/:id',
+    );
   }
 }

@@ -5,13 +5,15 @@ fastlane documentation
 
 本地和 CI 的 Fastlane iOS、TestFlight、FIR、Android APK/AAB 及 Gradle 内部包入口，自动读取仓库中的 `config/sentry.build.json`，不读取开发机的 `config/sentry.local.json`。DSN 是可随客户端分发的采集地址，不提供项目管理权限；管理 Token 不得写入该文件。
 
-构建依据实际业务环境 `MSXEnv` 标记：`develop → development`、`test → qa`、`pre → preproduction`、`prd → production`，不因 TestFlight/FIR 渠道改变业务环境标签。仅 `pre`、`prd` 使用公司 Flutter 项目并默认按 `1.0`（100%）采集性能数据；`develop`、`test` 注入空 DSN 和零采样率，关闭性能、网络指标及异常上报。App 启动也按实际环境限制初始化。
+构建依据实际业务环境 `MSXEnv` 标记：`develop → development`、`test → qa`、`pre → preproduction`、`prd → production`，不因 TestFlight/FIR 渠道改变业务环境标签。Fastlane 为 `pre`、`prd` 注入 DSN 和默认性能采样率 `1.0`（100%），其他环境的非 Debug 包注入空 DSN 和零采样率。App 启动后仅在实际环境为 `pre`、`prd` 时初始化 Sentry。
+
+使用 VS Code 或 Flutter 直接调试时，`pre` 和 `prd` 的 Debug 包默认读取随包分发的 `config/sentry.build.json`。Fastlane 为 `develop` 和 `test` 的 Debug 包省略 DSN 和采样率，使其切换到 `pre` 或 `prd` 并重启后可读取默认 DSN。Fastlane 的 `SENTRY_ENABLED=false` 或直接传入空 `--dart-define=SENTRY_DSN=` 均可关闭上报。
 
 `SENTRY_RELEASE` 自动生成 `msx@版本号+构建号`，优先使用本次构建参数。iOS 缺省版本读取 pubspec；Android 缺省版本与 Gradle 一致，读取 `android/config.gradle`。现有 Android 正式包版本解析结果会随构建参数传入，不使用调试展示序号作为构建号。
 
 可通过本地环境变量或 GitLab CI/CD Variables 覆盖 `SENTRY_DSN` 和 `SENTRY_TRACES_SAMPLE_RATE`；`SENTRY_ENABLED=false` 可在后续构建中关闭上报；`true` 不能绕过开发/测试环境限制。非法环境、DSN、采样或缺失配置会明确报错，不静默生成配置错误的包。上述变量都不需要才能执行默认打包，也不需要配置 `SENTRY_AUTH_TOKEN`。
 
-本次只补齐现有 Fastlane 打包入口；直接运行原始 `fvm flutter build` 命令仍需自行传入 Dart defines。配置不改变已安装包，必须重新打包安装后生效。正式混淆包的 Sentry 符号文件上传仍需另行配置，现有归档、签名和上传行为保持不变。
+绕过 Fastlane 直接用 `fvm flutter build` 构建非 Debug 包时，需要自行传入 Sentry Dart defines。编译参数修改后需要重新构建安装。正式混淆包的 Sentry 符号文件上传需另行配置。
 
 # Installation
 

@@ -40,6 +40,7 @@ class MSXWalletSmallAssetsJuRepository {
   static Future<bool?> smallAssetsExchangeStatus(String id) async {
     final result = await MSXRequest().get(
       path: '$_smallAssetsExchangeStatus$id',
+      routeTemplate: '$_smallAssetsExchangeStatus:id',
     );
     if (result == null) {
       return null;

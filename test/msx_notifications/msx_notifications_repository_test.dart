@@ -15,6 +15,7 @@ class _FakeRequest implements MSXRequest {
   @override
   Future<dynamic> get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -36,6 +37,7 @@ class _FakeRequest implements MSXRequest {
   @override
   Future<dynamic> post({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     FormData? formData,
     Map<String, dynamic>? queryParameters,
@@ -56,6 +58,7 @@ class _FakeRequest implements MSXRequest {
   @override
   Future<dynamic> put({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,

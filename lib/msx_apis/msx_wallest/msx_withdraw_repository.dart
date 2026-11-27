@@ -114,7 +114,10 @@ class MSXWithdrawRepository {
   Future<MSXWalletsWithdrawLimitModel> getWithdrawLimit(
       String currencyId) async {
     String url = '${walletWithdrawUrl}limit/$currencyId';
-    final json = await _client.get(path: url);
+    final json = await _client.get(
+      path: url,
+      routeTemplate: '${walletWithdrawUrl}limit/:currencyId',
+    );
 
     return MSXWalletsWithdrawLimitModel.fromJson(json);
   }
@@ -264,14 +267,22 @@ class MSXWithdrawRepository {
     if (name.isNotEmpty) {
       params['name'] = name;
     }
-    final json = await _client.put(path: edit, data: params);
+    final json = await _client.put(
+      path: edit,
+      routeTemplate: '$editAddressUrl:addressId',
+      data: params,
+    );
     return json;
   }
 
   Future<dynamic> deleteWithdrawAddress(String id) async {
     String edit = "$editAddressUrl$id";
 
-    final json = await _client.delete(path: edit, data: {'id': id});
+    final json = await _client.delete(
+      path: edit,
+      routeTemplate: '$editAddressUrl:addressId',
+      data: {'id': id},
+    );
     return json;
   }
 

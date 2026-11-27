@@ -93,14 +93,18 @@ class MSXInvitationRepository {
   //修改备注
   Future updateRemark(num? id, String newRemark) async {
     final resultJson = await _request.put(
-        path: "/ex/invite/invite-code/remark/$id", data: {"remark": newRemark});
+        path: "/ex/invite/invite-code/remark/$id",
+        routeTemplate: "/ex/invite/invite-code/remark/:id",
+        data: {"remark": newRemark});
     return resultJson;
   }
 
   //设为默认
   Future setDefault(num? id) async {
     final resultJson =
-        await _request.put(path: "/ex/invite/invite-code/default/$id");
+        await _request.put(
+            path: "/ex/invite/invite-code/default/$id",
+            routeTemplate: "/ex/invite/invite-code/default/:id");
     return resultJson;
   }
 

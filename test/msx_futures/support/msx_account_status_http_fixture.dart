@@ -30,6 +30,7 @@ class _WithoutBehaviorStorage extends MSXRequest {
   @override
   Future get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -44,6 +45,7 @@ class _WithoutBehaviorStorage extends MSXRequest {
     onGet?.call(path, topDomain);
     return super.get(
         path: path,
+        routeTemplate: routeTemplate,
         data: data,
         queryParameters: queryParameters,
         headers: headers,

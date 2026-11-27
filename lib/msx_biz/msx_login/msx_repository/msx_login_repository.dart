@@ -111,9 +111,10 @@ class MSXLoginRepository {
   ///通过2fa凭证登录
   Future<MSXLoginBy2FaModel?> loginBy2Fa(
       {required bool isSubAccountLogin, String? faResultId}) async {
+    final route = isSubAccountLogin ? _loginBy2FaSubAccount : _loginBy2Fa;
     final resultJson = await MSXRequest().get(
-        path:
-            '${isSubAccountLogin ? _loginBy2FaSubAccount : _loginBy2Fa}/$faResultId',
+        path: '$route/$faResultId',
+        routeTemplate: '$route/:faResultId',
         headers: {'client-device-name': MSXAppInfoManager().appInfo?.deviceName});
     return resultJson != null ? MSXLoginBy2FaModel.fromMap(resultJson) : null;
   }
@@ -146,7 +147,9 @@ class MSXLoginRepository {
 
   ///校验邀请码
   Future<bool?> checkRecommendCode({required String code}) async {
-    final resultJson = await MSXRequest().get(path: '$_checkRecommendCode/$code');
+    final resultJson = await MSXRequest().get(
+        path: '$_checkRecommendCode/$code',
+        routeTemplate: '$_checkRecommendCode/:code');
     if (resultJson is bool) {
       return resultJson;
     }

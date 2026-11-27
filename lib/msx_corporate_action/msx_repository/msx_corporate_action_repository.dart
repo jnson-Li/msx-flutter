@@ -194,7 +194,8 @@ class MSXCorporateActionRepository {
     final recordId = id.trim();
     if (recordId.isEmpty) return null;
     final result = await (_request ?? MSXRequest())
-        .get(path: '$recordsPath/${Uri.encodeComponent(recordId)}');
+        .get(path: '$recordsPath/${Uri.encodeComponent(recordId)}',
+            routeTemplate: '$recordsPath/:recordId');
     final detail = MSXCorporateActionApiDetail.tryParse(result);
     if (detail == null) return null;
     return detail.toItem(

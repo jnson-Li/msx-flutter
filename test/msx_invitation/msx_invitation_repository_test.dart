@@ -7,10 +7,12 @@ import 'package:msx/msx_invitation/msx_model/msx_partner_apply_request.dart';
 
 /// 记录一次请求的方法、路径与参数，便于断言接口契约
 class _RecordedCall {
-  _RecordedCall(this.method, this.path, {this.data, this.queryParameters});
+  _RecordedCall(this.method, this.path,
+      {this.routeTemplate, this.data, this.queryParameters});
 
   final String method;
   final String path;
+  final String? routeTemplate;
   final Map<String, dynamic>? data;
   final Map<String, dynamic>? queryParameters;
 }
@@ -32,6 +34,7 @@ class _MockMSXRequest implements MSXRequest {
   @override
   Future get({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
@@ -49,6 +52,7 @@ class _MockMSXRequest implements MSXRequest {
   @override
   Future post({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     FormData? formData,
     CancelToken? cancelToken,
@@ -65,6 +69,7 @@ class _MockMSXRequest implements MSXRequest {
   @override
   Future put({
     required String path,
+    String? routeTemplate,
     Map<String, dynamic>? data,
     Map<String, dynamic>? queryParameters,
     CancelToken? cancelToken,
@@ -75,7 +80,9 @@ class _MockMSXRequest implements MSXRequest {
     bool isBehaviorTracker = false,
   }) =>
       _respond(_RecordedCall('PUT', path,
-          data: data, queryParameters: queryParameters));
+          routeTemplate: routeTemplate,
+          data: data,
+          queryParameters: queryParameters));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -265,6 +272,7 @@ void main() {
 
       expect(request.lastCall.method, 'PUT');
       expect(request.lastCall.path, '/ex/invite/invite-code/remark/7');
+      expect(request.lastCall.routeTemplate, '/ex/invite/invite-code/remark/:id');
       expect(request.lastCall.data, {'remark': 'TUPI'});
     });
 
@@ -273,6 +281,7 @@ void main() {
 
       expect(request.lastCall.method, 'PUT');
       expect(request.lastCall.path, '/ex/invite/invite-code/default/7');
+      expect(request.lastCall.routeTemplate, '/ex/invite/invite-code/default/:id');
     });
   });
 
