@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "Harf veya rakam (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Başarıyla değiştirildi",
     "notification_activity_signup_success": "Kayıt başarılı",
-    "notification_activity_signup_failed": "Kayıt başarısız oldu, lütfen daha sonra tekrar deneyin"
+    "notification_activity_signup_failed": "Kayıt başarısız oldu, lütfen daha sonra tekrar deneyin",
+    "kyc_review_time_within_two_days": "İnceleme süresi: 2 gün içinde",
+    "kyc_real_name_label": "Ad Soyad",
+    "kyc_real_name_tip": "Lütfen gerçek kişisel bilgilerinizi girin. Kimlik doğrulama onaylandıktan sonra değiştirilemez ve platform yalnızca doğrulanmış adınıza ait hesaplardan yatırma ve çekme işlemlerini kabul eder.",
+    "kyc_select_id_type_title": "Lütfen kimlik türünü seçin",
+    "kyc_select_upload_method_title": "Lütfen yükleme yöntemini seçin",
+    "kyc_upload_id_photo_title": "Kimlik Fotoğrafı Yükle",
+    "kyc_upload_id_photo_desc": "Doğrulama için lütfen geçerli bir kimlik belgesi kullanın. Onaylandıktan sonra değiştirilemez. Görseller JPG, JPEG veya PNG formatında ve 5MB sınırının altında olmalıdır.",
+    "kyc_id_front_photo": "Kimlik Ön Yüzü",
+    "kyc_id_back_photo": "Kimlik Arka Yüzü",
+    "kyc_upload_video_step1": "1. Lütfen cep telefonu veya kamera ile aşağıdaki sayıları sesli okuyarak bir video kaydedin: ",
+    "kyc_upload_video_step2": "2. Kayıttan sonra mobil uygulama veya web üzerinden yükleyin. Yalnızca 50MB'a kadar MP4, OGG, WEBM, 3GP ve MOV formatları desteklenir.",
+    "kyc_upload_action": "Yükle",
+    "kyc_uploading_status": "Yükleniyor",
+    "kyc_image_size_exceed_5m": "Görsel boyutu 5MB'ı aşamaz",
+    "kyc_video_size_exceed_50m": "Video boyutu 50MB'ı aşamaz",
+    "kyc_waiting_upload_video": "Doğrulama videosunun yüklenmesi bekleniyor"
 }

@@ -10683,5 +10683,21 @@
     "anti_phishing_rule_alphanumeric": "英文或數字 (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "更改成功",
     "notification_activity_signup_success": "報名成功",
-    "notification_activity_signup_failed": "報名失敗，請稍後重試"
+    "notification_activity_signup_failed": "報名失敗，請稍後重試",
+    "kyc_review_time_within_two_days": "審核時間：2天內",
+    "kyc_real_name_label": "真實姓名",
+    "kyc_real_name_tip": "請務必填寫本人真實資訊，實名認證通過後將無法修改，且平台僅接受實名本人的帳戶儲值與提現",
+    "kyc_select_id_type_title": "請選擇證件類型",
+    "kyc_select_upload_method_title": "請選擇上傳方式",
+    "kyc_upload_id_photo_title": "上傳證件照",
+    "kyc_upload_id_photo_desc": "請使用有效證件進行實名認證，實名認證一旦通過無法更改，圖片為jpg,jpeg,png格式，大小在5M以內",
+    "kyc_id_front_photo": "證件正面照",
+    "kyc_id_back_photo": "證件反面照",
+    "kyc_upload_video_step1": "1、請使用手機或攝影設備錄製一段影片，在影片中唸出以下數字：",
+    "kyc_upload_video_step2": "2、錄製完成後透過手機App或Web端上傳，影片僅支援MP4、OGG、WEBM、3GP、MOV格式，大小限制在50MB以內",
+    "kyc_upload_action": "上傳",
+    "kyc_uploading_status": "上傳中",
+    "kyc_image_size_exceed_5m": "圖片大小不能超過5M",
+    "kyc_video_size_exceed_50m": "影片大小不能超過50MB",
+    "kyc_waiting_upload_video": "等待認證影片上傳完成"
 }

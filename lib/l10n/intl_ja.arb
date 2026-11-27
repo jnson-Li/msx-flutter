@@ -10683,5 +10683,21 @@
     "anti_phishing_rule_alphanumeric": "半角英数字 (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "変更しました",
     "notification_activity_signup_success": "申し込みが完了しました",
-    "notification_activity_signup_failed": "申し込みに失敗しました。しばらくしてからもう一度お試しください"
+    "notification_activity_signup_failed": "申し込みに失敗しました。しばらくしてからもう一度お試しください",
+    "kyc_review_time_within_two_days": "審査時間：2日以内",
+    "kyc_real_name_label": "氏名",
+    "kyc_real_name_tip": "必ずご本人の正確な情報を入力してください。本人確認の承認後は変更できず、プラットフォームでは本人確認済みの本人名義アカウントからの入出金のみ受け付けます。",
+    "kyc_select_id_type_title": "書類の種類を選択してください",
+    "kyc_select_upload_method_title": "アップロード方法を選択してください",
+    "kyc_upload_id_photo_title": "本人確認書類の写真をアップロード",
+    "kyc_upload_id_photo_desc": "有効な本人確認書類をご使用ください。承認後の変更はできません。画像はJPG、JPEG、PNG形式で5MB以内にしてください。",
+    "kyc_id_front_photo": "書類の表面",
+    "kyc_id_back_photo": "書類の裏面",
+    "kyc_upload_video_step1": "1. スマートフォンまたはカメラで動画を撮影し、次の数字を読み上げてください：",
+    "kyc_upload_video_step2": "2. 撮影後、アプリまたはWebからアップロードしてください。動画はMP4、OGG、WEBM、3GP、MOV形式で50MB以内に対応しています。",
+    "kyc_upload_action": "アップロード",
+    "kyc_uploading_status": "アップロード中",
+    "kyc_image_size_exceed_5m": "画像サイズは5MBを超えることはできません",
+    "kyc_video_size_exceed_50m": "動画サイズは50MBを超えることはできません",
+    "kyc_waiting_upload_video": "認証動画のアップロード完了を待っています"
 }

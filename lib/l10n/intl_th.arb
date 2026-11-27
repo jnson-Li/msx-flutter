@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "ตัวอักษรภาษาอังกฤษหรือตัวเลข (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "เปลี่ยนสำเร็จแล้ว",
     "notification_activity_signup_success": "ลงทะเบียนสำเร็จ",
-    "notification_activity_signup_failed": "ลงทะเบียนไม่สำเร็จ กรุณาลองใหม่อีกครั้งในภายหลัง"
+    "notification_activity_signup_failed": "ลงทะเบียนไม่สำเร็จ กรุณาลองใหม่อีกครั้งในภายหลัง",
+    "kyc_review_time_within_two_days": "ระยะเวลาตรวจสอบ: ภายใน 2 วัน",
+    "kyc_real_name_label": "ชื่อ-นามสกุลจริง",
+    "kyc_real_name_tip": "โปรดกรอกข้อมูลจริงของคุณให้ครบถ้วน เมื่อยืนยันตัวตนสำเร็จแล้วจะไม่สามารถแก้ไขได้ และแพลตฟอร์มจะรับการฝากและถอนจากบัญชีที่เป็นชื่อจริงของคุณเท่านั้น",
+    "kyc_select_id_type_title": "โปรดเลือกประเภทเอกสาร",
+    "kyc_select_upload_method_title": "โปรดเลือกวิธีการอัปโหลด",
+    "kyc_upload_id_photo_title": "อัปโหลดรูปภาพเอกสาร",
+    "kyc_upload_id_photo_desc": "โปรดใช้เอกสารที่ยังไม่หมดอายุในการยืนยันตัวตน เมื่อผ่านการอนุมัติแล้วจะไม่สามารถแก้ไขได้ รองรับไฟล์ JPG, JPEG, PNG ขนาดไม่เกิน 5MB",
+    "kyc_id_front_photo": "ด้านหน้าเอกสาร",
+    "kyc_id_back_photo": "ด้านหลังเอกสาร",
+    "kyc_upload_video_step1": "1. โปรดใช้โทรศัพท์มือถือหรือกล้องบันทึกวิดีโอพร้อมอ่านออกเสียงตัวเลขต่อไปนี้: ",
+    "kyc_upload_video_step2": "2. หลังบันทึกเสร็จให้อัปโหลดผ่านแอปมือถือหรือเว็บ รองรับเฉพาะไฟล์ MP4, OGG, WEBM, 3GP, MOV ขนาดไม่เกิน 50MB",
+    "kyc_upload_action": "อัปโหลด",
+    "kyc_uploading_status": "กำลังอัปโหลด",
+    "kyc_image_size_exceed_5m": "ขนาดรูปภาพต้องไม่เกิน 5MB",
+    "kyc_video_size_exceed_50m": "ขนาดวิดีโอต้องไม่เกิน 50MB",
+    "kyc_waiting_upload_video": "กำลังรอการอัปโหลดวิดีโอยืนยันตัวตนให้เสร็จสิ้น"
 }

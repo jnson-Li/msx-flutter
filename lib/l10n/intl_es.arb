@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "Letras o números (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Cambiado correctamente",
     "notification_activity_signup_success": "Registro exitoso",
-    "notification_activity_signup_failed": "Error en el registro, inténtalo de nuevo más tarde"
+    "notification_activity_signup_failed": "Error en el registro, inténtalo de nuevo más tarde",
+    "kyc_review_time_within_two_days": "Tiempo de revisión: en 2 días",
+    "kyc_real_name_label": "Nombre completo",
+    "kyc_real_name_tip": "Asegúrate de ingresar tu información personal real. Una vez aprobada la verificación, no podrá modificarse y la plataforma solo acepta depósitos y retiros de cuentas a tu nombre verificado.",
+    "kyc_select_id_type_title": "Selecciona el tipo de documento",
+    "kyc_select_upload_method_title": "Selecciona el método de carga",
+    "kyc_upload_id_photo_title": "Subir foto del documento",
+    "kyc_upload_id_photo_desc": "Usa un documento de identidad válido para la verificación. Una vez aprobado no se podrá cambiar. Las imágenes deben estar en formato JPG, JPEG o PNG y no superar los 5 MB.",
+    "kyc_id_front_photo": "Anverso del documento",
+    "kyc_id_back_photo": "Reverso del documento",
+    "kyc_upload_video_step1": "1. Graba un video con tu teléfono o cámara leyendo en voz alta los siguientes números: ",
+    "kyc_upload_video_step2": "2. Después de grabar, súbelo desde la app móvil o la web. Solo se admiten formatos MP4, OGG, WEBM, 3GP y MOV de hasta 50 MB.",
+    "kyc_upload_action": "Subir",
+    "kyc_uploading_status": "Subiendo",
+    "kyc_image_size_exceed_5m": "El tamaño de la imagen no puede superar los 5 MB",
+    "kyc_video_size_exceed_50m": "El tamaño del video no puede superar los 50 MB",
+    "kyc_waiting_upload_video": "Esperando a que finalice la carga del video de verificación"
 }

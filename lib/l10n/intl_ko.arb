@@ -10683,5 +10683,21 @@
     "anti_phishing_rule_alphanumeric": "영문자 또는 숫자 (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "변경되었습니다",
     "notification_activity_signup_success": "신청 완료",
-    "notification_activity_signup_failed": "신청에 실패했습니다. 잠시 후 다시 시도해 주세요"
+    "notification_activity_signup_failed": "신청에 실패했습니다. 잠시 후 다시 시도해 주세요",
+    "kyc_review_time_within_two_days": "심사 시간: 2일 이내",
+    "kyc_real_name_label": "실명",
+    "kyc_real_name_tip": "반드시 본인의 실제 정보를 입력해 주세요. 실명 인증 완료 후에는 수정할 수 없으며, 플랫폼은 실명 인증된 본인 명의 계정의 입출금만 허용합니다.",
+    "kyc_select_id_type_title": "신분증 유형을 선택하세요",
+    "kyc_select_upload_method_title": "업로드 방식을 선택하세요",
+    "kyc_upload_id_photo_title": "신분증 사진 업로드",
+    "kyc_upload_id_photo_desc": "유효한 신분증을 사용해 실명 인증을 진행해 주세요. 승인 후에는 변경할 수 없으며, 이미지는 JPG, JPEG, PNG 형식의 5MB 이내여야 합니다.",
+    "kyc_id_front_photo": "신분증 앞면",
+    "kyc_id_back_photo": "신분증 뒷면",
+    "kyc_upload_video_step1": "1. 휴대폰 또는 카메라로 영상을 촬영하며 아래 숫자를 소리 내어 읽어 주세요: ",
+    "kyc_upload_video_step2": "2. 촬영 후 모바일 앱 또는 웹에서 업로드해 주세요. MP4, OGG, WEBM, 3GP, MOV 형식의 50MB 이내 영상만 지원됩니다.",
+    "kyc_upload_action": "업로드",
+    "kyc_uploading_status": "업로드 중",
+    "kyc_image_size_exceed_5m": "이미지 크기는 5MB를 초과할 수 없습니다",
+    "kyc_video_size_exceed_50m": "동영상 크기는 50MB를 초과할 수 없습니다",
+    "kyc_waiting_upload_video": "인증 영상 업로드 완료를 기다리는 중입니다"
 }

@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "Huruf atau nombor (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Berjaya ditukar",
     "notification_activity_signup_success": "Pendaftaran berjaya",
-    "notification_activity_signup_failed": "Pendaftaran gagal, sila cuba lagi nanti"
+    "notification_activity_signup_failed": "Pendaftaran gagal, sila cuba lagi nanti",
+    "kyc_review_time_within_two_days": "Masa semakan: dalam 2 hari",
+    "kyc_real_name_label": "Nama Penuh",
+    "kyc_real_name_tip": "Sila masukkan maklumat peribadi sebenar anda. Setelah pengesahan diluluskan, ia tidak boleh diubah, dan platform hanya menerima deposit serta pengeluaran daripada akaun di bawah nama sah anda.",
+    "kyc_select_id_type_title": "Sila pilih jenis dokumen pengenalan",
+    "kyc_select_upload_method_title": "Sila pilih kaedah muat naik",
+    "kyc_upload_id_photo_title": "Muat Naik Foto Pengenalan",
+    "kyc_upload_id_photo_desc": "Sila gunakan dokumen pengenalan yang sah untuk pengesahan. Setelah diluluskan ia tidak boleh ditukar. Imej mestilah dalam format JPG, JPEG atau PNG dan tidak melebihi 5MB.",
+    "kyc_id_front_photo": "Bahagian Hadapan ID",
+    "kyc_id_back_photo": "Bahagian Belakang ID",
+    "kyc_upload_video_step1": "1. Sila gunakan telefon bimbit atau kamera untuk merakam video sambil menyebut nombor berikut: ",
+    "kyc_upload_video_step2": "2. Selepas rakaman, muat naik melalui aplikasi mudah alih atau web. Hanya format MP4, OGG, WEBM, 3GP dan MOV sehingga 50MB disokong.",
+    "kyc_upload_action": "Muat naik",
+    "kyc_uploading_status": "Memuat naik",
+    "kyc_image_size_exceed_5m": "Saiz imej tidak boleh melebihi 5MB",
+    "kyc_video_size_exceed_50m": "Saiz video tidak boleh melebihi 50MB",
+    "kyc_waiting_upload_video": "Menunggu muat naik video pengesahan selesai"
 }

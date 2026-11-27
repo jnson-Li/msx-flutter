@@ -103,6 +103,12 @@ void main() {
       expect(icons[index].width, 16);
       expect(icons[index].height, 16);
     }
+    // 表头行底部包含 1px 下划线（浅色模式 #EBEDF1）
+    final table = tester.widget<Table>(find.byType(Table));
+    final headerBorder = (table.children.first.decoration as BoxDecoration?)
+        ?.border as Border?;
+    expect(headerBorder?.bottom.width, 1);
+    expect(headerBorder?.bottom.color, const Color(0xFFEBEDF1));
   });
 
   testWidgets('实名引导显示前通知业务结束等待', (tester) async {

@@ -10683,5 +10683,21 @@
     "anti_phishing_rule_alphanumeric": "英文或数字 (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "更改成功",
     "notification_activity_signup_success": "报名成功",
-    "notification_activity_signup_failed": "报名失败，请稍后重试"
+    "notification_activity_signup_failed": "报名失败，请稍后重试",
+    "kyc_review_time_within_two_days": "审核时间：2天内",
+    "kyc_real_name_label": "真实姓名",
+    "kyc_real_name_tip": "请务必填写本人真实信息，实名认证通过后将无法修改，且平台只接收实名本人的账户充值和提现",
+    "kyc_select_id_type_title": "请选择证件类型",
+    "kyc_select_upload_method_title": "请选择上传方式",
+    "kyc_upload_id_photo_title": "上传证件照",
+    "kyc_upload_id_photo_desc": "请使用有效证件进行实名认证，实名认证一旦通过无法更改，图片为jpg,jpeg,png格式，大小在5M以内",
+    "kyc_id_front_photo": "证件正面照",
+    "kyc_id_back_photo": "证件反面照",
+    "kyc_upload_video_step1": "1、请使用手机或摄像设备录制一段视频，在视频中念出以下数字：",
+    "kyc_upload_video_step2": "2、录制完成后通过手机App或Web端上传，视频仅支持MP4、OGG、WEBM、3GP、MOV格式，大小限制在50MB以内",
+    "kyc_upload_action": "上传",
+    "kyc_uploading_status": "上传中",
+    "kyc_image_size_exceed_5m": "图片大小不能超过5M",
+    "kyc_video_size_exceed_50m": "视频大小不能超过50MB",
+    "kyc_waiting_upload_video": "等待认证视频上传完成"
 }

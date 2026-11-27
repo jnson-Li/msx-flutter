@@ -10659,5 +10659,21 @@
     "anti_phishing_rule_alphanumeric": "Letters or numbers (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Changed successfully",
     "notification_activity_signup_success": "Registration successful",
-    "notification_activity_signup_failed": "Registration failed, please try again later"
+    "notification_activity_signup_failed": "Registration failed, please try again later",
+    "kyc_review_time_within_two_days": "Review time: within 2 days",
+    "kyc_real_name_label": "Full Name",
+    "kyc_real_name_tip": "Please enter your true personal information. Once verified, it cannot be modified, and the platform only accepts deposits and withdrawals from accounts under your verified name.",
+    "kyc_select_id_type_title": "Please select ID type",
+    "kyc_select_upload_method_title": "Please select upload method",
+    "kyc_upload_id_photo_title": "Upload ID Photo",
+    "kyc_upload_id_photo_desc": "Please use a valid ID for verification. Once approved, it cannot be changed. Images must be in JPG, JPEG, or PNG format and within 5MB.",
+    "kyc_id_front_photo": "Front of ID",
+    "kyc_id_back_photo": "Back of ID",
+    "kyc_upload_video_step1": "1. Please use a mobile phone or camera to record a video reading the following numbers aloud: ",
+    "kyc_upload_video_step2": "2. After recording, upload via the mobile app or web. Only MP4, OGG, WEBM, 3GP, and MOV formats up to 50MB are supported.",
+    "kyc_upload_action": "Upload",
+    "kyc_uploading_status": "Uploading",
+    "kyc_image_size_exceed_5m": "Image size cannot exceed 5MB",
+    "kyc_video_size_exceed_50m": "Video size cannot exceed 50MB",
+    "kyc_waiting_upload_video": "Waiting for verification video upload to complete"
 }

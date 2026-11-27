@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "Huruf atau angka (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Berhasil diubah",
     "notification_activity_signup_success": "Pendaftaran berhasil",
-    "notification_activity_signup_failed": "Pendaftaran gagal, silakan coba lagi nanti"
+    "notification_activity_signup_failed": "Pendaftaran gagal, silakan coba lagi nanti",
+    "kyc_review_time_within_two_days": "Waktu peninjauan: dalam 2 hari",
+    "kyc_real_name_label": "Nama Lengkap",
+    "kyc_real_name_tip": "Pastikan Anda mengisi informasi pribadi yang sebenarnya. Setelah verifikasi disetujui, informasi tidak dapat diubah, dan platform hanya menerima setoran serta penarikan dari akun atas nama terverifikasi Anda.",
+    "kyc_select_id_type_title": "Pilih jenis dokumen identitas",
+    "kyc_select_upload_method_title": "Pilih metode unggah",
+    "kyc_upload_id_photo_title": "Unggah Foto Identitas",
+    "kyc_upload_id_photo_desc": "Gunakan dokumen identitas yang valid untuk verifikasi. Setelah disetujui tidak dapat diubah. Gambar harus berformat JPG, JPEG, atau PNG dengan ukuran maksimal 5MB.",
+    "kyc_id_front_photo": "Bagian Depan Identitas",
+    "kyc_id_back_photo": "Bagian Belakang Identitas",
+    "kyc_upload_video_step1": "1. Gunakan ponsel atau kamera untuk merekam video sambil membacakan angka berikut: ",
+    "kyc_upload_video_step2": "2. Setelah merekam, unggah melalui aplikasi seluler atau web. Hanya format MP4, OGG, WEBM, 3GP, dan MOV maksimal 50MB yang didukung.",
+    "kyc_upload_action": "Unggah",
+    "kyc_uploading_status": "Mengunggah",
+    "kyc_image_size_exceed_5m": "Ukuran gambar tidak boleh melebihi 5MB",
+    "kyc_video_size_exceed_50m": "Ukuran video tidak boleh melebihi 50MB",
+    "kyc_waiting_upload_video": "Menunggu unggahan video verifikasi selesai"
 }

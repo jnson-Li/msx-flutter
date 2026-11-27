@@ -6,7 +6,7 @@ import 'package:flutter_idensic_mobile_sdk_plugin/flutter_idensic_mobile_sdk_plu
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
-import 'package:msx/msx_biz/msx_country_code/msx_router/msx_country_code_router.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_kyc_country_sheet.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -237,19 +237,33 @@ class MSX_IdentityVerificationMainV2PageState
     });
   }
 
-  // 去认证
-  void _onVerification() {
+  // 去认证：弹出国家/地区选择弹窗，选定后发起对应国家认证流程
+  Future<void> _onVerification() async {
     EasyLoading.show();
-    pushToCountryCodePage(context,
-        behavior: MSXUserBehavior.kycAuth, isOnlyLocation: true)
-        .then((value) {
-      if (value == null) return;
-      _userCountry = value;
-      _onUserVerification();
+    MSXCountryInfoModel? countryInfo;
+    try {
+      countryInfo = await MSXCountryCacheManager()
+          .getCountryInfo(behavior: MSXUserBehavior.kycAuth);
+    } catch (err) {
+      logger.e(err.toString());
+    } finally {
       EasyLoading.dismiss();
-    }).catchError((err) {
-      EasyLoading.dismiss();
-    });
+    }
+    if (!mounted) return;
+    final countries = countryInfo?.countryList ?? [];
+    if (countries.isEmpty) {
+      XCMToast.warning(context.l10n().http_server_error_toast);
+      return;
+    }
+    final selected = await showKycCountryPickerSheet(
+      context,
+      countries: countries,
+      recommended: countryInfo?.ipCountry ?? countryInfo?.defaultCountry,
+      selected: _userCountry,
+    );
+    if (selected == null || !mounted) return;
+    _userCountry = selected;
+    _onUserVerification();
   }
 
   Future<void> _onLoadH5Verification(MSXKycAccessInfoVO? value) async {
@@ -471,47 +485,67 @@ class MSXNotSubmitWidget extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context
-                            .l10n()
-                            .identity_verification_provide_tip,
+                        Text(
+                            context
+                                .l10n()
+                                .identity_verification_provide_tip,
                             style: context
                                 .cvColors()
                                 .textFirst
                                 .s18W600),
+                        const SizedBox(height: 12),
+                        // 标题下划线：1px 分割线（light #EBEDF1 / dark #2B2E33）
+                        Container(
+                          height: 1,
+                          color: context.cvColors().borderSubtle,
+                        ),
                         const SizedBox(height: 16),
+                        // 所需资料条目：以绿色圆点替代旧图标
                         Row(
                           children: [
-                            SvgPicture.asset(
-                                context.asset(MsximageAsset.assetSvgMsxIdentityAuthDocument),
-                                width: 20,
-                                height: 20),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: context.cvColors().textSuccess,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                             const SizedBox(width: 8),
-                            Text(
-                                context
-                                    .l10n()
-                                    .identity_verification_provide_tip_documents,
-                                style: context
-                                    .cvColors()
-                                    .textFirst
-                                    .s14W400),
+                            Expanded(
+                              child: Text(
+                                  context
+                                      .l10n()
+                                      .identity_verification_provide_tip_documents,
+                                  style: context
+                                      .cvColors()
+                                      .textFirst
+                                      .s14W400),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 16),
                         Row(
                           children: [
-                            SvgPicture.asset(
-                                context.asset(MsximageAsset.assetSvgMsxIdentityAuthFace),
-                                width: 20,
-                                height: 20),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: context.cvColors().textSuccess,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                             const SizedBox(width: 8),
-                            Text(
-                                context
-                                    .l10n()
-                                    .identity_verification_provide_tip_face,
-                                style: context
-                                    .cvColors()
-                                    .textFirst
-                                    .s14W400),
+                            Expanded(
+                              child: Text(
+                                  context
+                                      .l10n()
+                                      .identity_verification_provide_tip_face,
+                                  style: context
+                                      .cvColors()
+                                      .textFirst
+                                      .s14W400),
+                            ),
                           ],
                         ),
                       ],
@@ -548,7 +582,13 @@ class MSXNotSubmitWidget extends StatelessWidget {
               enableTextColor: context
                   .cvColors()
                   .textInverseMain,
-            )
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n().kyc_review_time_within_two_days,
+              textAlign: TextAlign.center,
+              style: context.cvColors().textFirst.s14W400,
+            ),
           ],
         ),
       ),

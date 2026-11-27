@@ -39,15 +39,19 @@ class MSXKycBenefitsTable extends StatelessWidget {
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
         TableRow(
+            decoration: BoxDecoration(
+                border: Border(
+                    bottom: BorderSide(
+                        color: context.cvColors().borderSubtle, width: 1))),
             children: [
-          l10n.identity_verification_tip1,
-          l10n.identity_verification_tip2,
-          l10n.identity_verification_tip3
-        ]
+              l10n.identity_verification_tip1,
+              l10n.identity_verification_tip2,
+              l10n.identity_verification_tip3
+            ]
                 .asMap()
                 .entries
                 .map((entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: Text(entry.value,
                         textAlign:
                             entry.key == 0 ? TextAlign.start : TextAlign.center,
@@ -56,7 +60,8 @@ class MSXKycBenefitsTable extends StatelessWidget {
         for (var index = 0; index < labels.length; index++)
           TableRow(children: [
             Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: EdgeInsets.only(
+                    top: index == 0 ? 12 : 8, bottom: 8),
                 child: Text(labels[index],
                     style: context.cvColors().textFirst.s12W400)),
             icon(index < 2),

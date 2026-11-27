@@ -766,6 +766,7 @@ class MsximageAsset {
   static const String assetSvgMsxWalletsSaveAddressUncheck = 'assets/msxImage/msx_wallets_save_address_uncheck.svg';
   static const String assetSvgMsxFuturesSettings = 'assets/msxImage/msx_futures_settings.svg';
   static const String assetSvgMsxQuotaIndexDescending = 'assets/msxImage/msx_quota_index_descending.svg';
+  static const String assetSvgMsxKycIdBackPlaceholderDark = 'assets/msxImage/msx_kyc_id_back_placeholder_dark.svg';
   static const String assetSvgMsxFuturesCancelfavorites = 'assets/msxImage/msx_futures_cancelFavorites.svg';
   static const String assetSvgMsxKDrawToolLock = 'assets/msxImage/msx_k_draw_tool_lock.svg';
   static const String assetSvgMsxSpotSellBuyDefaultIconDark = 'assets/msxImage/msx_spot_sell_buy_default_icon_dark.svg';
@@ -829,6 +830,7 @@ class MsximageAsset {
   static const String assetSvgMsxQuotaSelectIcon = 'assets/msxImage/msx_quota_select_icon.svg';
   static const String assetSvgMsxIdentityVideoStop = 'assets/msxImage/msx_identity_video_stop.svg';
   static const String assetSvgMsxOnAccessArrow = 'assets/msxImage/msx_on_access_arrow.svg';
+  static const String assetSvgMsxKycIdBackPlaceholder = 'assets/msxImage/msx_kyc_id_back_placeholder.svg';
   static const String assetSvgMsxSpotClockLittleIcon = 'assets/msxImage/msx_spot_clock_little_icon.svg';
   static const String assetSvgMsxKStar = 'assets/msxImage/msx_k_star.svg';
   static const String assetSvgMsxWalletsUsdt = 'assets/msxImage/msx_wallets_usdt.svg';
@@ -836,6 +838,7 @@ class MsximageAsset {
   static const String assetSvgMsxIconsNoResult = 'assets/msxImage/msx_icons_no_result.svg';
   static const String assetSvgMsxUserHeadUnloginDark = 'assets/msxImage/msx_user_head_unlogin_dark.svg';
   static const String assetSvgMsxKDrawPriceLine = 'assets/msxImage/msx_k_draw_price_line.svg';
+  static const String assetSvgMsxKycIdFrontPlaceholder = 'assets/msxImage/msx_kyc_id_front_placeholder.svg';
   static const String assetSvgMsxIconsColoseIcon = 'assets/msxImage/msx_icons_colose_icon.svg';
   static const String assetSvgMsxFuturesRecharge = 'assets/msxImage/msx_futures_recharge.svg';
   static const String assetSvgMsxQuotaOnChainGoldCoin = 'assets/msxImage/msx_quota_on_chain_gold_coin.svg';
@@ -941,6 +944,7 @@ class MsximageAsset {
   static const String assetSvgMsxIconsShareXIcon = 'assets/msxImage/msx_icons_share_x_icon.svg';
   static const String assetSvgMsxFuturesReverseArrowDown = 'assets/msxImage/msx_futures_reverse_arrow_down.svg';
   static const String assetSvgMsxHomeNavigationNotify = 'assets/msxImage/msx_home_navigation_notify.svg';
+  static const String assetSvgMsxKycIdFrontPlaceholderDark = 'assets/msxImage/msx_kyc_id_front_placeholder_dark.svg';
   static const String assetSvgMsxHomeScan = 'assets/msxImage/msx_home_scan.svg';
   static const String assetSvgMsxLoginRegisterCheckIcon = 'assets/msxImage/msx_login_register_check_icon.svg';
   static const String assetSvgMsxIconsThbIcon = 'assets/msxImage/msx_icons_thb_icon.svg';
@@ -949,9 +953,11 @@ class MsximageAsset {
   static const String assetSvgMsxIconsCommonCheckedIcon = 'assets/msxImage/msx_icons_common_checked_icon.svg';
   static const String assetSvgMsxIconsCommonCircleSelected = 'assets/msxImage/msx_icons_common_circle_selected.svg';
   static const String assetSvgMsxWalletsSaveAddressCheck = 'assets/msxImage/msx_wallets_save_address_check.svg';
+  static const String assetPngMsxSecurityAntiPhishing = 'assets/msxImage/msx_security_anti_phishing.png';
   static const String assetWebpMsxIconsPass = 'assets/msxImage/msx_icons_pass.webp';
   static const String assetSvgMsxKDrawContinuous = 'assets/msxImage/msx_k_draw_continuous.svg';
   static const String assetSvgMsxSpotOrder = 'assets/msxImage/msx_spot_order.svg';
+  static const String assetSvgMsxKycVideoPlaceholder = 'assets/msxImage/msx_kyc_video_placeholder.svg';
   static const String assetSvgMsxQuotaFavStarFill = 'assets/msxImage/msx_quota_fav_star_fill.svg';
   static const String assetSvgMsxKDepthChart = 'assets/msxImage/msx_k_depth_chart.svg';
   static const String assetSvgMsxHomeEditLine = 'assets/msxImage/msx_home_edit-line.svg';
@@ -1013,6 +1019,7 @@ class MsximageAsset {
   static const String assetSvgMsxSpotArrowDropDown = 'assets/msxImage/msx_spot_arrow_drop_down.svg';
   static const String assetSvgMsxFuturesIconDelete = 'assets/msxImage/msx_futures_icon_delete.svg';
   static const String assetSvgMsxWalletsRechargeToRight = 'assets/msxImage/msx_wallets_recharge_to_right.svg';
+  static const String assetSvgMsxKycVideoPlaceholderDark = 'assets/msxImage/msx_kyc_video_placeholder_dark.svg';
   static const String assetPngMsxIconsIconBack = 'assets/msxImage/msx_icons_icon_back.png';
   static const String assetSvgMsxIdentityAuthenticationBadgeVerified = 'assets/msxImage/msx_identity_authentication_badge_verified.svg';
   static const String assetSvgMsxWalletsWithdrawDone = 'assets/msxImage/msx_wallets_withdraw_done.svg';
@@ -1274,7 +1281,6 @@ class MsximageAsset {
   static const String assetSvgMsxSecurityFaEnabledSucc = 'assets/msxImage/msx_security_fa_enabled_succ.svg';
   static const String assetSvgMsxQuotaIconDeleteSelect = 'assets/msxImage/msx_quota_icon_delete_select.svg';
   static const String assetSvgMsxWalletsRechargeQusetion = 'assets/msxImage/msx_wallets_recharge_qusetion.svg';
-  static const String assetPngMsxSecurityAntiPhishing = 'assets/msxImage/msx_security_anti_phishing.png';
 }
 
 class LottieAsset {

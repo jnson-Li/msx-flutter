@@ -10697,5 +10697,21 @@
     "anti_phishing_rule_alphanumeric": "Chữ cái hoặc số (A–Z, a–z, 0–9)",
     "anti_phishing_update_success": "Thay đổi thành công",
     "notification_activity_signup_success": "Đăng ký thành công",
-    "notification_activity_signup_failed": "Đăng ký thất bại, vui lòng thử lại sau"
+    "notification_activity_signup_failed": "Đăng ký thất bại, vui lòng thử lại sau",
+    "kyc_review_time_within_two_days": "Thời gian xét duyệt: trong 2 ngày",
+    "kyc_real_name_label": "Họ và tên thật",
+    "kyc_real_name_tip": "Vui lòng điền đúng thông tin cá nhân của bạn. Sau khi xác minh danh tính thành công sẽ không thể sửa đổi và nền tảng chỉ chấp nhận nạp/rút từ tài khoản chính chủ đã xác minh.",
+    "kyc_select_id_type_title": "Vui lòng chọn loại giấy tờ",
+    "kyc_select_upload_method_title": "Vui lòng chọn phương thức tải lên",
+    "kyc_upload_id_photo_title": "Tải lên ảnh giấy tờ",
+    "kyc_upload_id_photo_desc": "Vui lòng sử dụng giấy tờ hợp lệ để xác minh danh tính. Sau khi được duyệt sẽ không thể thay đổi. Ảnh có định dạng JPG, JPEG, PNG và dung lượng tối đa 5MB.",
+    "kyc_id_front_photo": "Mặt trước giấy tờ",
+    "kyc_id_back_photo": "Mặt sau giấy tờ",
+    "kyc_upload_video_step1": "1. Vui lòng dùng điện thoại hoặc máy quay ghi lại video đọc to dãy số sau: ",
+    "kyc_upload_video_step2": "2. Sau khi quay xong, tải lên qua ứng dụng di động hoặc web. Chỉ hỗ trợ định dạng MP4, OGG, WEBM, 3GP, MOV và dung lượng tối đa 50MB.",
+    "kyc_upload_action": "Tải lên",
+    "kyc_uploading_status": "Đang tải lên",
+    "kyc_image_size_exceed_5m": "Dung lượng ảnh không được vượt quá 5MB",
+    "kyc_video_size_exceed_50m": "Dung lượng video không được vượt quá 50MB",
+    "kyc_waiting_upload_video": "Đang chờ hoàn tất tải lên video xác minh"
 }
