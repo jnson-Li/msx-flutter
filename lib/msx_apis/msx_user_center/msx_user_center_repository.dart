@@ -7,6 +7,35 @@ import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 
 class MSXUserCenterRepository {
+  static const Duration versionCacheTtl = Duration(minutes: 5);
+
+  static MSXAppVersionModel? _cachedAppVersion;
+  static String? _cachedLang;
+  static String? _cachedVersionCode;
+  static DateTime? _cachedAt;
+  static Future<MSXAppVersionModel?>? _inFlightVersionRequest;
+
+  static MSXAppVersionModel? getCachedAppVersion({DateTime? now}) {
+    final cached = _cachedAppVersion;
+    final cachedAt = _cachedAt;
+    if (cached == null || cachedAt == null) return null;
+    final lang = MSXAppInfoManager().languageIsEn() ? "en" : "cn";
+    final versionCode = MSXAppInfoManager().appInfo?.versionCode;
+    if (_cachedLang != lang || _cachedVersionCode != versionCode) return null;
+    final currentTime = now ?? DateTime.now();
+    if (currentTime.difference(cachedAt) >= versionCacheTtl) return null;
+    return cached;
+  }
+
+  @visibleForTesting
+  static void clearAppVersionCacheForTest() {
+    _cachedAppVersion = null;
+    _cachedLang = null;
+    _cachedVersionCode = null;
+    _cachedAt = null;
+    _inFlightVersionRequest = null;
+  }
+
   static bool get usesAppStoreVersionUpdates =>
       defaultTargetPlatform == TargetPlatform.iOS &&
       const String.fromEnvironment('MSX_PACKAGE_PURPOSE') == 'store';
@@ -27,17 +56,49 @@ class MSXUserCenterRepository {
 }
 
 extension MSXUserCenterRequest on MSXUserCenterRepository {
-  /// 获取后台配置版本号
-  Future<MSXAppVersionModel?> getAppVersion() async {
+  /// 获取后台配置版本号（默认命中 5 分钟内同语言/同构建号内存缓存，并合并并发请求）
+  Future<MSXAppVersionModel?> getAppVersion({
+    bool forceRefresh = false,
+    DateTime? now,
+    Future<dynamic> Function(String path, Map<String, dynamic> queryParameters)?
+        requestGet,
+  }) async {
+    if (!forceRefresh) {
+      final cached = MSXUserCenterRepository.getCachedAppVersion(now: now);
+      if (cached != null) return cached;
+    }
+
+    final inFlight = MSXUserCenterRepository._inFlightVersionRequest;
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = _fetchAppVersion(now: now, requestGet: requestGet);
+    MSXUserCenterRepository._inFlightVersionRequest = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(MSXUserCenterRepository._inFlightVersionRequest, future)) {
+        MSXUserCenterRepository._inFlightVersionRequest = null;
+      }
+    }
+  }
+
+  Future<MSXAppVersionModel?> _fetchAppVersion({
+    DateTime? now,
+    Future<dynamic> Function(String path, Map<String, dynamic> queryParameters)?
+        requestGet,
+  }) async {
     Map<String, dynamic> parameters;
-    String lang = MSXAppInfoManager().languageIsEn() ? "en" : "cn";
+    final String lang = MSXAppInfoManager().languageIsEn() ? "en" : "cn";
+    final String? versionCode = MSXAppInfoManager().appInfo?.versionCode;
     if (defaultTargetPlatform == TargetPlatform.android) {
       parameters = {
         "client": MSXUserCenterRepository.usesGooglePlayVersionUpdates
             ? "android-google-play"
             : "android",
         "lang": lang,
-        "build": MSXAppInfoManager().appInfo?.versionCode,
+        "build": versionCode,
       };
     } else {
       parameters = {
@@ -45,10 +106,12 @@ extension MSXUserCenterRequest on MSXUserCenterRepository {
             ? "ios"
             : "ios-enterprise",
         "lang": lang,
-        "build": MSXAppInfoManager().appInfo?.versionCode,
+        "build": versionCode,
       };
     }
-    final result = await MSXRequest().get(path: _getAppVersion, queryParameters: parameters);
+    final result = requestGet != null
+        ? await requestGet(_getAppVersion, parameters)
+        : await MSXRequest().get(path: _getAppVersion, queryParameters: parameters);
     if (result == null) return null;
     final version = MSXAppVersionModel.fromMap(result);
     if (MSXUserCenterRepository.usesAppStoreVersionUpdates &&
@@ -58,6 +121,10 @@ extension MSXUserCenterRequest on MSXUserCenterRepository {
       }
       return null;
     }
+    MSXUserCenterRepository._cachedAppVersion = version;
+    MSXUserCenterRepository._cachedLang = lang;
+    MSXUserCenterRepository._cachedVersionCode = versionCode;
+    MSXUserCenterRepository._cachedAt = now ?? DateTime.now();
     return version;
   }
 

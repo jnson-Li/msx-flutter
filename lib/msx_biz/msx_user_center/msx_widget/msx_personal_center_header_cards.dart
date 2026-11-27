@@ -16,7 +16,7 @@ class MSXPersonalCenterHeaderCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       // 入口卡片区域：两张卡片等分宽度，IntrinsicHeight + stretch 保证两张卡片等高
       child: IntrinsicHeight(
         child: Row(
@@ -32,7 +32,7 @@ class MSXPersonalCenterHeaderCards extends StatelessWidget {
               ),
               onTap: onTapRewardsHub,
             ),
-            const SizedBox(width: 15),
+            const SizedBox(width: 12),
             _buildHeadItem(
               context: context,
               title: context.l10n().invitation_friend,
@@ -70,7 +70,7 @@ class MSXPersonalCenterHeaderCards extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.only(left: MSXUIConstants.px_16),
+            padding: const EdgeInsets.all(8),
             child: Row(
               children: [
                 Expanded(
@@ -78,10 +78,10 @@ class MSXPersonalCenterHeaderCards extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: context.cvColors().textFirst.s15W500,
+                    style: context.cvColors().textFirst.s14W500,
                   ),
                 ),
-                const SizedBox(width: 18),
+                const SizedBox(width: 8),
                 icon,
               ],
             ),

@@ -10,9 +10,16 @@ import 'package:msx/msx_biz/msx_user_center/msx_utils/msx_version_reminder_store
 
 /// 用于检查是否有最新版本
 class MSXCheckVersionUtils {
+  /// 用户在其他页面手动点「检查更新」时跳过版本缓存，确保拿到最新结果；
+  /// 首页自动检查沿用 5 分钟缓存，避免重复请求。
+  @visibleForTesting
+  static bool shouldForceRefresh(MSXCheckVersionType type) =>
+      type == MSXCheckVersionType.other;
+
   Future<String?> checkVersion(
       BuildContext context, MSXCheckVersionType type) async {
-    final versionInfo = await MSXUserCenterRepository().getAppVersion();
+    final versionInfo = await MSXUserCenterRepository()
+        .getAppVersion(forceRefresh: shouldForceRefresh(type));
     if (!context.mounted) return null;
 
     /// 判断是否是最新版本

@@ -270,8 +270,15 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     MSXUserCenterRowType.company_action,
   ];
 
-  bool isShowUpgradeRed = false; //小红点
-  String? bottomVersionTip;
+  /// 仅用局部状态驱动底部版本提示和红点，避免版本接口返回后触发整页 rebuild
+  final ValueNotifier<bool> _showUpgradeRed = ValueNotifier<bool>(false);
+
+  /// 缓存安全提示可见开关，避免 build() 内反复创建 FutureBuilder
+  final ValueNotifier<bool> _securityTipVisible = ValueNotifier<bool>(true);
+
+  double? _cachedSecurityBadgeWidth;
+  Locale? _cachedBadgeLocale;
+  TextScaler? _cachedBadgeTextScaler;
 
   /// 公司行动入口角标：C-3 返回 hasOngoing 为 true 时展示橙色小圆点。
   /// 只用 ValueNotifier 驱动角标本身，避免为一个小圆点重建整页。
@@ -287,6 +294,8 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     super.initState();
     _wasLoggedIn = MSXUserInfoManager().isLogin();
     _accountOwner = _currentOwner;
+    _syncUpgradeBadgeFromCache();
+    _loadSecurityTipVisibility();
     _userInfoSubscription = eventBus.on<MSXUserInfoUpdateEvent>().listen((event) {
       if (mounted) setState(() {});
     });
@@ -313,12 +322,20 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolveSecurityBadgeWidth(context);
+  }
+
+  @override
   void dispose() {
     _userInfoSubscription?.cancel();
     _loginSubscription?.cancel();
     // 让在途的 C-3 请求返回后被丢弃，再释放角标通知器
     _corporateActionBadgeRequestId++;
     _corporateActionBadge.dispose();
+    _showUpgradeRed.dispose();
+    _securityTipVisible.dispose();
     super.dispose();
   }
 
@@ -355,26 +372,42 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     }
   }
 
+  Future<void> _loadSecurityTipVisibility() async {
+    try {
+      final visible = await MSXUserCenterPrefs.getSecurityTipVisible();
+      if (mounted && _securityTipVisible.value != visible) {
+        _securityTipVisible.value = visible;
+      }
+    } catch (error) {
+      // 存储未初始化（如部分测试环境）时保留默认展示状态
+      logger.w('读取安全提示开关失败 异常类型: ${error.runtimeType}');
+    }
+  }
+
+  void _syncUpgradeBadgeFromCache() {
+    final cached = MSXUserCenterRepository.getCachedAppVersion();
+    if (cached == null) return;
+    final int versionCode =
+        (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
+    _showUpgradeRed.value = (cached.build ?? 0) > versionCode;
+  }
+
   Future<void> _checkVersion() async {
-    // PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    // currentVersion = 'V${packageInfo.version}';
-    MSXUserCenterRepository().getAppVersion().then((value) {
-      setState(() {
-        // currentVersion = 'V${MSXAppInfoManager().appInfo?.versionName}';
-        int versionCode =
-            (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
-        isShowUpgradeRed = (value?.build ?? 0) > versionCode;
-        if (isShowUpgradeRed) {
-          bottomVersionTip = context.l10n().new_version_tip;
-        } else {
-          /// 最新版本：直接显示版本号
-          bottomVersionTip = 'V${MSXAppInfoManager().appInfo?.versionName}';
-        }
-      });
-    }).onError((error, stackTrace) {
-      /// 接口异常时也显示版本号
-      bottomVersionTip = 'V${MSXAppInfoManager().appInfo?.versionName}';
-    });
+    final cached = MSXUserCenterRepository.getCachedAppVersion();
+    final int versionCode =
+        (MSXAppInfoManager().appInfo?.versionCode ?? "0").toInt();
+    if (cached != null) {
+      _showUpgradeRed.value = (cached.build ?? 0) > versionCode;
+      return;
+    }
+    try {
+      final value = await MSXUserCenterRepository().getAppVersion();
+      if (!mounted) return;
+      _showUpgradeRed.value = (value?.build ?? 0) > versionCode;
+    } catch (error) {
+      // 保留兜底版本号展示，不因版本检查失败打断个人中心
+      logger.w('个人中心版本检查失败 异常类型: ${error.runtimeType}');
+    }
   }
 
   @override
@@ -563,39 +596,43 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   MSXSecurityLevelState get _securityState =>
       widget.securityState ?? MSXSecurityLevelState.instance;
 
-  Widget _body() => MSXSecurityLevelBuilder(
-    state: _securityState,
-    builder: (context, snapshot) => _securityBody(),
-  );
+  Widget _body() => _securityBody();
 
   Widget _securityBody() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _isLoggedIn
-            ? _userInfoWidget()
-            : MSXUserCenterUnloginWidget(
-                onLogin: () {
-                  pushToLogin();
-                  MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
-                      properties: {
-                        MSXCommonEvent.pageId.name: 'my_account',
-                        MSXCommonEvent.objId.name: 'guided_tasts_signup',
-                        MSXCommonEvent.buttonName.name: 'LogIn',
-                      });
-                },
-                onRegister: () {
-                  pushToRegister();
-                  MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
-                      properties: {
-                        MSXCommonEvent.pageId.name: 'my_account',
-                        MSXCommonEvent.objId.name: 'guided_tasts_signup',
-                        MSXCommonEvent.buttonName.name: 'SignUp',
-                      });
-                },
-              ),
-        _enhanceSecurityTipWidget(),
-        SizedBox(height: _isLoggedIn ? 24 : 0),
+        MSXSecurityLevelBuilder(
+          state: _securityState,
+          builder: (context, snapshot) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _isLoggedIn
+                  ? _userInfoWidget()
+                  : MSXUserCenterUnloginWidget(
+                      onLogin: () {
+                        pushToLogin();
+                        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
+                            properties: {
+                              MSXCommonEvent.pageId.name: 'my_account',
+                              MSXCommonEvent.objId.name: 'guided_tasts_signup',
+                              MSXCommonEvent.buttonName.name: 'LogIn',
+                            });
+                      },
+                      onRegister: () {
+                        pushToRegister();
+                        MSXEventsTrackUtil.track(MSXCommonEvent.clkEvent.name,
+                            properties: {
+                              MSXCommonEvent.pageId.name: 'my_account',
+                              MSXCommonEvent.objId.name: 'guided_tasts_signup',
+                              MSXCommonEvent.buttonName.name: 'SignUp',
+                            });
+                      },
+                    ),
+              _enhanceSecurityTipWidget(),
+            ],
+          ),
+        ),
         MSXCommonDividerLine(color: context.cvColors().borderSubtle),
         ..._buildFeatureSections(),
         const SizedBox(height: MSXUIConstants.px_20),
@@ -634,8 +671,15 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     });
   }
 
-  // 根据本地化和系统字号预留最长等级的宽度，未知占位和刷新均不挤动相邻徽标。
-  double _securityBadgeWidth(BuildContext context) {
+  // 根据本地化和系统字号预留最长等级的宽度，未知占位和刷新均不挤动相邻徽标；结果按 Locale 和字号缩放缓存。
+  double _resolveSecurityBadgeWidth(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    if (_cachedSecurityBadgeWidth != null &&
+        _cachedBadgeLocale == locale &&
+        _cachedBadgeTextScaler == scaler) {
+      return _cachedSecurityBadgeWidth!;
+    }
     var width = 40.0;
     for (final label in [
       context.l10n().tfa_low_safety,
@@ -648,12 +692,15 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
             style: DefaultTextStyle.of(context).style
                 .merge(context.cvColors().textSecond.s12W400)),
         textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+        textScaler: scaler,
       )..layout();
-      final badgeWidth = painter.width.ceilToDouble() + 14;
+      final badgeWidth = painter.width.ceilToDouble() + 18;
       if (badgeWidth > width) width = badgeWidth;
       painter.dispose();
     }
+    _cachedSecurityBadgeWidth = width;
+    _cachedBadgeLocale = locale;
+    _cachedBadgeTextScaler = scaler;
     return width;
   }
 
@@ -661,7 +708,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   Widget _userInfoWidget() {
     String userName = MSXUserInfoManager().getUserInfo()?.nickName ?? '';
     return Padding(
-        padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Row(
           children: [
             Stack(
@@ -688,7 +735,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                 ),
               ],
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: InkWell(
                 onTap: () {
@@ -713,9 +760,9 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                         _isLoggedIn
                             ? '${context.l10n().user_center_hi},$userName'
                             : context.l10n().home_login_regiser,
-                        style: context.cvColors().textFirst.s18W500,
+                        style: context.cvColors().textFirst.s16W500,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       InkWell(
                         onTap: () {
                           MSXUserInfoManager()
@@ -733,7 +780,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                                 "UID:${MSXUserInfoManager().getUserInfo()?.getUID()}",
                                 style: context.cvColors().textSecond.s14W400),
                             Padding(
-                              padding: const EdgeInsets.only(left: 2),
+                              padding: const EdgeInsets.only(left: 4),
                               child: SvgPicture.asset(
                                   context.assetNoDark(
                                       MsximageAsset.assetSvgMsxUserCopyIcon),
@@ -759,25 +806,23 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                               children: [
                                 _buildAuthStatusBadge(context),
                                 // const SizedBox(width: 8),
-                                IntrinsicWidth(
-                                  child: Container(
-                                    width: _securityBadgeWidth(context),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6),
-                                    height: 24,
-                                    decoration: BoxDecoration(
-                                        border: Border.all(
-                                            width: 0.5,
-                                            color: getSecurityLevelColor(
-                                                context, state: _securityState)),
-                                        borderRadius: BorderRadius.circular(4)),
-                                    alignment: Alignment.center,
-                                    child: buildSecurityLevelText(context,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w400,
-                                        isLabel: true,
-                                        state: _securityState),
-                                  ),
+                                Container(
+                                  width: _resolveSecurityBadgeWidth(context),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8),
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                      border: Border.all(
+                                          width: 0.5,
+                                          color: getSecurityLevelColor(
+                                              context, state: _securityState)),
+                                      borderRadius: BorderRadius.circular(4)),
+                                  alignment: Alignment.center,
+                                  child: buildSecurityLevelText(context,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w400,
+                                      isLabel: true,
+                                      state: _securityState),
                                 ),
                               ],
                             ),
@@ -822,31 +867,31 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
         ? MsximageAsset.assetSvgMsxIdentityAuthenticationBadgeVerified
         : MsximageAsset.assetSvgMsxIdentityAuthenticationBadgeUnverified;
 
-    return IntrinsicWidth(
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 40),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        height: 24,
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset(
-              context.assetNoDark(iconPath),
-              width: 12,
-              height: 12,
-            ),
-            const SizedBox(width: 2),
-            Text(
-              statusText,
-              style: statusColor.s12W400,
-            ),
-          ],
-        ),
+    // 徽标位于 Wrap 内，Wrap 给子组件的最大宽度是整行；不设 alignment，
+    // 由 Row 按内容收缩宽度并居中，避免徽标撑满整行把安全等级挤到下一行。
+    return Container(
+      constraints: const BoxConstraints(minWidth: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: 24,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SvgPicture.asset(
+            context.assetNoDark(iconPath),
+            width: 12,
+            height: 12,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            statusText,
+            style: statusColor.s12W400,
+          ),
+        ],
       ),
     );
   }
@@ -854,70 +899,61 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
   /// 提升安全等级
   Widget _enhanceSecurityTipWidget() {
     final securityLevel = _securityState.snapshot?.score;
-    return StatefulBuilder(
-      builder: (context, setState) {
-        return FutureBuilder<bool>(
-          future: MSXUserCenterPrefs.getSecurityTipVisible(),
-          builder: (context, snapshot) {
-            // 如果数据还未加载完成或者用户设置为显示提示，则显示提示
-            bool isVisible = snapshot.data ?? true;
-
-            return Visibility(
-              visible: MSXUserInfoManager().isLogin() &&
-                  securityLevel != null && securityLevel < 5 &&
-                  isVisible,
-              child: InkWell(
-                onTap: () {
-                  _openAccount(pageIndex: 1);
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: context.cvColors().bgSecond,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  margin: const EdgeInsets.only(top: 16, left: 16, right: 16),
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return ValueListenableBuilder<bool>(
+      valueListenable: _securityTipVisible,
+      builder: (context, isVisible, _) {
+        return Visibility(
+          visible: MSXUserInfoManager().isLogin() &&
+              securityLevel != null &&
+              securityLevel < 5 &&
+              isVisible,
+          child: InkWell(
+            onTap: () {
+              _openAccount(pageIndex: 1);
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: context.cvColors().bgSecond,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              margin: const EdgeInsets.only(top: 16, left: 16, right: 16),
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                              context.l10n().user_center_enhance_security_level,
-                              style: context.cvColors().textFirst.s14W600),
-                          const SizedBox(width: 4),
-                          buildSecurityLevelText(context,
-                              fontSize: 14, fontWeight: FontWeight.w600),
-                          const Spacer(),
-                          InkWell(
-                            onTap: () {
-                              // 保存状态，设置为不显示
-                              MSXUserCenterPrefs.setSecurityTipVisible(
-                                  isVisible: false);
-                              // 更新UI
-                              setState(() {});
-                            },
-                            child: SvgPicture.asset(
-                                MsximageAsset.assetSvgMsxUserSecurityClose,
-                                width: 20,
-                                height: 20,
-                                colorFilter: ColorFilter.mode(
-                                    context.cvColors().textThird,
-                                    BlendMode.srcATop)),
-                          ),
-                        ],
+                      Text(context.l10n().user_center_enhance_security_level,
+                          style: context.cvColors().textFirst.s14W600),
+                      const SizedBox(width: 4),
+                      buildSecurityLevelText(context,
+                          fontSize: 14, fontWeight: FontWeight.w600),
+                      const Spacer(),
+                      InkWell(
+                        onTap: () {
+                          // 保存状态，设置为不显示
+                          MSXUserCenterPrefs.setSecurityTipVisible(
+                              isVisible: false);
+                          _securityTipVisible.value = false;
+                        },
+                        child: SvgPicture.asset(
+                            MsximageAsset.assetSvgMsxUserSecurityClose,
+                            width: 20,
+                            height: 20,
+                            colorFilter: ColorFilter.mode(
+                                context.cvColors().textThird,
+                                BlendMode.srcATop)),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                          context.l10n().user_center_enhance_security_level_tip,
-                          style: context.cvColors().textSecond.s12W400),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(context.l10n().user_center_enhance_security_level_tip,
+                      style: context.cvColors().textSecond.s12W400),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
@@ -933,51 +969,46 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
           i + crossAxisCount > list.length ? list.length : i + crossAxisCount));
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Column(
-        children: rows.asMap().entries.map((entry) {
-          List<MSXUserCenterRowType> row = entry.value;
+    return Column(
+      children: rows.asMap().entries.map((entry) {
+        List<MSXUserCenterRowType> row = entry.value;
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: 16, left: 8, right: 8),
-            child: IntrinsicHeight(
-              // 所有item高度一致
-              child: Row(
-                children: [
-                  ...row.map((type) {
-                    final iconPath = context.asset(
-                      type.getIconPath(context),
-                    );
-                    final title = type.getTitle(context);
-                    final isFutureTrade =
-                        type == MSXUserCenterRowType.future_trade;
-                    final isCompanyAction =
-                        type == MSXUserCenterRowType.company_action;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ...row.map((type) {
+                final iconPath = context.asset(
+                  type.getIconPath(context),
+                );
+                final title = type.getTitle(context);
+                final isFutureTrade =
+                    type == MSXUserCenterRowType.future_trade;
+                final isCompanyAction =
+                    type == MSXUserCenterRowType.company_action;
 
-                    return Expanded(
-                      child: InkWell(
-                        key: ValueKey('personal_center_${type.name}'),
-                        onTap: () {
-                          _onTapListRow(type: type);
-                        },
-                        child: _rowWidget(context,
-                            iconPath: iconPath,
-                            title: title,
-                            isFutureTrade: isFutureTrade,
-                            isCompanyAction: isCompanyAction),
-                      ),
-                    );
-                  }).toList(),
-                  // 填充空白
-                  ...List.generate(crossAxisCount - row.length,
-                      (index) => Expanded(child: Container())),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+                return Expanded(
+                  child: InkWell(
+                    key: ValueKey('personal_center_${type.name}'),
+                    onTap: () {
+                      _onTapListRow(type: type);
+                    },
+                    child: _rowWidget(context,
+                        iconPath: iconPath,
+                        title: title,
+                        isFutureTrade: isFutureTrade,
+                        isCompanyAction: isCompanyAction),
+                  ),
+                );
+              }).toList(),
+              // 填充空白
+              ...List.generate(crossAxisCount - row.length,
+                  (index) => Expanded(child: Container())),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -989,7 +1020,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
     bool isCompanyAction = false,
   }) {
     return Container(
-      margin: const EdgeInsets.only(left: 8, right: 8),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       alignment: Alignment.topCenter,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1063,10 +1094,10 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
                 ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             title,
-            style: context.cvColors().textFirst.s12W400,
+            style: context.cvColors().textFirst.s10W500,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -1105,7 +1136,7 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
 
   Widget _buildSectionTitle(String title) {
     return Container(
-      margin: const EdgeInsets.only(left: 16),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Text(title, style: context.cvColors().textFirst.s16W600),
     );
   }
@@ -1144,51 +1175,61 @@ class MSXPersonalCenterPageState extends ConsumerState<MSXPersonalCenterPage>
               const SizedBox(width: 26),
               //右边
               Flexible(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // 红点
-                    if (isShowUpgradeRed)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        margin: const EdgeInsets.only(right: 4),
-                        decoration: BoxDecoration(
-                          color: context.cvColors().textError,
-                          shape: BoxShape.circle,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _showUpgradeRed,
+                  builder: (context, showRed, _) {
+                    final versionName =
+                        MSXAppInfoManager().appInfo?.versionName;
+                    final versionText = showRed
+                        ? context.l10n().new_version_tip
+                        : (versionName == null ? '' : 'V$versionName');
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // 红点
+                        if (showRed)
+                          Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsets.only(right: 4),
+                            decoration: BoxDecoration(
+                              color: context.cvColors().textError,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        // 文字
+                        Flexible(
+                          child: Text(
+                            versionText,
+                            style: showRed
+                                ? context
+                                    .cvColors()
+                                    .textFirst
+                                    .s14W400
+                                    .copyWith(height: 18 / 14)
+                                : context
+                                    .cvColors()
+                                    .textSecond
+                                    .s14W400
+                                    .copyWith(height: 18 / 14),
+                            textAlign: TextAlign.right,
+                          ),
                         ),
-                      ),
-                    // 文字
-                    Flexible(
-                      child: Text(
-                        bottomVersionTip ?? "",
-                        style: isShowUpgradeRed
-                            ? context
-                                .cvColors()
-                                .textFirst
-                                .s14W400
-                                .copyWith(height: 18 / 14)
-                            : context
-                                .cvColors()
-                                .textSecond
-                                .s14W400
-                                .copyWith(height: 18 / 14),
-                        textAlign: TextAlign.right,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    SvgPicture.asset(
-                        context.assetNoDark(
-                            MsximageAsset.assetSvgMsxUserArrowRight),
-                        width: MSXUIConstants.px_15,
-                        height: MSXUIConstants.px_15,
-                        colorFilter: ColorFilter.mode(
-                            isShowUpgradeRed
-                                ? context.cvColors().textFirst
-                                : context.cvColors().textSecond,
-                            BlendMode.srcATop))
-                  ],
+                        const SizedBox(width: 4),
+                        SvgPicture.asset(
+                            context.assetNoDark(
+                                MsximageAsset.assetSvgMsxUserArrowRight),
+                            width: MSXUIConstants.px_15,
+                            height: MSXUIConstants.px_15,
+                            colorFilter: ColorFilter.mode(
+                                showRed
+                                    ? context.cvColors().textFirst
+                                    : context.cvColors().textSecond,
+                                BlendMode.srcATop))
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
