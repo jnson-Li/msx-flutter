@@ -85,7 +85,7 @@ class _MSXNewsPointHeroCarouselState extends State<MSXNewsPointHeroCarousel> {
                   height: height,
                   viewportFraction: 1.0,
                   enableInfiniteScroll: enableLoop,
-                  autoPlay: _isAutoPlaying && enableLoop,
+                  autoPlay: _isAutoPlaying && enableLoop && TickerMode.of(context),
                   autoPlayInterval: const Duration(seconds: 4),
                   pauseAutoPlayOnTouch: false,
                   onPageChanged: (index, reason) {

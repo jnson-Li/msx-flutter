@@ -240,6 +240,21 @@ void main() {
               MSXNewsPointHeroCarousel(banners: const [], onTap: (_) {})));
       expect(find.byType(CarouselSlider), findsNothing);
     });
+
+    testWidgets('隐藏时暂停自动轮播，显示后恢复', (tester) async {
+      Widget buildCarousel(bool enabled) => wrapNewsPointTestApp(TickerMode(
+        enabled: enabled,
+        child: MSXNewsPointHeroCarousel(
+          banners: const [MSXNewsPointBanner(id: 1, title: 'A'), MSXNewsPointBanner(id: 2, title: 'B')],
+          onTap: (_) {},
+        ),
+      ));
+      await pumpNewsPointApp(tester, buildCarousel(false));
+      expect(tester.widget<CarouselSlider>(find.byType(CarouselSlider)).options.autoPlay, isFalse);
+      await pumpNewsPointApp(tester, buildCarousel(true));
+      expect(tester.widget<CarouselSlider>(find.byType(CarouselSlider)).options.autoPlay, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 
   group('MSXNewsPointPage with mock data', () {

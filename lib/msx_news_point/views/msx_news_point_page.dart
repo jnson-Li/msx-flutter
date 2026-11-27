@@ -23,6 +23,7 @@ import 'package:msx/msx_news_point/views/widgets/msx_news_point_skeleton_widget.
 import 'package:msx/msx_widgets/msx_state_view.dart';
 import 'package:msx/msx_news_point/views/widgets/msx_news_point_ticker_bar.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
+import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 麦点首页
 ///
@@ -40,11 +41,14 @@ class MSXNewsPointPage extends StatefulWidget {
 
   /// 跑马灯标的接口轮询间隔，缺省 10 秒；单测可传入 null 禁用轮询
   final Duration? tickerPollInterval;
+  /// 嵌入外层滚动页面时只提供资讯内容，不创建行情条或内部滚动容器。
+  final bool embedded;
 
   const MSXNewsPointPage({
     Key? key,
     this.initialClassKey = MSXNewsPointClassify.aggregateKey,
     this.repository,
+    this.embedded = false,
     this.tickerPollInterval =
         MSXNewsPointListController.defaultTickerPollInterval,
   }) : super(key: key);
@@ -70,6 +74,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
         repository: widget.repository,
         initialClassKey: widget.initialClassKey,
         tickerPollInterval: widget.tickerPollInterval,
+        enableTicker: !widget.embedded,
       ),
       tag: controllerTag,
     );
@@ -169,6 +174,19 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
   Widget build(BuildContext context) {
     final colors = context.cvColors();
 
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _categoryBar(),
+          Obx(() => MSXNewsPointHeroCarousel(
+              banners: controller.banners.toList(), onTap: _onBannerTap)),
+          Obx(_buildEmbeddedSections),
+          const SizedBox(height: 32),
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: colors.bgFirst,
       appBar: MSXJCAppBar(
@@ -206,18 +224,7 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
             ),
             // 分类与搜索跟随资讯首屏，骨架和真实栏位的高度一致。
             SliverToBoxAdapter(
-              child: Obx(() {
-                if (controller.isInitialSectionsLoading.value) {
-                  return const MSXNewsPointCategoryBarSkeleton();
-                }
-                return MSXNewsPointCategoryBar(
-                  key: _categoryBarKey,
-                  title: msxNewsPointClassifyName(
-                      context, controller.currentClassify),
-                  onCategoryTap: _openCategoryPanel,
-                  onSearchTap: () => MSXNewsPointRouters.openSearch(context),
-                );
-              }),
+              child: _categoryBar(),
             ),
             // Hero 轮播：两种模式都展示，无数据时整块隐藏
             SliverToBoxAdapter(
@@ -235,6 +242,38 @@ class _MSXNewsPointPageState extends State<MSXNewsPointPage> {
         ),
       ),
     );
+  }
+
+  Widget _categoryBar() => Obx(() {
+    if (controller.isInitialSectionsLoading.value) {
+      return const MSXNewsPointCategoryBarSkeleton();
+    }
+    return MSXNewsPointCategoryBar(
+      key: _categoryBarKey,
+      title: msxNewsPointClassifyName(context, controller.currentClassify),
+      onCategoryTap: _openCategoryPanel,
+      onSearchTap: () => MSXNewsPointRouters.openSearch(context),
+    );
+  });
+
+  Widget _buildEmbeddedSections() {
+    if (controller.isLoading.value) {
+      return const Padding(padding: EdgeInsets.all(24),
+          child: Center(child: MSXLogoLoadingIndicator()));
+    }
+    if (controller.isError.value) {
+      return MSXStateView.error(context, onRetry: () => controller.loadSections());
+    }
+    final sections = controller.sections.toList();
+    if (sections.isEmpty) return MSXStateView.empty(context);
+    return Column(children: [
+      for (var index = 0; index < sections.length; index++)
+        MSXNewsPointSectionView(
+          key: ValueKey('news_point_section_${sections[index].classKey}_$index'),
+          section: sections[index], onItemTap: _onArticleTap,
+          onMore: _moreAction(sections[index]),
+        ),
+    ]);
   }
 
   /// 区块区域：加载中骨架屏 / 失败重试 / 空数据 / 区块列表

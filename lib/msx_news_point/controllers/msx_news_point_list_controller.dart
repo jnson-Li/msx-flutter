@@ -40,12 +40,14 @@ class MSXNewsPointListController extends GetxController
   final MSXNewsPointRepository _repository;
   final DateTime Function() _now;
   final Duration? tickerPollInterval;
+  final bool enableTicker;
 
   MSXNewsPointListController({
     MSXNewsPointRepository? repository,
     String initialClassKey = MSXNewsPointClassify.aggregateKey,
     DateTime Function()? now,
     this.tickerPollInterval = defaultTickerPollInterval,
+    this.enableTicker = true,
   })  : _repository = repository ?? MSXNewsPointRepository(),
         _now = now ?? DateTime.now,
         currentClassKey = initialClassKey.trim().obs;
@@ -90,6 +92,7 @@ class MSXNewsPointListController extends GetxController
   bool _active = true;
   bool _appInForeground = true;
   int _tickerTicket = 0;
+  bool _closed = false;
 
   /// 跑马灯是否处于轮询状态（供单测断言）
   @visibleForTesting
@@ -110,8 +113,10 @@ class MSXNewsPointListController extends GetxController
     loadSections();
     loadClassifies();
     loadBanners();
-    loadTickerSymbols();
-    _startTickerPolling();
+    if (enableTicker) {
+      loadTickerSymbols();
+      _startTickerPolling();
+    }
   }
 
   @override
@@ -122,7 +127,7 @@ class MSXNewsPointListController extends GetxController
     if (!foreground) {
       // 进入后台时暂停跑马灯轮询
       _stopTickerPolling();
-    } else if (_active) {
+    } else if (_active && enableTicker) {
       // 回到前台立即刷新并恢复轮询
       loadTickerSymbols();
       _startTickerPolling();
@@ -139,7 +144,7 @@ class MSXNewsPointListController extends GetxController
   void resumeTickerPolling() {
     if (_active) return;
     _active = true;
-    if (_appInForeground) {
+    if (_appInForeground && enableTicker) {
       loadTickerSymbols();
       _startTickerPolling();
     }
@@ -162,6 +167,8 @@ class MSXNewsPointListController extends GetxController
 
   @override
   void onClose() {
+    _closed = true;
+    _ticket++;
     _tickerTicket++;
     WidgetsBinding.instance.removeObserver(this);
     _stopTickerPolling();
@@ -324,6 +331,7 @@ class MSXNewsPointListController extends GetxController
   Future<void> loadClassifies() async {
     try {
       final result = await _repository.getClassifyList();
+      if (_closed) return;
       classifies.assignAll([
         MSXNewsPointClassify.aggregate,
         ...result.where((e) => !e.isAggregate),
@@ -337,7 +345,9 @@ class MSXNewsPointListController extends GetxController
   /// 加载 Hero Banner；失败时隐藏 Hero，保留上次成功的数据
   Future<void> loadBanners() async {
     try {
-      banners.assignAll(await _repository.getBanners());
+      final result = await _repository.getBanners();
+      if (_closed) return;
+      banners.assignAll(result);
     } catch (error) {
       debugPrint(
           'MSXNewsPointListController loadBanners failed: ${error.runtimeType}');
@@ -383,9 +393,9 @@ class MSXNewsPointListController extends GetxController
     await Future.wait([
       loadSections(isRefresh: true),
       loadBanners(),
-      loadTickerSymbols(),
+      if (enableTicker) loadTickerSymbols(),
     ]);
-    if (_active && _appInForeground) {
+    if (enableTicker && _active && _appInForeground) {
       _startTickerPolling();
     }
   }
