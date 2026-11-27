@@ -11,7 +11,9 @@ import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_quota_event.dart';
 import 'package:msx/msx_common/msx_events/msx_rx_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_future_list_controller.dart';
 import 'package:msx/msx_quota/msx_repository/msx_tickers_repo.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -61,6 +63,11 @@ class _Repo extends MSXFuturesQuotaRepo {
     MSXKlineMarketType? marketType,
     required bool isOptional,
     required int currentIndex,
+    // 与生产签名保持一致。这些测试自己准备行数据，不使用传入的目录和自选。
+    List<MSXFuturesSymbolModel>? configs,
+    List<MSXSpotSymbolStar>? optionals,
+    bool useProvidedOptionals = false,
+    String? Function(String currency)? logoOf,
   }) async {
     loads++;
     requestedId = quotaBean.id;

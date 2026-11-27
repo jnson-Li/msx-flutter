@@ -33,15 +33,18 @@ class MSXFutureQuotaListController extends GetxController {
   final String? pageControllerTag;
 
   /// [quotaRepository] 只给测试注入。为空时仍请求真实合约行情。
+  /// [newestServerTime] 只给测试注入最新上线的服务器时间。为空时仍请求现货时间接口。
   MSXFutureQuotaListController({
     required this.tabBean,
     required this.index,
     this.isPopup = false,
     this.pageControllerTag,
     MSXFuturesQuotaRepo? quotaRepository,
+    this.newestServerTime,
   }) : _quotaRepositoryOverride = quotaRepository;
 
   final MSXFuturesQuotaRepo? _quotaRepositoryOverride;
+  final Future<int?> Function()? newestServerTime;
 
   /// 行情类型，U本位
   final MSXKlineMarketType marketType = MSXKlineMarketType.uType;

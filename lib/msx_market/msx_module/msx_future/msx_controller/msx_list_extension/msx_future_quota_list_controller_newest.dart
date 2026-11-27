@@ -52,7 +52,10 @@ extension MSXNewest on MSXFutureQuotaListController {
   Future<MSXProcessNewestDataResult> processNewestData(
     List<MSXFuturesQuotaListBean> originData,
   ) async {
-    var serverTime = await MSXSpotRepository().time();
+    // 测试可注入服务器时间。生产环境仍请求现货时间接口，失败时用本机时间。
+    var serverTime = newestServerTime != null
+        ? await newestServerTime!.call()
+        : await MSXSpotRepository().time();
     serverTime = serverTime ?? DateTime.now().millisecondsSinceEpoch;
 
     final symbolList = _filterNewestData(originData, serverTime);

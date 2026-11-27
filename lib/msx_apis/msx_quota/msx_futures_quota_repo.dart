@@ -82,11 +82,27 @@ class MSXFuturesQuotaRepo {
     MSXKlineMarketType? marketType,
     required bool isOptional,
     required int currentIndex,
+    List<MSXFuturesSymbolModel>? configs,
+    List<MSXSpotSymbolStar>? optionals,
+    bool useProvidedOptionals = false,
+    String? Function(String currency)? logoOf,
   }) async {
     bool? isOptionalEmpty;
     final market = marketType ?? (uFutures ? MSXKlineMarketType.uType : MSXKlineMarketType.cType);
-    final resultJson = await MSXFuturesMarketDataRepository.instance.load(market);
-    userOptionalList = await getOptionalList(marketType: market);
+    // 测试可直接传入目录和自选。生产环境仍读取合约目录和自选缓存。
+    final resultJson = configs ??
+        await MSXFuturesMarketDataRepository.instance.load(market);
+    userOptionalList = useProvidedOptionals
+        ? optionals
+        : await getOptionalList(marketType: market);
+    String? logoFor(String currency) {
+      if (logoOf != null) {
+        return logoOf(currency);
+      }
+      return MSXCurrencyConfigRepository()
+          .getCurrencyConfig(currency: currency)
+          ?.logo;
+    }
     List<MSXFuturesQuotaListBean> returnList = [];
 
     if (isOptional) {
@@ -97,8 +113,6 @@ class MSXFuturesQuotaRepo {
           });
           var addBean = mBean;
           if (addBean != null && addBean.isDisplay == true) {
-            var baseCurrency = MSXCurrencyConfigRepository()
-                .getCurrencyConfig(currency: addBean.baseCoin);
             returnList.add(MSXFuturesQuotaListBean(
                 symbol: addBean.symbol,
                 quoteCurrency: addBean.quoteCoin,
@@ -110,7 +124,7 @@ class MSXFuturesQuotaRepo {
                 contractType: addBean.contractType,
                 isOptional: true,
                 plates: addBean.plates.map((e) => e.toString()).toList(),
-                logo: baseCurrency?.logo,
+                logo: logoFor(addBean.baseCoin),
                 index: index,
                 isUcontract: mBean != null,
                 onboardDate: addBean.onboardDate,
@@ -131,8 +145,6 @@ class MSXFuturesQuotaRepo {
         MSXConstants.defaultCoinList.forEachIndexed((index, symbolName) {
           final addBean = configMap[symbolName];
           if (addBean != null) {
-            var baseCurrency = MSXCurrencyConfigRepository()
-                .getCurrencyConfig(currency: addBean.baseCoin);
             returnList.add(MSXFuturesQuotaListBean(
               symbol: addBean.symbol,
               quoteCurrency: addBean.quoteCoin,
@@ -143,7 +155,7 @@ class MSXFuturesQuotaRepo {
               pair: addBean.pair,
               contractType: addBean.contractType,
               isOptional: false,
-              logo: baseCurrency?.logo,
+              logo: logoFor(addBean.baseCoin),
               plates: addBean.plates.map((e) => e.toString()).toList(),
               index: resultJson.indexOf(addBean),
               onboardDate: addBean.onboardDate,
@@ -170,8 +182,6 @@ class MSXFuturesQuotaRepo {
 
           final addFunc = () {
             // 与自选列表一致：用标的币种配置补 logo，供行情合约 item 展示
-            var baseCurrency = MSXCurrencyConfigRepository()
-                .getCurrencyConfig(currency: bean.baseCoin);
             returnList.add(
               MSXFuturesQuotaListBean(
                 symbol: bean.symbol,
@@ -184,7 +194,7 @@ class MSXFuturesQuotaRepo {
                 contractType: bean.contractType,
                 isOptional: mIsOptional,
                 plates: bean.plates.map((e) => e.toString()).toList(),
-                logo: baseCurrency?.logo,
+                logo: logoFor(bean.baseCoin),
                 index: index,
                 isUcontract: uFutures,
                 onboardDate: bean.onboardDate,

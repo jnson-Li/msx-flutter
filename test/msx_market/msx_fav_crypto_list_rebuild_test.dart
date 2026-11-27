@@ -7,7 +7,9 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
+import 'package:msx/msx_futures/msx_models/msx_futures_symbol_model.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_future_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_controller/msx_fav_spot_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_favorite/msx_widget/msx_fav_future/msx_fav_future_list.dart';
@@ -36,6 +38,11 @@ class _FutureRepo extends MSXFuturesQuotaRepo {
     MSXKlineMarketType? marketType,
     required bool isOptional,
     required int currentIndex,
+    // 与生产签名保持一致。这些测试自己准备行数据，不使用传入的目录和自选。
+    List<MSXFuturesSymbolModel>? configs,
+    List<MSXSpotSymbolStar>? optionals,
+    bool useProvidedOptionals = false,
+    String? Function(String currency)? logoOf,
   }) async {
     listLoads++;
     return const Pair(false, []);

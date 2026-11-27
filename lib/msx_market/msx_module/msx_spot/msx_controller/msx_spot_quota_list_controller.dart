@@ -35,13 +35,20 @@ class MSXSpotQuotaListController extends GetxController {
   /// 页面Controller的tag（用于定位对应的 MSXSpotQuotaPageController）
   final String? pageControllerTag;
 
+  /// [quotaRepository] 只给测试注入。为空时仍请求真实现货行情。
+  /// [newestServerTime] 只给测试注入最新上线的服务器时间。为空时仍请求现货时间接口。
   MSXSpotQuotaListController({
     required this.tabBean,
     required this.index,
     this.bizType = MSXBizType.spot,
     this.isPopup = false,
     this.pageControllerTag,
-  });
+    MSXQuotaRepo? quotaRepository,
+    this.newestServerTime,
+  }) : _quotaRepositoryOverride = quotaRepository;
+
+  final MSXQuotaRepo? _quotaRepositoryOverride;
+  final Future<int?> Function()? newestServerTime;
 
   /// modules相关
   final RxList<MSXQuotaItemModel> subplates = <MSXQuotaItemModel>[].obs;
@@ -210,7 +217,7 @@ class MSXSpotQuotaListController extends GetxController {
   }
 
   void _initRepositories() {
-    _quotaRepository = MSXQuotaRepo();
+    _quotaRepository = _quotaRepositoryOverride ?? MSXQuotaRepo();
     refreshController = RefreshController();
     _shared = Get.isRegistered<MSXSharedSpotTickersMap>()
         ? Get.find<MSXSharedSpotTickersMap>()
