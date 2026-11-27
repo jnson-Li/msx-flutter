@@ -23,6 +23,8 @@ class MSXFutureQuotaPage extends StatefulWidget {
     super.key,
     this.isPopup = false,
     this.inputKey,
+    this.controllerBuilder,
+    this.tabListBuilder,
   });
 
   /// 是否作为弹窗使用
@@ -30,6 +32,12 @@ class MSXFutureQuotaPage extends StatefulWidget {
 
   /// 页面实例唯一标识，用于隔离列表控制器
   final String? inputKey;
+
+  /// 测试注入页面控制器。为空时仍创建真实控制器。
+  final MSXFutureQuotaPageController Function()? controllerBuilder;
+
+  /// 测试注入板块对应的列表。为空时仍使用真实列表。
+  final Widget Function(MSXQuotaItemModel tab, int index)? tabListBuilder;
 
   @override
   State<MSXFutureQuotaPage> createState() => MSX_JuFutureQuotaPageState();
@@ -114,7 +122,8 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
 
     _controllerTag = widget.inputKey ?? 'future_main';
     controller = Get.put(
-      MSXFutureQuotaPageController(isPopup: widget.isPopup),
+      widget.controllerBuilder?.call() ??
+          MSXFutureQuotaPageController(isPopup: widget.isPopup),
       tag: _controllerTag,
     );
     _tabController = TabController(length: 1, vsync: this);
@@ -370,14 +379,16 @@ class MSX_JuFutureQuotaPageState extends State<MSXFutureQuotaPage>
                 child: ExtendedTabBarView(
                   controller: _tabController,
                   cacheExtent: 15,
-                  children: controller.tabs
-                      .map((tab) => MSXFutureQuotaList(
-                            index: controller.tabs.indexOf(tab),
-                            tabBean: tab,
-                            isPopup: widget.isPopup,
-                            inputKey: widget.inputKey,
-                          ))
-                      .toList(),
+                  children: controller.tabs.map((tab) {
+                    final index = controller.tabs.indexOf(tab);
+                    return widget.tabListBuilder?.call(tab, index) ??
+                        MSXFutureQuotaList(
+                          index: index,
+                          tabBean: tab,
+                          isPopup: widget.isPopup,
+                          inputKey: widget.inputKey,
+                        );
+                  }).toList(),
                 ),
               ),
             ),

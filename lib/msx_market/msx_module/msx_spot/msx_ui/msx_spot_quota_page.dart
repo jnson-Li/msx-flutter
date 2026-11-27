@@ -23,7 +23,9 @@ class MSXSpotQuotaPage extends StatefulWidget {
       {super.key,
       this.isPopup = false,
       this.inputKey,
-      this.clickSymbolCallback});
+      this.clickSymbolCallback,
+      this.controllerBuilder,
+      this.tabListBuilder});
 
   /// 是否作为弹窗使用
   final bool isPopup;
@@ -32,6 +34,12 @@ class MSXSpotQuotaPage extends StatefulWidget {
   final String? inputKey;
 
   final ValueChanged<Map<String, dynamic>>? clickSymbolCallback;
+
+  /// 测试注入页面控制器。为空时仍创建真实控制器。
+  final MSXSpotQuotaPageController Function()? controllerBuilder;
+
+  /// 测试注入板块对应的列表。为空时仍使用真实列表。
+  final Widget Function(MSXQuotaItemModel tab, int index)? tabListBuilder;
 
   @override
   State<MSXSpotQuotaPage> createState() => MSX_JuSpotQuotaPageState();
@@ -62,7 +70,8 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
     
     _controllerTag = widget.inputKey ?? 'spot_main';
     controller = Get.put(
-      MSXSpotQuotaPageController(isPopup: widget.isPopup),
+      widget.controllerBuilder?.call() ??
+          MSXSpotQuotaPageController(isPopup: widget.isPopup),
       tag: _controllerTag,
     );
     _tabController = TabController(length: 1, vsync: this);
@@ -313,17 +322,19 @@ class MSX_JuSpotQuotaPageState extends State<MSXSpotQuotaPage>
                 child: ExtendedTabBarView(
                   controller: _tabController,
                   cacheExtent: widget.isPopup ? 5 : 15,
-                  children: controller.tabs
-                      .map((tab) => MSXSpotQuotaList(
-                            index: controller.tabs.indexOf(tab),
-                            tabBean: tab,
-                            isPopup: widget.isPopup,
-                            inputKey: widget.inputKey,
-                            clickSymbolCallback: (map) {
-                              widget.clickSymbolCallback?.call(map);
-                            },
-                          ))
-                      .toList(),
+                  children: controller.tabs.map((tab) {
+                    final index = controller.tabs.indexOf(tab);
+                    return widget.tabListBuilder?.call(tab, index) ??
+                        MSXSpotQuotaList(
+                          index: index,
+                          tabBean: tab,
+                          isPopup: widget.isPopup,
+                          inputKey: widget.inputKey,
+                          clickSymbolCallback: (map) {
+                            widget.clickSymbolCallback?.call(map);
+                          },
+                        );
+                  }).toList(),
                 ),
               ),
             ),
