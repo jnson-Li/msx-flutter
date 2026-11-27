@@ -22,10 +22,14 @@ import 'package:msx/msx_home/msx_new/msx_widget/msx_home_vertical_fade.dart';
 /// 首页卡片组件
 class MSXHomeCardWidget extends StatelessWidget {
   final MSXHomeCardModel card;
+  final bool externalPromoBackground;
+  final double promoTopInset;
 
   const MSXHomeCardWidget({
     Key? key,
     required this.card,
+    this.externalPromoBackground = false,
+    this.promoTopInset = 0,
   }) : super(key: key);
 
   @override
@@ -182,6 +186,6 @@ class MSXHomeCardWidget extends StatelessWidget {
 
   ///未登录显示Gife
   Widget _builUnLoginGiftView(context) {
-    return const MSXHomeUnLoginTopView();
+    return MSXHomeUnLoginTopView(topInset: promoTopInset, externalBackground: externalPromoBackground);
   }
 }

@@ -1,8 +1,6 @@
-import 'package:msx/msx_common/msx_basic_extension.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_home/msx_new/msx_track/msx_home_events_tracker.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 class MSXAssetsLimit extends StatefulWidget {
   const MSXAssetsLimit({super.key});
@@ -33,43 +31,51 @@ class MSXAssetsLimitState extends State<MSXAssetsLimit> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(MSXUIConstants.px_16),
-      decoration: BoxDecoration(
-        color: context.cvColors().bgFirst,
-        borderRadius: BorderRadius.circular(MSXUIConstants.px_12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-              width: 121,
-              height: 112,
-              child: Image.asset(context.assetNoDark(MsximageAsset.assetPngMsxHomeDepositNow))),
-          const SizedBox(
-            height: MSXUIConstants.px_12,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 190,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 23),
+              child: SizedBox(
+                width: 262,
+                height: 153,
+                child: Image.asset(
+                  'assets/msxImage/msx_home_deposit_guide.png',
+                  fit: BoxFit.fill,
+                ),
+              ),
+            ),
           ),
-          Text(
-            context.l10n().home_to_deposit_trade_hint,
-            style: context.cvColors().textFirst.s18W600,
+        ),
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.l10n().home_to_deposit_trade_hint,
+                style: context.cvColors().textFirst.s24W600.copyWith(height: 1.3),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              MSXCommonButton(
+                context.l10n().wallet_recharge,
+                height: 48,
+                borderRadius: 999,
+                onTap: () {
+                  _trackDepositGuideClick();
+                  pushDepositDialog(context, type: '');
+                },
+              ),
+            ],
           ),
-          const SizedBox(
-            height: MSXUIConstants.px_16,
-          ),
-          MSXCommonButton(
-            context.l10n().home_deposit_now, 
-            height: MSXUIConstants.px_40,
-            borderRadius: 20, 
-            onTap: () {
-            _trackDepositGuideClick(); // 充值引导点击埋点
-            pushDepositDialog(context, type: '');
-          })
-        ],
-      ),
-    ).intoPadding(
-        padding: const EdgeInsets.only(
-            left: MSXUIConstants.commonPageMarginPro,
-            right: MSXUIConstants.commonPageMarginPro,
-            top: MSXUIConstants.commonPageMarginPro));
+        ),
+      ],
+    );
   }
 }

@@ -17,15 +17,18 @@ import 'package:msx/msx_home/msx_new/msx_service/msx_home_version_service.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_ad_banner_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_balance_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_hot_coins_view.dart';
+import 'package:msx/msx_home/msx_new/msx_subview/msx_home_un_login_top_view.dart';
 import 'package:msx/msx_home/msx_new/msx_subview/msx_home_vajra_view.dart';
 import 'package:msx/msx_home/msx_widget/msx_home_list_widget.dart';
 import 'package:msx/msx_local_auth/msx_local_auth_manger.dart';
 import 'package:msx/msx_stocks/msx_controller/msx_stocks_data_controller.dart';
 import 'package:msx/msx_user_center/msx_user_center_routers.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:msx/msx_widgets/msx_logo_refresh_header.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'package:msx/msx_home/msx_new/msx_controller/msx_home_card_controller.dart';
+import 'package:msx/msx_home/msx_new/msx_model/msx_home_card_model.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_market_detail_service.dart';
 import 'package:msx/msx_home/msx_new/msx_service/msx_home_module_init_service.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_container_list_widget.dart';
@@ -62,9 +65,11 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
   int? _visibleTimestamp;
 
   final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<bool> _promoUserDragging = ValueNotifier(false);
   double _appBarOpacity = 0.0;
   final GlobalKey _homeCardsKey = GlobalKey();
-  final MSXHomeInformationController _informationController = MSXHomeInformationController();
+  final MSXHomeInformationController _informationController =
+      MSXHomeInformationController();
 
   /// 从个人中心返回时，页面可见发生在转场中途。刷新推迟到动画结束。
   final MSXRouteResumeGate _resumeGate = MSXRouteResumeGate();
@@ -110,6 +115,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     });
   }
 
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -132,6 +138,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     _updateWebSocketPageState(false);
 
     _informationController.dispose();
+    _promoUserDragging.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -274,66 +281,104 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
         },
         child: Obx(() {
           final bool isDark = themeController.isDark.value;
+          final cards = controller.visibleCards;
+          final hasPromoHeader = cards.isNotEmpty &&
+              cards.first.type == MSXHomeCardType.unLoginGift;
+          final promoTopInset = MediaQuery.paddingOf(context).top +
+              MSXHomeNavigationBar.navigationHeight;
           return Scaffold(
             // 设置 Scaffold 背景色，与列表背景色保持一致
             backgroundColor: context.cvColors().whiteBlack,
-            extendBodyBehindAppBar: false,
+            extendBodyBehindAppBar: hasPromoHeader,
             // 直接读取导航自身的动态 preferredSize，展开/折叠后不保留旧高度快照。
             appBar: MSXHomeNavigationBar(
-                  bgOpacity: _appBarOpacity,
-                  currentModeType: controller.currentModeType.value,
-                  onUser: () {
-                    try {
-                      // 头像点击埋点
-                      MSXHomeEventsTracker.trackTopBarClick(
-                        subTab: _getCurrentSubTab(),
-                        objId: MSXHomeElementIds.avatar,
-                      );
-                      context.push(MSXUserCenterRouters.personalCenterPath);
-                    } catch (e) {}
-                  },
-                  onChangedModel: () {
-                    try {
-                      // 切换模式点击埋点
-                      MSXHomeEventsTracker.trackModeSelectionLayerShow(
-                        subTab: _getCurrentSubTab(),
-                      );
-                      showHomeModeSelectionBottomSheet(
-                        context,
-                        controller.currentModeType.value,
-                      );
-                    } catch (e) {}
-                  },
-                  onSearch: () {
-                    try {
-                      context.push(MSXRouterManifest.vajraSearchPath);
-                    } catch (e) {}
-                  },
-                  onNotice: () {
-                    try {
-                      // 通知点击埋点
-                      MSXHomeEventsTracker.trackTopBarClick(
-                        subTab: _getCurrentSubTab(),
-                        objId: MSXHomeElementIds.notification,
-                      );
-                      pushToNotification(context);
-                    } catch (e) {}
-                  },
-                ),
+              bgOpacity: _appBarOpacity,
+              currentModeType: controller.currentModeType.value,
+              onUser: () {
+                try {
+                  // 头像点击埋点
+                  MSXHomeEventsTracker.trackTopBarClick(
+                    subTab: _getCurrentSubTab(),
+                    objId: MSXHomeElementIds.avatar,
+                  );
+                  context.push(MSXUserCenterRouters.personalCenterPath);
+                } catch (e) {}
+              },
+              onChangedModel: () {
+                try {
+                  // 切换模式点击埋点
+                  MSXHomeEventsTracker.trackModeSelectionLayerShow(
+                    subTab: _getCurrentSubTab(),
+                  );
+                  showHomeModeSelectionBottomSheet(
+                    context,
+                    controller.currentModeType.value,
+                  );
+                } catch (e) {}
+              },
+              onSearch: () {
+                try {
+                  context.push(MSXRouterManifest.vajraSearchPath);
+                } catch (e) {}
+              },
+              onNotice: () {
+                try {
+                  // 通知点击埋点
+                  MSXHomeEventsTracker.trackTopBarClick(
+                    subTab: _getCurrentSubTab(),
+                    objId: MSXHomeElementIds.notification,
+                  );
+                  pushToNotification(context);
+                } catch (e) {}
+              },
+            ),
             body: Stack(
               children: [
+                if (hasPromoHeader)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: MSXHomeScrollingPromoBackground(
+                      scrollController: _scrollController,
+                      userDragging: _promoUserDragging,
+                      topInset: promoTopInset,
+                    ),
+                  ),
                 // 主要内容
                 Container(
                   // 列表没撑满时，按钮下方露出的底色和列表一致，避免再出现一块灰色。
-                  color: isDark
-                      ? const Color(0xFF000000)
-                      : const Color(0xFFFFFFFF),
+                  color: hasPromoHeader
+                      ? Colors.transparent
+                      : isDark
+                          ? const Color(0xFF000000)
+                          : const Color(0xFFFFFFFF),
                   child: MSXHomeBodyLayout(
                     child: MSXHomeInformationDock(
                       controller: _informationController,
                       scrollController: _scrollController,
                       cardsKey: _homeCardsKey,
-                      child: SmartRefresher(
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if (notification.depth == 0) {
+                            if (notification is ScrollStartNotification &&
+                                notification.dragDetails != null) {
+                              _promoUserDragging.value = true;
+                            } else if (notification is ScrollUpdateNotification) {
+                              _promoUserDragging.value = notification.dragDetails != null;
+                            } else if (notification is ScrollEndNotification) {
+                              _promoUserDragging.value = false;
+                            }
+                          }
+                          return false;
+                        },
+                        child: SmartRefresher(
+                        header: hasPromoHeader
+                            ? MSXHomeLogoRefreshHeader(
+                                offset: MediaQuery.paddingOf(context).top +
+                                    MSXHomeNavigationBar.navigationHeight,
+                              )
+                            : null,
                         controller: _refreshController,
                         scrollController: _scrollController,
                         enablePullDown: true,
@@ -341,7 +386,9 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                         onRefresh: () async {
                           MSXSentryHomePerformance.instance.reload();
                           try {
-                            await controller.refreshAllCardsData(context).timeout(
+                            await controller
+                                .refreshAllCardsData(context)
+                                .timeout(
                                   const Duration(seconds: 8),
                                   onTimeout: () {},
                                 );
@@ -362,20 +409,25 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                             SliverToBoxAdapter(
                               child: SizeChangedLayoutNotifier(
                                 child: MSXHomeContainerListWidget(
-                                  key: _homeCardsKey, bottomPadding: 0),
+                                  key: _homeCardsKey,
+                                  bottomPadding: 36,
+                                  externalPromoBackground: hasPromoHeader,
+                                  promoTopInset: hasPromoHeader ? promoTopInset : 0,
+                                ),
                               ),
                             ),
                             SliverPersistentHeader(
                               pinned: true,
-                              delegate: MSXHomeInformationHeader(_informationController),
+                              delegate: MSXHomeInformationHeader(
+                                  _informationController),
                             ),
                             MSXHomeInformationContentSliver(
                               controller: _informationController,
                             ),
                           ],
                         ),
+                        ),
                       ),
-
                     ),
                   ),
                 ),
@@ -450,8 +502,7 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
     } catch (e) {}
 
     try {
-      MSXHomeNavigationBar.myController
-          ?.refreshImAndNotificationCountData();
+      MSXHomeNavigationBar.myController?.refreshImAndNotificationCountData();
     } catch (e) {}
 
     // 刷新市场配置数据
@@ -520,4 +571,15 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
       }
     } catch (e) {}
   }
+}
+
+/// 仅首页沉浸式头图需要将刷新动画绘制到导航栏下方。
+class MSXHomeLogoRefreshHeader extends MSXLogoRefreshHeader {
+  const MSXHomeLogoRefreshHeader({super.key, required double offset})
+      : _offset = offset;
+
+  final double _offset;
+
+  @override
+  double get offset => _offset;
 }

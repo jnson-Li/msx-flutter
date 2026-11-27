@@ -36,10 +36,12 @@ class MSXHomeNavigationBar extends StatefulWidget
       this.onHelp,
       this.onNotice,
       this.onChangedModel,
+      this.background,
       required this.currentModeType});
 
   /// 背景色
   final double bgOpacity;
+  final Widget? background;
 
   /// 扫描
   final VoidCallback? onScan;
@@ -141,30 +143,33 @@ class MSXHomeBarState extends State<MSXHomeNavigationBar>
         value: resultDark
             ? MSXJCThemeData.overlayStyleDark
             : MSXJCThemeData.overlayStyleLight,
-        child: Material(
-          color: resultDark
-              ? const Color(0xFF070708)
-                  .withValues(alpha: widget.bgOpacity) // 黑夜模式
-              : context
-                  .cvColors()
-                  .bgFirst
-                  .withValues(alpha: widget.bgOpacity), // 白天模式
-          child: Semantics(
-            explicitChildNodes: true,
-            child: Column(
-              children: [
-                MSXHomeNavigationLayout(
-                  height: navH,
-                  children: [
-                    _buildUserIconWidget(context),
-                    _buildSearchCard(context),
-                    _buildTrailingWidgets(widget.onNotice),
-                  ],
-                ),
-              ],
+        child: Stack(fit: StackFit.expand, children: [
+          if (widget.background != null) widget.background!,
+          Material(
+            color: resultDark
+                ? const Color(0xFF070708)
+                    .withValues(alpha: widget.bgOpacity) // 黑夜模式
+                : context
+                    .cvColors()
+                    .bgFirst
+                    .withValues(alpha: widget.bgOpacity), // 白天模式
+            child: Semantics(
+              explicitChildNodes: true,
+              child: Column(
+                children: [
+                  MSXHomeNavigationLayout(
+                    height: navH,
+                    children: [
+                      _buildUserIconWidget(context),
+                      _buildSearchCard(context),
+                      _buildTrailingWidgets(widget.onNotice),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ]),
       ),
     );
   }

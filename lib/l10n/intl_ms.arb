@@ -3242,6 +3242,8 @@
   "home_latest_activity": "Kempen",
   "home_limit_time_deposit": "Deposit Terhad Masa",
   "home_login_regiser": "Log masuk/Daftar",
+  "home_unlogin_promo_title": "Up to get up to %1$s",
+  "home_unlogin_promo_subtitle": "Bonus for New User",
   "home_management": "Urus",
   "home_market": "Pasaran",
   "home_neutral": "neutral",

@@ -3242,6 +3242,8 @@
   "home_latest_activity": "เหตุการณ์ล่าสุด",
   "home_limit_time_deposit": "เดپอสิตในเวลาที่ จำกัด",
   "home_login_regiser": "เข้าสู่ระบบ/ลงทะเบียน",
+  "home_unlogin_promo_title": "Up to get up to %1$s",
+  "home_unlogin_promo_subtitle": "Bonus for New User",
   "home_management": "จัดการ",
   "home_market": "ตลาด",
   "home_neutral": "เป็นกลาง",

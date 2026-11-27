@@ -3242,6 +3242,8 @@
   "home_latest_activity": "Hoạt động gần đây",
   "home_limit_time_deposit": "Đặt cọc giới hạn thời gian",
   "home_login_regiser": "Đăng nhập/Đăng ký",
+  "home_unlogin_promo_title": "Up to get up to %1$s",
+  "home_unlogin_promo_subtitle": "Bonus for New User",
   "home_management": "Quản lý",
   "home_market": "Tình hình",
   "home_neutral": "trung lập",

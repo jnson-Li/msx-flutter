@@ -3242,6 +3242,8 @@
   "home_latest_activity": "Kampanye",
   "home_limit_time_deposit": "Deposito Berjangka Terbatas",
   "home_login_regiser": "Masuk/Daftar",
+  "home_unlogin_promo_title": "Up to get up to %1$s",
+  "home_unlogin_promo_subtitle": "Bonus for New User",
   "home_management": "Mengelola",
   "home_market": "Pasar",
   "home_neutral": "Netral",

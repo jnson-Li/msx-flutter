@@ -3242,6 +3242,8 @@
   "home_latest_activity": "Kampanya",
   "home_limit_time_deposit": "Sınırlı Vadeli Mevduat",
   "home_login_regiser": "Giriş Yap/Kayıt Ol",
+  "home_unlogin_promo_title": "Up to get up to %1$s",
+  "home_unlogin_promo_subtitle": "Bonus for New User",
   "home_management": "Üstesinden gelmek",
   "home_market": "Pazar",
   "home_neutral": "Doğal",

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
-import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_home/msx_deposit/msx_widget/msx_deposit_assets_limit.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
@@ -37,8 +36,8 @@ void main() {
     );
   });
 
-  test('充值图片可从资源包解码，三倍图与 121×112 展示比例一致', () async {
-    final data = await rootBundle.load(MsximageAsset.assetPngMsxHomeDepositNow);
+  test('充值引导使用设计稿钱包插画', () async {
+    final data = await rootBundle.load('assets/msxImage/msx_home_deposit_guide.png');
     final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(
       data.offsetInBytes,
       data.lengthInBytes,
@@ -47,8 +46,8 @@ void main() {
     final frame = await codec.getNextFrame();
     addTearDown(frame.image.dispose);
 
-    expect(frame.image.width, 121 * 3);
-    expect(frame.image.height, 112 * 3);
+    expect(frame.image.width, 1024);
+    expect(frame.image.height, 768);
   });
 
   for (final dark in [false, true]) {
@@ -79,7 +78,7 @@ void main() {
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName ==
-              MsximageAsset.assetPngMsxHomeDepositNow);
+              'assets/msxImage/msx_home_deposit_guide.png');
       expect(imageFinder, findsOneWidget);
       final image = tester.getRect(imageFinder);
       final title = tester.getRect(find.text(
@@ -90,12 +89,16 @@ void main() {
         matching: find.byType(MSXCommonButton),
       );
 
-      expect(image.size, const Size(121, 112));
+      expect(image.size, const Size(262, 153));
       expect(image.center.dx, 187.5);
-      expect(title.top - image.bottom, 12);
-      expect(tester.getRect(button).top, greaterThanOrEqualTo(title.bottom));
+      expect(image.top, 23);
+      expect(title.top - image.bottom, 32);
+      expect(tester.getRect(button).top - title.bottom, 16);
+      expect(tester.getRect(button).height, 48);
+      expect(tester.getRect(button).left, 16);
+      expect(tester.getRect(button).right, 359);
       expect(
-        find.text(l10n.home_deposit_now),
+        find.text(l10n.wallet_recharge),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

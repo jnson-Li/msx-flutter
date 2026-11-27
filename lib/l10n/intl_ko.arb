@@ -3237,6 +3237,8 @@
     "home_latest_activity": "최신 이벤트",
     "home_limit_time_deposit": "시간제 디포짓",
     "home_login_regiser": "로그인\/가입",
+    "home_unlogin_promo_title": "Up to get up to %1$s",
+    "home_unlogin_promo_subtitle": "Bonus for New User",
     "home_management": "관리하다",
     "home_market": "시장",
     "home_neutral": "중립적",

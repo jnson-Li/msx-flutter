@@ -8,6 +8,8 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_home_un_login_top_view.dart
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_body_layout.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_kline_subtitle.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_page_layout.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 
 void main() {
@@ -131,7 +133,8 @@ void main() {
         final back =
             tester.getRect(find.byKey(const ValueKey('msx-app-bar-back')));
         final firstLine = tester.getRect(find.text('VERYLONGTOKENNAME/USDT'));
-        final secondLine = tester.getRect(find.byKey(const ValueKey('session')));
+        final secondLine =
+            tester.getRect(find.byKey(const ValueKey('session')));
         expect(firstLine.left, padding.left + (expanded ? 88 : 52));
         expect(secondLine.left, firstLine.left);
         expect(back.size, const Size(44, 44));
@@ -147,19 +150,22 @@ void main() {
     }
   });
 
-  // 主干已删除探索卡片，改为检查当前仍在使用的未登录礼盒及登录入口。
-  testWidgets('普通iPhone礼盒保持正文居中，窄正文长文案与登录入口不溢出', (tester) async {
+  // 检查未登录促销区主图、文案与单登录入口在常见机宽下不溢出。
+  testWidgets('普通iPhone促销区保持居中，窄屏长文案与登录入口不溢出', (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final width in [320.0, 375.0, 390.0, 430.0, 466.0]) {
       await tester.binding.setSurfaceSize(Size(width, 900));
       await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(fontFamily: 'Switzer'),
-          locale: const Locale('en'),
-          localizationsDelegates: Lt.localizationsDelegates,
-          supportedLocales: Lt.supportedLocales,
-          home: const Scaffold(
-            body: MSXHomeBodyLayout(child: MSXHomeUnLoginTopView()),
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp(
+            theme: ThemeData(fontFamily: 'Switzer'),
+            locale: const Locale('en'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            home: const Scaffold(
+              body: MSXHomeBodyLayout(child: MSXHomeUnLoginTopView()),
+            ),
           ),
         ),
       );
@@ -171,19 +177,19 @@ void main() {
             widget is Image &&
             widget.image is AssetImage &&
             (widget.image as AssetImage).assetName.endsWith(
-              'msx_home_unlogin_gift_static.png',
-            ),
+                  'msx_home_hero_figma_v2.png',
+                ),
       );
       final giftRect = tester.getRect(gift);
       expect(giftRect.center.dx, body.center.dx);
-      expect(giftRect.top, body.top + 8);
-      for (final element
-          in find
-              .descendant(
-                of: find.byType(MSXHomeUnLoginTopView),
-                matching: find.byType(RichText),
-              )
-              .evaluate()) {
+      expect(giftRect.top, body.top);
+      expect(giftRect.width, width);
+      for (final element in find
+          .descendant(
+            of: find.byType(MSXHomeUnLoginTopView),
+            matching: find.byType(RichText),
+          )
+          .evaluate()) {
         final rect = tester.getRect(find.byWidget(element.widget));
         expect(rect.left, greaterThanOrEqualTo(body.left));
         expect(rect.right, lessThanOrEqualTo(body.right));
@@ -193,16 +199,13 @@ void main() {
         of: find.byType(MSXHomeUnLoginTopView),
         matching: find.byType(InkWell),
       );
-      expect(buttons, findsNWidgets(2));
+      expect(buttons, findsOneWidget);
       final login = tester.getRect(buttons.first);
-      final register = tester.getRect(buttons.last);
       expect(login.left, greaterThanOrEqualTo(body.left));
-      expect(register.right, lessThanOrEqualTo(body.right));
+      expect(login.right, lessThanOrEqualTo(body.right));
       expect(login.top, greaterThan(giftRect.bottom));
-      expect(register.bottom, lessThanOrEqualTo(body.bottom));
-      expect(register.bottom, login.bottom);
-      expect(login.right + 21, register.left);
-      expect(login.width, closeTo(register.width, 0.001));
+      expect(login.bottom, lessThanOrEqualTo(body.bottom));
+      expect(login.height, 48);
       expect(tester.takeException(), isNull);
     }
   });

@@ -16,6 +16,8 @@ import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_ranking_li
 import 'package:msx/msx_home/msx_new/msx_subview/msx_ranking_list/msx_widget/msx_home_fav_spot_empty_item.dart';
 import 'package:msx/msx_home/msx_new/msx_widget/msx_home_body_layout.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 // 仅提供真实推荐视图所需的数据，隔离控制器基类的旧股票订阅与缓存初始化。
@@ -111,50 +113,54 @@ void main() {
       EdgeInsets.only(right: 146, bottom: 34),
       EdgeInsets.only(bottom: 34),
     ]) {
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('zh', 'CN'),
-        localizationsDelegates: Lt.localizationsDelegates,
-        supportedLocales: Lt.supportedLocales,
-        home: MediaQuery(
-          data: MediaQueryData(
-              size: const Size(466, 900),
-              padding: padding,
-              viewPadding: padding),
-          child: Scaffold(
-            body: ColoredBox(
-              key: const ValueKey('full-background'),
-              color: Colors.white,
-              child: MSXHomeBodyLayout(
-                child: SmartRefresher(
-                  controller: refresh,
-                  scrollController: scroll,
-                  onRefresh: () {
-                    refreshes++;
-                    refresh.refreshCompleted();
-                  },
-                  child: SingleChildScrollView(
-                    child: Column(key: const ValueKey('content'), children: [
-                      const MSXHomeUnLoginTopView(),
-                      Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: MSXRankingListFavorites()),
-                      const SizedBox(height: 400),
-                    ]),
+      await tester.pumpWidget(MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MediaQuery(
+            data: MediaQueryData(
+                size: const Size(466, 900),
+                padding: padding,
+                viewPadding: padding),
+            child: Scaffold(
+              body: ColoredBox(
+                key: const ValueKey('full-background'),
+                color: Colors.white,
+                child: MSXHomeBodyLayout(
+                  child: SmartRefresher(
+                    controller: refresh,
+                    scrollController: scroll,
+                    onRefresh: () {
+                      refreshes++;
+                      refresh.refreshCompleted();
+                    },
+                    child: SingleChildScrollView(
+                      child: Column(key: const ValueKey('content'), children: [
+                        const MSXHomeUnLoginTopView(),
+                        Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: MSXRankingListFavorites()),
+                        const SizedBox(height: 400),
+                      ]),
+                    ),
                   ),
                 ),
               ),
-            ),
-            bottomNavigationBar: MSXHomeNavBarWidget(
-              tabs: List.generate(
-                  5,
-                  (i) => MSXNavItemData(
-                        path: MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
-                        activePath:
-                            MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
-                        label: 'Tab $i',
-                      )),
-              currentIndex: 0,
-              onTap: (_) {},
+              bottomNavigationBar: MSXHomeNavBarWidget(
+                tabs: List.generate(
+                    5,
+                    (i) => MSXNavItemData(
+                          path:
+                              MsximageAsset.assetSvgMsxIconsNavTabHomeInactive,
+                          activePath:
+                              MsximageAsset.assetSvgMsxIconsNavTabHomeActive,
+                          label: 'Tab $i',
+                        )),
+                currentIndex: 0,
+                onTap: (_) {},
+              ),
             ),
           ),
         ),
@@ -171,18 +177,23 @@ void main() {
           466);
       final gift = tester.getRect(find.byType(MSXHomeUnLoginTopView));
       expect(gift.width, content.width);
-      final artwork = find.descendant(
-        of: find.byType(MSXHomeUnLoginTopView),
-        matching: find.byType(Image),
-      );
+      final artwork = find.byKey(const ValueKey('home_promo_artwork_viewport'));
       final artworkRect = tester.getRect(artwork);
-      expect(artworkRect.size, const Size(156, 155));
+      expect(artworkRect.width, gift.width);
+      expect(
+        artworkRect.height,
+        closeTo(
+          (artworkRect.width - 48) / MSXHomeUnLoginTopView.promoImageAspectRatio + 8,
+          1.0,
+        ),
+      );
       expect(artworkRect.center.dx, closeTo(gift.center.dx, 0.001));
-      for (final label in ['登录', '注册']) {
-        final rect = tester.getRect(find.text(label));
-        expect(rect.left, greaterThanOrEqualTo(content.left));
-        expect(rect.right, lessThanOrEqualTo(content.right));
-      }
+      final l10n = Lt.of(tester.element(find.byType(MSXHomeUnLoginTopView)));
+      final loginLabel = find.text(l10n.home_login_regiser);
+      expect(loginLabel, findsOneWidget);
+      final rect = tester.getRect(loginLabel);
+      expect(rect.left, greaterThanOrEqualTo(content.left));
+      expect(rect.right, lessThanOrEqualTo(content.right));
       // 网格在父级收窄后仍保持完整高度，字号和报价不会被裁切。
       final cards = find.byType(MSXHomeFavSpotEmptyItem);
       expect(cards, findsNWidgets(2));

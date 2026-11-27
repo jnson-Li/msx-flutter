@@ -748,6 +748,7 @@ class MsximageAsset {
   static const String assetSvgMsxKCurrentEntrustTipDialogImg = 'assets/msxImage/msx_k_current_entrust_tip_dialog_img.svg';
   static const String assetSvgMsxKDrawHorizontalStraightLine = 'assets/msxImage/msx_k_draw_horizontal_straight_line.svg';
   static const String assetSvgMsxIconsToastError = 'assets/msxImage/msx_icons_toast_error.svg';
+  static const String assetPngMsxHomeHeroFigmaV2 = 'assets/msxImage/msx_home_hero_figma_v2.png';
   static const String assetPngMsxIconsRiskBalance = 'assets/msxImage/msx_icons_risk_balance.png';
   static const String assetSvgMsxFuturesBounsIcon = 'assets/msxImage/msx_futures_bouns_icon.svg';
   static const String assetSvgMsxWeb3More = 'assets/msxImage/msx_web3_more.svg';
@@ -1123,6 +1124,7 @@ class MsximageAsset {
   static const String assetSvgMsxFuturesBtnTransfer = 'assets/msxImage/msx_futures_btn_transfer.svg';
   static const String assetSvgMsxIconsTipsOrange = 'assets/msxImage/msx_icons_tips_orange.svg';
   static const String assetSvgMsxFuturesTpslAdd = 'assets/msxImage/msx_futures_tpsl_add.svg';
+  static const String assetPngMsxHomeHeroFigmaV2Dark = 'assets/msxImage/msx_home_hero_figma_v2_dark.png';
   static const String assetSvgMsxKDrawRay = 'assets/msxImage/msx_k_draw_ray.svg';
   static const String assetSvgMsxFuturesModify = 'assets/msxImage/msx_futures_modify.svg';
   static const String assetSvgMsxWalletsMoreAddressEdit = 'assets/msxImage/msx_wallets_more_address_edit.svg';
@@ -1145,6 +1147,7 @@ class MsximageAsset {
   static const String assetSvgMsxSpotAddBalanceIcon = 'assets/msxImage/msx_spot_add_balance_icon.svg';
   static const String assetSvgMsxIconsSelectIcon = 'assets/msxImage/msx_icons_select_icon.svg';
   static const String assetSvgMsxHomeBalanceHiden = 'assets/msxImage/msx_home_balance_hiden.svg';
+  static const String assetPngMsxHomeDepositGuide = 'assets/msxImage/msx_home_deposit_guide.png';
   static const String assetSvgMsxSecurityDelete = 'assets/msxImage/msx_security_delete.svg';
   static const String assetSvgMsxFuturesTradeMiniKlineBottomDark = 'assets/msxImage/msx_futures_trade_mini_kline_bottom_dark.svg';
   static const String assetSvgMsxWalletsWalletScancode = 'assets/msxImage/msx_wallets_wallet_scancode.svg';
