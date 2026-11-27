@@ -342,7 +342,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('转出 RWA 合约有体验金：展示转出后失效提示并在划转前二次确认', (tester) async {
+    testWidgets('转出 RWA 合约有体验金：展示不包含体验金提示并在划转前二次确认', (tester) async {
       final balances = _Wallet()
         ..rwaOpened = true
         ..rwaContractBonus = '12.50000001'
@@ -358,6 +358,8 @@ void main() {
       expect(
           find.text(strings.transferred_trial_fund_tips
               .replaceFirst('%1\$s', '12.50000001 USDT')),
+          findsOneWidget);
+      expect(find.text('*Excludes 12.50000001 USDT trial funds'),
           findsOneWidget);
 
       await tester.enterText(field, '1');
@@ -425,6 +427,23 @@ void main() {
       expect(find.text('8.00000000 USDT'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('转出 RWA 合约有体验金（中文）：按接口金额展示不包含体验金提示', (tester) async {
+      final balances = _Wallet()
+        ..rwaOpened = true
+        ..rwaContractBonus = '0.1'
+        ..rwaContract = () async => '8';
+      await _mount(
+        tester,
+        balances,
+        _Transfers(),
+        from: 'FUTURES_RWA_U',
+        to: 'FUND',
+        locale: const Locale('zh', 'CN'),
+      );
+      expect(find.text('*不包含0.1 USDT体验金'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
 
@@ -436,6 +455,7 @@ Future<Lt> _mount(
   String to = 'RWA_SPOT',
   Future<MSXStockTransferLimit?> Function()? stockTransferLimitLoader,
   _Futures? futures,
+  Locale locale = const Locale('en'),
 }) async {
   final currencies = MSXCurrencyConfigRepository.forTest(
     loader: ({String? version, bool includeHidden = false}) async => {
@@ -447,7 +467,7 @@ Future<Lt> _mount(
   );
   await currencies.updateCurrencyConfig();
   await tester.pumpWidget(MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: Lt.localizationsDelegates,
     supportedLocales: Lt.supportedLocales,
     builder: EasyLoading.init(),

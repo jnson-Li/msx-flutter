@@ -6082,7 +6082,7 @@
   "transfer_to": "a %1$s",
   "transfer_to_u_futures_tips": "No existe una cuenta de transferencia para esta moneda. Se ha cambiado a USDT para usted.",
   "transferred_downward": "Muévete para disminuir",
-  "transferred_trial_fund_tips": "Después de que se transfieran los fondos, los fondos de prueba %1$s dejarán de ser válidos",
+  "transferred_trial_fund_tips": "*No incluye %1$s de fondos de prueba",
   "trial_bonus_illustrate": "Fondo de prueba = Total emitido - Total utilizado - Total eliminado",
   "trigger_profit_price_less_than_order_delegate_price": "El precio de activación de la toma de ganancias debe ser mayor que el precio de encomienda de la orden.",
   "trigger_profit_price_more_than_order_delegate_price": "El precio de activación de la toma de ganancias debe ser menor que el precio de encomienda de la orden.",

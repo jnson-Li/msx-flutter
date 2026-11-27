@@ -6082,7 +6082,7 @@
   "transfer_to": "%1$s'ye",
   "transfer_to_u_futures_tips": "Bu para birimine ait transfer hesabı bulunmamaktadır. Sizin için USDT olarak değiştirildi.",
   "transferred_downward": "Azaltmak için içeri girin",
-  "transferred_trial_fund_tips": "Fonlar aktarıldıktan sonra %1$s deneme fonları geçersiz hale gelecektir",
+  "transferred_trial_fund_tips": "*%1$s deneme fonları hariç",
   "trial_bonus_illustrate": "Deneme Fonu = Çıkarılan Toplam - Kullanılan Toplam - Kaldırılan Toplam",
   "trigger_profit_price_less_than_order_delegate_price": "Kâr alma tetikleme fiyatının emir verme fiyatından büyük olması gerekir",
   "trigger_profit_price_more_than_order_delegate_price": "Kâr alma tetikleme fiyatının emir verme fiyatından düşük olması gerekir",

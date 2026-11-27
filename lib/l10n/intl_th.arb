@@ -6082,7 +6082,7 @@
   "transfer_to": "เป็น %1$s",
   "transfer_to_u_futures_tips": "ไม่มีบัญชีการโอนเงินสำหรับสกุลเงินนี้ มันถูกเปลี่ยนเป็น USDT สำหรับคุณแล้ว",
   "transferred_downward": "ปฏิเสธ",
-  "transferred_trial_fund_tips": "หลังจากที่โอนเงินออกไปแล้ว โบนัสทดลอง %1$s จะไม่ถูกต้อง",
+  "transferred_trial_fund_tips": "*ไม่รวมโบนัสทดลอง %1$s",
   "trial_bonus_illustrate": "กองทุนทดลอง = แจกทั้งหมด - ใช้ทั้งหมด - นำออกทั้งหมด",
   "trigger_profit_price_less_than_order_delegate_price": "ราคาทริกเกอร์การทำกำไรจะต้องมากกว่าราคาการมอบหมายคำสั่งซื้อขาย",
   "trigger_profit_price_more_than_order_delegate_price": "ราคาทริกเกอร์การทำกำไรจะต้องน้อยกว่าราคาฝากคำสั่ง",

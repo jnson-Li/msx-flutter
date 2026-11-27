@@ -6082,7 +6082,7 @@
   "transfer_to": "ke %1$s",
   "transfer_to_u_futures_tips": "Tidak ada rekening transfer untuk mata uang ini. Ini telah dialihkan ke USDT untuk Anda.",
   "transferred_downward": "Pindah ke penurunan",
-  "transferred_trial_fund_tips": "Setelah dana ditransfer, dana percobaan %1$s menjadi tidak valid",
+  "transferred_trial_fund_tips": "*Tidak termasuk %1$s dana percobaan",
   "trial_bonus_illustrate": "Dana Percobaan = Total Dikeluarkan - Total Digunakan - Total Dihapus",
   "trigger_profit_price_less_than_order_delegate_price": "Harga pemicu take profit harus lebih besar dari harga titipan pesanan",
   "trigger_profit_price_more_than_order_delegate_price": "Harga pemicu take profit harus lebih kecil dari harga kepercayaan pesanan",

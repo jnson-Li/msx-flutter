@@ -6066,7 +6066,7 @@
     "transfer_to": "to %1$s",
     "transfer_to_u_futures_tips": "There is no transfer account for this currency. It has been switched to USDT for you.",
     "transferred_downward": "Move in to decrease",
-    "transferred_trial_fund_tips": "After the funds are transferred out, %1$s trial funds will become invalid",
+    "transferred_trial_fund_tips": "*Excludes %1$s trial funds",
     "trial_bonus_illustrate": "Trial Fund = Total Issued - Total Used - Total Removed",
     "trigger_profit_price_less_than_order_delegate_price": "The take profit trigger price needs to be greater than the order entrustment price",
     "trigger_profit_price_more_than_order_delegate_price": "The take profit trigger price needs to be less than the order entrustment price",

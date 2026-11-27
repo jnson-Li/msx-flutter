@@ -6061,7 +6061,7 @@
     "transfer_to": "%1$sへ",
     "transfer_to_u_futures_tips": "この通貨には送金口座がありません。 USDT に切り替えられました。",
     "transferred_downward": "断る",
-    "transferred_trial_fund_tips": "資金が振り込まれた後、%1$s トライアルボーナスは無効になります。",
+    "transferred_trial_fund_tips": "*%1$s トライアルボーナスは含まれません",
     "trial_bonus_illustrate": "体験金 = 総配布 - 総使用 - 総回収",
     "trigger_profit_price_less_than_order_delegate_price": "テイクプロフィットトリガー価格は注文委託価格よりも大きい必要があります",
     "trigger_profit_price_more_than_order_delegate_price": "テイクプロフィットトリガー価格は注文委託価格よりも低い必要があります",

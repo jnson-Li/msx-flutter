@@ -6066,7 +6066,7 @@
     "transfer_to": "至%1$s",
     "transfer_to_u_futures_tips": "该币种无可划转账户，已为您切换为USDT",
     "transferred_downward": "转入调低",
-    "transferred_trial_fund_tips": "*资金转出后，%1$s体验金将失效。",
+    "transferred_trial_fund_tips": "*不包含%1$s体验金",
     "trial_bonus_illustrate": "体验金 = 总发放 - 总使用 - 总移除",
     "trigger_profit_price_less_than_order_delegate_price": "止盈触发价格需大于订单委托价格",
     "trigger_profit_price_more_than_order_delegate_price": "止盈触发价格需小于订单委托价格",

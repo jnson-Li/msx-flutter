@@ -6061,7 +6061,7 @@
     "transfer_to": "至%1$s",
     "transfer_to_u_futures_tips": "該幣種無可劃轉帳戶，已為您切換為USDT",
     "transferred_downward": "轉入調低",
-    "transferred_trial_fund_tips": "*資金轉出後， %1$s體驗金將失效",
+    "transferred_trial_fund_tips": "*不包含%1$s體驗金",
     "trial_bonus_illustrate": "體驗金 = 總發放 - 總使用 - 總移除",
     "trigger_profit_price_less_than_order_delegate_price": "止盈觸發價格需大於訂單委託價格",
     "trigger_profit_price_more_than_order_delegate_price": "止盈觸發價格需小於訂單委託價格",

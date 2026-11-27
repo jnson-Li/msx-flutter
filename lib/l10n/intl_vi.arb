@@ -6082,7 +6082,7 @@
   "transfer_to": "tới %1$s",
   "transfer_to_u_futures_tips": "Không có tài khoản chuyển khoản cho loại tiền tệ này. Nó đã được chuyển sang USDT cho bạn.",
   "transferred_downward": "Chuyển vào để giảm",
-  "transferred_trial_fund_tips": "Sau khi tiền được chuyển đi, bonus %1$s sẽ không còn hiệu lực",
+  "transferred_trial_fund_tips": "*Không bao gồm %1$s bonus",
   "trial_bonus_illustrate": "Quỹ Dùng Thử = Tổng Phát - Tổng Dùng - Tổng Loại Bỏ",
   "trigger_profit_price_less_than_order_delegate_price": "Giá kích hoạt chốt lời cần phải lớn hơn giá ủy thác lệnh",
   "trigger_profit_price_more_than_order_delegate_price": "Giá kích hoạt chốt lời cần phải thấp hơn giá ủy thác lệnh",

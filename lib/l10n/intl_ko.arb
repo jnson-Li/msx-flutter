@@ -6061,7 +6061,7 @@
     "transfer_to": "대상: %1$s",
     "transfer_to_u_futures_tips": "이 토큰은 전송 가능한 계정이 없습니다. 자동으로 귀하에게 USDT로 전환되었습니다.",
     "transferred_downward": "거절",
-    "transferred_trial_fund_tips": "자금이 이체된 후에는 %1$s 체험판 보너스가 무효화됩니다.",
+    "transferred_trial_fund_tips": "*%1$s 체험판 보너스 제외",
     "trial_bonus_illustrate": "체험금 = 총 발급 - 총 사용 - 총 회수",
     "trigger_profit_price_less_than_order_delegate_price": "이익 실현 트리거 가격은 주문 위탁 가격보다 커야 합니다.",
     "trigger_profit_price_more_than_order_delegate_price": "이익 실현 트리거 가격은 주문 위탁 가격보다 낮아야 합니다.",

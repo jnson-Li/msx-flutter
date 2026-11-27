@@ -6082,7 +6082,7 @@
   "transfer_to": "ke %1$s",
   "transfer_to_u_futures_tips": "Tiada akaun pemindahan untuk mata wang ini. Ia telah ditukar kepada USDT untuk anda.",
   "transferred_downward": "Masuk untuk menurun",
-  "transferred_trial_fund_tips": "Selepas dana dipindahkan keluar, dana percubaan %1$s akan menjadi tidak sah",
+  "transferred_trial_fund_tips": "*Tidak termasuk %1$s dana percubaan",
   "trial_bonus_illustrate": "Dana Percubaan = Jumlah Dikeluarkan - Jumlah Digunakan - Jumlah Dihapuskan",
   "trigger_profit_price_less_than_order_delegate_price": "Harga pencetus ambil untung mesti lebih tinggi daripada harga pesanan",
   "trigger_profit_price_more_than_order_delegate_price": "Harga pencetus ambil untung mesti lebih rendah daripada harga pesanan",
