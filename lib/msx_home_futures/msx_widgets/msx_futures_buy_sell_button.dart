@@ -430,12 +430,20 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
         ref.watch(rwaFuturesSessionClosedProvider(symbolId));
     final marketSession = checksSession
         ? ref.watch(rwaFuturesMarketSessionProvider(symbolId)) : null;
+    // 停牌拦截所有订单类型（限价/市价），与 RWA 现货保持一致。
+    final haltedSession = _coinType == MSXKlineMarketType.rwaFutures
+        ? ref.watch(rwaFuturesMarketSessionProvider(symbolId))
+        : null;
+    final halted = haltedSession == MSXMarketSession.halted;
     final loggedIn = MSXUserInfoManager().isLogin();
-    final visuallyEnabled = !loggedIn || (isCanPlaceOrder && !marketClosed);
-    // 下单门禁保持共用；文案按真实时段区分休市与权限限制，登录入口优先。
+    final visuallyEnabled =
+        !loggedIn || (isCanPlaceOrder && !marketClosed && !halted);
+    // 下单门禁保持共用；文案按真实时段区分停牌、休市与权限限制，登录入口优先。
     final String label;
     if (!loggedIn) {
       label = context.l10n().login;
+    } else if (halted) {
+      label = context.l10n().pause_trade;
     } else if (marketSession == MSXMarketSession.closed) {
       label = context.l10n().market_session_status_closed;
     } else if (!visuallyEnabled) {
@@ -468,7 +476,7 @@ class MSXJCFuturesBuySellButtonWidgetState extends ConsumerState<MSXJCFuturesBuy
                   kThrottleFuturesOrderButtonClick,
                   const Duration(milliseconds: 500), () {
                 if (MSXUserInfoManager().isLogin()) {
-                  if (isCanPlaceOrder == false) return;
+                  if (isCanPlaceOrder == false || halted) return;
                   widget.addOrderCallback(isBuyKaiduo);
                 } else {
                   pushToLogin();

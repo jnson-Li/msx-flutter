@@ -20,6 +20,7 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
         this.isStock,
       this.isPause,
       this.isMarketClosed = false,
+      this.isHalted = false,
       this.isSubmitting = false,
       this.requiresKycBenefit = false,
       this.kycBenefitCheck,
@@ -42,6 +43,9 @@ class MSXTradeSubmitButton extends ConsumerStatefulWidget {
 
   /// RWA 市价单受时段限制时，显示本地化休市文案并禁用买卖和登录点击。
   final bool isMarketClosed;
+
+  /// RWA 停牌：所有订单类型禁用，文案显示「暂停交易」，优先于休市文案。
+  final bool isHalted;
 
   /// 由实际下单 Future 驱动旋转和防重复点击状态。
   final bool isSubmitting;
@@ -80,7 +84,9 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
             '';
 
     return MSXGeneralButton(
-      label: widget.isMarketClosed
+      label: widget.isHalted && MSXUserInfoManager().isLogin()
+          ? context.l10n().pause_trade
+          : widget.isMarketClosed
           ? context.l10n().market_session_status_closed
           : MSXUserInfoManager().isLogin()
               ? widget.state == 0
@@ -93,7 +99,7 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
       size: MSXGeneralButtonSize.s40,
       maxRadius: true,
       expanded: true,
-      enabled: !widget.isMarketClosed && widget.isPause != true,
+      enabled: !widget.isHalted && !widget.isMarketClosed && widget.isPause != true,
       loading: widget.isSubmitting || _checkingKyc,
       onTap: () {
         _onSubmitTap();
@@ -117,7 +123,7 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
 
   Future<void> _onSubmitTap() async {
     if (_checkingKyc) return;
-    if (widget.isMarketClosed || widget.isPause == true || widget.isSubmitting) {
+    if (widget.isHalted || widget.isMarketClosed || widget.isPause == true || widget.isSubmitting) {
       return;
     }
     if (MSXUserInfoManager().isLogin()) {
@@ -132,7 +138,7 @@ class MSXTradeSubmitButtonState extends ConsumerState<MSXTradeSubmitButton>
           final allowed = await (widget.kycBenefitCheck?.call(context) ??
               ensureKycBenefit(context, MSXKycBenefit.rwaSpot));
           if (!mounted || !allowed || widget.isSubmitting ||
-              widget.isMarketClosed || widget.isPause == true ||
+              widget.isHalted || widget.isMarketClosed || widget.isPause == true ||
               !widget.requiresKycBenefit || revision != _intentRevision ||
               side != widget.state || symbol != widget.currentSymbolConfig?.symbol ||
               !listEquals(intent, widget.orderIntent?.call())) {

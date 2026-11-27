@@ -115,6 +115,32 @@ void main() {
     });
   }
 
+  // 停牌拦截限价和市价所有订单，文案为「暂停交易」；恢复后还原。
+  for (final type in [MSXFuturesOrderType.LIMIT, MSXFuturesOrderType.MARKET]) {
+    testWidgets('halted RWA futures shows pause trade for ${type.name}',
+        (tester) async {
+      final container = await mount(tester, type: type);
+      container.read(rwaFuturesMarketSessionProvider(104).notifier).state =
+          MSXMarketSession.halted;
+      await tester.pumpAndSettle();
+      final context =
+          tester.element(find.byType(MSXJCFuturesBuySellButtonWidget));
+      expect(find.text(Lt.of(context).pause_trade), findsNWidgets(2));
+      for (final buy in [true, false]) {
+        expect(tester.widget<InkWell>(button(tester, buy)).onTap, isNull);
+        await tester.tap(button(tester, buy));
+      }
+      expect(submissions, isEmpty);
+      container.read(rwaFuturesMarketSessionProvider(104).notifier).state =
+          MSXMarketSession.regular;
+      await tester.pumpAndSettle();
+      expect(find.text(Lt.of(context).pause_trade), findsNothing);
+      for (final buy in [true, false]) {
+        expect(tester.widget<InkWell>(button(tester, buy)).onTap, isNotNull);
+      }
+    });
+  }
+
   testWidgets(
       'switching limit to market and back recomputes button eligibility',
       (tester) async {

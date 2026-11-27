@@ -72,7 +72,8 @@ void main() {
           state: 'HALTED',
           permission: false,
           general: true,
-          label: '不可交易',
+          // 停牌拦截所有订单类型，按钮文案用 pause_trade，不再复用权限限制的「不可交易」。
+          label: '暂停交易',
           tag: '停牌'),
     ]) {
       testWidgets(

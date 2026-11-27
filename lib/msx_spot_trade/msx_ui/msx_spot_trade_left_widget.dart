@@ -55,6 +55,7 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
       {super.key,
       this.product = MSXSpotProduct.spot,
       this.canPlaceSessionOrder,
+      this.isSessionHalted,
       this.showSessionOrderRejection,
       this.state = 0,
       this.tradeController,
@@ -105,6 +106,9 @@ class MSXSpotTradeLeftWidget extends ConsumerStatefulWidget {
 
   /// 读取页面当前时段状态；确认弹框返回后仍调用，避免使用打开时的旧状态。
   final bool Function(MSXSpotDoOrderModel type)? canPlaceSessionOrder;
+
+  /// RWA 当前是否停牌；停牌时下单按钮显示「暂停交易」。
+  final bool Function()? isSessionHalted;
 
   /// 确认弹窗期间变为休市时，最终提交校验仍应提示原因。
   final bool Function()? showSessionOrderRejection;
@@ -1349,6 +1353,7 @@ class MSXSpotTradeLeftWidgetState
           // RWA 市价单时段受限时统一置灰并显示休市；其他订单保留原有暂停校验。
           isMarketClosed: widget.product == MSXSpotProduct.rwa &&
               _orderType == MSXSpotDoOrderModel.market && !_sessionAllowsOrder,
+          isHalted: widget.isSessionHalted?.call() ?? false,
           isPause: !_sessionAllowsOrder || widget.currentSymbolConfig?.tradingEnabled == false || _isListingUnEnbleOrder(),
           currentSymbolConfig: widget.currentSymbolConfig,
           canOnClick: canOnclick,

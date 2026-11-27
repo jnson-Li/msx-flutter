@@ -30,6 +30,7 @@ void main() {
   Future<void> mount(WidgetTester tester,
       {bool closed = true,
       bool paused = false,
+      bool halted = false,
       int side = 0,
       bool requiresKyc = false,
       Future<bool> Function(BuildContext)? kycCheck,
@@ -48,6 +49,7 @@ void main() {
             kycBenefitCheck: kycCheck,
             isMarketClosed: closed,
             isPause: paused,
+            isHalted: halted,
             canOnClick: () {
               validations++;
               return true;
@@ -121,6 +123,35 @@ void main() {
     expect(submissions, 0);
   });
 
+  // 停牌拦截所有订单类型：即使不是市价休市，也显示「暂停交易」并禁点。
+  for (final side in [0, 1]) {
+    testWidgets('停牌时${side == 0 ? '买入' : '卖出'}显示暂停交易并禁点', (tester) async {
+      await mount(tester, closed: false, halted: true, side: side);
+      expect(find.text('暂停交易'), findsOneWidget);
+      expect(
+          tester
+              .widget<MSXGeneralButton>(find.byType(MSXGeneralButton))
+              .enabled,
+          isFalse);
+      await tester.tap(find.byType(MSXGeneralButton));
+      expect(validations, 0);
+      expect(submissions, 0);
+    });
+  }
+
+  testWidgets('停牌恢复后还原买入文案和点击；未登录停牌保留登录文案', (tester) async {
+    await mount(tester, closed: false, halted: true);
+    await mount(tester, closed: false);
+    expect(find.text('暂停交易'), findsNothing);
+    await tester.tap(find.byType(MSXGeneralButton));
+    expect(submissions, 1);
+    MSXUserInfoCase().setUserInfoCase = null;
+    await mount(tester, closed: false, halted: true);
+    final context = tester.element(find.byType(MSXTradeSubmitButton));
+    expect(find.text(Lt.of(context).login), findsOneWidget);
+    expect(find.text('暂停交易'), findsNothing);
+  });
+
   testWidgets('未登录休市仍禁点，放开后保留登录入口', (tester) async {
     MSXUserInfoCase().setUserInfoCase = null;
     await mount(tester);
@@ -175,4 +206,75 @@ void main() {
     expect(submissions, 2);
   });
 
+  testWidgets('KYC 进行中只进入停牌时不再校验和提交', (tester) async {
+    final gate = Completer<bool>();
+    final host = _HaltedDuringKycHost(
+      kycCheck: (_) => gate.future,
+      canOnClick: () {
+        validations++;
+        return true;
+      },
+      callBack: () => submissions++,
+    );
+    await tester.pumpWidget(ProviderScope(
+      child: MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: Scaffold(body: host),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    tester.widget<MSXGeneralButton>(find.byType(MSXGeneralButton)).onTap!();
+    tester
+        .state<_HaltedDuringKycHostState>(find.byType(_HaltedDuringKycHost))
+        .enterHalt();
+    await tester.pump();
+    expect(
+        tester.widget<MSXGeneralButton>(find.byType(MSXGeneralButton)).enabled,
+        isFalse);
+    gate.complete(true);
+    await tester.pumpAndSettle();
+    expect(validations, 0);
+    expect(submissions, 0);
+  });
+}
+
+/// KYC 挂起期间只把停牌从 false 改成 true，休市和暂停保持关闭。
+class _HaltedDuringKycHost extends StatefulWidget {
+  const _HaltedDuringKycHost({
+    required this.kycCheck,
+    required this.canOnClick,
+    required this.callBack,
+  });
+
+  final Future<bool> Function(BuildContext context) kycCheck;
+  final bool Function() canOnClick;
+  final VoidCallback callBack;
+
+  @override
+  State<_HaltedDuringKycHost> createState() => _HaltedDuringKycHostState();
+}
+
+class _HaltedDuringKycHostState extends State<_HaltedDuringKycHost> {
+  bool _halted = false;
+
+  void enterHalt() => setState(() => _halted = true);
+
+  @override
+  Widget build(BuildContext context) {
+    return MSXTradeSubmitButton(
+      state: 0,
+      requiresKycBenefit: true,
+      kycBenefitCheck: widget.kycCheck,
+      isMarketClosed: false,
+      isPause: false,
+      isHalted: _halted,
+      canOnClick: widget.canOnClick,
+      callBack: widget.callBack,
+    );
+  }
 }

@@ -1089,6 +1089,9 @@ class MSXSpotTradePageState extends ConsumerState<MSXSpotTradePage>
             showSessionOrderRejection: () =>
                 widget.product == MSXSpotProduct.rwa &&
                 !_rwaSession.allowsOrder(isMarket: true),
+            isSessionHalted: () =>
+                widget.product == MSXSpotProduct.rwa &&
+                _rwaSession.value?.isHalted == true,
             canPlaceSessionOrder: (type) => widget.product != MSXSpotProduct.rwa ||
                 _rwaSession.allowsOrder(isMarket: type == MSXSpotDoOrderModel.market),
             tradeController: spotTradeController,
