@@ -87,8 +87,10 @@ class MSXIdentityVerificationRouters {
   static Future<String?> goDefaultVerificationVideoPage(
     BuildContext context, {
     required String verifyCode,
+    bool returnLocalFile = false,
   }) {
-    return context.push('$defaultVerificationVideo?verifyCode=$verifyCode');
+    return context.push(
+        '$defaultVerificationVideo?verifyCode=$verifyCode&returnLocalFile=$returnLocalFile');
   }
 
   /// 前往地址证明
@@ -160,7 +162,11 @@ class MSXIdentityVerificationRouters {
       path: defaultVerificationVideo,
       builder: (context, state) {
         final verifyCode = state.queryParams['verifyCode'] ?? '';
-        return MSXDefaultVerificationVideoPage(verifyCode: verifyCode);
+        final returnLocalFile = state.queryParams['returnLocalFile'] == 'true';
+        return MSXDefaultVerificationVideoPage(
+          verifyCode: verifyCode,
+          returnLocalFile: returnLocalFile,
+        );
       },
     ),
     GoRoute(

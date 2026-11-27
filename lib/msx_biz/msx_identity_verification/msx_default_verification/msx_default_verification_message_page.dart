@@ -1,15 +1,17 @@
 import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
+import 'package:msx/msx_biz/msx_country_code/msx_widget/msx_country_flag_widget.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
+import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_kyc_bottom_sheets.dart';
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
-import 'package:msx/msx_widgets/msx_show_bottom_sheet2.dart';
-import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 import '../../../msx_common/msx_textfield_widget.dart';
 
+/// 实名认证 - 填写个人信息页面
 class MSXDefaultVerificationMessagePage extends StatefulWidget {
   const MSXDefaultVerificationMessagePage(
       {super.key,
@@ -87,8 +89,6 @@ class MSXDefaultVerificationMessagePage extends StatefulWidget {
 
 class MSX_DefaultVerificationMessagePageState
     extends State<MSXDefaultVerificationMessagePage> {
-  final _countryController = TextEditingController();
-  final _cardController = TextEditingController();
   final _nameController = TextEditingController();
   final _cardIdController = TextEditingController();
 
@@ -99,186 +99,216 @@ class MSX_DefaultVerificationMessagePageState
   void initState() {
     super.initState();
     _country = widget.country;
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      _countryController.text = _country?.name ?? '';
-    });
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _cardIdController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final l10n = context.l10n();
     final isAvailable = _country != null &&
         _cardType != null &&
         _nameController.text.isNotEmpty &&
         _cardIdController.text.isNotEmpty;
+
     return GestureDetector(
       onTap: () {
         FocusManager.instance.primaryFocus?.unfocus();
       },
       child: Scaffold(
-        appBar: MSXJCAppBar(title: context.l10n().copytrade_real_name),
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _inputWidget(
-                context,
-                enable: false,
-                controller: _countryController,
-                title: context.l10n().country_area,
-                hintText: context.l10n().country_area,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-              Container(
-                  width: double.infinity,
-                  height: 0.5,
-                  color: context.cvColors().divideFirstLine),
-              _inputWidget(
-                context,
-                enable: false,
-                controller: _cardController,
-                title: context.l10n().primary_card_name,
-                hintText: context.l10n().primary_card_name,
-                isShowArrow: true,
-                onClick: _onCardType,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-              Container(
-                  width: double.infinity,
-                  height: 0.5,
-                  color: context.cvColors().divideFirstLine),
-              // 姓名输入框：配置 inputFormatters 过滤数字、非法特殊符号与各类 Emoji 表情
-              _inputWidget(
-                context,
-                controller: _nameController,
-                title: context.l10n().wallet_fiat_name,
-                hintText: context.l10n().wallet_fiat_name,
-                inputFormatters: [
-                  FilteringTextInputFormatter.deny(
-                      MSXDefaultVerificationMessagePage.nameIllegalRegExp),
-                ],
-                onChanged: (text) {
-                  setState(() {});
-                },
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-              Container(
-                  width: double.infinity,
-                  height: 0.5,
-                  color: context.cvColors().divideFirstLine),
-              // 证件号码输入框：配置 inputFormatters 限制输入字符（仅英文字母、数字和连字符，最大长度 30）
-              _inputWidget(
-                context,
-                controller: _cardIdController,
-                title: context.l10n().primary_card_number,
-                hintText: context.l10n().primary_card_number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
-                  LengthLimitingTextInputFormatter(30),
-                ],
-                onChanged: (text) {
-                  setState(() {});
-                },
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-              Container(
-                  width: double.infinity,
-                  height: 0.5,
-                  color: context.cvColors().divideFirstLine),
-              const SizedBox(height: 15),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  context.l10n().primary_auth_tips,
-                  style: context.h4(),
+        appBar: const MSXJCAppBar(title: ''),
+        body: Column(
+          children: [
+            // 表单主体区域：顶部大标题 + 真实信息提示 + 垂直排列的国家地区/证件类型/真实姓名/证件号码字段
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.identity,
+                      style: colors.textFirst.s24W600.copyWith(fontSize: 28),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.kyc_real_name_tip,
+                      style: colors.textSecond.s14W400,
+                    ),
+                    const SizedBox(height: 24),
+                    _buildCountryField(context),
+                    const SizedBox(height: 20),
+                    _buildCardTypeField(context),
+                    const SizedBox(height: 20),
+                    // 真实姓名输入框：保留非法字符与 Emoji 过滤规则
+                    _buildFieldLabel(context, l10n.kyc_real_name_label),
+                    const SizedBox(height: 8),
+                    MSXTextFieldWidget(
+                      height: 48,
+                      borderRadius: BorderRadius.circular(8),
+                      backgroundColor: colors.bgInput,
+                      controller: _nameController,
+                      hintText: l10n.kyc_real_name_label,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(
+                            MSXDefaultVerificationMessagePage.nameIllegalRegExp),
+                      ],
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 20),
+                    // 证件号码输入框：仅允许字母、数字和连字符，上限 30 位
+                    _buildFieldLabel(context, l10n.primary_card_number),
+                    const SizedBox(height: 8),
+                    MSXTextFieldWidget(
+                      height: 48,
+                      borderRadius: BorderRadius.circular(8),
+                      backgroundColor: colors.bgInput,
+                      controller: _cardIdController,
+                      hintText: l10n.primary_card_number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
+                        LengthLimitingTextInputFormatter(30),
+                      ],
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 40),
-              // 底部下一步按钮：可用态遵循明暗反色主按钮（浅色黑底白字、深色白底黑字），禁用态使用输入框灰底与禁用文字色
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: MSXRoundedButton(context.l10n().copytrade_next_step,
-                    height: 48,
-                    borderRadius: 24,
-                    onPressed: isAvailable ? _onNext : null,
-                    backgroundColor: isAvailable
-                        ? context.cvColors().bgInversePrimary
-                        : context.cvColors().bgInput,
-                    textColor: isAvailable
-                        ? context.cvColors().textInverseMain
-                        : context.cvColors().textDisable),
+            ),
+            // 底部下一步主按钮：固定在底部安全区域，可用态采用明暗反色胶囊样式
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: MSXRoundedButton(
+                  l10n.copytrade_next_step,
+                  height: 48,
+                  borderRadius: 24,
+                  onPressed: isAvailable ? _onNext : null,
+                  backgroundColor:
+                      isAvailable ? colors.bgInversePrimary : colors.bgInput,
+                  textColor:
+                      isAvailable ? colors.textInverseMain : colors.textDisable,
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // 通用单行表单输入项：展示标题标签、输入框（支持格式化过滤与禁用态）及右侧跳转箭头
-  _inputWidget(
-    BuildContext context, {
-    bool enable = true,
-    required TextEditingController controller,
-    required String title,
-    required String hintText,
-    bool isShowArrow = false,
-    void Function()? onClick,
-    ValueChanged<String>? onChanged,
-    EdgeInsets? padding,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return Container(
-      padding: padding,
-      child: InkWell(
-        onTap: onClick,
-        child: SizedBox(
-          height: 60,
+  /// 字段上方标题标签
+  Widget _buildFieldLabel(BuildContext context, String label) {
+    return Text(
+      label,
+      style: context.cvColors().textFirst.s14W500,
+    );
+  }
+
+  /// 国家地区只读展示框：圆形国旗 + 国家名称
+  Widget _buildCountryField(BuildContext context) {
+    final colors = context.cvColors();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildFieldLabel(context, context.l10n().country_area),
+        const SizedBox(height: 8),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: colors.bgInput,
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Row(
             children: [
-              SizedBox(
-                width: 80,
-                child: Text(title, style: context.h3()),
+              MSXCountryFlagWidget.fromCountry(
+                _country,
+                width: 22,
+                height: 22,
+                isCircle: true,
               ),
+              const SizedBox(width: 10),
               Expanded(
-                child: MSXTextFieldWidget(
-                  enabled: enable,
-                  controller: controller,
-                  backgroundColor: Colors.transparent,
-                  hintText: hintText,
-                  onChanged: onChanged,
-                  inputFormatters: inputFormatters,
-                ),
-              ),
-              Visibility(
-                visible: isShowArrow,
-                child: SvgPicture.asset(
-                  context.asset(MsximageAsset.assetSvgMsxIconsRightArrowIcon, noDark: true),
-                  width: 8,
-                  height: 12,
-                  colorFilter: ColorFilter.mode(
-                      context.cvColors().textIconCommonQuaternary,
-                      BlendMode.srcATop),
+                child: Text(
+                  _country?.name ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: colors.textFirst.s15W400,
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
-  /// 切换证件类型
-  void _onCardType() {
-    const cardTypes = MSXAuthCardType.values;
-    showActionChooseBottomSheet2(
-      context,
-      actions: cardTypes.map((e) => e.title(context)).toList(),
-      itemClicked: (value) {
-        _cardType = cardTypes[value];
-        _cardController.text = _cardType?.title(context) ?? '';
-        setState(() {});
-      },
+  /// 证件类型选择框：默认未选中显示占位文案，点击弹出底部选择弹窗
+  Widget _buildCardTypeField(BuildContext context) {
+    final colors = context.cvColors();
+    final l10n = context.l10n();
+    final selectedType = _cardType;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildFieldLabel(context, l10n.primary_card_name),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: _onCardType,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: colors.bgInput,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selectedType != null
+                        ? selectedType.title(context)
+                        : l10n.kyc_select_id_type_title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: selectedType != null
+                        ? colors.textFirst.s15W400
+                        : colors.textThird.s15W400,
+                  ),
+                ),
+                SvgPicture.asset(
+                  'assets/images/icon/dropdown_arrow_down.svg',
+                  width: 16,
+                  height: 16,
+                  colorFilter:
+                      ColorFilter.mode(colors.textFirst, BlendMode.srcIn),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// 打开证件类型底部选择弹窗并更新选中状态
+  Future<void> _onCardType() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final selected = await showKycCardTypeSheet(context, selected: _cardType);
+    if (selected != null && mounted) {
+      setState(() {
+        _cardType = selected;
+      });
+    }
   }
 
   /// 下一步：前置校验表单完整度与姓名、证件号格式，校验通过后进入证件照上传页面

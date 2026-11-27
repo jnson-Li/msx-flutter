@@ -36,9 +36,16 @@ enum MSX_VideoStatus {
 }
 
 class MSXDefaultVerificationVideoPage extends StatefulWidget {
-  const MSXDefaultVerificationVideoPage({super.key, required this.verifyCode});
+  const MSXDefaultVerificationVideoPage({
+    super.key,
+    required this.verifyCode,
+    this.returnLocalFile = false,
+  });
 
   final String verifyCode;
+
+  /// 是否在录制确认后直接回传本地视频路径（由照片/证件页统一发起上传）
+  final bool returnLocalFile;
 
   @override
   State<MSXDefaultVerificationVideoPage> createState() =>
@@ -315,6 +322,10 @@ class MSX_DefaultVerificationVideoPageState
                   onPressed: () {
                     final filePath = _videoFile?.path;
                     if (filePath == null) return;
+                    if (widget.returnLocalFile) {
+                      context.pop(filePath);
+                      return;
+                    }
                     setState(() {
                       _status = MSX_VideoStatus.uploading;
                     });

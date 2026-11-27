@@ -362,22 +362,26 @@ void main() {
         ));
         await tester.pumpAndSettle();
 
-        // 初始未填写完整时为禁用色
+        // 初始未填写完整时为禁用色，且证件类型默认未选中并展示占位提示
+        expect(find.text('请选择证件类型'), findsOneWidget);
         var button = tester.widget<MSXRoundedButton>(
           find.byType(MSXRoundedButton),
         );
         expect(button.backgroundColor, colors.bgInput);
         expect(button.textColor, colors.textDisable);
 
-        // 选择证件类型并填写姓名与证件号后变为可用态（light 黑底白字，dark 白底黑字）
-        await tester.tap(find.text('证件类型').first);
+        // 点击证件类型占位框，弹出新版「请选择证件类型」底部弹窗并选择身份证
+        await tester.tap(find.text('请选择证件类型'));
         await tester.pumpAndSettle();
+        expect(find.text('请选择证件类型'), findsNWidgets(2));
         await tester.tap(find.text('身份证').last);
         await tester.pumpAndSettle();
+        expect(find.text('身份证'), findsOneWidget);
 
         final textFields = find.byType(TextField);
-        await tester.enterText(textFields.at(2), '张三');
-        await tester.enterText(textFields.at(3), '110101199003072394');
+        expect(textFields, findsNWidgets(2));
+        await tester.enterText(textFields.at(0), '张三');
+        await tester.enterText(textFields.at(1), '110101199003072394');
         await tester.pumpAndSettle();
 
         button = tester.widget<MSXRoundedButton>(
