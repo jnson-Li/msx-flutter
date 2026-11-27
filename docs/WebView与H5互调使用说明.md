@@ -93,7 +93,7 @@ H5 在自身 URL 上拼接参数，原生在导航回调中解析并执行（`ms
 | `hidNav` | `true` / `false` | 声明原生导航栏显隐（H5 自绘头部时声明 `true`），见 4.1 |
 | `shouldFullScreen` | `true` | 进入横屏全屏（如视频、行情大图），同时关闭 SafeArea 适配 |
 | `externalBrowser` | `true` | 该链接改由系统浏览器打开（弹确认框），WebView 不加载 |
-| `backToFinish` | `true` | WebView 内返回时直接关闭整个页面（用于流程终点页） |
+| `backToFinish` | `true` | App 导航栏返回和系统返回直接关闭 WebView（用于流程终点页）。H5 自绘返回可调用 `webClose` |
 
 示例：`https://xxx.com/page?hidNav=true&shouldFullScreen=true`
 

@@ -24,7 +24,7 @@
 | 页面状态 | 自绘模式 `hidNav=true` | App 导航模式 `hidNav=false` 或入口默认 |
 | --- | --- | --- |
 | 准备导航、首次加载或新的主文档加载 | App 显示左上角返回覆盖层。点击关闭当前 WebView，回到打开它的 App 页面。覆盖层浮在正文上方 | App 导航栏从打开起显示左侧返回。存在可用的网页历史时返回上一页，入口页或无可回退历史时退出 |
-| 当前主文档加载失败或超时 | App 保留左侧返回覆盖层，错误页提供重试。点击返回退出容器 | App 提供左侧返回和错误页重试。存在可回退的正常网页时可返回，否则退出。验收时核对错误页和导航栏合计只有一个返回入口 |
+| 当前主文档加载失败或超时 | App 保留左侧返回覆盖层，错误页提供重试。点击返回退出容器 | 只显示 App 导航栏的左侧返回，错误页提供重试。存在可回退的正常网页时返回上一页，否则退出 |
 | 正在重试 | 继续显示可点击的 App 返回；当前文档成功后交给 H5 | App 导航栏继续负责左侧返回；成功后继续由 App 提供头部 |
 | 主文档成功 | 当前主文档成功触发 `onPageFinished` 并通过导航校验后，App 移除返回覆盖层和遮罩。H5 左侧返回接手，进度条可独立淡出 | App 导航栏继续显示。H5 内容区从原生导航栏下方开始，正文不重复绘制页面级头部 |
 | 主文档成功后的业务接口或子资源失败 | H5 保留自绘返回，展示业务错误态和重试 | App 保留左侧返回，H5 在内容区处理错误及重试 |
@@ -33,11 +33,22 @@ App 按当前导航及主文档识别成功、失败和重定向。旧文档的�
 
 ### 返回动作与桥接
 
-- **App 导航栏左侧返回**按 WebView 历史回退；无历史时退出容器。入口明确配置 `backToFinish=true` 时，App 导航栏返回直接结束当前 WebView。仅确实需要直接退出的业务使用该参数。
+- **App 导航栏左侧返回和系统返回**按 WebView 历史回退，无历史时退出容器。`backToFinish=true` 时，两种返回都直接关闭当前 WebView。网页回退期间，这两个入口只接受一次返回操作。仅确实需要直接退出的业务使用该参数。
 - **H5 自绘箭头**先判断当前 WebView 内是否存在可返回的业务页。有则调用自身路由后退；由原生网页历史负责时可调用 `dsBridge.call('handleBack', '')`。到业务入口或无可返回的业务页时调用 `dsBridge.call('webClose', '')`，回到打开 WebView 的 App 页面。`handleBack` 在无历史时没有动作，业务侧需要明确入口退出条件。
 - H5 在浏览器独立运行时走网站自己的返回或入口兜底。嵌入 App 时按对接指南引入 DSBridge 并探测所需能力。SPA 应维护业务路由历史，避免仅凭 `history.length` 判断能否在当前业务内回退。系统返回、手势返回和页面箭头都要覆盖入口与子页场景。
 
 [App 导航栏行为](../lib/msx_single_webview/msx_widget/msx_webview_appbar.dart#L49) · [DSBridge 返回与关闭](./H5接入App容器对接指南.md#41-关闭页面--返回)
+
+### 进入 H5 二级页面
+
+本节的二级页指在**同一个 WebView** 内，从 H5 入口进入详情、列表子页等业务页面。App 先按目标 URL 决定导航归属。二级页显式传 `hidNav=true` 时由 H5 自绘头部，传 `hidNav=false` 时由 App 显示原生栏，省略时沿用进入前的状态。H5 调用 App 路由或显式打开外部浏览器时，由对应的新页面或外部容器负责导航。 [导航请求处理](../lib/msx_single_webview/msx_controller/msx_webview_controller.dart#L719)
+
+| 二级页打开方式 | App 在进入二级页时的处理 | 返回到上一级 |
+| --- | --- | --- |
+| 同一 WebView 内整页跳转或重定向 | 新主文档重新进入加载流程。自绘模式先显示 App 临时返回箭头，主文档成功后交给二级页的 H5 头部，失败时保留 App 箭头和重试。原生导航模式继续保留 AppBar，主文档完成时按既有规则刷新标题 | 加载或失败时，临时 App 箭头会直接退出当前 WebView。加载成功后，AppBar 左箭头按网页历史回上一级；自绘模式由 H5 路由后退，或用 `handleBack` 走原生网页历史 |
+| SPA `pushState`、`replaceState` 或 hash 切页 | 同一个主文档继续运行。App 根据上报的 URL 更新导航栏显隐，网页自身负责二级页的加载提示、业务重试和自绘头部。App 的临时主文档加载箭头不会因同文档切页重新出现 | H5 路由按实际业务历史退回。需要保留一层返回历史时使用新增路由记录的方式；`replaceState` 会替换当前记录，返回时可能跳过被替换的页面 |
+
+页面返回顺序以 **二级页 → H5 入口 → 打开 WebView 的 App 页面** 为默认。自绘二级页有可返回的业务历史时先退回 H5 上一级；到入口或无业务历史时使用 `webClose`。AppBar 触发原生网页回退时会按入口 URL 的 `hidNav` 声明重置作为兜底，后续 URL 的显式声明仍可决定导航归属。入口配置 `backToFinish=true` 时，AppBar 左箭头和系统返回都会直接退出，用例应单独验收。 [主文档与 SPA 监听](../lib/msx_single_webview/msx_controller/msx_webview_controller.dart#L530) · [原生回退兜底](../lib/msx_single_webview/msx_controller/msx_webview_controller.dart#L826) · [二级页逐级返回测试](../test/msx_single_webview/msx_webview_hidden_navigation_test.dart#L709)
 
 ### 返回按钮的视觉基线
 
@@ -47,12 +58,12 @@ App 按当前导航及主文档识别成功、失败和重定向。旧文档的�
 
 | App 返回入口 | 坐标原点 | SVG 外框与位置 | 点击区与位置 |
 | --- | --- | --- | --- |
-| `hidNav=true` 加载中、失败、重试的返回覆盖层 | 安全区处理后的 WebView 内容左上角 | 24 × 24，`(16, 10)`，中心 `(28, 22)` | 44 × 44，`(6, 0)`。图标四边内边距 10 |
+| 普通窗口的临时返回覆盖层 | 系统安全区内的左上角 | 24 × 24，`(16, 10)` | 56 × 44，`(0, 0)` |
+| Duo 展开时的临时返回覆盖层 | 系统安全区内、叠加圆角留白之前的左上角 | 24 × 24，`(40, 26)` | 44 × 44，`(24, 16)` |
 | 普通窗口的 WebView 原生导航栏 | 系统安全区内、原生导航栏左上角 | 24 × 24，`(16, 10)`，在 44 高的工具栏内居中 | 56 × 44，`(0, 0)`。图标左右各留 16 |
 | Duo 展开时保留的 WebView 原生导航栏 | 消费系统安全区后、叠加圆角留白前的左上角 | 24 × 24，`(34, 26)`。由左侧圆角留白 24、按钮内边距 10、顶部圆角留白 16 和图标顶部间距 10 组成 | 44 × 44，`(24, 16)`。工具栏高 44，含顶部圆角留白的导航栏高 60 |
-| 保留 App 导航栏时的现有失败页附加箭头 | 失败页内容安全区左上角，位于 AppBar 下方 | 24 × 24，默认 Material 2 样式下约为 `(12, 12)` | `IconButton` 默认约 48 × 48，`(0, 0)`。见下文的双返回待对齐项 |
 
-返回覆盖层按实际左侧安全区与 6 dp 最小边距取较大值。Duo 展开的非全屏 Pre-IPO 自绘页面，容器在系统安全区内增加顶部 16 dp、左右各 24 dp 的圆角留白。App 覆盖箭头和 H5 自绘头部均以处理后的 WebView 内容左上角为原点。原生导航模式在 `safeArea=false` 时对 AppBar 额外应用 20 dp 水平内边距。 [加载覆盖层](../lib/msx_single_webview/msx_webview_page.dart) · [外层导航边距](../lib/msx_single_webview/msx_widget/msx_webview_appbar.dart) · [AppBar 热区](../lib/msx_widgets/msx_app_bar.dart#L176) · [圆角安全区](../lib/msx_widgets/msx_navigation_safe_area.dart#L12) · [失败页箭头](../lib/msx_single_webview/msx_widget/msx_webview_fail.dart#L23)
+返回覆盖层用于 `hidNav=true` 的加载中、失败和重试。点击区与对应窗口的原生导航栏返回按钮对齐。Duo 展开的非全屏 Pre-IPO 自绘页面，容器在系统安全区内增加顶部 16 dp、左右各 24 dp 的圆角留白。按处理后的 WebView 内容左上角量，App 覆盖箭头和 H5 自绘箭头的 SVG 左上角均为 `(16, 10)`。使用 `safeArea=false` 时，AppBar 和临时返回的点击区都额外留出 20 dp 水平间距。 [加载覆盖层](../lib/msx_single_webview/msx_webview_page.dart) · [外层导航边距](../lib/msx_single_webview/msx_widget/msx_webview_appbar.dart) · [AppBar 热区](../lib/msx_widgets/msx_app_bar.dart#L176) · [圆角安全区](../lib/msx_widgets/msx_navigation_safe_area.dart#L12)
 
 #### H5 自绘头部的验收尺寸
 
@@ -62,7 +73,6 @@ App 使用共用 SVG，`viewBox` 为 `0 0 24 24`，实际绘制的箭头轮廓�
 
 ### 当前实现的验收边界
 
-- **保留 App 导航栏的失败场景。** 当前容器保留 AppBar，同时失败页也可以绘制左侧 `IconButton`。两处返回动作不同，前者可以按网页历史回退，后者直接退出。按规范验收时应消除双返回，并核对实际上一页和退出路径。这一条是实现待对齐项。 [错误页按钮](../lib/msx_single_webview/msx_widget/msx_webview_fail.dart#L23) · [错误页调用](../lib/msx_single_webview/msx_webview_page.dart#L232)
 - **Duo 展开的 Pre-IPO。** App 组件测试验证自绘模式在加载、失败和重试时各有一个 App 箭头，成功时 App 箭头撤除，H5 可通过桥退出。宽屏 H5 实际显示的返回按钮与交接效果需要双端联调和真机录屏确认。 [页面级回归](../test/msx_single_webview/msx_webview_hidden_navigation_test.dart#L747)
 
 ## WebView 缓存与 H5 更新
@@ -141,7 +151,8 @@ ETag: "xxxx"
 | 子资源或业务接口失败、旧文档回调迟到 | 当前页面保留既有导航归属。图片或接口失败由 H5 局部处理，迟到回调不切走当前页面 |
 | 重定向、SPA 切页及网页回退 | 分别验证显式 `true`、显式 `false` 和丢参继承，确认模式切换不会显示双头部，返回打开页面正确 |
 | 浅色、深色和固定深色业务 | 白底深色箭头，深底浅色箭头。状态栏、安全区及页面顶栏之间无异常色块 |
-| 跨两页回退、入口退出、系统或手势返回 | 先回到同一 WebView 内上一页，到入口后回到打开该 WebView 的 App 页面。配置 `backToFinish=true` 的入口按直接退出单独验收 |
+| H5 二级页进入、逐级回退、入口退出 | 分别验证整页跳转和 SPA 切页，覆盖二级页参数为 `true`、`false` 和省略，核对加载态、头部归属和两次返回的落点。自绘模式下整页加载或失败时的 App 临时箭头，以及配置 `backToFinish=true` 时的 AppBar 与系统返回，按直接退出单独验收 |
+| 系统或手势返回 | 分别从 H5 二级页和入口操作，核对实际退回的网页或 App 页面 |
 | Duo 展开、折叠和显式全屏 | Pre-IPO 自绘模式在两种尺寸都由 App 提供加载、失败和重试时的单个左箭头，成功后 H5 自绘返回可点击。核对切换尺寸后的正文与头部位置、系统安全区及圆角。显式全屏场景单独验收 |
 | 同一版本重复打开 | 主文档遵循重新验证策略，仍新鲜的哈希静态资源可以复用，私有和实时数据按接口约定刷新 |
 | 发版、灰度和回滚 | 同一安装重新进入即可加载目标版本。已有页面在安全时机完成更新，发布期间没有因提前删除旧资源导致的资源 404 |

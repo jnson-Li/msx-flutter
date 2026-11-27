@@ -116,7 +116,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
   @pragma('vm:entry-point')
   void refreshNavState(dynamic arg) {
     if (_active && arg is String) {
-      controller.applyHidNavDecision(arg, source: 'dsbridge');
+      controller.reportSpaRoute(arg);
     }
   }
 
@@ -362,10 +362,7 @@ class MSXWebViewBridge extends JavaScriptNamespaceInterface {
         webClose(null);
         break;
       case 'refreshNavState':
-        final url = message['url'];
-        if (url is String) {
-          controller.applyHidNavDecision(url, source: 'routeReport');
-        }
+        refreshNavState(message['url']);
         break;
       case 'hidNav':
         final value = message['value'];

@@ -11,6 +11,7 @@ import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_common/msx_base/msx_base_state.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
+import 'package:msx/msx_widgets/msx_navigation_safe_area.dart';
 
 class MSXInitRequest {
   String? title;
@@ -156,6 +157,7 @@ class MSX_DappPageState
     if (wantKeepAlive) {
       super.build(context);
     }
+    MediaQuery.sizeOf(context);
     // 导航栏状态变化时同步更新 Scaffold，确保隐藏原生栏后系统顶部安全区仍有效。
     return Obx(() => MSXWebViewScaffold(
           hideNavigationBar: controller.needHideNav.value,
@@ -194,19 +196,8 @@ class MSX_DappPageState
       final showLoading = !hasError && controller.showLoadingOverlay;
       final showNativeClose = controller.showNativeClose;
       return PopScope(
-          canPop: showNativeClose || controller.canBack.value,
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop || !mounted) return;
-            if (controller.showNativeClose) {
-              _onClose();
-              return;
-            }
-            controller.webViewController.goBack();
-            controller.needFullScreen.value = false;
-            // goBack() 时将 hidNav 状态重置回入口 URL 的初始值，与 AppBar.onWillPop 保持一致。
-            controller.resetHidNavOnGoBack();
-            controller.safeArea.value = false;
-          },
+          canPop: controller.canPopAppRoute,
+          onPopInvokedWithResult: (didPop, result) => _onSystemBack(didPop),
           child: Stack(
             children: [
               MSXWebView(initUri: url),
@@ -226,7 +217,7 @@ class MSX_DappPageState
                   ),
                 ),
               if (!hideNavigation && !hasError) _buildLoadProgressUI(),
-              if (hasError) MSXWebViewFail(showBackButton: !hideNavigation),
+              if (hasError) MSXWebViewFail(),
               if (hideNavigation)
                 _buildLoadingControls(
                   showNativeClose: showNativeClose,
@@ -271,6 +262,11 @@ class MSX_DappPageState
     required bool hasError,
     required bool showWebViewArea,
   }) {
+    final cornerInsets = MSXNavigationSafeArea.cornerInsets;
+    final closeTop = controller.needFullScreen.value ? cornerInsets.top : 0.0;
+    final closeLeft = controller.safeArea.value
+        ? 0.0
+        : cornerInsets.left + MSXWebViewAppBar.extraHorizontalInset;
     return Positioned.fill(
       key: const Key('msx-webview-loading-controls'),
       child: SafeArea(
@@ -291,8 +287,8 @@ class MSX_DappPageState
               ),
             if (showNativeClose)
               Positioned(
-                top: 0,
-                left: 0,
+                top: closeTop,
+                left: closeLeft,
                 child: _buildNativeClose(
                   hasError: hasError,
                   showWebViewArea: showWebViewArea,
@@ -308,6 +304,10 @@ class MSX_DappPageState
     required bool hasError,
     required bool showWebViewArea,
   }) {
+    const iconSize = MSXUIConstants.px_24;
+    const iconLeft = MSXUIConstants.px_16;
+    const iconTop = MSXUIConstants.px_10;
+    final width = iconSize + 2 * MSXNavigationSafeArea.backIconHorizontalPadding;
     final button = Material(
       type: hasError || showWebViewArea
           ? MaterialType.canvas
@@ -320,6 +320,9 @@ class MSX_DappPageState
       child: MSXWebViewCloseButton(
         key: const Key('msx-webview-native-close'),
         useBackIcon: true,
+        // 点击区域与 AppBar 对齐，图标仍沿用 H5 的左侧位置。
+        padding: EdgeInsets.fromLTRB(iconLeft, iconTop,
+            width - iconSize - iconLeft, iconTop),
         color: showWebViewArea
             ? const Color(0xFF412300)
             : controller.isDarkOnlyPage
@@ -332,23 +335,21 @@ class MSX_DappPageState
       top: false,
       bottom: false,
       right: false,
-      minimum: const EdgeInsets.only(
-        left: MSXWebViewCloseButton.fixedBackLeftInset,
-      ),
-      child: showWebViewArea ? _buildNativeCloseDebugOverlay(button) : button,
+      child: showWebViewArea
+          ? _buildNativeCloseDebugOverlay(button, width)
+          : button,
     );
   }
 
   /// 尺寸标签贴在按钮右侧，既不撑开按钮，也不拦截网页点击。
-  Widget _buildNativeCloseDebugOverlay(Widget button) {
-    const size = MSXUIConstants.px_44;
-    final sizeLabel = size.toStringAsFixed(0);
+  Widget _buildNativeCloseDebugOverlay(Widget button, double width) {
+    final widthLabel = width.toStringAsFixed(0);
     return Stack(
       clipBehavior: Clip.none,
       children: [
         button,
         Positioned(
-          left: size + 4,
+          left: width + 4,
           top: 0,
           bottom: 0,
           child: IgnorePointer(
@@ -360,7 +361,7 @@ class MSX_DappPageState
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     child: Text(
-                      'App 返回 · $sizeLabel × $sizeLabel dp · 非导航栏',
+                      'App 返回 · $widthLabel × 44 dp · 非导航栏',
                       style: const TextStyle(color: Colors.white, fontSize: 11),
                     ),
                   ),
@@ -396,6 +397,15 @@ class MSX_DappPageState
         child: bar,
       );
     });
+  }
+
+  Future<void> _onSystemBack(bool didPop) async {
+    if (didPop || !mounted) return;
+    await controller.handleNativeBack(
+      fromSystem: true,
+      isCurrent: () => mounted && ModalRoute.of(context)?.isCurrent == true,
+      close: _onClose,
+    );
   }
 
   void _onClose() {

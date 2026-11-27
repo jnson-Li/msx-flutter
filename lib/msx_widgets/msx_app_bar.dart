@@ -179,7 +179,9 @@ class MSXJCAppBar extends StatelessWidget implements PreferredSizeWidget {
                       // 左对齐标题在紧凑窗口从 52 开始，返回图标仍距边缘 16。
                       padding: compactBack
                           ? const EdgeInsetsDirectional.only(start: 16, end: 4)
-                          : EdgeInsets.symmetric(horizontal: expanded ? 10 : 16),
+                          : EdgeInsets.symmetric(
+                              horizontal:
+                                  MSXNavigationSafeArea.backIconHorizontalPadding),
                       child: Center(
                         widthFactor: 1,
                         child: isBackText

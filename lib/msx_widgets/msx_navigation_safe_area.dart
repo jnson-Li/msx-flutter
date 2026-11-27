@@ -11,6 +11,7 @@ class MSXNavigationSafeArea extends StatelessWidget {
   });
 
   static const double toolbarHeight = 44;
+  static double get backIconHorizontalPadding => isExpandedWindow ? 10 : 16;
   // 导航高度的 PreferredSize 没有 BuildContext，按真实应用窗口判断；
   // 键盘不会改变物理窗口尺寸，避免输入时导航间距反复跳变。
   static bool get isExpandedWindow {

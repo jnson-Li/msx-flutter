@@ -575,10 +575,10 @@ void main() {
     expect(tester.getSize(progressBar), Size(pageWidth * 0.4, 2));
     final safeTop = 44 / tester.view.devicePixelRatio;
     final closeBounds = tester.getRect(find.byKey(_closeKey));
-    expect(closeBounds.left, closeTo(6, 0.01));
+    expect(closeBounds.left, closeTo(0, 0.01));
     expect(closeBounds.top, closeTo(safeTop, 0.01));
-    expect(closeBounds.size, const Size(44, 44));
-    final overlayLabel = find.text('App 返回 · 44 × 44 dp · 非导航栏');
+    expect(closeBounds.size, const Size(56, 44));
+    final overlayLabel = find.text('App 返回 · 56 × 44 dp · 非导航栏');
     final sizeLabel = find.textContaining(RegExp(r'^WebView .* dp$'));
     final loadingBackground = find.ancestor(
       of: find.byType(MSXWebViewLoadingIndicator),
@@ -625,7 +625,7 @@ void main() {
     expect(overlayLabel, findsNothing);
     expect(sizeLabel, findsNothing);
     expect(platform.controller.requests, [Uri.parse(_url)]);
-    await tester.tap(find.byKey(_closeKey));
+    await tester.tapAt(closeBounds.topLeft + const Offset(2, 2));
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
     expect(platform.controller.goBackCalls, 0);
@@ -648,7 +648,7 @@ void main() {
     expect(tester.getRect(icon).shift(-webTopLeft),
         const Rect.fromLTWH(16, 10, 24, 24));
     expect(tester.getRect(close).shift(-webTopLeft),
-        const Rect.fromLTWH(6, 0, 44, 44));
+        const Rect.fromLTWH(0, 0, 56, 44));
     await tester.tapAt(tester.getTopLeft(close) + const Offset(2, 2));
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
@@ -685,7 +685,7 @@ void main() {
     final icon = find.descendant(of: close, matching: find.byType(SvgPicture));
     final webTopLeft = tester.getTopLeft(find.byType(MSXWebView));
     expect(tester.getRect(close).shift(-webTopLeft),
-        const Rect.fromLTWH(6, 0, 44, 44));
+        const Rect.fromLTWH(0, 0, 56, 44));
     expect(tester.getRect(icon).shift(-webTopLeft),
         const Rect.fromLTWH(16, 10, 24, 24));
     final backIcon = tester.widget<SvgPicture>(icon).bytesLoader;
@@ -706,7 +706,7 @@ void main() {
     expect(find.byKey(_homeKey), findsOneWidget);
   });
 
-  testWidgets('WebView 二次跳转后仅通过左侧返回逐级退出', (tester) async {
+  testWidgets('AppBar 连点只回退一页，目标网页完成后可继续返回', (tester) async {
     const entry = 'https://fixture.example/zh-CN/msx-privileges-page';
     const whitepaper = 'https://fixture.example/zh-CN/msx-whitepaper';
     await open(tester, url: entry);
@@ -728,6 +728,18 @@ void main() {
       find.descendant(of: appBar, matching: find.byType(MSXWebViewCloseButton)),
       findsNothing,
     );
+    final history = Completer<bool>();
+    platform.controller.lookupHistory = () => history.future;
+    await tester.tap(back);
+    await tester.tap(back);
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 0);
+    history.complete(true);
+    platform.controller.lookupHistory = null;
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+
+    // 平台的 goBack 调用已返回，但目标网页尚未完成导航。
     await tester.tap(back);
     await tester.pump();
     expect(platform.controller.goBackCalls, 1);
@@ -742,6 +754,254 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_homeKey), findsOneWidget);
     expect(platform.controller.goBackCalls, 1);
+  });
+
+  testWidgets('AppBar 连点等待 SPA 回退上报，忽略离开页的重复上报', (tester) async {
+    const entry = 'https://fixture.example/list?hidNav=false';
+    const detail = 'https://fixture.example/detail?hidNav=false';
+    await open(tester, url: entry);
+    platform.controller.visibleUrl = entry;
+    platform.navigation.started(entry);
+    platform.navigation.finished(entry);
+    await tester.pumpAndSettle();
+
+    void reportRoute(String url) {
+      platform.controller.visibleUrl = url;
+      platform.controller
+          .send('jc_h5', '{"type":"refreshNavState","url":"$url"}');
+    }
+
+    reportRoute(detail);
+    await tester.pumpAndSettle();
+    final back = find.byKey(const ValueKey('msx-app-bar-back'));
+    await tester.tap(back);
+    await tester.pump();
+    reportRoute(detail);
+    await tester.pump();
+    await tester.tap(back);
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+
+    platform.controller.canNavigateBack = false;
+    reportRoute(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 1);
+  });
+
+  testWidgets('AppBar 返回查询超时后可以重试，忽略迟到的查询', (tester) async {
+    const url = 'https://fixture.example/list?hidNav=false';
+    await open(tester, url: url);
+    platform.controller.visibleUrl = url;
+    platform.navigation.started(url);
+    platform.navigation.finished(url);
+    await tester.pumpAndSettle();
+
+    final pending = Completer<bool>();
+    platform.controller.lookupHistory = () => pending.future;
+    final back = find.byKey(const ValueKey('msx-app-bar-back'));
+    await tester.tap(back);
+    await tester.pump(const Duration(seconds: 3));
+    platform.controller.lookupHistory = null;
+    await tester.tap(back);
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+
+    pending.complete(true);
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('AppBar 的 backToFinish 仍直接关闭有历史的 WebView', (tester) async {
+    const url = 'https://fixture.example/list?backToFinish=true';
+    await open(tester, url: url);
+    platform.controller.canNavigateBack = true;
+    await tester.tap(find.byKey(const ValueKey('msx-app-bar-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+  });
+
+  for (final appBarFirst in [true, false]) {
+    final order = appBarFirst ? 'AppBar 后按系统返回' : '系统返回后点 AppBar';
+    testWidgets('交叉返回只执行一次：$order', (tester) async {
+      const entry = 'https://fixture.example/list?backToFinish=false';
+      const detail = 'https://fixture.example/detail';
+      await open(tester, url: entry);
+      platform.controller.visibleUrl = entry;
+      platform.controller.canNavigateBack = false;
+      platform.navigation.started(entry);
+      platform.navigation.finished(entry);
+      await tester.pumpAndSettle();
+
+      platform.controller.visibleUrl = detail;
+      platform.controller.canNavigateBack = true;
+      platform.navigation.started(detail);
+      platform.navigation.finished(detail);
+      await tester.pumpAndSettle();
+      final back = find.byKey(const ValueKey('msx-app-bar-back'));
+
+      if (appBarFirst) {
+        await tester.tap(back);
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.tap(back);
+      }
+      await tester.pump();
+      expect(platform.controller.goBackCalls, 1);
+      expect(find.byType(MSXWebView), findsOneWidget);
+
+      platform.controller.visibleUrl = entry;
+      platform.controller.canNavigateBack = false;
+      platform.navigation.started(entry);
+      platform.navigation.finished(entry);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_homeKey), findsOneWidget);
+      expect(platform.controller.goBackCalls, 1);
+    });
+  }
+
+  testWidgets('系统返回的 backToFinish 直接关闭有历史的 WebView', (tester) async {
+    const url = 'https://fixture.example/list?backToFinish=true';
+    await open(tester, url: url);
+    platform.controller.visibleUrl = url;
+    platform.controller.canNavigateBack = true;
+    platform.navigation.started(url);
+    platform.navigation.finished(url);
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+  });
+
+  testWidgets('SPA 切到详情后系统返回先退网页，再退出 WebView', (tester) async {
+    const entry = 'https://fixture.example/list?hidNav=true';
+    const detail = 'https://fixture.example/detail?hidNav=true';
+    await open(tester, url: entry);
+    platform.controller.visibleUrl = entry;
+    platform.controller.canNavigateBack = false;
+    platform.navigation.started(entry);
+    platform.navigation.finished(entry);
+    await tester.pumpAndSettle();
+
+    platform.controller.visibleUrl = detail;
+    platform.controller.canNavigateBack = true;
+    platform.controller
+        .send('jc_h5', '{"type":"refreshNavState","url":"$detail"}');
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXWebView), findsOneWidget);
+    expect(platform.controller.goBackCalls, 1);
+
+    platform.controller.visibleUrl = entry;
+    platform.controller.canNavigateBack = false;
+    platform.controller
+        .send('jc_h5', '{"type":"refreshNavState","url":"$entry"}');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 1);
+  });
+
+  testWidgets('SPA 历史查询尚未完成时，系统返回使用最新结果', (tester) async {
+    const entry = 'https://fixture.example/list?hidNav=true';
+    const detail = 'https://fixture.example/detail?hidNav=true';
+    await open(tester, url: entry);
+    platform.controller.visibleUrl = entry;
+    platform.controller.canNavigateBack = false;
+    platform.navigation.started(entry);
+    platform.navigation.finished(entry);
+    await tester.pumpAndSettle();
+
+    final pending = Completer<bool>();
+    platform.controller.visibleUrl = detail;
+    platform.controller.canNavigateBack = true;
+    platform.controller.lookupHistory = () => pending.future;
+    platform.controller
+        .send('jc_h5', '{"type":"refreshNavState","url":"$detail"}');
+    await tester.pump();
+
+    platform.controller.lookupHistory = null;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(platform.controller.goBackCalls, 1);
+    expect(find.byType(MSXWebView), findsOneWidget);
+
+    pending.complete(false);
+    await tester.pump();
+    final controller = Get.find<MSXWebViewController>();
+    expect(controller.canPopAppRoute, isFalse);
+  });
+
+  testWidgets('SPA 历史查询失败后，系统返回重新确认有无上一页', (tester) async {
+    const entry = 'https://fixture.example/list?hidNav=true';
+    await open(tester, url: entry);
+    platform.controller.visibleUrl = entry;
+    platform.controller.canNavigateBack = false;
+    platform.navigation.started(entry);
+    platform.navigation.finished(entry);
+    await tester.pumpAndSettle();
+
+    platform.controller.lookupHistory = () async => throw StateError('fixture');
+    platform.controller
+        .send('jc_h5', '{"type":"refreshNavState","url":"$entry"}');
+    await tester.pumpAndSettle();
+    expect(Get.find<MSXWebViewController>().canPopAppRoute, isFalse);
+
+    platform.controller.lookupHistory = null;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 0);
+  });
+
+  testWidgets('临时返回和 App 导航栏在普通及展开窗口的点击区对齐', (tester) async {
+    const url = 'https://fixture.example/preipo?hidNav=true';
+    tester.view.devicePixelRatio = 1;
+    const insets = FakeViewPadding(top: 24, left: 30, right: 20);
+    tester.view.padding = insets;
+    tester.view.viewPadding = insets;
+    tester.view.physicalSize = const Size(466, 840);
+    addTearDown(tester.view.reset);
+    await open(tester, url: url);
+    await tester.pump(const Duration(milliseconds: 400));
+    final controller = Get.find<MSXWebViewController>();
+    final temporaryBack = find.byKey(_closeKey);
+    final appBarBack = find.byKey(const ValueKey('msx-app-bar-back'));
+
+    final expectedBounds = {
+      const Size(466, 840): const Rect.fromLTWH(30, 24, 56, 44),
+      const Size(1100, 700): const Rect.fromLTWH(54, 40, 44, 44),
+    };
+    for (final entry in expectedBounds.entries) {
+      tester.view.physicalSize = entry.key;
+      for (final useSafeArea in [true, false]) {
+        controller.safeArea.value = useSafeArea;
+        final expected = useSafeArea
+            ? entry.value
+            : entry.value.shift(const Offset(20, 0));
+        controller.needHideNav.value = true;
+        await tester.pump();
+        expect(tester.getRect(temporaryBack), expected);
+
+        controller.needHideNav.value = false;
+        await tester.pump();
+        expect(tester.getRect(appBarBack), expected);
+      }
+    }
   });
 
   testWidgets('Duo 展开的 Pre-IPO 加载和失败只显示 App 箭头，成功后交给 H5', (tester) async {
@@ -765,7 +1025,11 @@ void main() {
     expect(webBounds.topLeft, const Offset(88, 40));
     final arrowBounds = tester.getRect(appArrow);
     expect(arrowBounds.shift(-webBounds.topLeft),
-        const Rect.fromLTWH(6, 0, 44, 44));
+        const Rect.fromLTWH(0, 0, 44, 44));
+    final arrowIcon =
+        find.descendant(of: appArrow, matching: find.byType(SvgPicture));
+    expect(tester.getRect(arrowIcon).shift(-webBounds.topLeft),
+        const Rect.fromLTWH(16, 10, 24, 24));
     expect(appArrow.hitTestable(), findsOneWidget);
 
     for (final size in [const Size(466, 840), expanded]) {
@@ -854,7 +1118,7 @@ void main() {
     platform.navigation.finished(_url);
     await tester.pump();
     expect(arrow, findsNothing);
-    expect(find.text('App 返回 · 44 × 44 dp · 非导航栏'), findsNothing);
+    expect(find.text('App 返回 · 56 × 44 dp · 非导航栏'), findsNothing);
     expect(tester.getRect(find.byType(MSXWebView)), webBounds);
     expect(find.byType(MSXWebViewAppBar), findsNothing);
     expect(find.byType(MSXWebViewLoadingIndicator), findsNothing);
@@ -976,26 +1240,54 @@ void main() {
     expect(find.text(strings.webview_load_fail), findsNothing);
   });
 
-  testWidgets('保留原生导航时，失败页的返回按钮使用 App 箭头', (tester) async {
+  testWidgets('保留 App 导航栏时，失败页只通过导航栏返回', (tester) async {
     const url = 'https://fixture.example/preipo?hidNav=false';
+    const detail = 'https://fixture.example/preipo/detail?hidNav=false';
     await open(tester, url: url);
+
+    platform.controller.visibleUrl = url;
     platform.navigation.started(url);
+    platform.navigation.finished(url);
+    await tester.pumpAndSettle();
+
+    platform.controller.visibleUrl = detail;
+    platform.controller.canNavigateBack = true;
+    platform.navigation.started(detail);
     platform.navigation.error(const WebResourceError(
       errorCode: -1009,
       description: 'fixture',
       isForMainFrame: true,
+      url: detail,
     ));
     await tester.pump();
 
-    final back = find.descendant(
-        of: find.byType(MSXWebViewFail), matching: find.byType(IconButton));
+    final failPage = find.byType(MSXWebViewFail);
+    final back = find.byKey(const ValueKey('msx-app-bar-back')).hitTestable();
+    expect(failPage, findsOneWidget);
     expect(back, findsOneWidget);
-    final icon = tester.widget<IconButton>(back).icon;
-    expect(icon, isA<SvgPicture>());
+    expect(find.byKey(_closeKey), findsNothing);
     expect(
-        (icon as SvgPicture).bytesLoader,
-        isA<SvgAssetLoader>().having((loader) => loader.assetName, 'assetName',
-            MsximageAsset.assetSvgMsxIconsIconBack));
+      find.descendant(of: failPage, matching: find.byType(IconButton)),
+      findsNothing,
+    );
+    final strings = Lt.of(tester.element(failPage));
+    expect(find.text(strings.auth_retry).hitTestable(), findsOneWidget);
+
+    await tester.tap(back);
+    await tester.pump();
+    expect(platform.controller.goBackCalls, 1);
+    expect(find.byType(MSXWebView), findsOneWidget);
+
+    platform.controller.visibleUrl = url;
+    platform.controller.canNavigateBack = false;
+    platform.navigation.started(url);
+    platform.navigation.finished(url);
+    await tester.pumpAndSettle();
+    expect(failPage, findsNothing);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(platform.controller.goBackCalls, 1);
   });
 
   testWidgets('新文档成功交接后忽略无 URL 的迟到 HTTP 错误', (tester) async {
@@ -1228,6 +1520,7 @@ class _PlatformController extends PlatformWebViewController {
   final _channels = <String, JavaScriptChannelParams>{};
   int goBackCalls = 0;
   bool canNavigateBack = true;
+  Future<bool> Function()? lookupHistory;
   String visibleUrl = _url;
   Future<String?> Function() lookupTitle = () async => 'fixture';
   Future<String> Function(JavaScriptTextInputDialogRequest)? prompt;
@@ -1250,7 +1543,8 @@ class _PlatformController extends PlatformWebViewController {
   @override
   Future<void> goBack() async => goBackCalls++;
   @override
-  Future<bool> canGoBack() async => canNavigateBack;
+  Future<bool> canGoBack() =>
+      lookupHistory?.call() ?? Future.value(canNavigateBack);
   @override
   Future<String?> currentUrl() async => visibleUrl;
   @override

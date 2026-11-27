@@ -238,6 +238,10 @@ class MSXWebViewController extends MSXBaseController {
   final MSXWebLoadTracker pageLoadTracker;
   bool _navigationClosed = false;
   int _navigationVersion = 0;
+  final _nativeBackTimeout = Rxn<Timer>();
+  int? _nativeBackDocumentVersion;
+  String? _nativeBackOrigin;
+  String? _lastSpaUrl;
   int _sessionVersion = 0;
   bool _sessionLoggedOut = false;
   Uri? _pendingNavigation;
@@ -290,6 +294,7 @@ class MSXWebViewController extends MSXBaseController {
     if (errorUri.removeFragment() != documentUri) return;
     pageLoadTracker.httpFailed(currentUrl);
     _documentHttpError.value = true;
+    _finishNativeBackAfterDocumentChange();
   }
 
   void _clearHttpErrors() {
@@ -345,6 +350,7 @@ class MSXWebViewController extends MSXBaseController {
         elapsedMs: elapsedMs,
       );
       _documentFinished.value = true;
+      _finishNativeBackAfterDocumentChange();
       if (sample != null &&
           sample.domReadyMs == null &&
           MSXDevToolConfig.isEnabled) {
@@ -434,6 +440,16 @@ class MSXWebViewController extends MSXBaseController {
   final bool isDevToolPreview;
 
   RxBool canBack = true.obs;
+  final _checkingWebHistory = false.obs;
+  int _webHistoryRequest = 0;
+
+  bool get _shouldCloseOnNativeBack => isBackToFinish.value || showNativeClose;
+
+  bool get canPopAppRoute =>
+      _nativeBackTimeout.value == null &&
+      (_shouldCloseOnNativeBack ||
+          (!_checkingWebHistory.value && canBack.value));
+
   RxBool isEnableShare = false.obs;
   RxBool needFullScreen = false.obs;
   RxBool needHideNav = false.obs;
@@ -517,9 +533,7 @@ class MSXWebViewController extends MSXBaseController {
       ..setHorizontalScrollBarEnabled(false)
       ..setNavigationDelegate(NavigationDelegate(onProgress: (progress) {
         if (progress == 100) {
-          webViewController.canGoBack().then((canBack) {
-            this.canBack.value = !canBack;
-          });
+          unawaited(refreshWebHistory());
         }
         if (isBadWebUrl()) {
           loadProgress.value = 0;
@@ -531,6 +545,7 @@ class MSXWebViewController extends MSXBaseController {
         }
       }, onPageStarted: (url) {
         _documentVersion++;
+        _lastSpaUrl = null;
         _startedNavigationVersion = _navigationVersion;
         _pendingDomReady = null;
         _documentFinished.value = false;
@@ -550,9 +565,7 @@ class MSXWebViewController extends MSXBaseController {
       }, onPageFinished: (url) {
         loadProgress.value = 100;
         unawaited(_finishDocument(url));
-        webViewController.canGoBack().then((canBack) {
-          this.canBack.value = !canBack;
-        });
+        unawaited(refreshWebHistory());
         _refreshTitle();
         // 每个 document 加载完成后注入 SPA 路由监听（脚本内已做防重复安装），
         // 使 pushState/hash 路由变化也能驱动导航栏显隐更新。
@@ -576,6 +589,7 @@ class MSXWebViewController extends MSXBaseController {
         // 保留当前文档已经确认的错误，子资源或取消回调不能覆盖它。
         if (!shouldShowWebViewErrorPage(error, isIOS: Platform.isIOS)) return;
         currentProcessUriRespError.value = error;
+        _finishNativeBackAfterDocumentChange();
         overrideErrorUI();
         loadProgress.value = 0;
       }, onNavigationRequest: (req) async {
@@ -707,6 +721,7 @@ class MSXWebViewController extends MSXBaseController {
   void onClose() {
     pageLoadTracker.dispose();
     _navigationClosed = true;
+    _releaseNativeBack();
     _closeWebShareHost();
     _pendingLoginReload = false;
     _loginSubscription?.cancel();
@@ -716,11 +731,110 @@ class MSXWebViewController extends MSXBaseController {
 
   bool _isShowingLaunchDialog = false;
 
+  Future<void> handleNativeBack({
+    required bool fromSystem,
+    required bool Function() isCurrent,
+    required VoidCallback close,
+  }) async {
+    if (!_hasPlatformView ||
+        _navigationClosed ||
+        _nativeBackTimeout.value != null ||
+        !isCurrent()) {
+      return;
+    }
+    // 跨过平台 goBack 返回的时刻，等目标网页完成导航才恢复按钮。
+    // 部分平台或相同 URL 的历史记录可能没有可识别回调，超时后允许重试。
+    final timeout = Timer(const Duration(seconds: 3), _releaseNativeBack);
+    _nativeBackTimeout.value = timeout;
+    var waitingForNavigation = false;
+    try {
+      if (_shouldCloseOnNativeBack) {
+        close();
+        return;
+      }
+      final canGoBack = fromSystem
+          ? await refreshWebHistory()
+          : await webViewController.canGoBack();
+      if (!identical(_nativeBackTimeout.value, timeout) ||
+          !isCurrent() ||
+          canGoBack == null) {
+        return;
+      }
+      if (_shouldCloseOnNativeBack || !canGoBack) {
+        close();
+        return;
+      }
+      _nativeBackDocumentVersion = _documentVersion;
+      _nativeBackOrigin = _lastSpaUrl ?? currentProcessUri.value;
+      final back = webViewController.goBack();
+      needFullScreen.value = false;
+      resetHidNavOnGoBack();
+      safeArea.value = !fromSystem;
+      await back;
+      waitingForNavigation = true;
+    } catch (error) {
+      if (!_navigationClosed) {
+        debugPrint('WebView 原生返回失败: ${error.runtimeType}');
+      }
+    } finally {
+      if (!waitingForNavigation && identical(_nativeBackTimeout.value, timeout)) {
+        _releaseNativeBack();
+      }
+    }
+  }
+
+  void _releaseNativeBack() {
+    _nativeBackTimeout.value?.cancel();
+    _nativeBackTimeout.value = null;
+    _nativeBackDocumentVersion = null;
+    _nativeBackOrigin = null;
+  }
+
+  void _finishNativeBackAfterDocumentChange() {
+    final originVersion = _nativeBackDocumentVersion;
+    if (originVersion != null && _documentVersion > originVersion) {
+      _releaseNativeBack();
+    }
+  }
+
+  void reportSpaRoute(String url) {
+    if (_navigationClosed) return;
+    _lastSpaUrl = url;
+    applyHidNavDecision(url, source: 'dsbridge');
+    if (_nativeBackDocumentVersion == _documentVersion &&
+        _nativeBackOrigin != url) {
+      _releaseNativeBack();
+    }
+    unawaited(refreshWebHistory());
+  }
+
+  /// 查询期间暂缓退出 App 路由，避免用切页前的历史状态处理系统返回。
+  Future<bool?> refreshWebHistory() async {
+    if (!_hasPlatformView || _navigationClosed) return null;
+    final request = ++_webHistoryRequest;
+    _checkingWebHistory.value = true;
+    try {
+      final hasHistory = await webViewController.canGoBack();
+      if (_navigationClosed || request != _webHistoryRequest) return null;
+      canBack.value = !hasHistory;
+      return hasHistory;
+    } catch (error) {
+      if (!_navigationClosed && request == _webHistoryRequest) {
+        // 历史未知时，下一次系统返回重新查询，避免按旧状态关闭网页。
+        canBack.value = false;
+        debugPrint('WebView 查询返回历史失败: ${error.runtimeType}');
+      }
+      return null;
+    } finally {
+      if (!_navigationClosed && request == _webHistoryRequest) {
+        _checkingWebHistory.value = false;
+      }
+    }
+  }
+
   NavigationDecision onRequest(String url) {
     Uri uri = Uri.parse(url);
-    webViewController.canGoBack().then((canBack) {
-      this.canBack.value = !canBack;
-    });
+    unawaited(refreshWebHistory());
     if (isSupportedInternalWebViewUri(url)) {
       unawaited(MSXUriRouterBridge.handleInternalUri(url, false));
       return NavigationDecision.prevent;
@@ -859,7 +973,7 @@ class MSXWebViewController extends MSXBaseController {
   /// SPA 路由变化监听脚本：包装 history.pushState/replaceState，
   /// 并监听 hashchange/popstate。同文档路由变化不会触发原生导航回调，
   /// 由 JS 通过已有的 jc_h5 通道上报当前 URL，原生再按 hidNav 参数
-  /// 更新导航栏显隐（见 MSXWebViewBridge.handleOldVersionJs 的 refreshNavState 分支）。
+  /// 更新导航栏显隐和系统返回使用的网页历史状态。
   String get routeChangeObserverJs => """
 (function() {
   if (window.__msxRouteObserverInstalled) { return; }
@@ -1146,6 +1260,7 @@ class MSXWebViewController extends MSXBaseController {
   @override
   void dispose() {
     _navigationClosed = true;
+    _releaseNativeBack();
     _closeWebShareHost();
     preProcessUri.value = null;
     currentProcessUri.value = null;

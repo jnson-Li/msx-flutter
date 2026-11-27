@@ -157,7 +157,7 @@ H5 在自身 URL 上拼参数即可控制原生容器：
 | `?hidNav=true/false` | 声明原生导航栏显隐（H5 自绘头部时用），见 3.1 |
 | `?shouldFullScreen=true` | 横屏全屏（行情大图等场景） |
 | `?externalBrowser=true` | 该链接改用系统浏览器打开（会弹一次确认框） |
-| `?backToFinish=true` | WebView 内执行返回时直接关闭整个页面 |
+| `?backToFinish=true` | App 导航栏返回和系统返回直接关闭整个 WebView，即使网页还有历史。H5 自绘返回如需直接关闭，调用 `webClose` |
 
 示例：详情页自绘头部 → `https://h5.xxx.com/detail?id=1&hidNav=true`
 
