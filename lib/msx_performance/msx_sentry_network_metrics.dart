@@ -3,17 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:sentry/sentry.dart';
 
 import '../msx_env_config.dart';
-import 'msx_sentry_home_performance.dart';
-import 'msx_sentry_pages.dart';
+import 'msx_sentry_endpoints.dart';
 
 class MSXSentryNetworkMetrics {
   static const _requests = 'msx.api.requests';
   static const _duration = 'msx.api.duration';
-  static final _knownEndpoints = {
-    for (final page in MSXSentryHomePerformance.pagePaths)
-      ...MSXSentryPages.readPathsFor(page),
-    ...MSXSentryPages.cardQueryPaths,
-  };
+  static final _knownEndpoints = MSXSentryEndpoints.paths;
 
   static const _attributes = {
     'app.env',

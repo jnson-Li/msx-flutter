@@ -207,11 +207,11 @@ void main() {
     await events.close();
   });
 
-  test('白名单、方法及单轮预算限制', () {
+  test('所有路径和方法均采集，保留单轮预算限制', () {
     final load = performance.begin()!;
-    expect(performance.request('/ex/user/private/token', 'GET'), isNull);
-    expect(performance.request(endpoint, 'POST'), isNull);
-    for (var i = 0; i < 80; i++) {
+    expect(performance.request('/new/endpoint', 'GET'), isNotNull);
+    expect(performance.request(endpoint, 'POST'), isNotNull);
+    for (var i = 0; i < 78; i++) {
       expect(performance.request(endpoint, 'GET'), isNotNull);
     }
     expect(performance.request(endpoint, 'GET'), isNull);

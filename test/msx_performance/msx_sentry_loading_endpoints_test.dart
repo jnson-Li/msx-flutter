@@ -1,118 +1,128 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_performance/msx_sentry_home_performance.dart';
-import 'package:msx/msx_performance/msx_sentry_pages.dart';
 
 import 'msx_sentry_home_performance_test.dart' show RecordingSpan;
 
 void main() {
-  const loading = {
-    '/main/home': '/ex/app/public/banner/list',
-    '/main/market': '/ex/spot/market/public/klines',
-    '/main/trade': '/ex/spot/market/public/symbol/fee-rate',
-    '/main/assets': '/ex/spot/balance/balance/total',
-    '/k-line-main': '/ex/spot/market/public/depth',
-    '/stock-k-line': '/ex/spot/market/public/ticker/24h',
-    '/k-line-fullscreen': '/ex/future-u/market/public/q/kline',
-  };
-
-  MSXSentryHomePerformance monitor(String page, RecordingSpan root,
-      {void Function(String, int?, String, String?)? failure}) {
-    final config = MSXSentryPages.create(page, '测试');
-    return MSXSentryHomePerformance(
-      enabled: () => true,
-      pagePath: page,
-      requestPaths: config.requestPaths,
-      postPaths: config.postPaths,
-      startTransaction: () => root,
-      onHttpFailure: failure,
-    );
-  }
+  tearDown(() => MSXSentryHomePerformance.foreground = null);
 
   for (final page in MSXSentryHomePerformance.pagePaths) {
-    testWidgets('$page 排除下单、撤单、转账、绑卡和详情交互接口', (tester) async {
-      final root = RecordingSpan();
-      var failures = 0;
-      final performance =
-          monitor(page, root, failure: (_, __, ___, ____) => failures++);
-      final load = performance.begin()!;
-      // 读写方法必须同时核对；GET 查询也不能仅因“只读”就加入首屏。
-      for (final method in ['GET', 'POST', 'PUT', 'DELETE']) {
-        for (final path in [
-          '/ex/spot/order/order',
-          '/ex/spot/order/rwa/order',
-          '/ex/future-u/trade/order',
-          '/ex/future-u/trade/rwa/order',
-          '/ex/spot/order/order/cancel',
-          '/api/xcard/card/v2/created',
-          '/api/xcard/card/v2/change-email',
-          '/api/xcard/card/privacy',
-          '/ex/spot/market/public/rwa/content/detail',
-          '/ex/spot/market/public/rwa/content/page',
-          '/ex/spot/market/public/rwa/financial/latest',
-          '/ex/future-u/trade/order/trade-list',
-          '/ex/future-u/trade/rwa/order/trade-list',
-          '/ex/user/private/userVip/info',
-          '/ex/spot/account/trade-deduction/fee',
-          '/ex/report/asset/trend',
-        ]) {
-          expect(performance.request(path, method), isNull,
-              reason: '$page: $method $path');
-        }
-      }
-      load.firstFrame();
-      await tester.pump(const Duration(seconds: 2));
-      expect(root.children, isEmpty);
-      expect(root.data['request_count'], 0);
-      expect(root.tags['outcome'], 'settled');
-      expect(failures, 0);
-    });
-  }
-
-  for (final item in loading.entries) {
-    testWidgets('${item.key} 保留加载查询及其失败上报', (tester) async {
+    testWidgets('$page 加载期间记录所有方法、未知接口和交互请求', (tester) async {
       final root = RecordingSpan();
       final failures = <String>[];
-      final performance = monitor(item.key, root,
-          failure: (path, _, __, ___) => failures.add(path));
+      final performance = MSXSentryHomePerformance(
+        enabled: () => true,
+        pagePath: page,
+        startTransaction: () => root,
+        userIdProvider: () => 'fixture-user',
+        onHttpFailure: (path, status, outcome, uid, method) =>
+            failures.add('$method $path'),
+      )..activate();
       final load = performance.begin()!;
       load.firstFrame();
-      performance.request(item.value, 'GET')!.finish(status: 503);
+      final dio = Dio()..interceptors.add(MSXSentryHomeInterceptor());
+      // 通过真实拦截器入口验证，不发起网络请求或真实下单。
+      final requests = <RequestOptions>[];
+      for (final method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+        final options = RequestOptions(
+          path: '/new/order/submit',
+          method: method,
+          queryParameters: {'token': 'fixture-secret'},
+          data: {'password': 'fixture-secret'},
+        );
+        requests.add(options);
+        dio.interceptors.last.onRequest(options, RequestInterceptorHandler());
+      }
+      await tester.pump(const Duration(seconds: 3));
+      expect(root.finishes, 0);
+      for (final request in requests) {
+        dio.interceptors.last.onResponse(
+          Response(requestOptions: request, statusCode: 200),
+          ResponseInterceptorHandler(),
+        );
+      }
       await tester.pump(const Duration(seconds: 2));
-      expect(root.data['request_count'], 1);
-      expect(root.tags['outcome'], 'error');
-      expect(failures, [item.value]);
+      expect(root.tags['outcome'], 'settled');
+      expect(root.data['request_count'], 5);
+      expect(root.children.map((span) => span.data['http.request.method']),
+          ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+      for (final span in root.children) {
+        expect(span.tags['uid'], 'fixture-user');
+        expect(span.tags['page.path'], page);
+        expect(span.description, endsWith('/new/order/submit'));
+        expect(span.data.toString(), isNot(contains('fixture-secret')));
+      }
+      expect(performance.request('/after/settled', 'POST'), isNull);
+      expect(failures, isEmpty);
+      dio.close();
     });
   }
 
-  testWidgets('页面白名单互相隔离，XCard 只保留页面列表和状态 POST 查询', (tester) async {
-    for (final item in {
-      '/main/market': '/ex/spot/balance/balances',
-      '/main/trade': '/api/v1/ipo/asset/valuation',
-      '/main/assets': '/ex/spot/market/public/depth',
-      '/main/wallet': '/ex/spot/market/public/ticker/24h',
-      '/k-line-main': '/ex/spot/asset/asset/analysis',
-      '/unknown': '/ex/spot/market/public/depth',
-    }.entries) {
-      final root = RecordingSpan();
-      final performance = monitor(item.key, root);
-      final load = performance.begin()!;
-      expect(performance.request(item.value, 'GET'), isNull);
-      load.finish('cancelled');
-    }
-    for (final page in MSXSentryHomePerformance.pagePaths) {
-      final root = RecordingSpan();
-      final performance = monitor(page, root);
-      final load = performance.begin()!;
-      for (final path in MSXSentryPages.cardQueryPaths) {
-        final request = performance.request(path, 'POST');
-        if (page == '/main/wallet') {
-          expect(request, isNotNull);
-          request!.finish(status: 200);
-        } else {
-          expect(request, isNull);
-        }
-      }
-      load.finish('cancelled');
-    }
+  testWidgets('加载期间交互失败保留真实方法、UID 和归一化路径', (tester) async {
+    final root = RecordingSpan();
+    final failures = <List<Object?>>[];
+    final performance = MSXSentryHomePerformance(
+      enabled: () => true,
+      startTransaction: () => root,
+      userIdProvider: () => 'fixture-user',
+      onHttpFailure: (path, status, outcome, uid, method) =>
+          failures.add([path, status, outcome, uid, method]),
+    );
+    final load = performance.begin()!;
+    load.firstFrame();
+    performance.request('/order/123456?token=fixture-secret', 'DELETE')!
+        .finish(status: 503);
+    await tester.pump(const Duration(seconds: 2));
+    expect(failures, [
+      ['/order/:id', 503, 'complete', 'fixture-user', 'DELETE']
+    ]);
+    expect(root.tags['outcome'], 'error');
+    expect(root.children.single.description, 'DELETE /order/:id');
   });
+
+  test('动态地址、UUID、长串和查询参数不进入上报路径', () {
+    final root = RecordingSpan();
+    final performance = MSXSentryHomePerformance(
+      enabled: () => true,
+      startTransaction: () => root,
+    );
+    final load = performance.begin()!;
+    for (final path in [
+      '/user/325773559825/detail?token=fixture-secret',
+      '/user/0x1234567890123456789012345678901234567890/detail',
+      '/user/12345678-1234-1234-1234-123456789012/detail',
+      '/user/fixture-long-string-123456789/detail',
+    ]) {
+      performance.request(path, 'GET')!.finish(status: 200);
+    }
+    expect(root.children.map((span) => span.description),
+        everyElement('GET /user/:id/detail'));
+    load.finish('cancelled');
+  });
+  test('短 ID 按路由参数位置归一化，静态操作名保持不变', () {
+    final root = RecordingSpan();
+    final performance = MSXSentryHomePerformance(
+      enabled: () => true,
+      startTransaction: () => root,
+    );
+    final load = performance.begin()!;
+    for (final operation in ['remark', 'default']) {
+      performance.request('/ex/invite/invite-code/$operation/inv_ab12', 'PUT')!
+          .finish(status: 200);
+      expect(root.children.last.description,
+          'PUT /ex/invite/invite-code/$operation/:id');
+    }
+    performance.request('/ex/invite/invite-code/inv_ab12', 'DELETE')!
+        .finish(status: 200);
+    expect(root.children.last.description, 'DELETE /ex/invite/invite-code/:id');
+    performance.request('/ex/invite/invite-code/custom', 'POST')!
+        .finish(status: 200);
+    expect(root.children.last.description, 'POST /ex/invite/invite-code/custom');
+    performance.request('/user/fixture@example.com/detail', 'GET')!
+        .finish(status: 200);
+    expect(root.children.last.description, 'GET /user/:id/detail');
+    load.finish('cancelled');
+  });
+
 }

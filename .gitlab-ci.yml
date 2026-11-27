@@ -1,7 +1,8 @@
 # GitLab CI 配置：MSX Flutter 双端打包
 # Sentry：Fastlane 的 Flutter/Gradle 打包入口自动读取 config/sentry.build.json。
 # 环境取实际 MSXEnv，release 取包版本与构建号；无需 Runner 的 sentry.local.json。
-# 可选 CI Variables：SENTRY_ENABLED=false 关闭；SENTRY_DSN 覆盖采集项目；
+# 仅 pre/prd 上报，develop/test 强制关闭。CI Variables：SENTRY_ENABLED=false 关闭；
+# SENTRY_DSN 覆盖采集项目，但不能绕过环境限制；
 # SENTRY_TRACES_SAMPLE_RATE 覆盖性能采样率。SENTRY_AUTH_TOKEN 不编入 App。
 # 内部分发和商店任务均关闭 DevTool；需要调试抓包时通过本地调试构建单独开启。
 #

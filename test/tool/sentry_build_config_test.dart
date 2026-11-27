@@ -62,7 +62,7 @@ end
                 item.substring(14).split('=').skip(1).join('=')
       };
 
-  test('测试、预发、开发和正式包自动使用正确环境，不读取 local', () async {
+  test('仅预发和正式包开启上报，开发测试包关闭且不读取 local', () async {
     for (final entry in {
       'develop': 'development',
       'test': 'qa',
@@ -72,9 +72,42 @@ end
       final result = await build('flutter', flutterArgs(entry.key));
       final defines = flutterDefines(result);
       expect(defines['SENTRY_ENVIRONMENT'], entry.value);
-      expect(defines['SENTRY_DSN'], 'https://public@example.invalid/1');
-      expect(defines['SENTRY_TRACES_SAMPLE_RATE'], '1.0');
+      final enabled = entry.key == 'pre' || entry.key == 'prd';
+      expect(defines['SENTRY_DSN'],
+          enabled ? 'https://public@example.invalid/1' : '');
+      expect(defines['SENTRY_TRACES_SAMPLE_RATE'], enabled ? '1.0' : '0.0');
       expect(defines['SENTRY_RELEASE'], 'msx@2.3.4+56');
+    }
+  });
+
+  test('开发和测试不能被 CI 开关、DSN、采样或遗留参数重新开启', () async {
+    for (final environment in ['develop', 'test']) {
+      final overrides = {
+        'SENTRY_ENABLED': 'true',
+        'SENTRY_DSN': 'https://override@example.invalid/2',
+        'SENTRY_TRACES_SAMPLE_RATE': '1'
+      };
+      final flutter = await build('flutter', [
+        ...flutterArgs(environment),
+        '--dart-define=SENTRY_DSN=https://old@example.invalid/3',
+        '--dart-define=SENTRY_TRACES_SAMPLE_RATE=1'
+      ], env: overrides);
+      expect(flutterDefines(flutter)['SENTRY_DSN'], '');
+      expect(flutterDefines(flutter)['SENTRY_TRACES_SAMPLE_RATE'], '0.0');
+      final encoded = [
+        'MSXEnv=$environment',
+        'SENTRY_DSN=https://old@example.invalid/3',
+        'SENTRY_TRACES_SAMPLE_RATE=1'
+      ].map((value) => base64Encode(utf8.encode(value))).join(',');
+      final gradle = await build('gradle', [
+        'assembleMSXTestInternal',
+        '-Pdart-defines=$encoded'
+      ], env: overrides);
+      final args = (gradle['args'] as List).cast<String>();
+      final defines = args.singleWhere((arg) => arg.startsWith('-Pdart-defines='))
+          .substring(15).split(',').map((value) => utf8.decode(base64Decode(value)));
+      expect(defines, containsAll(['SENTRY_DSN=', 'SENTRY_TRACES_SAMPLE_RATE=0.0']));
+      expect(defines, isNot(contains('SENTRY_DSN=https://old@example.invalid/3')));
     }
   });
 
@@ -107,7 +140,7 @@ end
   });
 
   test('CI 可覆盖 DSN 和采样，错误配置明确失败且不输出配置值', () async {
-    final result = await build('flutter', flutterArgs('test'), env: {
+    final result = await build('flutter', flutterArgs('pre'), env: {
       'SENTRY_DSN': 'https://other@example.invalid/2',
       'SENTRY_TRACES_SAMPLE_RATE': '1'
     });
@@ -115,12 +148,12 @@ end
         'https://other@example.invalid/2');
     expect(flutterDefines(result)['SENTRY_TRACES_SAMPLE_RATE'], '1.0');
     for (final rate in ['-1', '1.1', 'NaN', 'Infinity', 'invalid-rate']) {
-      final invalid = await build('flutter', flutterArgs('test'),
+      final invalid = await build('flutter', flutterArgs('pre'),
           env: {'SENTRY_TRACES_SAMPLE_RATE': rate});
       expect(invalid['error'], contains('采样率'));
       expect(invalid['error'], isNot(contains(rate)));
     }
-    final invalidDsn = await build('flutter', flutterArgs('test'),
+    final invalidDsn = await build('flutter', flutterArgs('pre'),
         env: {'SENTRY_DSN': 'private-invalid-value'});
     expect(invalidDsn['error'], contains('SENTRY_DSN'));
     expect(invalidDsn['error'], isNot(contains('private-invalid-value')));
@@ -173,7 +206,7 @@ end
   });
 
   test('CI 可覆盖项目地址和采样率，也可显式关闭，管理令牌不进入包', () async {
-    final result = await build('flutter', flutterArgs('test'), env: {
+    final result = await build('flutter', flutterArgs('pre'), env: {
       'SENTRY_DSN': 'https://override@example.invalid/2',
       'SENTRY_TRACES_SAMPLE_RATE': '1',
       'SENTRY_AUTH_TOKEN': 'fake-management-secret'
@@ -190,11 +223,11 @@ end
   test('非法配置明确失败，错误信息不回显 DSN 或编码原文', () async {
     for (final rate in ['-0.1', '1.1', 'NaN', 'Infinity', 'invalid']) {
       expect(
-          (await build('flutter', flutterArgs('test'),
+          (await build('flutter', flutterArgs('pre'),
               env: {'SENTRY_TRACES_SAMPLE_RATE': rate}))['error'],
           contains('SENTRY_TRACES_SAMPLE_RATE'));
     }
-    final badDsn = await build('flutter', flutterArgs('test'), env: {
+    final badDsn = await build('flutter', flutterArgs('pre'), env: {
       'SENTRY_DSN': 'https://fake-private-secret@example.invalid/no-project'
     });
     expect(badDsn['error'], contains('DSN'));
@@ -259,6 +292,8 @@ puts JSON.generate(flutter: $flutter, gradle: $gradle)
           containsAll([
             '--profile',
             '--dart-define=SENTRY_ENVIRONMENT=qa',
+            '--dart-define=SENTRY_DSN=',
+            '--dart-define=SENTRY_TRACES_SAMPLE_RATE=0.0',
             '--dart-define=SENTRY_RELEASE=msx@2.3.4+100'
           ]));
       expect(
@@ -266,6 +301,8 @@ puts JSON.generate(flutter: $flutter, gradle: $gradle)
           containsAll([
             '--release',
             '--dart-define=SENTRY_ENVIRONMENT=production',
+            '--dart-define=SENTRY_DSN=https://public@example.invalid/1',
+            '--dart-define=SENTRY_TRACES_SAMPLE_RATE=1.0',
             '--dart-define=SENTRY_RELEASE=msx@9.8.7+101'
           ]));
       final gradle = (commands['gradle'] as List).single as List;
@@ -279,6 +316,8 @@ puts JSON.generate(flutter: $flutter, gradle: $gradle)
           defines,
           containsAll([
             'SENTRY_ENVIRONMENT=preproduction',
+            'SENTRY_DSN=https://public@example.invalid/1',
+            'SENTRY_TRACES_SAMPLE_RATE=1.0',
             'SENTRY_RELEASE=msx@9.9.9+102'
           ]));
     });
@@ -289,9 +328,9 @@ puts JSON.generate(flutter: $flutter, gradle: $gradle)
         contains('环境'));
     File('${fixture.path}/pubspec.yaml').writeAsStringSync('name: fixture\n');
     expect(
-        (await build('flutter', flutterArgs('test')))['error'], contains('版本'));
+        (await build('flutter', flutterArgs('pre')))['error'], contains('版本'));
     File('${fixture.path}/config/sentry.build.json').deleteSync();
     expect(
-        (await build('flutter', flutterArgs('test')))['error'], contains('配置'));
+        (await build('flutter', flutterArgs('pre')))['error'], contains('配置'));
   });
 }

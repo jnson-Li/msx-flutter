@@ -130,7 +130,7 @@ void main() {
       enabled: () => true,
       startTransaction: RecordingSpan.new,
       userIdProvider: () => '10001',
-      onHttpFailure: (path, status, outcome, uid) =>
+      onHttpFailure: (path, status, outcome, uid, method) =>
           failures.add([path, status, outcome, uid]),
     );
     final load = performance.begin()!;

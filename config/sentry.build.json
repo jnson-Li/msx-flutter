@@ -1,9 +1,9 @@
 {
   "SENTRY_DSN": "https://9cca207f5dcc73f7dc2256cb578351e6@o4512479201984512.ingest.us.sentry.io/4512492089901056",
   "environments": {
-    "develop": { "name": "development", "tracesSampleRate": 1.0 },
-    "test": { "name": "qa", "tracesSampleRate": 1.0 },
-    "pre": { "name": "preproduction", "tracesSampleRate": 1.0 },
-    "prd": { "name": "production", "tracesSampleRate": 1.0 }
+    "develop": { "name": "development", "enabled": false, "tracesSampleRate": 0.0 },
+    "test": { "name": "qa", "enabled": false, "tracesSampleRate": 0.0 },
+    "pre": { "name": "preproduction", "enabled": true, "tracesSampleRate": 1.0 },
+    "prd": { "name": "production", "enabled": true, "tracesSampleRate": 1.0 }
   }
 }

@@ -56,8 +56,10 @@ module MSXSentryBuildConfig
 
     enabled = env.fetch("SENTRY_ENABLED", "true")
     raise ArgumentError, "SENTRY_ENABLED 必须为 true 或 false" unless %w[true false].include?(enabled)
-    dsn = enabled == "true" ? env.fetch("SENTRY_DSN", config.fetch("SENTRY_DSN")) : ""
-    validate_dsn(dsn) if enabled == "true"
+    # 环境策略优先于 CI 开关，开发/测试包不能通过覆盖 DSN 或采样误开启。
+    reporting = policy.fetch("enabled") == true && enabled == "true"
+    dsn = reporting ? env.fetch("SENTRY_DSN", config.fetch("SENTRY_DSN")) : ""
+    validate_dsn(dsn) if reporting
     rate = Float(env.fetch("SENTRY_TRACES_SAMPLE_RATE", policy.fetch("tracesSampleRate")).to_s, exception: false)
     unless rate && rate.finite? && rate.between?(0, 1)
       raise ArgumentError, "采样率 SENTRY_TRACES_SAMPLE_RATE 必须为 0 到 1 的有限数字"
@@ -76,7 +78,7 @@ module MSXSentryBuildConfig
       "SENTRY_DSN" => dsn,
       "SENTRY_ENVIRONMENT" => policy.fetch("name"),
       "SENTRY_RELEASE" => "msx@#{name}+#{number}",
-      "SENTRY_TRACES_SAMPLE_RATE" => rate.to_s
+      "SENTRY_TRACES_SAMPLE_RATE" => reporting ? rate.to_s : "0.0"
     }
   end
 

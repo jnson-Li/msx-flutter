@@ -37,8 +37,6 @@ class MSXSentryHomePerformance {
     this.onHttpFailure,
     this.pagePath = homePath,
     this.pageName = '首页',
-    this.requestPaths = endpoints,
-    this.postPaths = const {},
     String? Function()? userIdProvider,
     Stopwatch Function()? stopwatchFactory,
   })  : userIdProvider = userIdProvider ?? (() => null),
@@ -48,8 +46,9 @@ class MSXSentryHomePerformance {
     enabled: () => Sentry.isEnabled,
     startTransaction: () =>
         Sentry.startTransaction(homePath, 'business.first_screen'),
-    onHttpFailure: (path, status, outcome, uid) => unawaited(
-        MSXSentryErrorMonitor.instance.captureHttp(path, status, outcome, uid)),
+    onHttpFailure: (path, status, outcome, uid, method) => unawaited(
+        MSXSentryErrorMonitor.instance
+            .captureHttp(path, status, outcome, uid, method: method)),
   );
 
   static const homePath = '/main/home';
@@ -89,7 +88,6 @@ class MSXSentryHomePerformance {
   }
 
   final String pagePath, pageName;
-  final Set<String> requestPaths, postPaths;
   MSXSentryHomeLoad? _prepared;
 
   /// Tab 选择事件早于下一帧的 Widget 更新，先开启采集以覆盖事件触发的刷新。
@@ -151,7 +149,8 @@ class MSXSentryHomePerformance {
   final ISentrySpan Function() startTransaction;
   final Duration idleDelay, timeout;
   final int maxRequests;
-  final void Function(String path, int? status, String outcome, String? uid)?
+  final void Function(
+          String path, int? status, String outcome, String? uid, String method)?
       onHttpFailure;
   final Stopwatch Function() stopwatchFactory;
 
@@ -167,9 +166,13 @@ class MSXSentryHomePerformance {
         : 0.1;
   }
 
-  static Future<void> initialize() async {
-    const dsn = String.fromEnvironment('SENTRY_DSN');
-    if (dsn.isEmpty) return;
+  static Future<void> initialize({
+    String dsn = const String.fromEnvironment('SENTRY_DSN'),
+  }) async {
+    // 按实际启动环境限制整个 SDK，阻止手动注入 DSN 的开发/测试包上报。
+    if ((jcEnv != MSXEnv.pre && jcEnv != MSXEnv.prd) || dsn.isEmpty) {
+      return;
+    }
     try {
       await Sentry.init((options) => configureOptions(
             options,
@@ -253,38 +256,32 @@ class MSXSentryHomePerformance {
     }
   }
 
-  /// 首页加载查询白名单；排除资产趋势详情等交互查询，不读取请求参数或正文。
-  static const endpoints = <String>{
-    '/ex/app/public/banner/list',
-    '/ex/app/public/vajra-district/list',
-    '/ex/app/public/vajra-district/customize-list',
-    '/ex/app/public/ad/new/list',
-    '/ex/app/public/advert-space',
-    '/ex/community/public/community/article/home-page/list',
-    '/ex/spot/market/public/top/config',
-    '/ex/spot/market/public/top/other-config',
-    '/ex/spot/market/public/symbol',
-    '/ex/spot/market/public/ticker/24h',
-    '/ex/spot/market/public/kline',
-    '/ex/spot/market/public/time',
-    '/ex/spot/account/symbol-star/list',
-    '/ex/message/private/user-letter/group',
-    '/ex/message/public/letter-notice/list',
-    '/ex/future-u/user/user/collection/list',
-    '/ex/future-c/user/user/collection/list',
-    '/ex/act/welfare/activity/home-act/issue',
-    '/ex/spot/balance/public/currencies',
-    '/ex/spot/balance/balance/total',
-    '/ex/spot/asset/asset/analysis',
-    '/ex/future-u/market/public/symbol/list',
-    '/ex/future-c/market/public/symbol/list',
-  };
+  // 全量采集只上传归一化路径，不上传查询参数、动态编号、地址或长串。
+  // 与既有网络监控规则一致，在本模块处理，不更改实际业务请求。
+  static String _safeRequestPath(String path, String method) {
+    final uri = Uri.tryParse(path);
+    if (uri == null || !uri.path.startsWith('/')) return '/:unknown';
+    // 明确参数位置后再脱敏，短 ID 也不能依赖长度/纯数字猜测。
+    final parameterRoute = RegExp(
+        r'^(/ex/invite/invite-code/(?:remark|default)|/ex/invite/partner/(?:performance/balance/total|future-position))/[^/]+$');
+    final match = parameterRoute.firstMatch(uri.path) ??
+        (method == 'DELETE'
+            ? RegExp(r'^(/ex/invite/invite-code)/[^/]+$').firstMatch(uri.path)
+            : null);
+    if (match != null) return '${match.group(1)}/:id';
+    final segments = uri.pathSegments.map((segment) {
+      if (segment.contains('@') ||
+          RegExp(r'^\d+$').hasMatch(segment) ||
+          segment.length >= 24 ||
+          RegExp(r'^[0-9a-fA-F-]{16,}$').hasMatch(segment)) {
+        return ':id';
+      }
+      return segment;
+    });
+    return Uri(pathSegments: ['', ...segments]).path;
+  }
 
   MSXSentryHomeRequest? request(String path, String method) {
-    if (!(method == 'GET' && requestPaths.contains(path)) &&
-        !(method == 'POST' && postPaths.contains(path))) {
-      return null;
-    }
     return _record<MSXSentryHomeRequest?>(() {
       final load = _active;
       if (load != null && load.userId != currentUserId) {
@@ -292,12 +289,12 @@ class MSXSentryHomePerformance {
         load.finish('identity_changed');
         return null;
       }
-      return load?.request(path, method);
+      return load?.request(_safeRequestPath(path, method), method);
     });
   }
 }
 
-/// 首帧、白名单 HTTP 和模型就绪后绘制帧分别记录；不代表图片或持续 WS 已完成。
+/// 首帧、加载期间 HTTP 和模型就绪后绘制帧分别记录；不代表图片或持续 WS 已完成。
 class MSXSentryHomeLoad {
   MSXSentryHomeLoad._(this.owner, this.span, this.userId) {
     _clock.start();
@@ -493,8 +490,8 @@ class MSXSentryHomeRequest {
     final failed = outcome != 'complete' || status == null || status >= 400;
     if (reportFailure &&
         (outcome == 'error' || outcome == 'timeout' || (status ?? 0) >= 400)) {
-      _record(() =>
-          load.owner.onHttpFailure?.call(path, status, outcome, load.userId));
+      _record(() => load.owner.onHttpFailure
+          ?.call(path, status, outcome, load.userId, method));
     }
     load._failed |= failed;
     _record(() {

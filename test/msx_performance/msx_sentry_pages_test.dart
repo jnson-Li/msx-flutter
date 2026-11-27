@@ -35,9 +35,6 @@ void main() {
         startTransaction: () => span,
         pagePath: path,
         pageName: '测试页面',
-        requestPaths: MSXSentryPages.readPathsFor(path),
-        postPaths:
-            path == '/main/wallet' ? MSXSentryPages.cardQueryPaths : const {},
         userIdProvider: uid,
       );
 
@@ -101,15 +98,17 @@ void main() {
     });
   }
 
-  testWidgets('XCard 只读 POST 保留真实方法，写操作及未知路径不采集', (tester) async {
+  testWidgets('XCard 列表、交互及新接口均保留真实请求方法', (tester) async {
     final root = RecordingSpan();
     final performance = monitor('/main/wallet', root);
     final load = performance.begin()!;
     performance.request('/api/xcard/card/v2/list', 'POST')!.finish(status: 200);
     expect(root.children.single.data['http.request.method'], 'POST');
-    expect(performance.request('/api/xcard/card/v2/created', 'POST'), isNull);
-    expect(performance.request('/api/xcard/card/privacy', 'POST'), isNull);
-    expect(performance.request('/unknown/private-id', 'GET'), isNull);
+    performance.request('/api/xcard/card/v2/created', 'POST')!.finish(status: 200);
+    performance.request('/api/xcard/card/privacy', 'POST')!.finish(status: 200);
+    performance.request('/unknown/new-endpoint', 'GET')!.finish(status: 200);
+    expect(root.children.map((span) => span.data['http.request.method']),
+        ['POST', 'POST', 'POST', 'GET']);
     load.finish('cancelled');
   });
 
@@ -249,7 +248,6 @@ void main() {
     final performance = MSXSentryHomePerformance(
         enabled: () => true,
         pagePath: '/main/wallet',
-        postPaths: MSXSentryPages.cardQueryPaths,
         startTransaction: () {
           final root = RecordingSpan();
           roots.add(root);

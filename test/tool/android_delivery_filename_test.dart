@@ -134,10 +134,10 @@ def verify_sentry_build(args, gradle: false)
   environment = {'test' => 'qa', 'pre' => 'preproduction', 'prd' => 'production'}.fetch($options[:netenv])
   version = $options[:build_name] || '3.2.1'
   expected = [
-    'SENTRY_DSN=https://public@example.invalid/1',
+    $options[:netenv] == 'test' ? 'SENTRY_DSN=' : 'SENTRY_DSN=https://public@example.invalid/1',
     "SENTRY_ENVIRONMENT=#{environment}",
     "SENTRY_RELEASE=msx@#{version}+1800000000",
-    'SENTRY_TRACES_SAMPLE_RATE=1.0'
+    $options[:netenv] == 'test' ? 'SENTRY_TRACES_SAMPLE_RATE=0.0' : 'SENTRY_TRACES_SAMPLE_RATE=1.0'
   ]
   raise 'Missing Sentry build defines' unless (expected - defines).empty?
 end
