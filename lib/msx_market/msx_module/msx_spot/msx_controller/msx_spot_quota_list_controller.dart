@@ -70,6 +70,9 @@ class MSXSpotQuotaListController extends GetxController {
   RxBool isLoading = true.obs;
   final RxBool isRefreshing = false.obs;
 
+  /// 刷新序号。每次刷新领一个，只有最新一次的结果会写入列表和刷新状态。
+  int _refreshSeq = 0;
+
   /// 最近一次刷新失败，且当前没有可展示的条目。
   bool loadFailed = false;
 
@@ -558,6 +561,11 @@ class MSXSpotQuotaListController extends GetxController {
       return;
     }
 
+    // 子板块连点、登录和自选事件会并发刷新。每次刷新领一个序号，
+    // 过期（有更新的刷新已发出）或控制器已关闭的请求，不再写列表和刷新状态，
+    // 避免慢的旧请求把新板块的列表覆盖成旧数据。
+    final int seq = ++_refreshSeq;
+    bool isStale() => isClosed || seq != _refreshSeq;
     try {
       isRefreshing.value = true;
 
@@ -590,6 +598,7 @@ class MSXSpotQuotaListController extends GetxController {
         bizType: bizType,
         isPopup: isPopup,
       );
+      if (isStale()) return;
       spotApiLog(
           '[SpotQuotaList] quotaBeanForRequest: ${quotaBeanForRequest.name} id ${quotaBeanForRequest.id} result: ${result.second.map((e) => e.symbol).toList()}');
       spotApiLog(
@@ -605,23 +614,25 @@ class MSXSpotQuotaListController extends GetxController {
       // 工作副本，避免中途多次写入 listData 造成不必要的刷新机会
       List<MSXSpotQuotaListModel> workingList = symbolList;
 
-      // 初始化“原始顺序”基于接口返回的 symbolList，而不是 ticker 返回的数据
-      // 这样在第三次点击（取消排序）时，能严格恢复到接口给的初始顺序
+      // 原始顺序先放在本地。只有这次请求真正写入列表时才替换，
+      // 失败或被更新的刷新取代时，取消排序仍按上一份列表恢复。
+      List<MSXSpotQuotaListModel>? nextOriginalOrder;
       if (sortType.value == MSXQuotaSortTypeEnum.none) {
-        _originalOrderData = List<MSXSpotQuotaListModel>.from(workingList);
+        nextOriginalOrder = List<MSXSpotQuotaListModel>.from(workingList);
       }
 
       //特殊tab处理
       if (tabBean.id == MSXQuotaItemIdEnum.newest.value) {
         int startTime2 = DateTime.now().millisecondsSinceEpoch;
         final newestResult = await processNewestData(result.second);
+        if (isStale()) return;
         symbolList = newestResult.symbolList;
         upcomingList = newestResult.upcomingList;
         listingList = newestResult.listingList;
         // 应用 newest 过滤结果到工作副本，并在未排序时重置原始顺序
         workingList = symbolList;
         if (sortType.value == MSXQuotaSortTypeEnum.none) {
-          _originalOrderData = List<MSXSpotQuotaListModel>.from(workingList);
+          nextOriginalOrder = List<MSXSpotQuotaListModel>.from(workingList);
         }
         spotApiLog(
             '[SpotQuotaList] MSXAPI time 3 time: ${DateTime.now().millisecondsSinceEpoch - startTime2}ms  获取upcoming数据完成 [${tabBean.name}]');
@@ -659,6 +670,7 @@ class MSXSpotQuotaListController extends GetxController {
           tabList: workingList.toList(),
           isToConverIn: !isPopup,
         );
+        if (isStale()) return;
         spotApiLog(
             '[SpotQuotaList] MSXAPI 获取Ticker数据完成 - 返回数据量: ${tickerData.length}');
         // 调试日志：验证涨跌幅数据
@@ -694,6 +706,7 @@ class MSXSpotQuotaListController extends GetxController {
           sortType.value,
           tabBean.id == MSXQuotaItemIdEnum.optional.value,
         );
+        if (isStale()) return;
         workingList = sortedList.cast<MSXSpotQuotaListModel>();
         spotApiLog('[SpotQuotaList] MSXAPI 排序完成 - 数据量: ${sortedList.length}');
       }
@@ -707,10 +720,13 @@ class MSXSpotQuotaListController extends GetxController {
       final bool isHorizScrolling =
           _pageController?.isUserHorizontalScrolling.value == true;
       final bool isVertScrolling = isUserVerticalScrolling.value == true;
-      // 将最终数据一次性写入 listData，减少多次 assignAll
+      // 列表和原始顺序一起提交，避免取消排序时用到一次没成功的目录。
       listData
         ..clear()
         ..addAll(workingList);
+      if (nextOriginalOrder != null) {
+        _originalOrderData = nextOriginalOrder;
+      }
 
       // 确保刷新后建立/更新 WS 监听（避免仅在滚动时才建立导致无实时更新）
       if (_isActive) {
@@ -736,6 +752,8 @@ class MSXSpotQuotaListController extends GetxController {
       // WebSocket监听在横向滚动开始且为当前页时再建立
     } catch (e) {
       spotError('[SpotQuotaList] refreshData 异常', error: e);
+      // 过期请求或已关闭的控制器，失败不再影响当前展示和刷新控件。
+      if (isStale()) return;
       if (listData.isEmpty) {
         loadFailed = true;
       }
@@ -743,8 +761,11 @@ class MSXSpotQuotaListController extends GetxController {
       refreshController.refreshFailed();
       triggerQuotaListUpdate(reason: '刷新异常');
     } finally {
-      isLoading.value = false;
-      isRefreshing.value = false;
+      // 过期请求结束时，更新的刷新还在进行，不能提前清掉加载和刷新中标记。
+      if (!isStale()) {
+        isLoading.value = false;
+        isRefreshing.value = false;
+      }
     }
   }
 

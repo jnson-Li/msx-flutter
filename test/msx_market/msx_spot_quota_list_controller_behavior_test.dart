@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,14 @@ class _Repo extends MSXQuotaRepo {
   ];
   bool? emptyFlag = false;
   bool failLoad = false;
+
+  /// 为 true 时，每次加载都要等测试放行，用来制造请求先后返回的顺序。
+  bool gated = false;
+  final List<Completer<void>> pending = [];
+
+  /// 为 true 时，补行情价要等测试放行。用来让刷新停在写列表之前。
+  bool tickerGated = false;
+  final List<Completer<void>> tickerPending = [];
   int loads = 0;
   int favoriteCalls = 0;
   String? requestedId;
@@ -60,10 +70,17 @@ class _Repo extends MSXQuotaRepo {
     loads++;
     requestedId = quotaBean.id;
     requestedPopup = isPopup;
+    // 请求发出时就取走当时的目录，放行前改 rows 不影响这次返回。
+    final snapshot = rows.map(_copy).toList();
+    if (gated) {
+      final gate = Completer<void>();
+      pending.add(gate);
+      await gate.future;
+    }
     if (failLoad) {
       throw StateError('load');
     }
-    return Pair(emptyFlag, rows.map(_copy).toList());
+    return Pair(emptyFlag, snapshot);
   }
 
   @override
@@ -71,8 +88,14 @@ class _Repo extends MSXQuotaRepo {
     required List<MSXSpotQuotaListModel> tabList,
     bool isToConverIn = true,
   }) async {
+    final snapshot = tabList.map(_copy).toList();
+    if (tickerGated) {
+      final gate = Completer<void>();
+      tickerPending.add(gate);
+      await gate.future;
+    }
     return [
-      for (final item in tabList) _row(item.symbol ?? '')..close = '9',
+      for (final item in snapshot) item..close = '9',
     ];
   }
 
@@ -187,6 +210,121 @@ void main() {
       final loads = repo.loads;
       await controller.selectSubplate(fresh);
       expect(repo.loads, loads);
+    });
+  });
+
+  group('并发刷新', () {
+    // 首次加载完成后，让后续每次刷新都挂起，由测试决定谁先返回。
+    Future<void> startTwoRefreshes() async {
+      await boot();
+      repo.gated = true;
+      repo.rows = [_row('old_usdt')];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      repo.rows = [_row('new_usdt')];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      expect(repo.pending, hasLength(2));
+    }
+
+    test('旧请求晚于新请求返回时，不覆盖新请求的列表', () async {
+      await startTwoRefreshes();
+
+      repo.pending[1].complete();
+      await _flush();
+      expect(symbols(), ['new_usdt']);
+      expect(controller.isRefreshing.value, isFalse);
+
+      repo.pending[0].complete();
+      await _flush();
+      expect(symbols(), ['new_usdt']);
+      expect(controller.isRefreshing.value, isFalse);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('刷新停在行情时，失败的新请求不改变取消排序用的原始顺序', () async {
+      await boot();
+      repo.tickerGated = true;
+      repo.rows = [_row('sol_usdt')];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      expect(repo.tickerPending, hasLength(1));
+
+      repo.failLoad = true;
+      await controller.refreshData(forceRefresh: true);
+      await _flush();
+      repo.tickerPending.single.complete();
+      await _flush();
+
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+      controller.sortData(MSXQuotaSortTypeEnum.nameUp);
+      controller.sortData(MSXQuotaSortTypeEnum.none);
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+    });
+
+    test('旧请求先返回时不改列表，也不提前清掉刷新中标记', () async {
+      await startTwoRefreshes();
+
+      repo.pending[0].complete();
+      await _flush();
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+      expect(controller.isRefreshing.value, isTrue);
+
+      repo.pending[1].complete();
+      await _flush();
+      expect(symbols(), ['new_usdt']);
+      expect(controller.isRefreshing.value, isFalse);
+      expect(controller.isLoading.value, isFalse);
+    });
+
+    test('旧请求失败不影响新请求已展示的列表', () async {
+      await startTwoRefreshes();
+
+      repo.pending[1].complete();
+      await _flush();
+      repo.failLoad = true;
+      repo.pending[0].complete();
+      await _flush();
+
+      expect(symbols(), ['new_usdt']);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('控制器关闭后才返回的请求，不再写入列表', () async {
+      controller = MSXSpotQuotaListController(
+        tabBean: MSXQuotaItemModel(
+          name: '全部',
+          id: MSXQuotaItemIdEnum.all.value,
+        ),
+        index: 0,
+        quotaRepository: repo,
+      );
+      Get.put(controller);
+      await _flush();
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+
+      repo.gated = true;
+      repo.rows = [_row('late_usdt')];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      Get.delete<MSXSpotQuotaListController>();
+      expect(controller.isClosed, isTrue);
+
+      repo.pending.single.complete();
+      await _flush();
+
+      expect(symbols(), isNot(contains('late_usdt')));
+    });
+
+    test('依次刷新时，每次返回都更新列表', () async {
+      await boot();
+      repo.rows = [_row('sol_usdt')];
+
+      await controller.refreshData(forceRefresh: true);
+      await _flush();
+
+      expect(symbols(), ['sol_usdt']);
+      expect(controller.isRefreshing.value, isFalse);
     });
   });
 

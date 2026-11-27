@@ -51,6 +51,9 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
   /// 是否正在请求api数据
   bool isRefreshing = false;
 
+  /// 列表加载序号。只有最新一次加载的结果会写入列表。
+  int _listLoadSeq = 0;
+
   /// 当前折合币种单位
   String convertCoinUnit = '';
 
@@ -149,6 +152,8 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
     super.onClose();
 
     favLog("[FavListFuture] controller onClose");
+    // 控制器销毁时同步停掉行情订阅，与现货自选一致，避免订阅残留。
+    stopWsFollow();
     _quotaEventSubscription?.cancel();
     _currencyEventSubscription?.cancel();
     _collectEventSubscription?.cancel();
@@ -180,7 +185,12 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
   }
 
   /// 获取交易对信息列表数据
+  ///
+  /// 多个刷新可能并发（登录、收藏、tab 切换等事件各自触发）。每次加载领一个序号，
+  /// 只有最新一次才写入列表，旧请求晚返回时不会覆盖新请求的结果。
   Future<void> _getTypeSymbolList({bool forceRefresh = false}) async {
+    final loadSeq = ++_listLoadSeq;
+    bool isStale() => loadSeq != _listLoadSeq;
     try {
       final value = await _futuresQuotaRepository.obtainTypeSymbolList(
         quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
@@ -188,36 +198,45 @@ class MSXFavFutureController extends GetxController implements MSXTickersListene
         isOptional: true,
         currentIndex: 1,
       );
+      if (isStale()) return;
 
-      if (listData.isEmpty ||
+      // 交易对和推荐状态先留在本地。行情返回前不写列表，
+      // 否则更新的请求失败后，页面会停在没有行情的临时行上。
+      final shouldReplace = listData.isEmpty ||
           (value.first != isOptionalEmpty) ||
           (value.second.length != listData.length) ||
-          forceRefresh) {
-        isOptionalEmpty = value.first;
-        listData = value.second;
-        if (isOptionalEmpty == true) {
-          var addToOptionalList = listData.map((e) => e.symbol ?? '');
-          addToOptionalSymbolList.clear();
-          addToOptionalSymbolList.addAll(addToOptionalList);
-        }
-      }
+          forceRefresh;
+      final List<String> recommendations = shouldReplace && value.first == true
+          ? value.second.map((e) => e.symbol ?? '').toList()
+          : const <String>[];
       //后获取ticker，是否在收藏列表中
       final value2 = await _futuresQuotaRepository.obtainTabSymbolTickers(
         tabList: value.second,
         typeApi: MSXKlineMarketType.uType.futuresTypeApi(),
         isOptional: true,
       );
+      if (isStale()) return;
+      if (shouldReplace) {
+        isOptionalEmpty = value.first;
+        if (value.first == true) {
+          addToOptionalSymbolList
+            ..clear()
+            ..addAll(recommendations);
+        }
+      }
       listData = value2;
       loadFailed = false;
       update([optionalListUpdate]);
     } catch (e, s) {
       logger.e('[FavListFuture] 自选列表加载失败', error: e, stackTrace: s);
-      if (listData.isEmpty) {
+      // 过期请求的失败不影响最新请求的展示状态。
+      if (!isStale() && listData.isEmpty) {
         loadFailed = true;
         update([optionalListUpdate]);
       }
     } finally {
-      if (isWaiting) {
+      // 过期请求不结束骨架，由最新一次请求负责，避免空列表提前露出。
+      if (!isStale() && isWaiting) {
         isWaiting = false;
         // 表头监听的是列表更新。等骨架标记清掉后再刷一次，失败时空列表才能露出表头。
         update([waitingStatusChange, optionalListUpdate]);

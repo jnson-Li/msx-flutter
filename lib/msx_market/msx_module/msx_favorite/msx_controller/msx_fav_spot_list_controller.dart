@@ -50,6 +50,9 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
   /// 是否正在请求api数据
   bool isRefreshing = false;
 
+  /// 列表加载序号。只有最新一次加载的结果会写入列表。
+  int _listLoadSeq = 0;
+
   /// 当前折合币种单位
   String convertCoinUnit = '';
 
@@ -257,30 +260,38 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
   }
 
   /// 获取交易对信息列表数据
+  ///
+  /// 多个刷新可能并发（登录、收藏、tab 切换等事件各自触发）。每次加载领一个序号，
+  /// 只有最新一次才写入列表，旧请求晚返回时不会覆盖新请求的结果。
   Future<void> _getTabSymbolList({
     bool forceRefresh = false,
   }) async {
+    final loadSeq = ++_listLoadSeq;
+    bool isStale() => loadSeq != _listLoadSeq;
     try {
       final value = await _quotaRepository.obtainTabSymbolList(
         quotaBean: MSXQuotaItemModel(id: MSXQuotaItemIdEnum.optional.value),
         bizType: MSXBizType.spot,
         isPopup: false,
       );
-      bool firstReq = listData.isEmpty;
-      bool optionEmptyStatusChange = value.first != isOptionalEmpty;
-      bool listLenChange = value.second.length != listData.length;
-      if (firstReq || optionEmptyStatusChange || listLenChange || forceRefresh) {
-        isOptionalEmpty = value.first;
-        listData = value.second;
-
-        if (isOptionalEmpty == true) {
-          var addToOptionalList = listData.map((e) => e.symbol ?? '');
-          addToOptionalSymbolList.clear();
-          addToOptionalSymbolList.addAll(addToOptionalList);
-        }
-      }
+      if (isStale()) return;
+      // 交易对和自选状态先留在本地。行情和排序完成前不写列表，
+      // 否则更新的请求失败后，页面会停在没有行情的临时行上。
+      final bool firstReq = listData.isEmpty;
+      final bool optionEmptyStatusChange = value.first != isOptionalEmpty;
+      // 长度相同也可能换成了别的交易对。只比较长度会让非强制刷新继续用旧列表。
+      final bool symbolsChanged = !_sameSpotSymbols(listData, value.second);
+      final bool shouldReplace = firstReq ||
+          optionEmptyStatusChange ||
+          symbolsChanged ||
+          forceRefresh;
+      final List<MSXSpotQuotaListModel> source =
+          shouldReplace ? value.second : listData;
+      final List<String> recommendations = shouldReplace && value.first == true
+          ? source.map((e) => e.symbol ?? '').toList()
+          : const <String>[];
       final value2 = await _quotaRepository.getTabSymbolTickers(
-        tabList: listData,
+        tabList: source,
         isToConverIn: true,
       );
       final value3 = await _quotaRepository.sortSpotQuotaList(
@@ -288,18 +299,29 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
         _sortType,
         true,
       );
+      if (isStale()) return;
+      if (shouldReplace) {
+        isOptionalEmpty = value.first;
+        if (value.first == true) {
+          addToOptionalSymbolList
+            ..clear()
+            ..addAll(recommendations);
+        }
+      }
       listData = value3;
       loadFailed = false;
       update([optionalListUpdate]);
     } catch (e, s) {
       logger.e('[FavListSpot] 自选列表加载失败', error: e, stackTrace: s);
       // 没有旧列表时结束骨架，改成断网空态，避免弱网一直转圈。
-      if (listData.isEmpty) {
+      // 过期请求的失败不影响最新请求的展示状态。
+      if (!isStale() && listData.isEmpty) {
         loadFailed = true;
         update([optionalListUpdate]);
       }
     } finally {
-      if (isWaiting) {
+      // 过期请求不结束骨架，由最新一次请求负责，避免空列表提前露出。
+      if (!isStale() && isWaiting) {
         isWaiting = false;
         // 表头监听的是列表更新。等骨架标记清掉后再刷一次，失败时空列表才能露出表头。
         update([waitingStatusChange, optionalListUpdate]);
@@ -384,4 +406,16 @@ class MSXFavSpotController extends GetxController implements MSXTickersListener 
       });
     }).onError((error, stackTrace) {});
   }
+}
+
+/// 按位置比较交易对。长度相同但成员变了，也要换成新目录。
+bool _sameSpotSymbols(
+  List<MSXSpotQuotaListModel> current,
+  List<MSXSpotQuotaListModel> next,
+) {
+  if (current.length != next.length) return false;
+  for (var i = 0; i < current.length; i++) {
+    if (current[i].symbol != next[i].symbol) return false;
+  }
+  return true;
 }

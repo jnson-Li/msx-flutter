@@ -87,6 +87,19 @@ class MSXFutureQuotaListController extends GetxController {
   RxBool isLoading = true.obs;
   final RxBool isRefreshing = false.obs;
 
+  /// 刷新序号。每次刷新领一个，只有最新一次的结果会写入列表和刷新状态。
+  /// 放在控制器上而不是私有变量，是因为刷新逻辑写在另一个文件的扩展里。
+  int refreshSeq = 0;
+
+  /// 列表成功写入的次数。行情合并如果在写入前就开始，写回时发现次数变了就丢掉这批。
+  int listCommitVersion = 0;
+
+  /// 行情成功写入的次数。补种和推送交错时，后完成的旧快照不能覆盖先写入的新价格。
+  int tickerApplyVersion = 0;
+
+  /// 补种请求。真正消费时再读共享行情，并和推送共用同一个消费者。
+  bool reseedPending = false;
+
   /// 最近一次刷新失败，且当前没有可展示的条目。已有列表时失败不改这个标记。
   bool loadFailed = false;
 

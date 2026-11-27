@@ -80,6 +80,18 @@ CexFuturesPlate _plate({
 
 Future<void> _flush() => Future<void>.delayed(const Duration(milliseconds: 10));
 
+/// 全量测试时 isolate 繁忙，300 毫秒的 `Future.delayed` 可能晚于固定 350 毫秒才触发。
+/// 轮询到条件成立或超时，避免把调度抖动当成没有订阅。
+Future<void> _waitUntil(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   late MSXEventBus previousBus;
   late _Repo repo;
@@ -160,7 +172,7 @@ void main() {
       await tester.runAsync(() async {
         await controller.loadInitialData(context);
         expect(tickers.starts, 0);
-        await Future<void>.delayed(const Duration(milliseconds: 350));
+        await _waitUntil(() => tickers.starts == 1);
         expect(tickers.starts, 1);
         expect(controller.isWsSubscribed.value, isTrue);
 
@@ -175,7 +187,8 @@ void main() {
         );
         await closed.loadInitialData(context);
         Get.delete<MSXFutureQuotaPageController>(tag: 'closed-future-quota');
-        await Future<void>.delayed(const Duration(milliseconds: 350));
+        // 盖过延时窗口后再确认：关闭后的定时器即使晚触发，也不能开始订阅。
+        await Future<void>.delayed(const Duration(seconds: 2));
         expect(closed.isClosed, isTrue);
         expect(closedTickers.starts, 0);
       });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -39,8 +41,14 @@ class _Repo extends MSXFuturesQuotaRepo {
   bool? emptyFlag = false;
   bool failLoad = false;
   bool failUnit = false;
+
+  /// 为 true 时，每次加载都要等测试放行，用来制造请求先后返回的顺序。
+  bool gated = false;
+  final List<Completer<void>> pending = [];
   String unit = 'USD';
   int loads = 0;
+  bool tickerGated = false;
+  final List<Completer<void>> tickerPending = [];
   String? requestedId;
   List<String>? added;
   String? topped;
@@ -71,10 +79,17 @@ class _Repo extends MSXFuturesQuotaRepo {
   }) async {
     loads++;
     requestedId = quotaBean.id;
+    // 请求发出时就取走当时的目录，放行前改 symbols 不影响这次返回。
+    final snapshot = List<String>.of(symbols);
+    if (gated) {
+      final gate = Completer<void>();
+      pending.add(gate);
+      await gate.future;
+    }
     if (failLoad) {
       throw StateError('load');
     }
-    return Pair(emptyFlag, [for (final symbol in symbols) _row(symbol)]);
+    return Pair(emptyFlag, [for (final symbol in snapshot) _row(symbol)]);
   }
 
   @override
@@ -84,7 +99,13 @@ class _Repo extends MSXFuturesQuotaRepo {
     required bool isOptional,
     bool refresh = false,
   }) async {
-    return [for (final item in tabList) _row(item.symbol ?? '', close: '9')];
+    final snapshot = List<MSXFuturesQuotaListBean>.of(tabList);
+    if (tickerGated) {
+      final gate = Completer<void>();
+      tickerPending.add(gate);
+      await gate.future;
+    }
+    return [for (final item in snapshot) _row(item.symbol ?? '', close: '9')];
   }
 
   @override
@@ -288,6 +309,30 @@ void main() {
       expect(controller.isWsSubscribed, isFalse);
     });
 
+    test('已订阅时关闭控制器，会停止行情订阅', () async {
+      await boot();
+      await controller.requestWsFollow(true);
+      expect(tickers.starts, 1);
+      expect(controller.isWsSubscribed, isTrue);
+
+      controller.onClose();
+      await _flush();
+
+      expect(tickers.stops, 1);
+      expect(controller.isWsSubscribed, isFalse);
+    });
+
+    test('未订阅时关闭控制器，不会多余停止行情订阅', () async {
+      await boot();
+      expect(controller.isWsSubscribed, isFalse);
+
+      controller.onClose();
+      await _flush();
+
+      expect(tickers.starts, 0);
+      expect(tickers.stops, 0);
+    });
+
     test('控制器关闭后，登录和收藏事件不再刷新', () async {
       await boot();
       controller.onClose();
@@ -299,6 +344,86 @@ void main() {
       await _flush();
 
       expect(repo.loads, 1);
+    });
+  });
+
+  group('并发刷新', () {
+    // 手动创建控制器并让每次加载都挂起，由测试决定谁先返回。
+    Future<void> startTwoRefreshes() async {
+      controller = MSXFavFutureController(
+        quotaRepository: repo,
+        tickersRepository: tickers,
+      );
+      controller.onInit();
+      repo.gated = true;
+      repo.symbols = ['old_usdt'];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      repo.symbols = ['new_usdt'];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      expect(repo.pending, hasLength(2));
+    }
+
+    test('旧请求晚于新请求返回时，不覆盖新请求的列表', () async {
+      await startTwoRefreshes();
+
+      repo.pending[1].complete();
+      await _flush();
+      expect(symbols(), ['new_usdt']);
+      expect(controller.isWaiting, isFalse);
+
+      repo.pending[0].complete();
+      await _flush();
+      expect(symbols(), ['new_usdt']);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('旧请求先返回时不提前结束骨架，新请求返回后展示新列表', () async {
+      await startTwoRefreshes();
+
+      repo.pending[0].complete();
+      await _flush();
+      expect(controller.isWaiting, isTrue);
+      expect(symbols(), isEmpty);
+
+      repo.pending[1].complete();
+      await _flush();
+      expect(controller.isWaiting, isFalse);
+      expect(symbols(), ['new_usdt']);
+    });
+
+    test('依次刷新时，每次返回都更新列表', () async {
+      await boot();
+      repo.symbols = ['sol_usdt'];
+
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+
+      expect(symbols(), ['sol_usdt']);
+      expect(controller.loadFailed, isFalse);
+    });
+
+    test('旧请求停在行情时，新请求失败后仍保留上一份带行情的列表', () async {
+      await boot();
+      expect(controller.listData.first.close, '9');
+
+      repo.tickerGated = true;
+      repo.symbols = ['sol_usdt'];
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      expect(repo.tickerPending, hasLength(1));
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+
+      repo.failLoad = true;
+      controller.refreshData(forceRefresh: true);
+      await _flush();
+      repo.tickerPending.single.complete();
+      await _flush();
+
+      expect(symbols(), ['btc_usdt', 'eth_usdt']);
+      expect(controller.listData.first.close, '9');
+      expect(controller.loadFailed, isFalse);
     });
   });
 

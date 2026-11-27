@@ -2,7 +2,6 @@ import 'package:msx/msx_apis/msx_k_line/msx_ticker_repository.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_quota_repo.dart';
-import 'package:msx/msx_common/msx_scope_function.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_controller/msx_future_quota_list_controller.dart';
 import 'package:msx/msx_market/msx_module/msx_future/msx_future_debug.dart';
 import 'package:msx/msx_quota_futures/msx_model/msx_futures_quota_model.dart';
@@ -16,6 +15,11 @@ extension MSXAPI on MSXFutureQuotaListController {
     if (isRefreshing.value && !forceRefresh) {
       return;
     }
+    // 子板块连点、登录和自选事件会并发刷新。每次刷新领一个序号，
+    // 过期（有更新的刷新已发出）或控制器已关闭的请求，不再写列表和刷新状态，
+    // 避免慢的旧请求把新板块的列表覆盖成旧数据。
+    final int seq = ++refreshSeq;
+    bool isStale() => isClosed || seq != refreshSeq;
     try {
       isRefreshing.value = true;
 
@@ -48,6 +52,7 @@ extension MSXAPI on MSXFutureQuotaListController {
         isOptional: quotaBeanForRequest.id == MSXQuotaItemIdEnum.optional.value,
         currentIndex: 0,
       );
+      if (isStale()) return;
       futureApiLog(
           '[FutureQuotaList] quotaBeanForRequest: ${quotaBeanForRequest.name} id ${quotaBeanForRequest.id} result: ${result.second.map((e) => e.symbol).toList()}');
       futureApiLog(
@@ -62,23 +67,24 @@ extension MSXAPI on MSXFutureQuotaListController {
       // 工作副本，避免中途多次写入 listData 造成不必要的刷新机会
       List<MSXFuturesQuotaListBean> workingList = symbolList;
 
-      // 初始化“原始顺序”基于接口返回的 symbolList，而不是 ticker 返回的数据
-      // 这样在第三次点击（取消排序）时，能严格恢复到接口给的初始顺序
+      // 原始顺序先放在本地。只有这次请求真正写入列表时才替换，
+      // 失败或被更新的刷新取代时，取消排序仍按上一份列表恢复。
+      List<MSXFuturesQuotaListBean>? nextOriginalOrder;
       if (sortType.value == MSXQuotaSortTypeEnum.none) {
-        originalOrderData = List<MSXFuturesQuotaListBean>.from(workingList);
+        nextOriginalOrder = List<MSXFuturesQuotaListBean>.from(workingList);
       }
 
       //特殊tab处理
       if (quotaBeanForRequest.id == MSXQuotaItemIdEnum.newest.value) {
         int startTime2 = DateTime.now().millisecondsSinceEpoch;
         final newestResult = await processNewestData(result.second);
+        if (isStale()) return;
         symbolList = newestResult.symbolList;
         upcomingList = newestResult.upcomingList;
         // 应用 newest 过滤结果到工作副本，并在未排序时重置原始顺序
         workingList = symbolList;
         if (sortType.value == MSXQuotaSortTypeEnum.none) {
-          originalOrderData =
-              List<MSXFuturesQuotaListBean>.from(workingList);
+          nextOriginalOrder = List<MSXFuturesQuotaListBean>.from(workingList);
         }
         futureApiLog(
             '[FutureQuotaList] MSXAPI time 3 time: ${DateTime.now().millisecondsSinceEpoch - startTime2}ms  获取upcoming数据完成 [${tabBean.name}]');
@@ -100,6 +106,7 @@ extension MSXAPI on MSXFutureQuotaListController {
           isOptional: false,
           refresh: isRefreshMarketConfig,
         );
+        if (isStale()) return;
         futureApiLog(
             '[FutureQuotaList] MSXAPI 获取Ticker数据完成 - 返回数据量: ${tickerData.length}');
         // 调试日志：验证涨跌幅数据
@@ -130,6 +137,7 @@ extension MSXAPI on MSXFutureQuotaListController {
           sortType.value,
           tabBean.id == MSXQuotaItemIdEnum.optional.value,
         );
+        if (isStale()) return;
         workingList = sortedList.cast<MSXFuturesQuotaListBean>();
         futureApiLog('[FutureQuotaList] MSXAPI 排序完成 - 数据量: ${sortedList.length}');
       }
@@ -143,10 +151,14 @@ extension MSXAPI on MSXFutureQuotaListController {
       final bool isHorizontalScrolling =
           pageController?.isUserHorizontalScrolling.value == true;
       final bool isVertScrolling = isUserVerticalScrolling.value == true;
-      // 将最终数据一次性写入 listData，减少多次 assignAll
+      // 列表和原始顺序一起提交。行情合并用写入次数判断这批快照是否已经过期。
       listData
         ..clear()
         ..addAll(workingList);
+      listCommitVersion++;
+      if (nextOriginalOrder != null) {
+        originalOrderData = nextOriginalOrder;
+      }
 
       // 确保刷新后建立/更新 WS 监听（避免仅在滚动时才建立导致无实时更新）
       if (isActive) {
@@ -172,6 +184,8 @@ extension MSXAPI on MSXFutureQuotaListController {
       // WebSocket监听在横向滚动开始且为当前页时再建立
     } catch (e) {
       futureError('[FutureQuotaList] refreshData 异常', error: e);
+      // 过期请求或已关闭的控制器，失败不再影响当前展示和刷新控件。
+      if (isStale()) return;
       // 没有旧列表时才进入断网空态，避免刷新失败把已有行情刷成失败页。
       if (listData.isEmpty) {
         loadFailed = true;
@@ -180,8 +194,11 @@ extension MSXAPI on MSXFutureQuotaListController {
       refreshController.refreshFailed();
       triggerQuotaListUpdate(reason: '刷新异常');
     } finally {
-      isLoading.value = false;
-      isRefreshing.value = false;
+      // 过期请求结束时，更新的刷新还在进行，不能提前清掉加载和刷新中标记。
+      if (!isStale()) {
+        isLoading.value = false;
+        isRefreshing.value = false;
+      }
     }
   }
 
@@ -276,8 +293,9 @@ extension MSXAPI on MSXFutureQuotaListController {
     watchedSymbols.value = {};
   }
 
-  /// 从当前 tickersDataMap 同步一次全量最新值并处理（不使用缓冲，直接处理）
-  void reseedFromCurrentTickers({String? reason}) async {
+  /// 从当前 tickersDataMap 同步一次全量最新值。
+  /// 不在这里直接合并，否则会和正在处理的推送并行，后完成的旧价格会盖掉新价格。
+  void reseedFromCurrentTickers({String? reason}) {
     if (pageController == null) {
       triggerQuotaListUpdate(reason: 'reseed(noPageController)');
       return;
@@ -286,21 +304,12 @@ extension MSXAPI on MSXFutureQuotaListController {
       triggerQuotaListUpdate(reason: 'reseed(noWatchedSymbols)');
       return;
     }
-    final Map<String, MSXTickerModel> seed = {};
-    for (final String symbol in watchedSymbols.value) {
-      final MSXTickerModel? ticker = shared.tickersDataMapShared[symbol];
-      if (ticker != null) seed[symbol] = ticker;
-    }
+    reseedPending = true;
     if (shouldLogWsDebug()) {
       futureWsLog(
-          '[FutureQuotaList] reseed tickers [${tabBean.name}] items: ${seed.length}, reason: $reason');
+          '[FutureQuotaList] reseed queued [${tabBean.name}] reason: $reason');
     }
-    if (seed.isNotEmpty) {
-      await _handleTickersDataMap(seed);
-    } else {
-      // 即便没有新数据，也进行一次全量UI刷新
-      triggerQuotaListUpdate(reason: 'reseed(emptySeed)');
-    }
+    _scheduleConsumeWsBuffer();
   }
 
   /// 处理从页面Controller传来的Map格式WebSocket数据
@@ -329,40 +338,52 @@ extension MSXAPI on MSXFutureQuotaListController {
       }
 
 
-      apiRepo.dealWsTickersDatas(data, listData).then((value) {
-        value?.let((self) {
-          if (self.isEmpty) {
-            return;
-          }
-          apiRepo
-              .sortFuturesQuotaList(value, sortType.value, false, sortDefault: false)
-              .then(
-            (value) {
-              listData.clear();
-              listData.addAll(value);
-              // 全量更新UI（横向/纵向滚动中则暂缓，结束后补发）
-              final uiUpdateStartTime = DateTime.now().millisecondsSinceEpoch;
-              final bool isHorizScrolling =
-                  pageController?.isUserHorizontalScrolling.value == true;
-              final bool isVertScrolling =
-                  isUserVerticalScrolling.value == true;
-              if (isHorizScrolling || isVertScrolling) {
-                if (shouldLogWsDebug()) {
-                  futureWsLog(
-                      '[FutureQuotaList] scrollingWorker [${tabBean.name}] 滚动中，暂缓全量UI更新');
-                }
-              } else {
-                triggerQuotaListUpdate(reason: 'WS 数据更新');
-              }
-              final uiUpdateEndTime = DateTime.now().millisecondsSinceEpoch;
-              if (shouldLogWsDebug()) {
-                futureWsLog(
-                    '[FutureQuotaList] WebSocket [TabName ${tabBean.name}] UI更新完成 - 耗时: ${uiUpdateEndTime - uiUpdateStartTime}ms');
-              }
-            },
-          );
-        });
-      });
+      // 刷新一开始就会换序号，但列表要等请求结束才写入。
+      // 合并如果发生在这两步之间，序号已经相同，还要看列表有没有被新结果替换。
+      final int refreshSeqAtStart = refreshSeq;
+      final int listVersionAtStart = listCommitVersion;
+      final int tickerVersionAtStart = tickerApplyVersion;
+      final snapshot = List<MSXFuturesQuotaListBean>.from(listData);
+
+      // 逐步 await，让 _consumeWsBuffer 的单消费者串行真正生效，
+      // 同时让内部异常被下面的 catch 捕获，而不是变成未处理的异步异常。
+      final merged = await apiRepo.dealWsTickersDatas(data, snapshot);
+      if (merged == null || merged.isEmpty) {
+        return;
+      }
+      final sorted = await apiRepo.sortFuturesQuotaList(
+          merged, sortType.value, false,
+          sortDefault: false);
+      if (isClosed ||
+          refreshSeq != refreshSeqAtStart ||
+          listCommitVersion != listVersionAtStart ||
+          tickerApplyVersion != tickerVersionAtStart) {
+        futureWsLog(
+            '[FutureQuotaList] WebSocket [TabName ${tabBean.name}] 列表已刷新或页面已关闭，丢弃过期的行情批次');
+        return;
+      }
+
+      listData.clear();
+      listData.addAll(sorted);
+      tickerApplyVersion++;
+      // 全量更新UI（横向/纵向滚动中则暂缓，结束后补发）
+      final uiUpdateStartTime = DateTime.now().millisecondsSinceEpoch;
+      final bool isHorizScrolling =
+          pageController?.isUserHorizontalScrolling.value == true;
+      final bool isVertScrolling = isUserVerticalScrolling.value == true;
+      if (isHorizScrolling || isVertScrolling) {
+        if (shouldLogWsDebug()) {
+          futureWsLog(
+              '[FutureQuotaList] scrollingWorker [${tabBean.name}] 滚动中，暂缓全量UI更新');
+        }
+      } else {
+        triggerQuotaListUpdate(reason: 'WS 数据更新');
+      }
+      final uiUpdateEndTime = DateTime.now().millisecondsSinceEpoch;
+      if (shouldLogWsDebug()) {
+        futureWsLog(
+            '[FutureQuotaList] WebSocket [TabName ${tabBean.name}] UI更新完成 - 耗时: ${uiUpdateEndTime - uiUpdateStartTime}ms');
+      }
     } catch (e, s) {
       futureError(
           '[FutureQuotaList] WebSocket [TabName ${tabBean.name}] 数据处理失败',
@@ -392,18 +413,31 @@ extension MSXAPI on MSXFutureQuotaListController {
 
     isConsumingWsBuffer = true;
     try {
-      // 取出当前所有待处理数据，清空缓存
+      // 取出当前所有待处理数据，清空缓存。补种也在这一刻读共享行情，
+      // 缓冲里已有的推送优先，避免旧快照在新价格提交后再写回去。
       final batch = Map<String, MSXTickerModel>.from(wsPendingTickersBuffer);
       wsPendingTickersBuffer.clear();
+      final bool reseed = reseedPending;
+      reseedPending = false;
+      if (reseed) {
+        for (final String symbol in watchedSymbols.value) {
+          final MSXTickerModel? ticker = shared.tickersDataMapShared[symbol];
+          if (ticker != null) {
+            batch.putIfAbsent(symbol, () => ticker);
+          }
+        }
+      }
 
       if (batch.isNotEmpty) {
         await _handleTickersDataMap(batch);
 
         // 处理完成后，检查是否有新数据进来，如果有则再处理一次
-        if (wsPendingTickersBuffer.isNotEmpty) {
+        if (wsPendingTickersBuffer.isNotEmpty || reseedPending) {
           // 递归调用处理剩余数据（但由于 _isConsumingWsBuffer 已重置，会重新进入处理流程）
           Future.microtask(() => _consumeWsBuffer());
         }
+      } else if (reseed) {
+        triggerQuotaListUpdate(reason: 'reseed(emptySeed)');
       }
     } finally {
       isConsumingWsBuffer = false;
