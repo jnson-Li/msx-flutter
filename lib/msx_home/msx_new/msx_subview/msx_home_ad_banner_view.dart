@@ -163,7 +163,8 @@ class MSXtHomeAdBannerViewState extends State<MSXHomeAdBannerView> {
     return Container(
           key: MSXHomeAdBannerView.cardKey,
           height: height,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          // 上下不再对称加 12，避免与相邻卡片间距叠大；仅保留底边 8。
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           decoration: BoxDecoration(
             color: context.cvColors().layerCard,
             borderRadius: BorderRadius.circular(16),
@@ -297,7 +298,7 @@ class MSXHomeAdBannerViewLoadingView extends StatelessWidget {
     return Container(
       height: height,
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       decoration: BoxDecoration(
         color: context.cvColors().bgFirst,
         borderRadius: BorderRadius.circular(16),
