@@ -8,7 +8,11 @@ import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 class _FakeRequest implements MSXRequest {
   ApiErrorHandler? errorHandler;
   String? path;
+  Map<String, dynamic>? bodyData;
   Map<String, dynamic>? query;
+  Map<String, dynamic>? requestHeaders;
+  dynamic Function(Response<dynamic>)? responseDecoder;
+  Response<dynamic>? rawResponse;
   dynamic result = <dynamic>[];
   Object? failure;
 
@@ -52,6 +56,34 @@ class _FakeRequest implements MSXRequest {
     query = queryParameters;
     errorHandler = apiErrorHandler;
     if (failure != null) throw failure!;
+    return result;
+  }
+
+  @override
+  Future<dynamic> postJson({
+    required String path,
+    String? routeTemplate,
+    Map<String, dynamic>? data,
+    FormData? formData,
+    CancelToken? cancelToken,
+    String? topDomain,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    ApiErrorHandler? apiErrorHandler,
+    bool showNetError = false,
+    bool isBehaviorTracker = false,
+    dynamic Function(Response<dynamic>)? responseDecoder,
+  }) async {
+    this.path = path;
+    bodyData = data;
+    query = queryParameters;
+    requestHeaders = headers;
+    errorHandler = apiErrorHandler;
+    this.responseDecoder = responseDecoder;
+    if (failure != null) throw failure!;
+    if (rawResponse != null && responseDecoder != null) {
+      return responseDecoder(rawResponse!);
+    }
     return result;
   }
 
@@ -203,5 +235,168 @@ void main() {
     expect(ok, isTrue);
     expect(request.path, '/ex/message/private/user-letter/read');
     expect(request.query, {'userLetterId': '101,102'});
+  });
+
+  group('submitActivitySignup', () {
+    test('sends POST JSON without source header and isolates error handler',
+        () async {
+      final request = _FakeRequest()
+        ..rawResponse = Response<dynamic>(
+          requestOptions: RequestOptions(
+              path: '/api/v1/help-center/article/activity-signup'),
+          statusCode: 200,
+          data: {
+            'code': 0,
+            'success': true,
+            'data': {'success': true},
+          },
+        );
+      final repository =
+          MSXNotificationsRepository.forTesting(request, isDebugMode: true);
+
+      final res = await repository.submitActivitySignup(
+        uniqueId: '7523709018646505472',
+        lang: 'cn',
+      );
+
+      expect(res.success, isTrue);
+      expect(request.path, '/api/v1/help-center/article/activity-signup');
+      expect(request.bodyData, {
+        'uniqueId': '7523709018646505472',
+        'lang': 'cn',
+      });
+      expect(request.requestHeaders, isNull);
+      for (final type in MSXJCErrorType.values) {
+        final error = MSXJCBizError(
+          requestOptions: RequestOptions(path: request.path!),
+          mc: '',
+          code: '500',
+          type: type,
+          message: 'err',
+          ma: const [],
+        );
+        expect(
+          request.errorHandler!(error),
+          type != MSXJCErrorType.unauthorized,
+          reason: 'error type: $type',
+        );
+      }
+    });
+
+    test('decodeActivitySignupResponse evaluates code and success strictly',
+        () {
+      Response<dynamic> buildResponse(int statusCode, dynamic data) =>
+          Response<dynamic>(
+            requestOptions: RequestOptions(
+                path: '/api/v1/help-center/article/activity-signup'),
+            statusCode: statusCode,
+            data: data,
+          );
+
+      expect(
+        MSXNotificationsRepository.decodeActivitySignupResponse(
+          buildResponse(200, {'code': 0}),
+        ).success,
+        isTrue,
+      );
+      expect(
+        MSXNotificationsRepository.decodeActivitySignupResponse(
+          buildResponse(200, '{"code":0,"data":{"success":true}}'),
+        ).success,
+        isTrue,
+      );
+
+      final topFalse = MSXNotificationsRepository.decodeActivitySignupResponse(
+        buildResponse(200, {
+          'code': 0,
+          'success': false,
+          'data': {'message': 'top false'},
+        }),
+      );
+      expect(topFalse.success, isFalse);
+      expect(topFalse.message, 'top false');
+
+      final dataFalse = MSXNotificationsRepository.decodeActivitySignupResponse(
+        buildResponse(200, {
+          'code': 0,
+          'data': {'success': false, 'message': '活动已结束'},
+        }),
+      );
+      expect(dataFalse.success, isFalse);
+      expect(dataFalse.message, '活动已结束');
+
+      final code200 = MSXNotificationsRepository.decodeActivitySignupResponse(
+        buildResponse(200, {
+          'code': 200,
+          'data': {'success': true, 'message': '  活动未开始  '},
+        }),
+      );
+      expect(code200.success, isFalse);
+      expect(code200.message, '活动未开始');
+
+      final blankMsg = MSXNotificationsRepository.decodeActivitySignupResponse(
+        buildResponse(200, {
+          'code': 500,
+          'data': {'message': '   '},
+        }),
+      );
+      expect(blankMsg.success, isFalse);
+      expect(blankMsg.message, isNull);
+
+      for (final unauth in [
+        buildResponse(401, {}),
+        buildResponse(302, {}),
+        buildResponse(200, {'code': 401}),
+      ]) {
+        expect(
+          () => MSXNotificationsRepository.decodeActivitySignupResponse(unauth),
+          throwsA(
+            isA<MSXJCBizError>().having(
+                (e) => e.type, 'type', MSXJCErrorType.unauthorized),
+          ),
+        );
+      }
+    });
+
+    test('captures non-401 DioException message and rethrows unauthorized',
+        () async {
+      final request = _FakeRequest()
+        ..failure = DioException(
+          requestOptions: RequestOptions(
+              path: '/api/v1/help-center/article/activity-signup'),
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(
+                path: '/api/v1/help-center/article/activity-signup'),
+            statusCode: 400,
+            data: {
+              'data': {'message': '重复报名'},
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      final repository =
+          MSXNotificationsRepository.forTesting(request, isDebugMode: false);
+
+      final res = await repository.submitActivitySignup(
+        uniqueId: '123',
+        lang: 'cn',
+      );
+      expect(res.success, isFalse);
+      expect(res.message, '重复报名');
+
+      request.failure = MSXJCBizError.unauthorized(
+        requestOptions:
+            RequestOptions(path: '/api/v1/help-center/article/activity-signup'),
+        code: '401',
+        reason: 'unauthorized',
+      );
+      await expectLater(
+        repository.submitActivitySignup(uniqueId: '123', lang: 'cn'),
+        throwsA(
+          isA<MSXJCBizError>()
+              .having((e) => e.type, 'type', MSXJCErrorType.unauthorized),
+        ),
+      );
+    });
   });
 }

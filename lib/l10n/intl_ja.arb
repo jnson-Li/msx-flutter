@@ -10681,5 +10681,7 @@
     "anti_phishing_input_hint": "4～20文字（特殊文字を除く）",
     "anti_phishing_rule_length": "4～20文字",
     "anti_phishing_rule_alphanumeric": "半角英数字 (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "変更しました"
+    "anti_phishing_update_success": "変更しました",
+    "notification_activity_signup_success": "申し込みが完了しました",
+    "notification_activity_signup_failed": "申し込みに失敗しました。しばらくしてからもう一度お試しください"
 }

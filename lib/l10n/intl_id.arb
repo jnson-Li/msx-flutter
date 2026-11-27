@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "4-20 karakter, tidak termasuk karakter khusus",
     "anti_phishing_rule_length": "4-20 karakter",
     "anti_phishing_rule_alphanumeric": "Huruf atau angka (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "Berhasil diubah"
+    "anti_phishing_update_success": "Berhasil diubah",
+    "notification_activity_signup_success": "Pendaftaran berhasil",
+    "notification_activity_signup_failed": "Pendaftaran gagal, silakan coba lagi nanti"
 }

@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "Özel karakterler hariç 4-20 karakter",
     "anti_phishing_rule_length": "4-20 karakter",
     "anti_phishing_rule_alphanumeric": "Harf veya rakam (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "Başarıyla değiştirildi"
+    "anti_phishing_update_success": "Başarıyla değiştirildi",
+    "notification_activity_signup_success": "Kayıt başarılı",
+    "notification_activity_signup_failed": "Kayıt başarısız oldu, lütfen daha sonra tekrar deneyin"
 }

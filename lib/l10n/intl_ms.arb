@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "4-20 aksara, tidak termasuk aksara khas",
     "anti_phishing_rule_length": "4-20 aksara",
     "anti_phishing_rule_alphanumeric": "Huruf atau nombor (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "Berjaya ditukar"
+    "anti_phishing_update_success": "Berjaya ditukar",
+    "notification_activity_signup_success": "Pendaftaran berjaya",
+    "notification_activity_signup_failed": "Pendaftaran gagal, sila cuba lagi nanti"
 }

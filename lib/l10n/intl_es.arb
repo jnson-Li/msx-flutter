@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "4-20 caracteres, sin caracteres especiales",
     "anti_phishing_rule_length": "4-20 caracteres",
     "anti_phishing_rule_alphanumeric": "Letras o números (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "Cambiado correctamente"
+    "anti_phishing_update_success": "Cambiado correctamente",
+    "notification_activity_signup_success": "Registro exitoso",
+    "notification_activity_signup_failed": "Error en el registro, inténtalo de nuevo más tarde"
 }

@@ -10681,5 +10681,7 @@
     "anti_phishing_input_hint": "특수 문자를 제외한 4~20자",
     "anti_phishing_rule_length": "4–20자",
     "anti_phishing_rule_alphanumeric": "영문자 또는 숫자 (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "변경되었습니다"
+    "anti_phishing_update_success": "변경되었습니다",
+    "notification_activity_signup_success": "신청 완료",
+    "notification_activity_signup_failed": "신청에 실패했습니다. 잠시 후 다시 시도해 주세요"
 }

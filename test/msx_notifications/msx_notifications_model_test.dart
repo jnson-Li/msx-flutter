@@ -72,4 +72,18 @@ void main() {
     expect(group.name, 'Xcard');
     expect(group.unreadNum, 3);
   });
+
+  test('站内信详情模型保留 64 位字符串 id 并将整型 id 安全转字符串而不被 uniqueId 覆盖', () {
+    final fromString = MSXUserLetterModel.fromMap({
+      'id': '7523709018646505472',
+      'uniqueId': 'route-unique-001',
+    });
+    expect(fromString.id, '7523709018646505472');
+
+    final fromInt = MSXUserLetterModel.fromMap({
+      'id': 9007199254740993,
+      'uniqueId': 'route-unique-002',
+    });
+    expect(fromInt.id, '9007199254740993');
+  });
 }

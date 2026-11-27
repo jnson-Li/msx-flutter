@@ -427,6 +427,7 @@ class MSXRequest {
     ApiErrorHandler? apiErrorHandler,
     bool showNetError = false,
     bool isBehaviorTracker = false,
+    dynamic Function(Response<dynamic>)? responseDecoder,
   }) async {
     if (showNetError) {
       checkNetWork();
@@ -443,7 +444,10 @@ class MSXRequest {
               extra: extra, headers: headers, contentType: "application/json"),
             queryParameters: queryParameters,
             cancelToken: cancelToken),
-        (response) => Pair(response, MSXDioWrapper.responseWrapper(response)),
+        (response) => Pair(
+          response,
+          (responseDecoder ?? MSXDioWrapper.responseWrapper)(response),
+        ),
       );
       final response = tracedResponse.first;
       final dataJSON = tracedResponse.second;

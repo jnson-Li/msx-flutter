@@ -10681,5 +10681,7 @@
     "anti_phishing_input_hint": "4-20個字元，不包括特殊字元",
     "anti_phishing_rule_length": "4-20 個字元",
     "anti_phishing_rule_alphanumeric": "英文或數字 (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "更改成功"
+    "anti_phishing_update_success": "更改成功",
+    "notification_activity_signup_success": "報名成功",
+    "notification_activity_signup_failed": "報名失敗，請稍後重試"
 }

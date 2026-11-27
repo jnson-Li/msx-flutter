@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:dartx/dartx.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
@@ -88,6 +92,112 @@ class MSXNotificationsRepository {
         path: '/ex/message/private/user-letter/click/report',
         queryParameters: {'groupCode': groupCode});
     return result is bool ? result : null;
+  }
+
+  static Map<dynamic, dynamic>? _decodeJsonMap(dynamic raw) {
+    if (raw is Map) return raw;
+    if (raw is String) {
+      try {
+        final decoded = jsonDecode(raw);
+        return decoded is Map ? decoded : null;
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  static String? _extractDataMessageFromMap(Map<dynamic, dynamic>? body) {
+    final data = body?['data'];
+    if (data is! Map) return null;
+    final message = data['message'];
+    if (message is! String) return null;
+    final trimmed = message.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  static String? _extractDataMessage(dynamic raw) =>
+      _extractDataMessageFromMap(_decodeJsonMap(raw));
+
+  /// 解析站内信活动报名响应；仅 `code == 0` 且 `success` 与 `data.success` 均不为 `false` 时视为成功。
+  static MSXActivitySignupResult decodeActivitySignupResponse(
+    Response<dynamic> response,
+  ) {
+    if (response.statusCode == 401 || response.statusCode == 302) {
+      throw MSXJCBizError.unauthorized(
+        requestOptions: response.requestOptions,
+        code: response.statusCode.toString(),
+        responseBody: response.data,
+        reason: 'unauthorized',
+      );
+    }
+    if (response.statusCode != 200) {
+      throw MSXJCBizError.other(
+        requestOptions: response.requestOptions,
+        code: response.statusCode?.toString() ?? 'unknown',
+        response: response,
+        responseBody: response.data,
+        reason: 'activity signup failed',
+      );
+    }
+    final body = _decodeJsonMap(response.data);
+    if (body == null) {
+      return const MSXActivitySignupResult(success: false);
+    }
+    if (body['code'] == 401 || body['code'] == '401') {
+      throw MSXJCBizError.unauthorized(
+        requestOptions: response.requestOptions,
+        code: '401',
+        responseBody: response.data,
+        reason: 'unauthorized',
+      );
+    }
+    final data = body['data'];
+    final message = _extractDataMessageFromMap(body);
+    final isSuccess = body['code'] == 0 &&
+        body['success'] != false &&
+        !(data is Map && data['success'] == false);
+    if (isSuccess) {
+      return const MSXActivitySignupResult(success: true);
+    }
+    return MSXActivitySignupResult(success: false, message: message);
+  }
+
+  /// 站内信活动报名；默认不传 `source` 请求头，复用登录态与 `lang`/`my-stonks-lang`。
+  Future<MSXActivitySignupResult> submitActivitySignup({
+    required String uniqueId,
+    required String lang,
+  }) async {
+    try {
+      final result = await _request().postJson(
+        path: '/api/v1/help-center/article/activity-signup',
+        data: {
+          'uniqueId': uniqueId,
+          'lang': lang,
+        },
+        responseDecoder: decodeActivitySignupResponse,
+        // 业务失败由站内信详情页统一按 data.message / 兜底文案提示，401 仍交统一鉴权处理。
+        apiErrorHandler: (error) => error.type != MSXJCErrorType.unauthorized,
+      );
+      if (result is MSXActivitySignupResult) {
+        return result;
+      }
+      return const MSXActivitySignupResult(success: false);
+    } on MSXJCBizError catch (error) {
+      if (error.type == MSXJCErrorType.unauthorized) rethrow;
+      return MSXActivitySignupResult(
+        success: false,
+        message: _extractDataMessage(error.responseBody),
+      );
+    } on DioException catch (error) {
+      return MSXActivitySignupResult(
+        success: false,
+        message: _extractDataMessage(error.response?.data),
+      );
+    } catch (error) {
+      logger.w('Notification activity signup failed: ${error.runtimeType}');
+      return const MSXActivitySignupResult(success: false);
+    }
   }
 
   /// 设置已读（接口支持单个或英文逗号分隔的多个 userLetterId；不传表示全部已读）

@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "4-20 ตัวอักษร ไม่รวมอักขระพิเศษ",
     "anti_phishing_rule_length": "4-20 ตัวอักษร",
     "anti_phishing_rule_alphanumeric": "ตัวอักษรภาษาอังกฤษหรือตัวเลข (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "เปลี่ยนสำเร็จแล้ว"
+    "anti_phishing_update_success": "เปลี่ยนสำเร็จแล้ว",
+    "notification_activity_signup_success": "ลงทะเบียนสำเร็จ",
+    "notification_activity_signup_failed": "ลงทะเบียนไม่สำเร็จ กรุณาลองใหม่อีกครั้งในภายหลัง"
 }

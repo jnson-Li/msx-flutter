@@ -115,7 +115,7 @@ class MSXUserLetterModel {
   });
 
   MSXUserLetterModel.fromMap(Map<String, dynamic> data) {
-    id = data['id'];
+    id = data['id']?.toString();
     title = data['title'];
     subtitle = data['subtitle']?.toString();
     content = data['content'];
@@ -130,4 +130,15 @@ class MSXUserLetterModel {
     typeCode = data['typeCode']?.toString();
     groupCode = data['groupCode']?.toString();
   }
+}
+
+/// 站内信活动报名响应结果。
+class MSXActivitySignupResult {
+  const MSXActivitySignupResult({
+    required this.success,
+    this.message,
+  });
+
+  final bool success;
+  final String? message;
 }

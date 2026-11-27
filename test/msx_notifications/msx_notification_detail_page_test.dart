@@ -179,7 +179,7 @@ void main() {
     expect(find.text('查看更多'), findsOneWidget);
   });
 
-  testWidgets('详情页有 appClickUrl 时展示主题色查看更多，点击后上报并跳转', (tester) async {
+  testWidgets('详情页有 appClickUrl 时展示 #95CD21 下划线查看更多，点击后上报并跳转', (tester) async {
     final repository = _DetailRepository()
       ..detailAppClickUrl = 'msxpro://app.com/ipo'
       ..groupCode = 'grp-002';
@@ -206,7 +206,20 @@ void main() {
     final seeMoreFinder = find.text('查看更多');
     expect(seeMoreFinder, findsOneWidget);
     final textWidget = tester.widget<Text>(seeMoreFinder);
-    expect(textWidget.style?.color, MSXAppThemeData.light().colors.main);
+    expect(textWidget.style?.color, const Color(0xFF95CD21));
+    final underlineContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('notification-detail-see-more-underline')),
+    );
+    expect(underlineContainer.padding, const EdgeInsets.only(bottom: 1));
+    expect(
+      (underlineContainer.decoration as BoxDecoration).border,
+      const Border(
+        bottom: BorderSide(
+          color: Color(0xFF95CD21),
+          width: 0.5,
+        ),
+      ),
+    );
 
     await tester.tap(seeMoreFinder);
     await tester.pumpAndSettle();
@@ -421,6 +434,15 @@ void main() {
 
     final linkFinder = find.textContaining('加入社群', findRichText: true);
     expect(linkFinder, findsOneWidget);
+    final richText = tester.widget<RichText>(linkFinder);
+    final linkColors = <Color?>[];
+    richText.text.visitChildren((span) {
+      if (span is TextSpan && span.text?.contains('加入社群') == true) {
+        linkColors.add(span.style?.color);
+      }
+      return true;
+    });
+    expect(linkColors, contains(const Color(0xFF95CD21)));
     await tester.tapAt(tester.getTopLeft(linkFinder) + const Offset(8, 8));
     await tester.pumpAndSettle();
 
@@ -536,5 +558,35 @@ void main() {
 
     expect(repository.reportedGroupCode, 'grp-web');
     expect(jumpedUri, 'https://msx.com/event');
+  });
+
+  testWidgets('正文文字颜色在 light 为 #0D0E0F，dark 为 #F2F4F6', (tester) async {
+    for (final entry in <MapEntry<MSXAppThemeData, Color>>[
+      MapEntry(MSXAppThemeData.light(), const Color(0xFF0D0E0F)),
+      MapEntry(MSXAppThemeData.dark(), const Color(0xFFF2F4F6)),
+    ]) {
+      final repository = _DetailRepository()
+        ..detailContent = '<p>主题正文颜色验证</p>';
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: entry.key,
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            home: MSXNotificationDetailPage(
+              letterId: 'letter-theme-color',
+              pageTitle: 'Notice',
+              repository: repository,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final htmlWidget = tester.widget<HtmlWidget>(find.byType(HtmlWidget));
+      expect(htmlWidget.textStyle?.color, entry.value);
+    }
   });
 }

@@ -10695,5 +10695,7 @@
     "anti_phishing_input_hint": "4-20 ký tự, không bao gồm ký tự đặc biệt",
     "anti_phishing_rule_length": "4-20 ký tự",
     "anti_phishing_rule_alphanumeric": "Chữ cái hoặc số (A–Z, a–z, 0–9)",
-    "anti_phishing_update_success": "Thay đổi thành công"
+    "anti_phishing_update_success": "Thay đổi thành công",
+    "notification_activity_signup_success": "Đăng ký thành công",
+    "notification_activity_signup_failed": "Đăng ký thất bại, vui lòng thử lại sau"
 }

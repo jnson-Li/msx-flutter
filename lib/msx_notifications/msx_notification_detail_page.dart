@@ -3,7 +3,10 @@ import 'package:msx/msx_apis/msx_notifications/msx_notifications_repository.dart
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
+import 'package:msx/msx_common/msx_lang_utils.dart';
+import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
 import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
@@ -19,6 +22,11 @@ class MSXNotificationDetailPage extends StatefulWidget {
     this.repository,
     this.onJumpUri,
     this.imageBuilder,
+    this.isLoggedIn,
+    this.onNeedLogin,
+    this.onShowSuccessToast,
+    this.onShowErrorToast,
+    this.resolveApiLang,
   });
 
   final String letterId;
@@ -28,6 +36,19 @@ class MSXNotificationDetailPage extends StatefulWidget {
   final void Function(BuildContext context, String uri)? onJumpUri;
   @visibleForTesting
   final Widget Function(BuildContext context, String imageUrl)? imageBuilder;
+  @visibleForTesting
+  final bool Function()? isLoggedIn;
+  @visibleForTesting
+  final VoidCallback? onNeedLogin;
+  @visibleForTesting
+  final void Function(String message)? onShowSuccessToast;
+  @visibleForTesting
+  final void Function(String message)? onShowErrorToast;
+  @visibleForTesting
+  final String Function(BuildContext context)? resolveApiLang;
+
+  /// 仅当正文链接原始 href 严格等于 `sign-up` 或 `/sign-up` 时触发站内信活动报名。
+  static bool isSignupHref(String? raw) => raw == 'sign-up' || raw == '/sign-up';
 
   /// 仅允许合法的 `msxpro://app.com/...` 与 `http(s)://...` 链接，其余格式视为无效。
   static String? resolveValidClickUrl(String? raw) {
@@ -55,6 +76,7 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
   late final _repository = widget.repository ?? MSXNotificationsRepository();
   MSXUserLetterModel? _detail;
   bool _loading = false;
+  bool _submittingSignup = false;
 
   @override
   void initState() {
@@ -122,6 +144,73 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
     }
   }
 
+  String _defaultResolveApiLang(BuildContext context) {
+    final appLang = MSXAppInfoManager().appInfo?.lang?.trim() ?? '';
+    if (appLang.isNotEmpty) {
+      return MSXLanguageUtils.getHttpApiLanguageCode(appLang);
+    }
+    final locale = Localizations.maybeLocaleOf(context);
+    if (locale != null && locale.languageCode.isNotEmpty) {
+      final country = locale.countryCode;
+      final code = (country != null && country.isNotEmpty)
+          ? '${locale.languageCode}_$country'
+          : locale.languageCode;
+      return MSXLanguageUtils.getHttpApiLanguageCode(code);
+    }
+    return 'en';
+  }
+
+  void _showSuccessToast(String message) =>
+      (widget.onShowSuccessToast ?? XCMToast.success)(message);
+
+  void _showErrorToast(String message) =>
+      (widget.onShowErrorToast ?? XCMToast.error)(message);
+
+  Future<void> _handleActivitySignup() async {
+    if (_submittingSignup) return;
+    final loggedIn = (widget.isLoggedIn ?? () => MSXUserInfoManager().isLogin())();
+    if (!loggedIn) {
+      (widget.onNeedLogin ?? pushToLogin)();
+      return;
+    }
+    final detailId = _detail?.id?.trim() ?? '';
+    if (detailId.isEmpty) {
+      _showErrorToast(context.l10n().notification_activity_signup_failed);
+      return;
+    }
+    final lang = (widget.resolveApiLang ?? _defaultResolveApiLang)(context);
+    _submittingSignup = true;
+    try {
+      final result = await _repository.submitActivitySignup(
+        uniqueId: detailId,
+        lang: lang,
+      );
+      if (!mounted) return;
+      if (result.success) {
+        _showSuccessToast(context.l10n().notification_activity_signup_success);
+      } else {
+        final message = result.message?.trim() ?? '';
+        _showErrorToast(
+          message.isNotEmpty
+              ? message
+              : context.l10n().notification_activity_signup_failed,
+        );
+      }
+    } on MSXJCBizError catch (error) {
+      if (error.type == MSXJCErrorType.unauthorized) return;
+      if (mounted) {
+        _showErrorToast(context.l10n().notification_activity_signup_failed);
+      }
+    } catch (error) {
+      logger.w('Notification activity signup failed: ${error.runtimeType}');
+      if (mounted) {
+        _showErrorToast(context.l10n().notification_activity_signup_failed);
+      }
+    } finally {
+      _submittingSignup = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = _detail;
@@ -130,7 +219,6 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
     final appClickUrl =
         MSXNotificationDetailPage.resolveValidClickUrl(detail?.appClickUrl) ??
             '';
-    final linkHex = _colorToHex(colors.main);
     final headerBgHex = _colorToHex(colors.bgSecond);
     final borderHex = _colorToHex(colors.borderSubtle);
     return Scaffold(
@@ -179,11 +267,15 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                       HtmlWidget(
                         content,
                         textStyle: TextStyle(
-                          color: colors.textSecond,
+                          color: colors.textFirst,
                           fontSize: 14,
                           height: 1.6,
                         ),
                         onTapUrl: (url) {
+                          if (MSXNotificationDetailPage.isSignupHref(url)) {
+                            _handleActivitySignup();
+                            return true;
+                          }
                           if (url.isNotEmpty) _reportClickAndJump(url);
                           return true;
                         },
@@ -195,8 +287,8 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                                 'padding': '0',
                               };
                             case 'a':
-                              return {
-                                'color': linkHex,
+                              return const {
+                                'color': '#95cd21',
                                 'text-decoration': 'none',
                               };
                             case 'table':
@@ -255,9 +347,22 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                         onTap: () => _reportClickAndJump(appClickUrl),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            context.l10n().see_more,
-                            style: colors.main.s14W500,
+                          child: Container(
+                            key: const ValueKey(
+                                'notification-detail-see-more-underline'),
+                            padding: const EdgeInsets.only(bottom: 1),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: Color(0xFF95CD21),
+                                  width: 0.5,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              context.l10n().see_more,
+                              style: const Color(0xFF95CD21).s14W500,
+                            ),
                           ),
                         ),
                       ),
