@@ -494,7 +494,7 @@ class _ResolvedNoticeFields {
 ///   12px、常规字重（`FontWeight.w400`），Light 模式 `#000000`，Dark 模式 `#FFFFFF`
 /// - 左侧图标：16x16 橙黄实心感叹号 `#FDB022`
 /// - 点击横幅主体：触发 [onTap] 或默认弹出底部 [MSXKlineStockNoticeModal] 展示完整通知内容
-/// - 右侧关闭按钮：16x16 关闭叉号，点击后触发 [onClose] 隐藏横幅（不弹出详情弹框）
+/// - 右侧关闭区：覆盖横幅整行高度，点击后触发 [onClose] 隐藏横幅
 class MSXKlineStockNoticeBanner extends StatelessWidget {
   const MSXKlineStockNoticeBanner({
     super.key,
@@ -607,59 +607,80 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
         isDark ? darkBackgroundColor : lightBackgroundColor;
     final Color foregroundColor = isDark ? darkTextColor : lightTextColor;
 
-    // 休市提醒横幅容器：全宽圆角背景条，内部按左警告图标、中完整标题、右关闭按钮三列排布
-    final bannerChild = GestureDetector(
-      key: const ValueKey('msx_kline_stock_notice_tap_area'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _handleBannerTap(context),
-      child: Container(
-        key: const ValueKey('msx_kline_stock_notice_banner'),
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              key: const ValueKey('msx_kline_stock_notice_warning_icon'),
-              height: 18,
-              child: Center(
-                child: SvgPicture.asset(
-                  ImagesIconAsset.assetSvgCircleFilledWarning,
-                  width: 16,
-                  height: 16,
-                  colorFilter: const ColorFilter.mode(
-                    warningIconColor,
-                    BlendMode.srcIn,
-                  ),
+    const closeWidth = 44.0;
+    const verticalPadding = 12.0;
+    final bannerChild = Container(
+      key: const ValueKey('msx_kline_stock_notice_banner'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: closeWidth),
+            child: GestureDetector(
+              key: const ValueKey('msx_kline_stock_notice_tap_area'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _handleBannerTap(context),
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: 14,
+                  top: verticalPadding,
+                  bottom: verticalPadding,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      key: const ValueKey('msx_kline_stock_notice_warning_icon'),
+                      height: 18,
+                      child: Center(
+                        child: SvgPicture.asset(
+                          ImagesIconAsset.assetSvgCircleFilledWarning,
+                          width: 16,
+                          height: 16,
+                          colorFilter: const ColorFilter.mode(
+                            warningIconColor,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        displayTitle,
+                        key: const ValueKey('msx_kline_stock_notice_text'),
+                        softWrap: true,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          height: 18 / 12,
+                          color: foregroundColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                displayTitle,
-                key: const ValueKey('msx_kline_stock_notice_text'),
-                softWrap: true,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  height: 18 / 12,
-                  color: foregroundColor,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
+          ),
+          // 右侧留白和换行后的下方区域都归关闭区，标题区域单独处理详情点击。
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: closeWidth,
+            child: GestureDetector(
               key: const ValueKey('msx_kline_stock_notice_close_button'),
               behavior: HitTestBehavior.opaque,
               onTap: _handleCloseTap,
-              child: SizedBox(
-                height: 18,
-                child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: verticalPadding + 1),
                   child: SvgPicture.asset(
                     ImagesIconAsset.assetSvgClose,
                     width: 16,
@@ -672,8 +693,8 @@ class MSXKlineStockNoticeBanner extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     if (notice == null) {

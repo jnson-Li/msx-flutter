@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_k_line/msx_widget/msx_kline_stock_notice_banner.dart';
 
@@ -67,13 +68,12 @@ void main() {
             find.byKey(const ValueKey('msx_kline_stock_notice_warning_icon')),
           )
           .dy;
-      final closeTopY = tester
-          .getTopLeft(
-            find.byKey(const ValueKey('msx_kline_stock_notice_close_button')),
-          )
-          .dy;
       expect(warningTopY, bannerTopY);
-      expect(closeTopY, bannerTopY);
+      final closeIcon = find.descendant(
+        of: find.byKey(const ValueKey('msx_kline_stock_notice_close_button')),
+        matching: find.byType(SvgPicture),
+      );
+      expect(tester.getCenter(closeIcon).dy, bannerTopY + 9);
       expect(
         tester
             .getSize(
