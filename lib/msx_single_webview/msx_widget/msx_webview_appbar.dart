@@ -4,17 +4,14 @@ import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_single_webview/msx_controller/msx_webview_controller.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_navigation_safe_area.dart';
-import 'package:msx/msx_single_webview/msx_widget/msx_webview_scaffold.dart';
 
 class MSXWebViewAppBar extends AppBar {
   final VoidCallback? onClose;
-  final bool expandedPreIpoNavigation;
 
   // 外层预留高度必须与真实公共导航一致，避免正文覆盖返回按钮底部点击区。
   MSXWebViewAppBar({
     Key? key,
     this.onClose,
-    this.expandedPreIpoNavigation = false,
   }) : super(key: key);
 
   @override
@@ -39,16 +36,10 @@ class MSX_DAppAppBarState extends State<MSXWebViewAppBar> {
 
   @override
   Widget build(BuildContext context) {
-    // 展开/折叠只改变展示，不覆盖 H5 原本的导航声明。
+    // 窗口尺寸变化时刷新公共导航栏的圆角与返回按钮布局。
     MediaQuery.sizeOf(context);
     return Obx(() {
-      final showExpandedNavigation = widget.expandedPreIpoNavigation &&
-          shouldShowExpandedPreIpoNavigation(
-            webViewController.currentVisibleUri.value ??
-                webViewController.currentProcessUri.value ?? webViewController.sourceUrl,
-            fullScreen: webViewController.needFullScreen.value,
-          );
-      if (webViewController.needHideNav.value && !showExpandedNavigation) {
+      if (webViewController.needHideNav.value) {
         return const SizedBox();
       }
 
@@ -82,27 +73,13 @@ class MSX_DAppAppBarState extends State<MSXWebViewAppBar> {
             },
             // 展示配置标题或 H5 document.title，页面加载完成后由 controller 刷新
             title: webViewController.currentTitle.value,
-            actions: webViewController.isBackToFinish.value
-                ? [Container()]
-                : _buildActions(),
+            actions: [
+              if (!webViewController.isBackToFinish.value &&
+                  webViewController.isEnableShare.value)
+                _buildShare(),
+            ],
           ));
     });
-  }
-
-  List<Widget> _buildActions() {
-    if (!webViewController.canBack.value) {
-      if (webViewController.isEnableShare.value) {
-        return [_buildClose(), _buildShare()];
-      } else {
-        return [_buildClose()];
-      }
-    } else {
-      if (webViewController.isEnableShare.value) {
-        return [_buildShare()];
-      } else {
-        return [];
-      }
-    }
   }
 
   Widget _buildShare() {
@@ -125,10 +102,6 @@ class MSX_DAppAppBarState extends State<MSXWebViewAppBar> {
         ),
       ),
     );
-  }
-
-  Widget _buildClose() {
-    return MSXWebViewCloseButton(onPressed: () => context.popHybrid());
   }
 }
 

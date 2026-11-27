@@ -148,7 +148,6 @@ class MSX_DappPageState
   PreferredSizeWidget? buildAppBar(BuildContext context) {
     return MSXWebViewAppBar(
       onClose: _onClose,
-      expandedPreIpoNavigation: true,
     );
   }
 
@@ -159,8 +158,6 @@ class MSX_DappPageState
     }
     // 导航栏状态变化时同步更新 Scaffold，确保隐藏原生栏后系统顶部安全区仍有效。
     return Obx(() => MSXWebViewScaffold(
-          pageUrl: controller.currentVisibleUri.value ??
-              controller.currentProcessUri.value ?? widget.initRequest.url,
           hideNavigationBar: controller.needHideNav.value,
           fullScreen: controller.needFullScreen.value,
           horizontalSafeArea: controller.safeArea.value,
