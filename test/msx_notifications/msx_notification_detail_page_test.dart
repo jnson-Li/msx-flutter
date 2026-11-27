@@ -427,4 +427,114 @@ void main() {
     expect(repository.reportedGroupCode, 'grp-link');
     expect(jumpedUri, 'https://t.me/MSXOfficial');
   });
+
+  test('resolveValidClickUrl 仅放行合法 msxpro://app.com/... 与 http(s)://... 链接', () {
+    expect(
+      MSXNotificationDetailPage.resolveValidClickUrl('msxpro://app.com/ipo'),
+      'msxpro://app.com/ipo',
+    );
+    expect(
+      MSXNotificationDetailPage.resolveValidClickUrl(
+          '  msxpro://app.com/spot/trade?symbol=BTC_USDT  '),
+      'msxpro://app.com/spot/trade?symbol=BTC_USDT',
+    );
+    expect(
+      MSXNotificationDetailPage.resolveValidClickUrl(
+          'https://msx.com/activity?id=1'),
+      'https://msx.com/activity?id=1',
+    );
+    expect(
+      MSXNotificationDetailPage.resolveValidClickUrl('http://msx.com/page'),
+      'http://msx.com/page',
+    );
+
+    for (final invalid in <String?>[
+      null,
+      '',
+      '   ',
+      'www.msx.com',
+      '/spot/trade',
+      'abc',
+      'msxpro://app.com',
+      'msxpro://app.com/',
+      'jcappinternal://jcapp.com/ipo',
+      'msx://app.com/ipo',
+      'msxpro://wrong.com/ipo',
+      'javascript:alert(1)',
+      'https://',
+      'http://:abc',
+      'https://msx.com/has space',
+    ]) {
+      expect(
+        MSXNotificationDetailPage.resolveValidClickUrl(invalid),
+        isNull,
+        reason: 'Expected null for $invalid',
+      );
+    }
+  });
+
+  testWidgets('appClickUrl 格式非法时不展示查看更多', (tester) async {
+    for (final invalidUrl in const [
+      '   ',
+      'www.msx.com',
+      'msxpro://app.com',
+      'jcappinternal://jcapp.com/ipo',
+      'http://:abc',
+    ]) {
+      final repository = _DetailRepository()..detailAppClickUrl = invalidUrl;
+
+      await tester.pumpWidget(
+        MSXAppTheme(
+          theme: MSXAppThemeData.light(),
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: Lt.localizationsDelegates,
+            supportedLocales: Lt.supportedLocales,
+            home: MSXNotificationDetailPage(
+              letterId: 'letter-invalid-url',
+              pageTitle: 'Notice',
+              repository: repository,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('查看更多'), findsNothing,
+          reason: 'Should hide see_more for $invalidUrl');
+    }
+  });
+
+  testWidgets('appClickUrl 为合法 https 链接时展示查看更多并正常上报跳转', (tester) async {
+    final repository = _DetailRepository()
+      ..detailAppClickUrl = ' https://msx.com/event '
+      ..groupCode = 'grp-web';
+    String? jumpedUri;
+
+    await tester.pumpWidget(
+      MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: MSXNotificationDetailPage(
+            letterId: 'letter-valid-web',
+            pageTitle: 'Event',
+            repository: repository,
+            onJumpUri: (_, uri) => jumpedUri = uri,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final seeMoreFinder = find.text('查看更多');
+    expect(seeMoreFinder, findsOneWidget);
+    await tester.tap(seeMoreFinder);
+    await tester.pumpAndSettle();
+
+    expect(repository.reportedGroupCode, 'grp-web');
+    expect(jumpedUri, 'https://msx.com/event');
+  });
 }

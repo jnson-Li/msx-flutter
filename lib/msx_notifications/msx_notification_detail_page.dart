@@ -5,6 +5,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_dateformat.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_notifications/msx_model/msx_notifications_model.dart';
+import 'package:msx/msx_router/msx_route_scheme.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_image.dart';
 
@@ -27,6 +28,23 @@ class MSXNotificationDetailPage extends StatefulWidget {
   final void Function(BuildContext context, String uri)? onJumpUri;
   @visibleForTesting
   final Widget Function(BuildContext context, String imageUrl)? imageBuilder;
+
+  /// 仅允许合法的 `msxpro://app.com/...` 与 `http(s)://...` 链接，其余格式视为无效。
+  static String? resolveValidClickUrl(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.isEmpty || RegExp(r'\s').hasMatch(trimmed)) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.host.isEmpty) return null;
+    if (MSXRouteScheme.isInternalUri(uri) &&
+        trimmed.startsWith('${MSXRouteScheme.baseUri}/') &&
+        uri.path.length > 1) {
+      return trimmed;
+    }
+    if (uri.scheme == 'http' || uri.scheme == 'https') {
+      return trimmed;
+    }
+    return null;
+  }
 
   @override
   State<MSXNotificationDetailPage> createState() =>
@@ -86,6 +104,8 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
   }
 
   void _reportClickAndJump(String url) {
+    final validUrl = MSXNotificationDetailPage.resolveValidClickUrl(url);
+    if (validUrl == null) return;
     final groupCode = _detail?.groupCode;
     if (groupCode != null && groupCode.isNotEmpty) {
       _repository
@@ -96,9 +116,9 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
       });
     }
     if (widget.onJumpUri != null) {
-      widget.onJumpUri!(context, url);
+      widget.onJumpUri!(context, validUrl);
     } else {
-      pushTo(context, uri: url);
+      pushTo(context, uri: validUrl);
     }
   }
 
@@ -107,7 +127,9 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
     final detail = _detail;
     final colors = context.cvColors();
     final content = _formatHtml(detail?.content ?? '');
-    final appClickUrl = detail?.appClickUrl ?? '';
+    final appClickUrl =
+        MSXNotificationDetailPage.resolveValidClickUrl(detail?.appClickUrl) ??
+            '';
     final linkHex = _colorToHex(colors.main);
     final headerBgHex = _colorToHex(colors.bgSecond);
     final borderHex = _colorToHex(colors.borderSubtle);
