@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_futures_trade_announcements.dart';
 import 'package:msx/msx_widgets/msx_duo_layout.dart';
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_balance_diagnostics.dart';
@@ -488,6 +489,7 @@ class MSX_JCHomeFuturesPageListState
   }
 
   var _acivityList = <MSXNotificationPopularActivityModel>[];
+  bool _announcementEntryPrepared = false;
   List<MSXHomeBannerModel> bannerList = [];
 
   //
@@ -671,6 +673,8 @@ class MSX_JCHomeFuturesPageListState
     _miniKlineLayout.applySavedPosition(MSXTradeKlinePreference.instance.value);
     _miniKlinePreference = MSXTradeKlinePreference.instance;
     _miniKlinePreference!.addListener(_onMiniKlinePreferenceChanged);
+    _acivityList = MSXFuturesTradeAnnouncements.instance.snapshot();
+    unawaited(MSXFuturesTradeAnnouncements.instance.prefetch());
     _initData();
     _accountRequestGuard.updateIdentity(_currentAccountIdentity());
     _initAddListeners();
@@ -1008,16 +1012,14 @@ class MSX_JCHomeFuturesPageListState
     }, fireImmediately: false);
   }
 
-  /// 获取热门活动
-  void _getPopularActivitys() {
-    MSXNotificationPopularActivityUtils()
-        .getPopularActivity(pushPage: 2)
-        .then((value) {
-      if (value.isNotEmpty) {
-        _acivityList = value;
-        setState(() {});
-      }
-    }).onError((error, stackTrace) {});
+  /// 在切换入口同步应用已取得的公告，当前访问不接收网络回调造成的插入。
+  void prepareAnnouncementsForEntry() {
+    if (!mounted || _announcementEntryPrepared) return;
+    _announcementEntryPrepared = true;
+    setState(() {
+      _acivityList = MSXFuturesTradeAnnouncements.instance.snapshot();
+    });
+    unawaited(MSXFuturesTradeAnnouncements.instance.prefetch());
   }
 
   int _bannerRequestSeq = 0;
@@ -1077,6 +1079,7 @@ class MSX_JCHomeFuturesPageListState
       });
     } else if (event == LifecycleEvent.invisible) {
       _refreshCouponsOnReturn = true;
+      _announcementEntryPrepared = false;
       if (_symbol.isEmpty) return;
       _trackStayTime();
       // 生命周期可能在 dispose 期间分发。仍需用全局 Provider 读取持仓以停止订阅。
@@ -1121,7 +1124,7 @@ class MSX_JCHomeFuturesPageListState
         'contract_type': 'USDT本位',
       });
       _validOpenFutures();
-      _getPopularActivitys();
+      _announcementEntryPrepared = true;
       _fetchUserBalance();
       _fetchLatestTrades();
       if (widget.coinType == MSXKlineMarketType.rwaFutures) _fetchTicker();
@@ -3814,9 +3817,6 @@ class MSX_JCHomeFuturesPageListState
     );
   }
 
-  /// 面板高度
-  double _panelHeight = 375;
-
   /// 左边下单的区域
   Widget _orderLeftWidget({
     required double tradeFormStackWidth,
@@ -3835,15 +3835,20 @@ class MSX_JCHomeFuturesPageListState
     }
     return SizedBox(
       width: tradeFormStackWidth,
-      child: PreferredSize(
-        preferredSize: Size.fromHeight(_panelHeight),
+      child: MSXFuturesOrderFormGate(
+        controller: _feeDeductionController,
+        placeholder: ExcludeSemantics(
+          child: IgnorePointer(
+            child: MSXFuturesUnavailableForm(
+              key: const ValueKey('futures_fee_overview_loading'),
+              height: 480,
+              isRwa: widget.coinType == MSXKlineMarketType.rwaFutures,
+              alignLeft: orderLayoutType == MSXJCOrderLayoutType.left,
+            ),
+          ),
+        ),
         child: MSXJCFuturesTradeFormStackWidget(
           feeDeductionController: _feeDeductionController,
-          onRealHeightChange: (height) {
-            setState(() {
-              _panelHeight = height;
-            });
-          },
           width: tradeFormStackWidth,
           coinType: widget.coinType,
           isShowForbid: _isShowForbid,
@@ -3940,7 +3945,6 @@ class MSX_JCHomeFuturesPageListState
       // 是否显示开盘倒计时
       return SizedBox(
         width: tradeFormBookWidth,
-        height: _panelHeight,
         child: MSXJCFuturesOpenSoonWidget(
           symbol: _symbol,
           width: tradeFormBookWidth,
@@ -3957,30 +3961,25 @@ class MSX_JCHomeFuturesPageListState
       // 是否显示交割结算中
       return SizedBox(
         width: tradeFormBookWidth,
-        height: _panelHeight,
         child: const MSXJCFuturesSettlementView(),
       );
     } else {
-      return SizedBox(
-          width: tradeFormBookWidth,
-          height: _panelHeight,
-          child: MSXJCFuturesTradeBookStackWidget(
-            width: tradeFormBookWidth,
-            tradeFormHeight: _panelHeight,
-            coinType: widget.coinType,
-            isShowForbid: _isShowForbid,
-            isShowValidCoupons: _isShowValidCoupons &&
-                widget.coinType != MSXKlineMarketType.rwaFutures,
-            orderLayoutType: orderLayoutType,
-            fetchSettleTimeCallBack: () async {
-              // 普通、模拟与 RWA 合约共用到点立即刷新规则；API 和 Provider 仍按当前市场隔离。
-              // 请求中切币或页面销毁时丢弃旧响应，交割日期不触发资金费率刷新。
-              if (usesFuturesFundingCountdown(widget.coinType,
-                  isDelivery: _symbolM?.isDelivery == true)) {
-                return _refreshFundRate();
-              }
-            },
-          ));
+      return MSXJCFuturesTradeBookStackWidget(
+        width: tradeFormBookWidth,
+        coinType: widget.coinType,
+        isShowForbid: _isShowForbid,
+        isShowValidCoupons: _isShowValidCoupons &&
+            widget.coinType != MSXKlineMarketType.rwaFutures,
+        orderLayoutType: orderLayoutType,
+        fetchSettleTimeCallBack: () async {
+          // 普通、模拟与 RWA 合约共用到点立即刷新规则；API 和 Provider 仍按当前市场隔离。
+          // 请求中切币或页面销毁时丢弃旧响应，交割日期不触发资金费率刷新。
+          if (usesFuturesFundingCountdown(widget.coinType,
+              isDelivery: _symbolM?.isDelivery == true)) {
+            return _refreshFundRate();
+          }
+        },
+      );
     }
   }
 

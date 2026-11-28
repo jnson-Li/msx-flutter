@@ -38,6 +38,7 @@ class MSXFuturesOrderLayout extends StatelessWidget {
             formFlex: 35,
             bookFlex: 22,
             gap: 16,
+            matchBookToFormHeight: true,
             formBuilder: (width) => formBuilder(width, layout),
             bookBuilder: (width) => bookBuilder(width, layout),
           );

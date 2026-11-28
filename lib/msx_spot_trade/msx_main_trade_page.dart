@@ -106,6 +106,7 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
     // 刷新选中的 RWA 余额并重试当前市场开户，不依赖嵌套子页面是否收到 visible/active。
     _appTabSubscription = eventBus.on<MSXAppTabSelectEvent>().listen((event) {
       if (event.type == 'trade') {
+        _prepareSelectedFuturesAnnouncements(jcTabControl.index);
         _refreshSelectedRwaBalance();
         _scheduleSelectedAccountValidation();
         if (_stockNotice == null || _isCurrentStockNoticeDismissed) {
@@ -157,9 +158,18 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
 
   void _selectTradeTab(int index) {
     if (!mounted) return;
+    if (index != jcTabControl.index) _prepareSelectedFuturesAnnouncements(index);
     _syncAccountPageVisibility(index);
     jcTabControl.animateTo(index);
     _scheduleSelectedAccountValidation();
+  }
+
+  void _prepareSelectedFuturesAnnouncements(int index) {
+    if (index == _futuresTabIndex) {
+      _futuresPageKey.currentState?.prepareAnnouncementsForEntry();
+    } else if (index == _rwaFuturesTabIndex) {
+      _rwaFuturesPageKey.currentState?.prepareAnnouncementsForEntry();
+    }
   }
 
   // 交易子页保活且嵌套多层生命周期，显式选中后在下一帧向当前市场补发开户校验。
@@ -393,7 +403,10 @@ class MSXMainSpotTradePageState extends State<MSXMainSpotTradePage>
                   final changed = jcTabControl.index != index;
                   jcTabControl.index = index;
                   _syncAccountPageVisibility(index);
-                  if (changed) _scheduleSelectedAccountValidation();
+                  if (changed) {
+                    _prepareSelectedFuturesAnnouncements(index);
+                    _scheduleSelectedAccountValidation();
+                  }
                   if (index == _rwaFuturesTabIndex) {
                     _rwaFuturesPageKey.currentState?.refreshRwaPageConfig();
                   }

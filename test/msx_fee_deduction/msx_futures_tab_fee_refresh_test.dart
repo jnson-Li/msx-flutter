@@ -15,7 +15,13 @@ void main() {
     final trade =
         File('lib/msx_spot_trade/msx_main_trade_page.dart').readAsStringSync();
     expect(
-        trade, contains('if (changed) _scheduleSelectedAccountValidation()'));
+      trade,
+      matches(
+        r'if \(changed\) \{\s*'
+        r'_prepareSelectedFuturesAnnouncements\(index\);\s*'
+        r'_scheduleSelectedAccountValidation\(\);\s*\}',
+      ),
+    );
     expect(
         trade,
         contains(
@@ -46,6 +52,7 @@ void main() {
       // 再次选中同一交易对必须重新读取服务端偏好；连续生命周期事件合并在途请求。
       await controller.load(target);
       expect(controller.overview!.enabled, false);
+      expect(controller.waitingForInitialOverview, false);
       final response = Completer<MSXFeeDeductionOverview>();
       source.read = (requested) {
         expect(requested.productLine, product);
@@ -53,6 +60,7 @@ void main() {
         return response.future;
       };
       final refresh = controller.load(target);
+      expect(controller.waitingForInitialOverview, false);
       await controller.load(target);
       expect(source.loads, 2);
       response.complete(MSXFeeDeductionOverview.fromJson(
@@ -65,6 +73,7 @@ void main() {
       await controller.load(target);
       expect(source.loads, 2);
       expect(controller.overview, isNull);
+      expect(controller.waitingForInitialOverview, false);
     });
   }
 }

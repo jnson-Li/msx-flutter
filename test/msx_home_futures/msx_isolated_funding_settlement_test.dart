@@ -357,7 +357,6 @@ class _PageState extends MSX_JCHomeFuturesPageListState {
                   addOrderCallback: (_) {},
                   isShowValidCoupons: false,
                   orderLayoutType: MSXJCOrderLayoutType.left,
-                  onRealHeightChange: (_) {},
                 )),
             for (final position in data.allPositionList)
               MSXJCPositionListCell(

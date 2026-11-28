@@ -366,7 +366,10 @@ void main() {
     expect(trade, contains('pageListKey: _futuresPageKey'));
     expect(trade, contains('pageListKey: _rwaFuturesPageKey'));
     expect(
-        trade, contains('if (changed) _scheduleSelectedAccountValidation()'));
+      trade,
+      matches(r'if \(changed\)\s*\{[^{}]*'
+          r'_scheduleSelectedAccountValidation\(\);[^{}]*\}'),
+    );
     for (final key in ['_futuresPageKey', '_rwaFuturesPageKey']) {
       expect(trade,
           contains('$key.currentState?.validateAccountOnTradeTabSelected()'));

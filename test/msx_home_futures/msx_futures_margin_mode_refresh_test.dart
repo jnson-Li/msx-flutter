@@ -73,7 +73,6 @@ void main() {
                     addOrderCallback: (_) {},
                     isShowValidCoupons: false,
                     orderLayoutType: MSXJCOrderLayoutType.left,
-                    onRealHeightChange: (_) {},
                   ),
                 ),
               ),

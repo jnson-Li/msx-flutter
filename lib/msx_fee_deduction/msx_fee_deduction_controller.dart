@@ -32,6 +32,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
   MSXFeeDeductionOverview? overview;
   MSXFeeDeductionIssue? loadIssue;
   bool loading = false;
+  bool _overviewResolved = false;
   MSXFeeDeductionOverview? _preview;
   int _generation = 0;
   bool _disposed = false;
@@ -53,6 +54,9 @@ class MSXFeeDeductionController extends ChangeNotifier {
 
   bool get currentAccount =>
       _identity != null && _identity == _accountIdentity();
+  bool get waitingForInitialOverview =>
+      currentAccount && loading && !_overviewResolved;
+
   bool get visible => currentAccount && overview?.lineEnabled == true;
   bool get saving => _pending[contextKey]?.running == true;
   bool get retryPending => _pending.containsKey(contextKey);
@@ -82,6 +86,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     _generation++;
     _target = null;
     overview = null;
+    _overviewResolved = false;
     loading = false;
     _changed();
   }
@@ -94,6 +99,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     _identity = null;
     overview = null;
     loadIssue = null;
+    _overviewResolved = false;
     loading = false;
     _changed();
   }
@@ -113,6 +119,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     _identity = identity;
     _target = target;
     if (!same) {
+      _overviewResolved = false;
       overview = null;
       _preview = null;
     }
@@ -120,6 +127,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     final operation = _pending[contextKey];
     if (operation != null) {
       overview = operation.overview;
+      _overviewResolved = true;
       loading = false;
       _changed();
       return;
@@ -140,6 +148,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
       debugPrint('Fee deduction overview failed: ${error.runtimeType}');
     } finally {
       if (_accepts(generation, identity)) {
+        _overviewResolved = true;
         loading = false;
         _changed();
       }

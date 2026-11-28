@@ -23,6 +23,7 @@ import 'package:msx/msx_common/msx_lang_utils.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home/msx_new/msx_home_view.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_futures_trade_announcements.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_push_device_service.dart';
@@ -133,6 +134,7 @@ class MSXHomeViewState extends State<MSXMainPage>
     _pageController = PageController(initialPage: _pageIndex);
     symbolChangeController = MSXSymbolChangeController();
     _getBannedInfo();
+    unawaited(MSXFuturesTradeAnnouncements.instance.prefetch());
     eventListener();
     // 在初始化状态中监听深度链接
     // _getInitialLink(context);

@@ -56,7 +56,7 @@ class MSXJCFuturesTradeBookStackWidget extends ConsumerStatefulWidget {
   final double width;
 
   // 交易表单高度
-  final double tradeFormHeight;
+  final double? tradeFormHeight;
 
   // 是否显示禁止开仓提示
   final bool isShowForbid;
@@ -71,7 +71,7 @@ class MSXJCFuturesTradeBookStackWidget extends ConsumerStatefulWidget {
     super.key,
     required this.width,
     required this.coinType,
-    required this.tradeFormHeight,
+    this.tradeFormHeight,
     required this.isShowForbid,
     required this.fetchSettleTimeCallBack,
     required this.isShowValidCoupons,
@@ -94,6 +94,7 @@ class MSXJCFuturesTradeBookStackWidgetState
   // 占比独立订阅原始张数，避免成本单位的多空杠杆差异改变买卖盘占比。
   final _bidRatioProvider = StateProvider<Rational?>((ref) => null);
   int _depthRevision = 0;
+  int? _depthRowLimit;
   bool _isDepthVisible = true;
   bool _appWasBackground = false;
   bool _restoreDepthOnForeground = false;
@@ -185,19 +186,6 @@ class MSXJCFuturesTradeBookStackWidgetState
     // return MSXJCHomeFuturesPageState.of(context)?.coinType ?? MSXKlineMarketType.uType;
   }
 
-  int get _listShowCount {
-    // return MSXJCFuturesMath(coinType: _coinType).getOrderbookShowCount(
-    //   isShowForbid: widget.isShowForbid,
-    //   isShowValidCoupons: widget.isShowValidCoupons,
-    //   depthChoose: _currentDepthChoose,
-    // );
-    return calculateFuturesDepthShowCount(
-      tradeFormHeight: widget.tradeFormHeight,
-      otherFormHeight: _getOtherFormHeight(),
-      isSingleSide: _currentDepthChoose != MSXJCDepthChooseType.defaultText,
-    );
-  }
-
   // 合约市场配置
   MSXFuturesSymbolModel get _symbolM {
     try {
@@ -214,7 +202,6 @@ class MSXJCFuturesTradeBookStackWidgetState
 
   @override
   Widget build(BuildContext context) {
-    _depthRepository?.updateOrderbookShowcount(_listShowCount);
     ref.listen(
         futuresStateProvider(type: _coinType).select((value) => value.symbolM),
         (previous, next) {
@@ -233,13 +220,26 @@ class MSXJCFuturesTradeBookStackWidgetState
       }
     });
     _loadDepthData();
-    if (_currentDepthChoose == MSXJCDepthChooseType.onlySeeSellOrder) {
-      return _getOnlySeeSellOrderWidget();
-    } else if (_currentDepthChoose == MSXJCDepthChooseType.onlySeeBuyorder) {
-      return _getOnlySeeBuyOrderWidget();
-    } else {
-      return _getTradeBookWidget();
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.tradeFormHeight ?? constraints.maxHeight;
+        final rowLimit = calculateFuturesDepthShowCount(
+          tradeFormHeight: height,
+          otherFormHeight: _getOtherFormHeight(),
+          isSingleSide:
+              _currentDepthChoose != MSXJCDepthChooseType.defaultText,
+        );
+        if (_depthRowLimit != rowLimit) {
+          _depthRowLimit = rowLimit;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _depthRowLimit == rowLimit) {
+              _depthRepository?.updateOrderbookShowcount(rowLimit);
+            }
+          });
+        }
+        return _getTradeBookWidget(height, rowLimit);
+      },
+    );
   }
 
   @override
@@ -402,7 +402,7 @@ class MSXJCFuturesTradeBookStackWidgetState
   }
 
   // 卖盘
-  Widget _askDepthView(int count) {
+  Widget _askDepthView(int count, int rowLimit) {
     return LayoutBuilder(
       builder: (context, constraints) => Consumer(
         builder: (context, ref, child) {
@@ -411,7 +411,7 @@ class MSXJCFuturesTradeBookStackWidgetState
             coinType: _coinType,
             formWidth: constraints.maxWidth,
             // formHeight: _getFormHeight(),
-            listShowCount: min(count, _listShowCount),
+            listShowCount: min(count, rowLimit),
             isSell: true,
             depthList: list,
             depthChoose: _currentDepthChoose,
@@ -424,7 +424,7 @@ class MSXJCFuturesTradeBookStackWidgetState
   }
 
   // 买盘
-  Widget _bidDepthView(int count) {
+  Widget _bidDepthView(int count, int rowLimit) {
     return LayoutBuilder(
       builder: (context, constraints) => Consumer(
         builder: (context, ref, child) {
@@ -433,7 +433,7 @@ class MSXJCFuturesTradeBookStackWidgetState
             coinType: _coinType,
             formWidth: constraints.maxWidth,
             // formHeight: _getFormHeight(),
-            listShowCount: min(count, _listShowCount),
+            listShowCount: min(count, rowLimit),
             isSell: false,
             depthList: list,
             depthChoose: _currentDepthChoose,
@@ -592,10 +592,6 @@ class MSXJCFuturesTradeBookStackWidgetState
     return color;
   }
 
-  Widget _getOnlySeeBuyOrderWidget() => _getTradeBookWidget();
-
-  Widget _getOnlySeeSellOrderWidget() => _getTradeBookWidget();
-
   //
   double _getOtherFormHeight() {
     ///
@@ -619,9 +615,9 @@ class MSXJCFuturesTradeBookStackWidgetState
     return height;
   }
 
-  Widget _getTradeBookWidget() {
+  Widget _getTradeBookWidget(double height, int rowLimit) {
     return SizedBox(
-      height: widget.tradeFormHeight,
+      height: height,
       child: Column(
         children: [
           // 资金费率/结算时间
@@ -637,8 +633,8 @@ class MSXJCFuturesTradeBookStackWidgetState
               bidHeader: Text(context.l10n().k_line_depth_buy),
               askHeader: Text(context.l10n().k_line_depth_sell),
               ticker: _tickerView(),
-              askBuilder: _askDepthView,
-              bidBuilder: _bidDepthView,
+              askBuilder: (count) => _askDepthView(count, rowLimit),
+              bidBuilder: (count) => _bidDepthView(count, rowLimit),
               showAsks: _currentDepthChoose != MSXJCDepthChooseType.onlySeeBuyorder,
               showBids: _currentDepthChoose != MSXJCDepthChooseType.onlySeeSellOrder,
             ),

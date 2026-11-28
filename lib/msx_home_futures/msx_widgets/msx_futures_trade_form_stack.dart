@@ -19,7 +19,6 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_widgets/msx_common_trade_textfield_widget.dart';
 import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
-import 'package:msx/msx_widgets/msx_measure_size.dart';
 import 'package:msx/main.dart';
 
 import 'package:msx/msx_futures/msx_dialog/msx_futures_adjust_lever_dialog.dart';
@@ -31,6 +30,30 @@ import 'package:msx/msx_home_futures/msx_widgets/msx_futures_buy_sell_button.dar
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_stop_profit_loss.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_activate_price.dart';
+
+/// 当前交易对的首次概览返回之前，正式表单保持未挂载。
+class MSXFuturesOrderFormGate extends StatelessWidget {
+  const MSXFuturesOrderFormGate({
+    super.key,
+    required this.controller,
+    required this.placeholder,
+    required this.child,
+  });
+
+  final MSXFeeDeductionController controller;
+  final Widget placeholder;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      child: child,
+      builder: (context, child) =>
+          controller.waitingForInitialOverview ? placeholder : child!,
+    );
+  }
+}
 
 /// 合约交易左侧面板
 class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
@@ -50,7 +73,6 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
     this.unitCallBack,
     this.seniorCallBack,
     this.orderTypeCallback,
-    required this.onRealHeightChange,
   });
 
   /// 当前合约的服务端偏好与方向费率。
@@ -95,8 +117,6 @@ class MSXJCFuturesTradeFormStackWidget extends ConsumerStatefulWidget {
 
   /// 布局类型
   final MSXJCOrderLayoutType orderLayoutType;
-
-  final ValueChanged<double> onRealHeightChange;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -547,16 +567,9 @@ class MSXJCFuturesTradeFormStackWidgetState
       _buySellButtonWidget(orderType),
     );
 
-    return MSXMeasureSize(
-      onChange: (size) {
-        if (size != null) {
-          widget.onRealHeightChange.call(size.height);
-        }
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
     );
   }
 

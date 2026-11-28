@@ -1,3 +1,9 @@
+import 'dart:ffi' show Pointer, Void;
+
+import 'package:dio/dio.dart' as dio;
+// 测试沿用 MMKV 的 FFI 替身，避免增加应用依赖。
+// ignore: depend_on_referenced_packages
+import 'package:ffi/ffi.dart' show Utf8;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+// ignore: depend_on_referenced_packages
+import 'package:mmkv_platform_interface/mmkv_platform_interface.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show Global, kGlobalRef;
 import 'package:msx/msx_apis/pigeon/AppHostApi.dart';
@@ -14,20 +22,30 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_rx_event_bus.dart';
 import 'package:msx/msx_common/msx_provider/msx_app_provider.dart';
+import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_upgrade/msx_channel_config_model.dart';
+import 'package:msx/msx_untils/msx_mmkv_util.dart';
 import 'package:msx/msx_coupon_center/msx_model/msx_future_coupon_badge_model.dart';
 import 'package:msx/msx_coupon_center/msx_service/msx_future_coupon_badge_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var loadedNotifications = 0;
+  var announcementRequests = 0;
   const loadedChannel = BasicMessageChannel<Object?>(
     'dev.flutter.pigeon.msx.HostAppInfoApi.flutterLoaded',
     HostAppInfoApi.pigeonChannelCodec,
   );
+
+  final originalMmkv = MMKVPluginPlatform.instance;
+  setUpAll(() async {
+    MMKVPluginPlatform.instance = _EmptyMmkv();
+    await MSXMMKVUtil.initialize(rootDir: 'main-startup-navigation-fixture');
+  });
+  tearDownAll(() => MMKVPluginPlatform.instance = originalMmkv);
 
   setUp(() async {
     await Lokalise.initMock();
@@ -45,6 +63,23 @@ void main() {
     });
     Get.put<MSXFutureCouponBadgeService>(_BadgeService());
     loadedNotifications = 0;
+    announcementRequests = 0;
+    final interceptors = MSXRequest().dioForTesting.interceptors;
+    final announcements = dio.InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.uri.path != '/ex/message/public/letter-notice/list') {
+        handler.next(options);
+        return;
+      }
+      expect(options.queryParameters['pushPage'], 2);
+      announcementRequests++;
+      handler.resolve(dio.Response<Object>(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'rc': 0, 'result': <Object>[]},
+      ));
+    });
+    interceptors.insert(0, announcements);
+    addTearDown(() => interceptors.remove(announcements));
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockDecodedMessageHandler<Object?>(loadedChannel, (_) async {
@@ -76,6 +111,7 @@ void main() {
         expect(key.currentState!.builtPages, {0});
         expect(kGlobalRef.read(appNavIndexProvider), 0);
         expect(loadedNotifications, 1);
+        expect(announcementRequests, 1);
         expect(tester.takeException(), isNull);
       });
     }
@@ -206,11 +242,27 @@ Future<void> _mount(
   ));
   // 本地化 delegate 首次加载后才创建 home；补一帧，不推进预热定时器时间。
   await tester.pump();
+  // Dio 的拦截器通过零时长 Timer 分派，处理本地响应且不推进启动计时。
+  await tester.pump(Duration.zero);
 }
 
 class _BadgeService extends MSXFutureCouponBadgeService {
   @override
   Future<MSXFutureCouponBadgeModel?> fetchBadgeData() async => null;
+}
+
+class _EmptyMmkv extends MMKVPluginPlatform {
+  @override
+  Future<String> initialize(String rootDir,
+          {String? groupDir, int logLevel = 1}) async =>
+      rootDir;
+
+  @override
+  Pointer<Void> Function(int, Pointer<Utf8>) getDefaultMMKVFunc() =>
+      (_, __) => Pointer<Void>.fromAddress(1);
+
+  @override
+  int Function(Pointer<Void>, Pointer<Utf8>) containsKeyFunc() => (_, __) => 0;
 }
 
 class _NavigationPage extends MSXMainPage {
