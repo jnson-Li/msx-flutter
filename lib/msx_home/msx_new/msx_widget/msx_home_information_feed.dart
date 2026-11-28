@@ -22,19 +22,22 @@ class MSXHomeInformationHeader extends SliverPersistentHeaderDelegate {
     this.controller, {
     this.onSelect,
     this.docked = false,
+    this.topInset = 0,
   });
   final MSXHomeInformationController controller;
   final ValueChanged<int>? onSelect;
   final bool docked;
+  final double topInset;
   @override
-  double get minExtent => 50;
+  double get minExtent => 50 + topInset;
   @override
-  double get maxExtent => 50;
+  double get maxExtent => 50 + topInset;
   @override
   bool shouldRebuild(covariant MSXHomeInformationHeader oldDelegate) =>
       oldDelegate.controller != controller ||
       oldDelegate.onSelect != onSelect ||
-      oldDelegate.docked != docked;
+      oldDelegate.docked != docked ||
+      oldDelegate.topInset != topInset;
   @override
   Widget build(
     BuildContext context,
@@ -49,9 +52,9 @@ class MSXHomeInformationHeader extends SliverPersistentHeaderDelegate {
           child: Container(
             key: Key(
                 docked ? 'home_information_dock' : 'home_information_header'),
-            height: 50,
+            height: 50 + topInset,
             color: context.cvColors().whiteBlack,
-            padding: const EdgeInsets.only(top: 12),
+            padding: EdgeInsets.only(top: 12 + topInset),
             child: Container(
               decoration: BoxDecoration(
                 color: context.cvColors().whiteBlack,
@@ -87,6 +90,41 @@ class MSXHomeInformationHeader extends SliverPersistentHeaderDelegate {
                   : context.cvColors().textThird)
               .s16W500,
         ),
+      );
+}
+
+/// 仅在资讯栏接近导航栏时增加避让，避免未吸顶时留下空白。
+class MSXHomeInformationHeaderSliver extends StatelessWidget {
+  const MSXHomeInformationHeaderSliver({
+    super.key,
+    required this.controller,
+    required this.scrollController,
+    required this.cardsKey,
+    this.topInset = 0,
+  });
+
+  final MSXHomeInformationController controller;
+  final ScrollController scrollController;
+  final GlobalKey cardsKey;
+  final double topInset;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: scrollController,
+        builder: (context, _) {
+          final cards = cardsKey.currentContext?.findRenderObject();
+          final cardsHeight = cards is RenderBox && cards.hasSize
+              ? cards.size.height
+              : 0.0;
+          final offset = scrollController.hasClients ? scrollController.offset : 0.0;
+          final inset = cardsHeight > 0
+              ? (topInset - cardsHeight + offset).clamp(0.0, topInset)
+              : 0.0;
+          return SliverPersistentHeader(
+            pinned: true,
+            delegate: MSXHomeInformationHeader(controller, topInset: inset),
+          );
+        },
       );
 }
 

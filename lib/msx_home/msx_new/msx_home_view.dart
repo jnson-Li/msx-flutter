@@ -416,10 +416,11 @@ class MSXHomeViewState extends ConsumerState<MSXHomeView>
                                 ),
                               ),
                             ),
-                            SliverPersistentHeader(
-                              pinned: true,
-                              delegate: MSXHomeInformationHeader(
-                                  _informationController),
+                            MSXHomeInformationHeaderSliver(
+                              controller: _informationController,
+                              scrollController: _scrollController,
+                              cardsKey: _homeCardsKey,
+                              topInset: hasPromoHeader ? promoTopInset : 0,
                             ),
                             MSXHomeInformationContentSliver(
                               controller: _informationController,

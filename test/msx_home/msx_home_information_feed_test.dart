@@ -594,6 +594,63 @@ void main() {
     expect(categoryRequests, 2);
   });
 
+  testWidgets('沉浸式首页点击底部麦点后吸顶标签避开导航栏', (tester) async {
+    const navigationInset = 100.0;
+    final controller = MSXHomeInformationController(newsRepository:
+        MSXNewsPointRepository(
+            requestExecutor: ({required path, data, apiErrorHandler}) async {
+      return MSXNewsPointMockData.respond(path, data is Map ? data : {},
+          now: DateTime.now());
+    }));
+    final scroll = ScrollController();
+    final cardsKey = GlobalKey();
+    addTearDown(controller.dispose);
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Scaffold(
+        body: Stack(children: [
+          MSXHomeInformationDock(
+            controller: controller,
+            scrollController: scroll,
+            cardsKey: cardsKey,
+            child: CustomScrollView(controller: scroll, slivers: [
+              SliverToBoxAdapter(child: SizedBox(key: cardsKey, height: 1000)),
+              MSXHomeInformationHeaderSliver(
+                controller: controller,
+                scrollController: scroll,
+                cardsKey: cardsKey,
+                topInset: navigationInset,
+              ),
+              MSXHomeInformationContentSliver(controller: controller),
+            ]),
+          ),
+          const Positioned(top: 0, left: 0, right: 0,
+              child: SizedBox(height: navigationInset, key: Key('navigation'))),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    scroll.jumpTo(500);
+    await tester.pump();
+    expect(tester.getTopLeft(find.byKey(const Key('home_information_header'))).dy,
+        closeTo(tester.getBottomLeft(find.byKey(cardsKey)).dy, 0.1));
+    expect(tester.getSize(find.byKey(const Key('home_information_header'))).height, 50);
+    scroll.jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('home_information_dock')),
+        matching: find.text('麦点')));
+    await tester.pumpAndSettle();
+    expect(controller.selected, 1);
+    expect(tester.getTopLeft(find.text('麦点')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const Key('navigation'))).dy));
+    expect(scroll.offset, closeTo(1000, 1));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('滚动后标签保留顶部间距，切换麦点显示接口文章', (tester) async {
     final paths = <String>[];
     final controller = MSXHomeInformationController(newsRepository:
