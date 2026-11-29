@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_spot_coin_model.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 
 MSXWalletSpotCoinModel _coin(String name, {int? weight, String? convert}) =>
     MSXWalletSpotCoinModel()
@@ -18,6 +19,14 @@ List<MSXWalletSpotCoinModel> _sort(
     MSXWalletSpotController.spotAssetSortList(amount, noAmount);
 
 void main() {
+  test('统一现货配置保留 RWA 币种并按币种去重', () {
+    final spot = MSXCurrencyConfig(currency: 'USDT', id: 1);
+    final rwa = MSXCurrencyConfig(currency: 'aapl', id: 2);
+    final duplicate = MSXCurrencyConfig(currency: 'usdt', id: 3);
+    expect(MSXWalletSpotController.mergeCurrencyConfigs([spot], [rwa, duplicate]),
+        [spot, rwa]);
+  });
+
   group('币币现货无资产币种排序', () {
     test('前 10 个按权重从大到小，与传入顺序无关', () {
       final coins = [

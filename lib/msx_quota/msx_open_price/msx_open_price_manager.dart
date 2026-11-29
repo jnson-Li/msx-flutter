@@ -156,7 +156,7 @@ class MSXOpenPriceManager {
     }
   }
 
-  /// 拉取 RWA 合约今开。路径与普通合约相同，用 assetType=rwa 分开。
+  /// 拉取 RWA 合约今开。路径与普通合约相同，用 assetType=1 分开。
   Future<void> _updateRwaFutureOpenPrice() async {
     final result = await MSXQuotaApi.getFutureOpenPrice(
       assetType: msxRwaFuturesAssetType,

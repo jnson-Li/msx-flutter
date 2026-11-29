@@ -875,6 +875,13 @@ class MSXJCFuturesTradeFormStackWidgetState
             .select((value) => value.allSymbolList));
         ref.watch(futuresStateProvider(type: widget.coinType)
             .select((value) => value.allSymbolListComplete));
+        final peer = widget.coinType.unifiedFuturesPeer;
+        if (peer != null) {
+          final quotes = futuresStateProvider(type: peer);
+          ref.watch(quotes.select((state) => state.allMarkPriceMap));
+          ref.watch(quotes.select((state) => state.allLeverList));
+          ref.watch(quotes.select((state) => state.allSymbolList));
+        }
         ref.watch(leverModelProvider(widget.coinType));
         ref.watch(futuresStateProvider(type: widget.coinType)
             .select((value) => value.markPriceM));

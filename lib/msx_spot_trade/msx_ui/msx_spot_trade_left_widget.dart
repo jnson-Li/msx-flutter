@@ -537,6 +537,8 @@ class MSXSpotTradeLeftWidgetState
         _orderType = widget.orderTypeChangeController?.orderType ??
             MSXSpotDoOrderModel.limit;
       });
+      // 类型变化会切换计价来源，不能等待余额或价格输入变化才刷新可买/可卖。
+      _canBuyOrCanSell();
     });
     _listenTo(() => widget.depthClickController, () {
       var price = widget.depthClickController.mLastPrice;
@@ -2143,6 +2145,7 @@ class MSXSpotTradeLeftWidgetState
               }
             }
             _mathEstimatedFee();
+            _canBuyOrCanSell();
           },
         );
       },

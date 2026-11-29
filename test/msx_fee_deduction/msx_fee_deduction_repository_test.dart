@@ -94,10 +94,10 @@ void main() {
         'CRYPTO_SPOT': '/ex/spot/account/fee-deduction',
         'RWA_SPOT': '/ex/spot/account/fee-deduction',
         'CRYPTO_FUTURES': '/ex/future-u/user/fee-deduction',
-        'RWA_FUTURES': '/ex/future-u/user/rwa/fee-deduction',
+        'RWA_FUTURES': '/ex/future-u/user/fee-deduction',
       };
       final expectedBase = expectedBases[parts[0]]!;
-      // 合约由路径区分产品线，现货仍传 productLine；长币对 ID 保持字符串精度。
+      // 合约以 symbolId 定位产品线，现货仍传 productLine；长币对 ID 保持字符串精度。
       final expectedQuery = {
         if (parts[0].endsWith('SPOT')) 'productLine': parts[0],
         'symbolId': '9223372036854775807',

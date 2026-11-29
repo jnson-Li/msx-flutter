@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_k_line/msx_futures_k_line_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
@@ -31,27 +32,24 @@ export 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 const int kRequestSize = 20;
 const int kRequestSizeMax = 1000;
+const int kFuturesCurrentOrderPageSize = 100;
 
-/// 合约交易前缀。RWA 走 U 本位网关下的专属 `/trade/rwa/*` 路由。
+/// 普通和 RWA U 本位统一使用同一交易前缀。
 String futuresTradePath(MSXKlineMarketType type) =>
-    type.futuresApiPath('trade');
+    '/ex/${type.futuresTypeApi()}/trade';
 
-/// 下单接口路径。普通合约保留原接口，RWA 按接口文档走 `/rwa/order/create`。
 String futuresOrderCreatePath(MSXKlineMarketType type) =>
     '${futuresTradePath(type)}/order/create';
 
-/// 追单接口路径。RWA 标识已包含在交易前缀中，后缀只追加订单路由。
 String futuresFollowUpOrderPath(MSXKlineMarketType type) =>
-    type == MSXKlineMarketType.rwaFutures
-        ? '${futuresTradePath(type)}/order/follow-up'
-        : '${futuresTradePath(type)}/order/follow-up';
+    '${futuresTradePath(type)}/order/follow-up';
 
 /// RWA 行情复用 U 本位市场接口，assetType 用于限定 RWA 数据集。
 Map<String, dynamic> futuresMarketAssetTypeParams(
   MSXKlineMarketType type,
 ) =>
     type == MSXKlineMarketType.rwaFutures
-        ? const {'assetType': 'rwa'}
+        ? const {'assetType': msxRwaFuturesAssetType}
         : const {};
 
 /// RWA 单笔平仓必须明确以只减仓方式提交；其他市场保持既有默认值。
@@ -171,8 +169,6 @@ List<MSXFuturesPositionModel> parseFuturesPositionSnapshot(Object? result) {
   }
 }
 
-bool liqEntrustHasNext = false;
-
 extension on MSXFuturesRepository {
   String get _topDomain => getTopDomain();
   // String get _topDomain => "www";
@@ -189,17 +185,17 @@ extension on MSXFuturesRepository {
       ? '/ex/future-u/market/public'
       : '/ex/$_api/market/public';
 
-  String get _tradePath => futuresTradePath(type);
+  String get _sharedTradePath => futuresTradePath(type);
 
   // MARK: - USER
   ///
   String get _userStepRate => '$_sharedUserPath/user/step-rate/getUserStepRate';
 
   /// 所有币种余额列表
-  String get _allBalanceList => '$_userPath/balance/list';
+  String get _allBalanceList => '$_sharedUserPath/balance/list';
 
   /// 单个币种余额
-  String get _coinBalance => '$_userPath/balance/detail';
+  String get _coinBalance => '$_sharedUserPath/balance/detail';
 
   /// 是否是特邀用户
   String get _powerInfo => '$_sharedUserPath/power/info';
@@ -215,10 +211,10 @@ extension on MSXFuturesRepository {
   String get _validCoupons => '$_sharedUserPath/welfare/future-coupon';
 
   /// 用户是否开通合约信息
-  String get _isOpenFutures => '$_userPath/account/info';
+  String get _isOpenFutures => '$_sharedUserPath/account/info';
 
   /// 开通合约
-  String get _openFutures => '$_userPath/account/open';
+  String get _openFutures => '$_sharedUserPath/account/open';
 
   /// 开通合约是否需要推荐码
   String get _openCheckRegion => '$_sharedUserPath/account/region';
@@ -275,86 +271,80 @@ extension on MSXFuturesRepository {
   /// MARK: - TRADE
 
   /// 持仓列表
-  String get _positionList => '$_tradePath/position/list';
+  String get _positionList => '$_sharedTradePath/position/list';
 
   /// 获取持仓ADL信息 （自动减仓）
-  String get _getPositionAdl => '$_tradePath/position/adl';
+  String get _getPositionAdl => '$_sharedTradePath/position/adl';
 
   // 全部平仓
-  String get _closeAllPositions => '$_tradePath/position/close-all';
+  String get _closeAllPositions => '$_sharedTradePath/position/close-all';
 
   // 修改保证金
-  String get _modifyMargin => '$_tradePath/position/margin';
+  String get _modifyMargin => '$_sharedTradePath/position/margin';
 
   /// 修改持仓类型
-  String get _updatePositionType => '$_tradePath/position/change-type';
+  String get _updatePositionType => '$_sharedTradePath/position/change-type';
 
   /// 调整持仓杠杆倍数
-  String get _updatePositionLever => '$_tradePath/position/adjust-leverage';
+  String get _updatePositionLever => '$_sharedTradePath/position/adjust-leverage';
 
   // 查询杠杆模式 设置杠杆模式，简约-高级
   // 杠杆模式是共用用户设置；具体仓位杠杆调整仍走 RWA 交易接口。
   String get _leverageModePath => '/ex/$_api/trade/position/leverage-mode';
 
-  // 一键平仓
-  String get _positionCloseAll => '$_tradePath/position/close-all';
-
   // 仓位历史
-  String get _positionHistory => '$_tradePath/position/list-history';
+  String get _positionHistory => '$_sharedTradePath/position/list-history';
 
   /// 下单&反手下单
   String get _createOrder => futuresOrderCreatePath(type);
 
   // 计划委托下单
-  String get _createPlanOrder => '$_tradePath/entrust/create-plan';
+  String get _createPlanOrder => '$_sharedTradePath/entrust/create-plan';
 
   // 撤销订单
-  String get _cancelOrder => '$_tradePath/order/cancel';
+  String get _cancelOrder => '$_sharedTradePath/order/cancel';
 
   // 撤销指定交易对的所有订单
-  String get _cancelAllOrder => '$_tradePath/order/cancel-all';
+  String get _cancelAllOrder => '$_sharedTradePath/order/cancel-all';
 
   // 跟踪委托下单
-  String get _createTrackOrder => '$_tradePath/entrust/create-track';
+  String get _createTrackOrder => '$_sharedTradePath/entrust/create-track';
 
   /// 查询全部跟踪委托
-  String get _trackList => '$_tradePath/entrust/track-list';
+  String get _trackList => '$_sharedTradePath/entrust/track-list';
 
   // 撤销所有跟踪委托
-  String get _cancelAllTrack => '$_tradePath/entrust/cancel-all-track';
+  String get _cancelAllTrack => '$_sharedTradePath/entrust/cancel-all-track';
 
   // 撤销单个跟踪委托
-  String get _cancelTrack => '$_tradePath/entrust/cancel-track';
+  String get _cancelTrack => '$_sharedTradePath/entrust/cancel-track';
 
   /// 查询全部委托 限价市价
-  String get _entrustList => '$_tradePath/order-entrust/list';
+  String get _entrustList => '$_sharedTradePath/order-entrust/list';
 
   ///web 强平委托
-  String get _liqEntrust => '$_tradePath/order/list-history';
+  String get _liqEntrust => '$_sharedTradePath/order/list-history';
 
   // 撤销委托
-  String get _cancelEntrust => '$_tradePath/order-entrust/cancel';
-
-  // 撤销所有委托
-  String get _cancelAllEntrust => '$_tradePath/order/cancel-all';
+  String get _cancelEntrust => '$_sharedTradePath/order-entrust/cancel';
 
   // 撤销所有计划委托
-  String get _cancelAllPlanEntrust => '$_tradePath/entrust/cancel-all-plan';
+  String get _cancelAllPlanEntrust => '$_sharedTradePath/entrust/cancel-all-plan';
 
   /// 止盈止损订单
-  String get _stopProfitLossList => '$_tradePath/entrust/profit-list';
+  String get _stopProfitLossList => '$_sharedTradePath/entrust/profit-list';
 
   // 创建止盈止损
-  String get _createStopProfitLoss => '$_tradePath/entrust/create-profit';
+  String get _createStopProfitLoss => '$_sharedTradePath/entrust/create-profit';
   // 修改止盈止损
-  String get _updateStopProfitLoss => '$_tradePath/entrust/update-profit-stop';
+  String get _updateStopProfitLoss => '$_sharedTradePath/entrust/update-profit-stop';
 
   // 撤销止盈止损
-  String get _cancelStopPL => '$_tradePath/entrust/cancel-profit-stop';
+  String get _cancelStopPL => '$_sharedTradePath/entrust/cancel-profit-stop';
   // 撤销所有止盈止损
-  String get _cancelAllStopPL => '$_tradePath/entrust/cancel-all-profit-stop';
+  String get _cancelAllStopPL => '$_sharedTradePath/entrust/cancel-all-profit-stop';
   // 撤销所有止盈止损
-  String get _cancelBatchStopPL => '$_tradePath/entrust/batch/cancel-profit-stop';
+  String get _cancelBatchStopPL => '$_sharedTradePath/entrust/batch/cancel-profit-stop';
   //
   String get _accountUrl => '/ex/spot/account/';
 
@@ -363,36 +353,36 @@ extension on MSXFuturesRepository {
   // 获取交易对币种
   String get _symbolCoinsPath => '$_marketPath/symbol/coins';
   // 跟踪委托历史列表
-  String get _trackListHistory => '$_tradePath/entrust/track-list-history';
+  String get _trackListHistory => '$_sharedTradePath/entrust/track-list-history';
   // 自动减仓
-  String get _autoDeleverageHistory => '$_userPath/auto-deleverage/history';
+  String get _autoDeleverageHistory => '$_sharedUserPath/auto-deleverage/history';
   // 仓位接管
-  String get _takerOverListHistory => '$_userPath/taker-over/list';
+  String get _takerOverListHistory => '$_sharedUserPath/taker-over/list';
   // 计划委托
-  String get _planListHistory => '$_tradePath/entrust/plan-list-history';
+  String get _planListHistory => '$_sharedTradePath/entrust/plan-list-history';
   // 查询成交明细
-  String get _orderTradeList => '$_tradePath/order/trade-list';
+  String get _orderTradeList => '$_sharedTradePath/order/trade-list';
   // 资金流水
-  String get _balanceBillsHistory => '$_userPath/balance/bills';
+  String get _balanceBillsHistory => '$_sharedUserPath/balance/bills';
 
   // 修改订单
-  String get _updateOrderPath => '$_tradePath/order/update';
+  String get _updateOrderPath => '$_sharedTradePath/order/update';
   // 修改订单
   String get _followUpOrderPath => futuresFollowUpOrderPath(type);
   // 获取收益率
-  String get _orderReleaseMarginPath => '$_tradePath/order/release-margin';
+  String get _orderReleaseMarginPath => '$_sharedTradePath/order/release-margin';
   // 查询止盈止损价差保护开关是否开启
-  String get _priceProtectionPath => '$_userPath/user/setting/price-protection';
+  String get _priceProtectionPath => '$_sharedUserPath/user/setting/price-protection';
   // 查询资金费率提醒开关是否开启
   String get _notifyFundingRateClearingPath =>
-      '$_userPath/user/setting/notify/funding-rate-clearing';
+      '$_sharedUserPath/user/setting/notify/funding-rate-clearing';
   // 查询止盈止损提醒开关是否开启
-  String get _notifyProfitTriggerPath => '$_userPath/user/setting/notify/profit-trigger';
+  String get _notifyProfitTriggerPath => '$_sharedUserPath/user/setting/notify/profit-trigger';
   // 设置止盈止损提醒开关是否开启
   String get _notifyProfitTriggerUpdatePath =>
-      '$_userPath/user/setting/notify/profit-trigger/update';
+      '$_sharedUserPath/user/setting/notify/profit-trigger/update';
   // 查询合约订单成交提醒开关是否开启
-  String get _notifyOrderExecutionPath => '$_userPath/user/setting/notify/order-execution';
+  String get _notifyOrderExecutionPath => '$_sharedUserPath/user/setting/notify/order-execution';
   // 资金费率
   String get _fundingRateRecordPath => '$_marketPath/q/funding-rate-record';
   // 风险保障基金 交易规则
@@ -452,22 +442,23 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     return null;
   }
 
-  Future<List<MSXFuturesLeverageResult>> allSymbolLeverList() async {
-    // var params = {};
+  Future<List<MSXFuturesLeverageResult>> allSymbolLeverList({
+    bool includeAllAssetTypes = false,
+  }) async {
     final result = await MSXRequest().get(
         path: _allSymbollLeverList,
         topDomain: _topDomain,
-        queryParameters: futuresLeverageBracketParams(type),
+        queryParameters:
+            includeAllAssetTypes ? null : futuresLeverageBracketListParams(type),
         apiErrorHandler: (error) => true);
     return (result as List).map((e) => MSXFuturesLeverageResult.fromMap(e)).toList();
   }
 
   Future<MSXFuturesLeverageResult> symbolLeverBracket({required String symbol}) async {
-    final params = futuresLeverageBracketParams(type, symbol: symbol);
     final result = await MSXRequest().get(
         path: _marketSymbolLeverBracket,
         topDomain: _topDomain,
-        queryParameters: params,
+        queryParameters: {'symbol': symbol},
         apiErrorHandler: (error) => true);
     return MSXFuturesLeverageResult.fromMap(result);
   }
@@ -491,7 +482,7 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _positionList,
         topDomain: _topDomain,
         queryParameters: params,
@@ -499,20 +490,15 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
     return parseFuturesPositionSnapshot(result);
   }
 
-  Future<bool?> closeAllPositions(String? symbol) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
+  Future<bool?> closeAllPositions() async {
     final result = await (positionOrderRequest ?? MSXRequest()).post(
-        path: _closeAllPositions, topDomain: _topDomain, data: params, isBehaviorTracker: true);
-    if (result is bool) {
-      return result;
-    }
-    return null;
+        path: _closeAllPositions,
+        topDomain: _topDomain,
+        data: type.accountAssetType == null
+            ? {'isPredict': 'true', 'isDelivery': 'true'}
+            : null,
+        isBehaviorTracker: true);
+    return result is bool ? result : null;
   }
 
   /// 修改保证金
@@ -678,7 +664,7 @@ extension MSXFuturesRepositoryUser on MSXFuturesRepository {
       // "symbol": symbol,
       "welfareAccountVersion": welfareAccountVersion
     };
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _getPositionAdl,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1062,22 +1048,22 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       'orderType': entrustType,
       'quantity': params['origQty'],
     });
-    dynamic result;
     try {
-      result = await MSXRequest().post(
+      final result = await (positionOrderRequest ?? MSXRequest()).post(
           path: _createPlanOrder,
           topDomain: _topDomain,
           data: params,
           isBehaviorTracker: true);
+      final outcome = MSXFuturesOrderResult.parse(result);
       MSXFuturesRefreshDiagnostics.log('order.http.response', {
         'trace': trace,
         'kind': 'plan',
         'elapsedMs': watch.elapsedMilliseconds,
         'resultType': result.runtimeType,
         'responseAccepted': true,
-        'payloadValueAsBool':
-            MSXFuturesOrderResult.parse(result) ?? 'unknown',
+        'payloadValueAsBool': outcome ?? 'unknown',
       });
+      return true;
     } catch (error) {
       MSXFuturesRefreshDiagnostics.log('order.http.error', {
         'trace': trace,
@@ -1087,7 +1073,6 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       });
       rethrow;
     }
-    return true;
   }
 
   /// 创建跟踪委托订单
@@ -1133,22 +1118,22 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       'positionSide': positionSide,
       'quantity': params['origQty'],
     });
-    dynamic result;
     try {
-      result = await MSXRequest().post(
+      final result = await (positionOrderRequest ?? MSXRequest()).post(
           path: _createTrackOrder,
           topDomain: _topDomain,
           data: params,
           isBehaviorTracker: true);
+      final outcome = MSXFuturesOrderResult.parse(result);
       MSXFuturesRefreshDiagnostics.log('order.http.response', {
         'trace': trace,
         'kind': 'track',
         'elapsedMs': watch.elapsedMilliseconds,
         'resultType': result.runtimeType,
         'responseAccepted': true,
-        'payloadValueAsBool':
-            MSXFuturesOrderResult.parse(result) ?? 'unknown',
+        'payloadValueAsBool': outcome ?? 'unknown',
       });
+      return true;
     } catch (error) {
       MSXFuturesRefreshDiagnostics.log('order.http.error', {
         'trace': trace,
@@ -1158,7 +1143,6 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       });
       rethrow;
     }
-    return true;
   }
 
   Future<bool?> cancelOrder(String orderId) async {
@@ -1170,41 +1154,80 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     return null;
   }
 
-  Future<bool?> cancelAllOrder(String? symbol) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().post(path: _cancelAllOrder, topDomain: _topDomain, data: params);
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
+  Future<bool?> cancelAllOrder() => _cancelAll(_cancelAllOrder);
+
 
   ///  state: 订单状态 NEW：新建订单（未成交）；PARTIALLY_FILLED：部分成交；FILLED：全部成交；CANCELED：
   /// 用户撤销；REJECTED：下单失败；EXPIRED：已过期；UNFINISHED：未完成；HISTORY：（历史）
   Future<List<MSXFuturesOrderModel>> entrustList(
       {String? symbol, required String state, required String type}) async {
-    var params = {
-      "state": state,
-      "type": type,
-      "size": 100,
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().get(
+    final result = await _entrustPage(symbol: symbol, state: state, type: type);
+    return _parseEntrustPage(result);
+  }
+
+  Future<Map<String, dynamic>> _entrustPage({
+    String? symbol,
+    required String state,
+    required String type,
+    int? page,
+  }) async {
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _entrustList,
         topDomain: _topDomain,
-        queryParameters: params,
+        queryParameters: {
+          if (symbol != null) 'symbol': symbol,
+          if (page != null) 'page': page,
+          'state': state,
+          'type': type,
+          'size': kFuturesCurrentOrderPageSize,
+        },
         apiErrorHandler: (error) => true);
-    final items = result["items"];
-    final list = (items as List).map((e) => MSXFuturesOrderModel.fromMap(e)).toList();
-    return list;
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  List<MSXFuturesOrderModel> _parseEntrustPage(Map<String, dynamic> result) {
+    return (result['items'] as List)
+        .map((row) => MSXFuturesOrderModel.fromMap(row))
+        .toList();
+  }
+
+  /// 原始币对跨普通和 RWA 唯一，复核按币对查询，再核对同表订单号。
+  Future<MSXFuturesOrderModel?> findUnfinishedOrder({
+    required String symbol,
+    required int orderId,
+    required bool Function() isCurrent,
+  }) async {
+    final targetSymbol = symbol.trim().toLowerCase();
+    final seenIds = <int>{};
+    for (var page = 1; isCurrent(); page++) {
+      final result = await _entrustPage(
+          symbol: symbol,
+          state: 'UNFINISHED',
+          type: 'ORDER',
+          page: page);
+      if (!isCurrent()) return null;
+      final items = _parseEntrustPage(result);
+      // 写接口按订单号定位，回包中同号的记录必须唯一且属于目标币对。
+      final matches = items.where((order) => order.id == orderId).toList();
+      if (matches.isNotEmpty) {
+        if (matches.length != 1) return null;
+        final match = matches.single;
+        return match.symbol.trim().toLowerCase() == targetSymbol ? match : null;
+      }
+
+      // 分页元数据缺失时保留满页兼容。重复页或无有效订单号时结束查找。
+      final total = int.tryParse('${result['total']}');
+      final newIds = items.map((order) => order.id)
+          .where((id) => id > 0 && !seenIds.contains(id)).toSet();
+      if (newIds.isEmpty || result['hasNext'] == false ||
+          (total != null && seenIds.length + newIds.length >= total) ||
+          (result['hasNext'] != true && total == null &&
+              items.length < kFuturesCurrentOrderPageSize)) {
+        return null;
+      }
+      seenIds.addAll(newIds);
+    }
+    return null;
   }
 
   /// 跟踪委托列表
@@ -1219,15 +1242,13 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
       path: _trackList,
       topDomain: _topDomain,
       queryParameters: params,
       apiErrorHandler: (error) => true,
     );
-    final items = result["items"];
-    final list = (items as List).map((e) => MSXFuturesOrderModel.fromMap(e)).toList();
-    return list;
+    return _parseEntrustPage(Map<String, dynamic>.from(result as Map));
   }
 
   /// 撤销委托
@@ -1241,7 +1262,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "isPredict": true.toString(),
       "isDelivery": true.toString(),
     };
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _cancelEntrust,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1252,66 +1273,42 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     return null;
   }
 
-  /// 撤销所有委托
-  /// - Parameter symbol: 交易对（不传时撤销所有交易对委托）
-  Future<bool?> cancelAllEntrust(String? symbol) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().post(
-        path: _cancelAllEntrust,
+  Future<bool?> cancelAllEntrust() => cancelAllOrder();
+
+  Future<bool?> cancelAllPlanEntrust() => _cancelAll(_cancelAllPlanEntrust);
+
+  Future<bool?> cancelAllTrack() => _cancelAll(_cancelAllTrack);
+
+  Future<bool?> _cancelAll(String path) async {
+    final unified = type.accountAssetType != null;
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
+        path: path,
         topDomain: _topDomain,
-        data: params,
-        headers: {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
-        isBehaviorTracker: true);
-    if (result is bool) {
-      return result;
-    }
-    return null;
+        // 统一全撤的空串是后端解析要求，表示不限币对。
+        data: unified ? {'symbol': ''} : {'isPredict': 'true', 'isDelivery': 'true'},
+        headers: {'Content-Type': unified
+            ? 'application/json'
+            : 'application/x-www-form-urlencoded; charset=utf-8'});
+    return result is bool ? result : null;
   }
 
-  Future<bool?> cancelAllPlanEntrust(String? symbol) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
+  /// 统一账户按四类分别撤单，以业务响应状态判断是否确认成功。
+  Future<Map<MSXFuturesEntrustTabType, bool>> cancelAllOrdersAndEntrusts() async {
+    final paths = {
+      MSXFuturesEntrustTabType.limit: _cancelAllOrder,
+      MSXFuturesEntrustTabType.plan: _cancelAllPlanEntrust,
+      MSXFuturesEntrustTabType.tracking: _cancelAllTrack,
+      MSXFuturesEntrustTabType.stopPL: _cancelAllStopPL,
     };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().post(
-        path: _cancelAllPlanEntrust,
-        topDomain: _topDomain,
-        data: params,
-        headers: {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"});
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
-
-  /// 撤销所有跟踪委托
-  Future<bool?> cancelAllTrack({String? symbol}) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().post(
-        path: _cancelAllTrack,
-        topDomain: _topDomain,
-        data: params,
-        headers: {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
-        isBehaviorTracker: true);
-    if (result is bool) {
-      return result;
-    }
-    return null;
+    return Map.fromEntries(await Future.wait(paths.entries.map((entry) async {
+      try {
+        await _cancelAll(entry.value);
+        return MapEntry(entry.key, true);
+      } catch (error) {
+        logger.w('全撤未确认：${type.name} ${entry.key.name} ${error.runtimeType}');
+        return MapEntry(entry.key, false);
+      }
+    })));
   }
 
   /// 撤销单个跟踪委托
@@ -1319,7 +1316,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "trackId": trackId,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _cancelTrack, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     if (result is bool) {
       return result;
@@ -1338,18 +1335,13 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _stopProfitLossList,
         topDomain: _topDomain,
         queryParameters: params,
         apiErrorHandler: (error) => true,
         isBehaviorTracker: true);
-    final items = result["items"];
-    final list = (items as List).map((e) {
-      final m = MSXFuturesOrderModel.fromMap(e);
-      return m;
-    }).toList();
-    return list;
+    return _parseEntrustPage(Map<String, dynamic>.from(result as Map));
   }
 
   /// 创建止盈止损
@@ -1374,7 +1366,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "closeType": closeType,
     };
     params.addAll(stopPLParams);
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _createStopProfitLoss, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     if (result is bool) {
       return result;
@@ -1400,7 +1392,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "closeType": closeType,
     };
     params.addAll(stopPLParams);
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _updateStopProfitLoss, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     if (result is bool) {
       return result;
@@ -1415,7 +1407,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "profitId": profitId,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _cancelStopPL, topDomain: _topDomain, data: params, isBehaviorTracker: true);
     if (result is bool) {
       return result;
@@ -1423,28 +1415,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     return null;
   }
 
-  /// 撤销所有止盈止损
-  /// - Parameters:
-  ///   - symbol: 交易对（不传时撤销所有交易对）
-  Future<bool?> cancelAllStopPL(String? symbol) async {
-    var params = {
-      "isPredict": true.toString(),
-      "isDelivery": true.toString(),
-    };
-    if (symbol != null) {
-      params["symbol"] = symbol;
-    }
-    final result = await MSXRequest().post(
-        path: _cancelAllStopPL,
-        topDomain: _topDomain,
-        data: params,
-        headers: {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
-        isBehaviorTracker: true);
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
+  Future<bool?> cancelAllStopPL() => _cancelAll(_cancelAllStopPL);
 
   /// 撤销止盈止损
   /// - Parameters:
@@ -1458,19 +1429,8 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "positionSide": positionSide,
       "closeType": closeType,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _cancelBatchStopPL, data: params, showNetError: true, isBehaviorTracker: true);
-    if (result is bool) {
-      return result;
-    }
-    return null;
-  }
-
-  /// 一键平仓
-  Future<bool?> positionCloseAll(String symbol) async {
-    var params = {"symbol": symbol, "isPredict": true, "isDelivery": true};
-    final result =
-        await MSXRequest().post(path: _positionCloseAll, topDomain: _topDomain, data: params);
     if (result is bool) {
       return result;
     }
@@ -1635,15 +1595,13 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (triggerStopPrice != null && triggerStopPrice > 0.decimal) {
       params["triggerStopPrice"] = triggerStopPrice;
     }
-    final result = await MSXRequest().post(
+    final result = await (positionOrderRequest ?? MSXRequest()).post(
         path: _followUpOrderPath,
         topDomain: _topDomain,
         queryParameters: params,
         headers: {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
         isBehaviorTracker: true);
-    if (result is String) {
-      return true;
-    }
+    if (result is String) return true;
     return null;
   }
 
@@ -1653,15 +1611,17 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
   Future<List<MSXFuturesOrderModel>> trackListHistory({
     required String direction,
     String? symbol,
+    String? id,
   }) async {
     var params = {
       "direction": direction,
+      if (id != null) "id": id,
       "limit": kRequestSize,
     };
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _trackListHistory,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1680,16 +1640,14 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "state": state,
       "page": page,
-      "size": state == "UNFINISHED" ? 100 : kRequestSize,
+      "size": state == "UNFINISHED" ? kFuturesCurrentOrderPageSize : kRequestSize,
     };
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _trackList, topDomain: _topDomain, queryParameters: params, isBehaviorTracker: true);
-    final items = result["items"];
-    final list = (items as List).map((e) => MSXFuturesOrderModel.fromMap(e)).toList();
-    return list;
+    return _parseEntrustPage(Map<String, dynamic>.from(result as Map));
   }
 
   // 跟踪委托历史列表 - 自动减仓
@@ -1700,17 +1658,25 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     required int endTime,
     int page = 1,
     String? symbol,
+    String? id,
   }) async {
+    final unified = type.accountAssetType != null;
     var params = {
       "startTime": "$startTime",
       "endTime": "$endTime",
-      "page": page,
-      "size": kRequestSize,
+      if (unified) ...{
+        "direction": "NEXT",
+        "limit": kRequestSize,
+        if (id != null) "id": id,
+      } else ...{
+        "page": page,
+        "size": kRequestSize,
+      },
     };
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _autoDeleverageHistory,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1738,7 +1704,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (id != null) {
       params["id"] = id;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _takerOverListHistory,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1757,6 +1723,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     int page = 1,
     String? symbol,
     bool? forceClose,
+    void Function(bool)? onForceCloseHasNext,
     int? lastId, //强平委托是web接口，这个接口在分页的时候要传上一页最后一个id
   }) async {
     bool isForceClose = forceClose ?? false;
@@ -1769,7 +1736,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "welfareAccount": welfareAccount,
       "page": page,
       // "size": state == "UNFINISHED" ? 100 : isForceClose == true ? 50 : kRequestSize,
-      "size": state == "UNFINISHED" ? 100 : kRequestSize,
+      "size": state == "UNFINISHED" ? kFuturesCurrentOrderPageSize : kRequestSize,
     };
     if (type != null) {
       params["type"] = type;
@@ -1790,20 +1757,20 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
         params['id'] = lastId;
       }
 
-      final result = await MSXRequest().get(
+      final result = await (positionOrderRequest ?? MSXRequest()).get(
           path: _liqEntrust,
           topDomain: _topDomain,
           queryParameters: params,
           apiErrorHandler: (error) => true);
 
-      liqEntrustHasNext = result["hasNext"] ?? false;
+      onForceCloseHasNext?.call(result["hasNext"] == true);
 
       final items = result["items"];
       final list = (items as List).map((e) => MSXFuturesOrderModel.fromMap(e)).toList();
       return list;
     } else {
       //如果不是，就是原来的逻辑
-      final result = await MSXRequest().get(
+      final result = await (positionOrderRequest ?? MSXRequest()).get(
           path: _entrustList,
           topDomain: _topDomain,
           queryParameters: params,
@@ -1832,7 +1799,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _planListHistory,
         topDomain: _topDomain,
         queryParameters: params,
@@ -1859,23 +1826,18 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "startTime": startTime,
       "endTime": endTime,
       "page": page,
-      "size": state == "UNFINISHED" ? 100 : kRequestSize,
+      "size": state == "UNFINISHED" ? kFuturesCurrentOrderPageSize : kRequestSize,
     };
     if (symbol != null) {
       params["symbol"] = symbol;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: _stopProfitLossList,
         topDomain: _topDomain,
         queryParameters: params,
         apiErrorHandler: (error) => true,
         isBehaviorTracker: true);
-    final items = result["items"];
-    final list = (items as List).map((e) {
-      final m = MSXFuturesOrderModel.fromMap(e);
-      return m;
-    }).toList();
-    return list;
+    return _parseEntrustPage(Map<String, dynamic>.from(result as Map));
   }
 
   // 查询成交明细
@@ -1891,7 +1853,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       "welfareAccount": welfareAccount,
     };
 
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _orderTradeList, queryParameters: params, isBehaviorTracker: true);
     final items = result["items"];
     final list = (items as List).map((e) => MSXJCFuturesTradeInfo.fromJson(e)).toList();
@@ -1915,7 +1877,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     coin?.let((self) => params["coin"] = self);
     id?.let((self) => params["id"] = self);
 
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _balanceBillsHistory, topDomain: _topDomain, queryParameters: params);
     final items = result["items"];
     final list = (items as List).map((e) => MSXJCBalanceBillsModel.fromMap(e)).toList();
@@ -1949,7 +1911,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
       params["endTime"] = endTime;
     }
     final result =
-        await MSXRequest().get(path: _positionHistory, topDomain: _topDomain, queryParameters: params);
+        await (positionOrderRequest ?? MSXRequest()).get(path: _positionHistory, topDomain: _topDomain, queryParameters: params);
     final items = result["items"];
     try {
       final list = (items as List).map((e) => MSXJCPositionHistoryModel.fromJson(e)).toList();
@@ -1973,7 +1935,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
 
   // 查询止盈止损价差保护开关是否开启
   Future<bool> getPriceProtection() async {
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _priceProtectionPath, topDomain: _topDomain, queryParameters: null);
     if (result is bool) {
       return result;
@@ -1988,7 +1950,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "enable": enable,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _priceProtectionPath, topDomain: _topDomain, queryParameters: params);
     if (result is bool) {
       return result;
@@ -1998,7 +1960,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
 
   // 查询止盈止损提醒开关是否开启
   Future<bool> getNotifyProfitTrigger() async {
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _notifyProfitTriggerPath, topDomain: _topDomain, queryParameters: null);
     if (result is bool) {
       return result;
@@ -2012,7 +1974,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "enable": enable,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _notifyProfitTriggerUpdatePath, topDomain: _topDomain, queryParameters: params);
     if (result is bool) {
       return result;
@@ -2022,7 +1984,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
 
   // 查询资金费率提醒开关是否开启
   Future<bool> getNotifyFundingRateClearing() async {
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _notifyFundingRateClearingPath, topDomain: _topDomain, queryParameters: null);
     if (result is bool) {
       return result;
@@ -2036,7 +1998,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "enable": enable,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _notifyFundingRateClearingPath, topDomain: _topDomain, queryParameters: params);
     if (result is bool) {
       return result;
@@ -2046,7 +2008,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
 
   // 查询合约订单成交提醒开关是否开启
   Future<bool> getNotifyOrderExecution() async {
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: _notifyOrderExecutionPath, topDomain: _topDomain, queryParameters: null);
     if (result is bool) {
       return result;
@@ -2060,7 +2022,7 @@ extension MSXFuturesRepositoryTrade on MSXFuturesRepository {
     var params = {
       "enable": enable,
     };
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .post(path: _notifyOrderExecutionPath, topDomain: _topDomain, queryParameters: params);
     if (result is bool) {
       return result;

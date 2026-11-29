@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -43,10 +44,12 @@ class MSXFuturesTickerStore {
     final rwa = market == MSXKlineMarketType.rwaFutures;
     final api = rwa ? 'future-u' : market.futuresMarketKey();
     final path = '/ex/$api/market/public/q/tickers';
+    // 不传 assetType 会返回全部品种；U 本位币合约传 0，其他市场保持原请求。
+    final assetType = msxFuturesAssetTypeForMarketKey(market.futuresMarketKey());
     final query = {
       'isDelivery': true,
       'isPredict': false,
-      if (rwa) 'assetType': 'rwa',
+      if (assetType != null) 'assetType': assetType,
     };
     // RWA 行情快照约 32KB，gzip 后约 7KB；普通合约保持原请求。
     final http = request ?? MSXRequest();

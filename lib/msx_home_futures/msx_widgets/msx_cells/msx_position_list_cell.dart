@@ -36,6 +36,8 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.positionModel,
+    this.displayMarket,
+    this.ambiguousSymbol = false,
     required this.symbolChangeCallBack,
     required this.closeMarketAllBlock,
     required this.backHandOrderBlock,
@@ -46,6 +48,8 @@ class MSXJCPositionListCell extends ConsumerStatefulWidget {
 
   // 币种
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
+  final bool ambiguousSymbol;
 
   // 持仓数据模型
   final MSXFuturesPositionModel positionModel;
@@ -78,6 +82,8 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     return widget.coinType;
   }
 
+  MSXKlineMarketType get _displayMarket => widget.displayMarket ?? _coinType;
+
   // 持仓数据模型
   MSXFuturesPositionModel get _positionModel {
     return widget.positionModel;
@@ -98,19 +104,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   @override
   void didUpdateWidget(covariant MSXJCPositionListCell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.positionModel != widget.positionModel) {
-      _symbolM = MSXFuturesDataCenter.getSymbolModel(
-          coinType: _coinType, symbol: _positionModel.symbol);
-      _positionMath =
-          MSXFuturesPositionMath(coinType: _coinType, position: _positionModel);
-    }
+    _initData();
   }
 
   void _initData() {
     _symbolM = MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: _positionModel.symbol);
-    _positionMath =
-        MSXFuturesPositionMath(coinType: _coinType, position: _positionModel);
+    _positionMath = MSXFuturesPositionMath(
+        coinType: _displayMarket, position: _positionModel, symbolM: _symbolM);
   }
 
   @override
@@ -160,10 +161,13 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     // BTCUSDT
     final title = _positionModel.symbol.toUpperCase().replaceAll("_", "");
     // 永续
-    String contractTypeDec =
-        _positionModel.contractType.toUpperCase() == "PERPETUAL"
-            ? context.l10n().futures_perpetual
-            : context.l10n().futures_delivery;
+    final positionContractType = _positionModel.contractType.trim().toUpperCase();
+    final isPerpetual = positionContractType == 'PERPETUAL' ||
+        (positionContractType != 'DELIVERY' &&
+            _symbolM?.contractType.toUpperCase() == 'PERPETUAL');
+    final contractTypeDec = isPerpetual
+        ? context.l10n().futures_perpetual
+        : context.l10n().futures_delivery;
     // 全仓 26X
     String contractTypeTitle = _positionModel.positionType == "ISOLATED"
         ? context.l10n().futures_isolated
@@ -272,6 +276,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                       showFuturesAdjustLeverDialog(context,
                           dialog: MSXFuturesAdjustLeverDialog(
                             coinType: _coinType,
+                            snapshotMarket: _displayMarket,
                             longShortType: _positionModel.longShortType,
                             symbolM: MSXFuturesDataCenter.getSymbolModel(
                                 coinType: _coinType,
@@ -370,11 +375,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     return Consumer(
       builder: (context, ref, child) {
         // ADL信息（自动减仓）
-        final adls = ref.watch(futuresStateProvider(type: _coinType)
+        final adls = ref.watch(futuresStateProvider(type: _displayMarket)
             .select((value) => value.positionAdlList));
         // 持仓状态
         MSXJCFuturesCoinAdlModel? adlModel =
-            adls.firstWhereOrNull((e) => e.symbol == _positionModel.symbol);
+            adls.firstWhereOrNull((e) =>
+              e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
+              e.welfareAccount == _positionModel.welfareAccount &&
+              (e.assetType == null ? !widget.ambiguousSymbol : e.assetType == _coinType.accountAssetType));
         //
         int adl = 0;
         if (adlModel != null) {
@@ -408,9 +416,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             case MSXJCCoinSelectedPrice.NEW:
               return state.latestTradeOrTickerPriceFor(symbol);
             case MSXJCCoinSelectedPrice.MARK:
-              return state.allMarkPriceMap[symbol]?.p;
+              return state.markPriceFor(symbol)?.p;
             case MSXJCCoinSelectedPrice.INDEX:
-              return state.allIndexPriceMap[symbol]?.p;
+              return state.indexPriceFor(symbol)?.p;
           }
         }));
 
@@ -493,28 +501,40 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     final futuresSize = context.l10n().futures_position_size_label;
 
     /// 单位
-    final unitText = _coinType.amountsUnit(ref: ref, symbolModel: _symbolM);
+    final unitText = _displayMarket.amountsUnit(ref: ref, symbolModel: _symbolM);
 
     /// 保证金
     final futuresMargin = context.l10n().futures_margin;
 
     /// 单位类型
-    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    final unitType = ref.read(futuresStateProvider(type: _displayMarket)).unitType;
 
     /// 持仓数量, 张转为对应单位的数量
-    final price = MSXFuturesDataCenter.getMathPrice(
-        coinType: _coinType, symbol: _symbolM!.symbol);
+    final market = MSXFuturesDataCenter.positionQuoteMarket(_coinType, _positionModel);
+    final symbol = _symbolM!.symbol;
+    final priceType = ref.watch(priceTypeProvider);
+    final price = market == null ? '' :
+        ref.watch(futuresStateProvider(type: market).select((state) {
+          switch (priceType) {
+            case MSXJCCoinSelectedPrice.NEW:
+              return state.latestTradeOrTickerPriceFor(symbol);
+            case MSXJCCoinSelectedPrice.MARK:
+              return state.markPriceFor(symbol)?.p ?? '';
+            case MSXJCCoinSelectedPrice.INDEX:
+              return state.indexPriceFor(symbol)?.p ?? '';
+          }
+        }));
     final amount = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: _coinType.isUBased,
       zhang: _positionModel.positionSize.decimal,
-      par: _symbolM!.contractSize.toString(),
+      par: _symbolM!.tradeContractSize,
       price: price,
       lever: _positionModel.leverage,
     );
 
     final maxF = MSXFuturesDataCenter.getCountPrecision(
-        coinType: _coinType, symbolM: _symbolM!);
+        coinType: _displayMarket, symbolM: _symbolM!);
     final futuresSizeValue = amount.quantityFormat(digits: maxF);
 
     /// 保证金的单位
@@ -580,18 +600,15 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   Widget _marginRatePosList() {
     return Consumer(
       builder: (context, ref, child) {
-        ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allMarkPriceMap));
-        ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allCoinTickersMap));
+        _watchRiskQuotes(ref);
 
         /// 保证金比率：与说明弹窗、跟单持仓共用文案，区别于风险档位的维持保证金率。
         final marginRatePoslist =
             context.l10n().futures_margin_rate_posList;
 
         /// 保证金率值
-        final marginsRate = _positionMath!.mathMarginsRate();
-        final marginRatePosListValue = formatFuturesRiskRate(marginsRate);
+        final marginRatePosListValue =
+            formatFuturesRiskRate(_positionMath!.mathMarginsRate(exact: true));
         return MSXJCTopTitleBottomValue(
             title: marginRatePoslist,
             value: marginRatePosListValue,
@@ -647,17 +664,26 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
     );
   }
 
+  void _watchRiskQuotes(WidgetRef ref) {
+    final market = _displayMarket;
+    final peer = market.unifiedFuturesPeer;
+    for (final type in [market, if (peer != null) peer]) {
+      final provider = futuresStateProvider(type: type);
+      ref.watch(provider.select((state) => state.allMarkPriceMap));
+      ref.watch(provider.select((state) => state.allLeverList));
+    }
+  }
+
   // 强平价格单独刷新
   Widget _liqPriceWidget() {
     return Consumer(
       builder: (context, ref, child) {
-        final stateProvider = futuresStateProvider(type: _coinType);
+        final stateProvider = futuresStateProvider(type: _displayMarket);
         // The estimate reads account, position, mark, and risk-tier state synchronously.
         // Watch every input so late RWA responses recalculate even while its market is closed.
-        ref.watch(stateProvider.select((state) => state.allMarkPriceMap));
+        _watchRiskQuotes(ref);
         ref.watch(stateProvider.select((state) => state.balanceModelList));
         ref.watch(stateProvider.select((state) => state.allPositionList));
-        ref.watch(stateProvider.select((state) => state.allLeverList));
 
         /// 预估强平价
         final futuresLiqPrice =
@@ -678,11 +704,14 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   Widget _markPriceWidget() {
     return Consumer(
       builder: (context, ref, child) {
-        final markPriceMap = ref.watch(futuresStateProvider(type: _coinType)
-            .select((v) => v.allMarkPriceMap));
-        final markPrice = markPriceMap[_symbolM!.symbol]?.p ?? "0";
-        final markPriceValue =
-            markPrice.decimal.formatString(digits: _symbolM!.pricePrecision);
+        final market = MSXFuturesDataCenter.positionQuoteMarket(_coinType, _positionModel);
+        final symbol = _symbolM!.symbol;
+        final markPrice = market == null ? null : ref.watch(futuresStateProvider(type: market)
+            .select((state) => state.markPriceFor(symbol)?.p));
+        final price = Decimal.tryParse(markPrice ?? '');
+        final markPriceValue = price == null || price <= Decimal.zero
+            ? '--'
+            : price.formatString(digits: _symbolM!.pricePrecision);
         return MSXJCTopTitleBottomValue(
             title:
                 "${context.l10n().futures_mark_price}(${_symbolM!.priceUnit})",
@@ -696,7 +725,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
   // 第四行数据
   Widget _cellDataFourthRow() {
     // 从全部止盈止损数据列表中查找对应的全部仓位数据
-    final allList = ref.read(futuresStateProvider(type: _coinType)
+    final allList = ref.watch(futuresStateProvider(type: _displayMarket)
         .select((value) => value.allStopPLEntrustList));
 
     /// 当前仓位的部分委托
@@ -704,6 +733,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         .where((e) =>
             e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
             e.positionSide == _positionModel.positionSide &&
+            e.welfareAccount == _positionModel.welfareAccount &&
+            (_coinType.accountAssetType == null ||
+                e.assetType == _coinType.accountAssetType) &&
             e.closeType == 'FIXED')
         .toList();
 
@@ -712,6 +744,9 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         .where((e) =>
             e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
             e.positionSide == _positionModel.positionSide &&
+            e.welfareAccount == _positionModel.welfareAccount &&
+            (_coinType.accountAssetType == null ||
+                e.assetType == _coinType.accountAssetType) &&
             e.closeType == 'ALL')
         .toList();
 
@@ -895,6 +930,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
               .trackButtonClick('合约仓位止盈止损按钮点击', screenName: '合约仓位cell');
           showPositionTpslSettingDialog(
               context: context,
+              displayMarket: _displayMarket,
               coinType: _coinType,
               positionM: _positionModel,
               isSelectedAll: false,
@@ -909,6 +945,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
             return showCloseBottomSheet(context,
                 submissionGuard: widget.submissionGuard,
                 coinType: _coinType,
+                displayMarket: _displayMarket,
                 data: position, closePositionCallback: () {
               widget.closePositionCallback(position);
             }, dealPosition: () {
@@ -1010,6 +1047,7 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         .trackButtonClick('仓位止盈止损确认按钮点击', screenName: '仓位cell');
     showPositionTpslSettingDialog(
         context: context,
+        displayMarket: _displayMarket,
         coinType: _coinType,
         positionM: _positionModel,
         isSelectedAll: isEditAll,
@@ -1064,7 +1102,8 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
         MSXJCShowReveresDialogType.fromInt(value) ??
             MSXJCShowReveresDialogType.all;
     final confirmed = await showReveresFirstDialog(
-        context, _coinType, showReveresDialogType, position);
+        context, _coinType, showReveresDialogType, position,
+        displayMarket: _displayMarket);
     if (confirmed && mounted && account == MSXUserInfoManager().getUserInfo()?.token) {
       await widget.backHandOrderBlock(position);
     }

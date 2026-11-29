@@ -33,6 +33,7 @@ class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
     this.hideHotCoin = false,
     this.onlySoftnoteCoin = false,
     this.walletRepository,
+    this.rechargeCurrenciesLoader,
     this.displayConfigsLoader,
     this.loadRechargeAd = true,
   });
@@ -50,6 +51,9 @@ class MSXWalletsRechargeCurrencyListPage extends StatefulWidget {
 
   /// 可选：注入钱包仓储，单测挂起 RWA 配置请求。
   final MSXWalletRepository? walletRepository;
+
+  /// 可选：注入充值币种配置请求，便于测试。
+  final MSXWalletCurrencyConfigLoader? rechargeCurrenciesLoader;
 
   /// 可选：注入展示币种配置加载，单测跳过 CurrencyConfigRepository 网络。
   final Future<List<MSXCurrencyConfig>> Function()? displayConfigsLoader;
@@ -234,9 +238,18 @@ class MSX_WalletsRechargeCurrencyListPage
     }
   }
 
-  /// 充值、提现选币、添加地址与资金账户外层一致：列表只有 USDT 和 RWA 代币。
-  /// softnote 专用入口除外，仍走独立空列表逻辑。
-  bool get _usesUsdtAndRwaPool => !widget.onlySoftnoteCoin;
+  /// 提现选币保持原有币种池；充值和添加地址使用全部币种。
+  bool get _usesUsdtAndRwaPool => widget.type != 1 && widget.type != 3 && !widget.onlySoftnoteCoin;
+
+  Future<List<MSXCurrencyConfig>> _loadRechargeCurrencies() async {
+    // 不传版本号，避免沿用旧分类缓存导致服务端只返回空增量。
+    final loader = widget.rechargeCurrenciesLoader ?? _repository.currencies;
+    final result = await loader(assetType: 3, includeHidden: true);
+    final currencies = result == null
+        ? <MSXCurrencyConfig>[]
+        : MSXCurrencyConfigVersion.fromJson(result).currencies ?? [];
+    return MSXCurrencyConfigRepository.filterDisplayable(currencies);
+  }
 
   /// RWA 配置失败只记日志，列表退化为仅 USDT，不阻断充值/选币。
   Future<List<MSXCurrencyConfig>?> _loadRwaCurrencies() async {
@@ -252,13 +265,14 @@ class MSX_WalletsRechargeCurrencyListPage
 
   void _getCoinList() async {
     try {
-      // 充值/提现选币/添加地址共用 USDT+RWA 池；否则会误展示币币现货全量配对。
       final rwaFuture = _usesUsdtAndRwaPool ? _loadRwaCurrencies() : null;
       // 充值不引导隐藏币（is_display=0），持有余额也不展示
       final loader = widget.displayConfigsLoader;
       final list = loader != null
           ? await loader()
-          : await MSXCurrencyConfigRepository().asynGetDisplayCurrencyConfig();
+          : (widget.type == 1 || widget.type == 3) && !widget.onlySoftnoteCoin
+              ? await _loadRechargeCurrencies()
+              : await MSXCurrencyConfigRepository().asynGetDisplayCurrencyConfig();
       if (widget.onlySoftnoteCoin) {
         coinList = [];
       } else if (rwaFuture != null) {
@@ -298,8 +312,8 @@ class MSX_WalletsRechargeCurrencyListPage
         tempSectionList.add(list);
       }
 
-      // 热门与列表同池（USDT + RWA 代币），排除下线后按权重取前 6。
-      final tempHot = rwaFuture != null
+      // 热门与列表同池，排除下线后按权重取前 6。
+      final tempHot = !widget.onlySoftnoteCoin
           ? MSXWithdrawBalanceSource.hotCurrencies(coinList)
           : <MSXCurrencyConfig>[];
 

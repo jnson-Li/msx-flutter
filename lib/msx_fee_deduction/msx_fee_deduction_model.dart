@@ -30,16 +30,9 @@ class MSXFeeDeductionTarget {
   final String? displayName;
   bool get isFutures => productLine.endsWith('FUTURES');
   String get key => '$scope:$productLine:$symbolId';
-  // 合约产品线由路径区分，只有 RWA 合约包含 rwa 段。
-  String get prefix {
-    if (productLine == 'CRYPTO_FUTURES') {
-      return '/ex/future-u/user/fee-deduction';
-    }
-    if (productLine == 'RWA_FUTURES') {
-      return '/ex/future-u/user/rwa/fee-deduction';
-    }
-    return '/ex/spot/account/fee-deduction';
-  }
+  String get prefix => isFutures
+      ? '/ex/future-u/user/fee-deduction'
+      : '/ex/spot/account/fee-deduction';
 
   bool get isValid =>
       const {

@@ -1,9 +1,10 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_write_guard.dart';
 import 'dart:async';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_scope.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_rwa_futures_action_guard.dart';
 
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
-import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_common.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -23,6 +24,8 @@ class MSXJCFuturesCurrentDelegationPageWidget extends ConsumerStatefulWidget {
     super.key,
     required this.coinType,
     required this.symbolChangeCallBack,
+    this.onSymbolChanged,
+    this.repositoryFor,
   });
 
   // 币种类型
@@ -30,6 +33,8 @@ class MSXJCFuturesCurrentDelegationPageWidget extends ConsumerStatefulWidget {
 
   // 点击了列表的交易对
   final Function(String) symbolChangeCallBack;
+  final void Function(MSXKlineMarketType, MSXFuturesSymbolModel)? onSymbolChanged;
+  final MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -50,7 +55,17 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
   }
 
   // 接口
-  MSXFuturesRepository? _apiServer;
+  MSXFuturesRepository _repositoryFor(MSXKlineMarketType market) =>
+      widget.repositoryFor?.call(market) ?? MSXFuturesRepository(type: market);
+
+  MSXKlineMarketType? _marketFor(MSXFuturesOrderModel order) =>
+      futuresOrderMarket(order, _coinType,
+          (market, symbol) => _catalogSymbol(market, symbol) != null);
+
+  MSXFuturesSymbolModel? _catalogSymbol(MSXKlineMarketType market, String symbol) =>
+      MSXFuturesDataCenter.findSymbolModel(coinType: market, symbol: symbol);
+
+  final _cancelGuard = MSXFuturesFollowUpSubmissionGuard();
 
   // 数据源数组
   List<MSXFuturesOrderModel> _showOrderList = [];
@@ -61,31 +76,35 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
   // 同页追单互斥覆盖时段校验和提交，避免同单或跨委托并发下单。
   final _followUpSubmissionGuard = MSXFuturesFollowUpSubmissionGuard();
 
-  double _availableBalance = 0;
+  Decimal _availableBalance = Decimal.zero;
 
   late MSXFuturesSymbolModel _symbolM;
 
   @override
   void initState() {
     super.initState();
-    _apiServer = MSXFuturesRepository(type: _coinType);
     // 使用 WidgetsBinding 确保在下一帧执行，避免初始化时的状态问题
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshData(title: "initState");
+      if (mounted) _refreshData(title: "initState");
     });
   }
 
   @override
   Widget build(BuildContext context) {
     _addDataListener();
+    final stale = ref.watch(futuresStateProvider(type: _coinType)
+        .select((state) => state.staleCurrentOrderKinds.contains(_tabType)));
     return SliverList(
-      delegate: SliverChildBuilderDelegate(_itemBuilder, childCount: _itemsCount),
+      delegate: SliverChildBuilderDelegate(
+        (context, index) => _itemBuilder(context, index, stale),
+        childCount: _itemsCount,
+      ),
     );
   }
 
-  Widget? _itemBuilder(BuildContext context, int index) {
+  Widget? _itemBuilder(BuildContext context, int index, bool stale) {
     if (index == 0) {
-      return MSXJCOpenOrdersTitleView(
+      final title = MSXJCOpenOrdersTitleView(
         coinType: _coinType,
         tabType: _tabType,
         sortButtonBlock: (tabType) {
@@ -102,22 +121,33 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
           _onTapCancelAll();
         },
       );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          title,
+          if (stale)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(context.l10n().futures_current_orders_out_of_sync),
+            ),
+        ],
+      );
     }
 
     // 如果没有数据，显示空状态
     if (_showOrderList.isEmpty) {
-      if (!MSXUserInfoManager().isLogin() || _availableBalance > 0)
+      if (!MSXUserInfoManager().isLogin() || _availableBalance > Decimal.zero) {
         return MSXJCFuturesEmptyGuide(
           text: context.l10n().spot_no_entrust,
           padding: const EdgeInsets.only(top: 80, bottom: 40, left: 32, right: 32),
         );
-      else
-        return MSXEmptyDataWidget(
-          prompt: context.l10n().spot_no_entrust,
-          icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
-          top: 40,
-          bottom: 40,
-        );
+      }
+      return MSXEmptyDataWidget(
+        prompt: context.l10n().spot_no_entrust,
+        icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
+        top: 40,
+        bottom: 40,
+      );
     }
 
     // 计算实际的数据索引
@@ -128,18 +158,35 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
       return const SizedBox.shrink();
     }
 
-    // 委托列表CELL
-    return MSXJCOpenOrdersCell(
-        orderM: _showOrderList[dataIndex],
-        coinType: _coinType,
-        tabType: _tabType,
-        symbolChangeCallBack: widget.symbolChangeCallBack,
-        cancelEntrustBlock: (orderM) {
-          _fetchCancelEntrust(orderM: orderM);
+    // 品种不明或共享写接口无法区分的重号仅展示，防止提交到错误的委托。
+    final order = _showOrderList[dataIndex];
+    final market = _marketFor(order);
+    final config = market == null ? null : _catalogSymbol(market, order.symbol);
+    final kind = _tabType;
+    final pageMarket = _coinType;
+    return IgnorePointer(
+      key: ValueKey(futuresOrderKey(order, kind)),
+      ignoring: market == null || _hasCollision(order, kind),
+      child: MSXJCOpenOrdersCell(
+        orderM: order,
+        coinType: market ?? _coinType,
+        displayMarket: _coinType,
+        repositoryFor: _repositoryFor,
+        isCurrentOrder: () => mounted && _coinType == pageMarket &&
+            market != null && _isCurrentLimitOrder(order, market),
+        tabType: kind,
+        symbolChangeCallBack: (symbol) {
+          if (market == null) return;
+          if (market == _coinType) {
+            widget.symbolChangeCallBack(symbol);
+          } else if (config != null) {
+            widget.onSymbolChanged?.call(market, config);
+          }
         },
-        trackingOrdersBlock: (orderM) {
-          _trackingOrders(orderM: orderM);
-        });
+        cancelEntrustBlock: (order) => _fetchCancelEntrust(order, kind),
+        trackingOrdersBlock: (order) => _trackingOrders(orderM: order),
+      ),
+    );
   }
 
   // 添加监听
@@ -186,80 +233,54 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     });
   }
 
-  // 刷新数据
-  void _refreshData({String? title}) {
-    List<MSXFuturesOrderModel> list = [];
-    // 隐藏其他合约数据
-    _symbolM = ref.read(futuresStateProvider(type: _coinType)).symbolM;
-    // 隐藏其他合约
-    final isHideOther = ref.read(hideOtherSymbolProvider);
+  static const _currentKinds = [
+    MSXFuturesEntrustTabType.limit,
+    MSXFuturesEntrustTabType.plan,
+    MSXFuturesEntrustTabType.tracking,
+    MSXFuturesEntrustTabType.stopPL,
+  ];
 
-    if (_tabType == MSXFuturesEntrustTabType.limit) {
-      // 当前限价/市价委托列表数据 （所有交易对）
-      final limitList = ref
-          .read(futuresStateProvider(type: _coinType).select((v) => v.allLimitMarketEntrustList));
-      list = [
-        for (final m in limitList)
-          if (isHideOther == false)
-            m
-          else if (isHideOther && m.symbol.toLowerCase() == _symbolM.symbol.toLowerCase())
-            m
-      ];
-    } else if (_tabType == MSXFuturesEntrustTabType.stopPL) {
-      // 当前止盈止损委托列表数据 （所有交易对）
-      final stopList =
-          ref.read(futuresStateProvider(type: _coinType).select((v) => v.allStopPLEntrustList));
-      list = [
-        for (final m in stopList)
-          if (isHideOther == false)
-            m
-          else if (isHideOther && m.symbol.toLowerCase() == _symbolM.symbol.toLowerCase())
-            m
-      ];
-    } else if (_tabType == MSXFuturesEntrustTabType.plan) {
-      // 当前计划委托列表数据 （所有交易对）
-      final planList =
-          ref.read(futuresStateProvider(type: _coinType).select((v) => v.allPlanEntrustList));
-      list = [
-        for (final m in planList)
-          if (isHideOther == false)
-            m
-          else if (isHideOther && m.symbol.toLowerCase() == _symbolM.symbol.toLowerCase())
-            m
-      ];
-    } else if (_tabType == MSXFuturesEntrustTabType.tracking) {
-      // 当前跟踪委托列表数据 （所有交易对）
-      final trackingList =
-          ref.read(futuresStateProvider(type: _coinType).select((v) => v.allTrackOrdersList));
-      // 跟踪委托
-      final trackEntrust =
-          ref.read(futuresStateProvider(type: _coinType).select((v) => v.trackEntrust));
-      int index = trackingList.indexWhere((element) => element.trackId == trackEntrust.trackId);
-      if (index >= 0 && index < trackingList.length) {
-        trackingList[index] = trackEntrust;
-      }
-      list = [
-        for (final m in trackingList)
-          if (isHideOther == false)
-            m
-          else if (isHideOther && m.symbol.toLowerCase() == _symbolM.symbol.toLowerCase())
-            m
-      ];
-    }
-
-    ref.read(futuresStateProvider(type: widget.coinType)).let((state) {
-      _availableBalance =  MSXFuturesDataCenter.getRealAvailableBalanceValue(
-        coinType: state.coinType,
-        symbolM: state.symbolM,
-      ).toDouble();
-    });
-
-    if (mounted) {
-      setState(() {
-        _showOrderList = list;
-      });
+  List<MSXFuturesOrderModel> _ordersFor(MSXFuturesEntrustTabType kind) {
+    final state = ref.read(futuresStateProvider(type: _coinType));
+    switch (kind) {
+      case MSXFuturesEntrustTabType.stopPL:
+        return state.allStopPLEntrustList;
+      case MSXFuturesEntrustTabType.plan:
+        return state.allPlanEntrustList;
+      case MSXFuturesEntrustTabType.tracking:
+        final tracked = state.trackEntrust;
+        return [
+          for (final order in state.allTrackOrdersList)
+            if (tracked.trackId.isNotEmpty &&
+                futuresOrderKey(order, kind) == futuresOrderKey(tracked, kind))
+              tracked
+            else
+              order,
+        ];
+      default:
+        return state.allLimitMarketEntrustList;
     }
   }
+
+  String? _filteredSymbol() => ref.read(hideOtherSymbolProvider)
+      ? ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol
+      : null;
+
+  void _refreshData({String? title}) {
+    if (!mounted) return;
+    final state = ref.read(futuresStateProvider(type: _coinType));
+    _symbolM = state.symbolM;
+    final symbol = _filteredSymbol();
+    final list = _ordersFor(_tabType)
+        .where((order) => futuresOrderMatchesSymbol(order, symbol, _coinType))
+        .toList();
+    _availableBalance = MSXFuturesDataCenter.getRealAvailableBalanceValue(
+        coinType: state.coinType, symbolM: _symbolM);
+    setState(() => _showOrderList = list);
+  }
+
+  bool _hasCollision(MSXFuturesOrderModel order, MSXFuturesEntrustTabType kind) =>
+      hasFuturesOrderIdCollision(order, kind, _ordersFor(kind));
 
   // 撤单接口成功后触发父级重新拉取四类未完成委托，弥补 WS 延迟或缺失。
   void _requestEntrustRefresh() {
@@ -267,215 +288,249 @@ class MSXJCFuturesCurrentDelegationPageWidgetState
     ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
   }
 
-  // 点击撤销全部
-  void _onTapCancelAll() {
-    if (_showOrderList.isEmpty) {
-      XCMToast.warning(context.l10n().no_data);
+  bool _isCurrentAccount(String session) =>
+      MSXUserInfoManager().isLogin() &&
+      MSXUserInfoManager().getUserInfo()?.token == session;
+
+  Future<void> _onTapCancelAll() => _cancelGuard.runAction(() async {
+    final session = MSXUserInfoManager().getUserInfo()?.token;
+    if (session == null || !_isCurrentAccount(session)) return;
+    final pageMarket = _coinType;
+    if (pageMarket.accountAssetType == null) {
+      await _cancelCurrentCategory(session, pageMarket);
       return;
     }
-    String content = context.l10n().futures_order_cancel;
-    switch (_tabType) {
-      case MSXFuturesEntrustTabType.limit:
-        // 确认撤销全部限价|市价委托？
-        content = context.l10n().futures_current_limit_tips;
-        break;
-      case MSXFuturesEntrustTabType.stopPL:
-        // 确认撤销全部止盈止损委托？
-        content = context.l10n().futures_tp_sl_tips;
-        break;
-      case MSXFuturesEntrustTabType.plan:
-        // 确认撤销全部计划委托？
-        content = context.l10n().futures_trigger_tips;
-        break;
-      case MSXFuturesEntrustTabType.tracking:
-        // 确认撤销全部跟踪委托？
-        content = context.l10n().futures_cancel_tracking;
-        break;
-      default:
-        // 一键撤销
-        content = context.l10n().futures_order_cancel;
-        break;
-    }
-    showBasicDialog(
+    if (!_currentKinds.any((kind) => _ordersFor(kind).isNotEmpty)) return;
+    final l10n = context.l10n();
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var confirmed = false;
+    final result = await showBasicDialog(
       context: context,
-      // 批量撤单
-      title: context.l10n().jc_batch_cancellation,
-      content: content,
-      negativeText: context.l10n().no,
-      positiveText: context.l10n().yes,
+      title: l10n.jc_batch_cancellation,
+      content: l10n.spot_cancel_all_ordering_tip,
+      negativeText: l10n.no,
+      positiveText: l10n.yes,
       positiveOnPressed: () {
-        Navigator.of(context).pop();
-        _fetchCancelAllEntrust();
+        if (confirmed) return;
+        confirmed = true;
+        navigator.pop('confirmed');
       },
     );
-  }
+    if (result != 'confirmed' || !mounted || !_isCurrentAccount(session) ||
+        pageMarket != _coinType) {
+      return;
+    }
 
-  // 请求撤销委托
-  void _fetchCancelEntrust({required MSXFuturesOrderModel orderM}) {
-    MSXUserBehaviorTracker().trackButtonClick('当前委托撤销撤单按钮点击事件',
-        screenName: '当前委托cell',
-        extraData: {
-          'tabType': _tabType.number,
-          'orderId': orderM.id,
-          'profitId': orderM.profitId,
-          'trackId': orderM.trackId
-        });
-    switch (_tabType) {
-      case MSXFuturesEntrustTabType.limit:
-      case MSXFuturesEntrustTabType.plan:
-        // 限价|市价 计划委托
-        MSXLoading.show();
-        _apiServer!.cancelEntrust(id: "${orderM.id}", type: orderM.type).then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          _requestEntrustRefresh();
-        }).onError((error, stackTrace) {
-          MSXLoading.dismiss();
-        });
-        break;
-      case MSXFuturesEntrustTabType.stopPL:
-        // 止盈止损
-        MSXLoading.show();
-        _apiServer!.cancelStopPL(profitId: orderM.profitId).then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          // 止盈止损撤销后没有收到ws消息，手动刷新
-          _requestEntrustRefresh();
-        }).onError((error, stackTrace) {
-          MSXLoading.dismiss();
-        });
-        break;
-      case MSXFuturesEntrustTabType.tracking:
-        // 跟踪委托
-        MSXLoading.show();
-        _apiServer!.cancelTrack(trackId: orderM.trackId).then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          _requestEntrustRefresh();
-        }).onError((error, stackTrace) {
-          MSXLoading.dismiss();
-        });
-        break;
-      default:
+    MSXLoading.show();
+    try {
+      final results = await _repositoryFor(pageMarket).cancelAllOrdersAndEntrusts();
+      if (!mounted || !_isCurrentAccount(session) || pageMarket != _coinType) return;
+      showFuturesBatchCancellationResult(context, results);
+    } catch (error) {
+      logger.w('合约全撤请求失败：${error.runtimeType}');
+    } finally {
+      MSXLoading.dismiss();
+      if (mounted && _isCurrentAccount(session) && pageMarket == _coinType) {
+        _requestEntrustRefresh();
+      }
+    }
+  });
+
+  // 币本位和模拟盘保留按当前委托分类的全部撤单。
+  Future<void> _cancelCurrentCategory(String session, MSXKlineMarketType market) async {
+    if (_showOrderList.isEmpty) return;
+    final kind = _tabType;
+    final l10n = context.l10n();
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final result = await showBasicDialog(
+      context: context,
+      title: l10n.jc_batch_cancellation,
+      content: kind.title(context),
+      negativeText: l10n.no,
+      positiveText: l10n.yes,
+      positiveOnPressed: () => navigator.pop('confirmed'),
+    );
+    if (result != 'confirmed' || !mounted || !_isCurrentAccount(session) ||
+        market != _coinType || kind != _tabType) {
+      return;
+    }
+    final api = _repositoryFor(market);
+    try {
+      switch (kind) {
+        case MSXFuturesEntrustTabType.stopPL:
+          await api.cancelAllStopPL();
+          break;
+        case MSXFuturesEntrustTabType.plan:
+          await api.cancelAllPlanEntrust();
+          break;
+        case MSXFuturesEntrustTabType.tracking:
+          await api.cancelAllTrack();
+          break;
+        default:
+          await api.cancelAllEntrust();
+      }
+      if (!mounted || !_isCurrentAccount(session)) return;
+      XCMToast.success(l10n.spot_all_order_cancel);
+      _requestEntrustRefresh();
+    } catch (error) {
+      logger.w('撤销委托分类失败：${market.name} ${kind.name} ${error.runtimeType}');
     }
   }
 
-  // 请求撤销全部委托
-  void _fetchCancelAllEntrust() {
-    final isHide = ref.read(hideOtherSymbolProvider);
-    final currentSymbol = ref.read(futuresStateProvider(type: _coinType)).symbolM.symbol;
-    final symbol = isHide ? currentSymbol : null;
-    MSXUserBehaviorTracker().trackButtonClick('当前委托撤销全部订单确认按钮点击',
-        screenName: '当前委托cell',
-        extraData: {'symbol': symbol, 'tabType': _tabType.number});
-    switch (_tabType) {
-      case MSXFuturesEntrustTabType.limit:
-        // 限价|市价
-        _apiServer!.cancelAllEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _requestEntrustRefresh();
-        });
-        break;
-      case MSXFuturesEntrustTabType.stopPL:
-        // 止盈止损
-        _apiServer!.cancelAllStopPL(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          // 止盈止损撤销后没有收到ws消息，手动刷新
-          _requestEntrustRefresh();
-        });
-        break;
-      case MSXFuturesEntrustTabType.plan:
-        // 计划委托
-        _apiServer!.cancelAllPlanEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _requestEntrustRefresh();
-        });
-        break;
-      case MSXFuturesEntrustTabType.tracking:
-        // 跟踪委托
-        _apiServer!.cancelAllTrack(symbol: symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          ref.invalidate(refreshPositionDataProvoider);
-          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-        });
-        break;
-      default:
+  bool _canCancel(_FuturesCancellation target) =>
+      target.market != null &&
+      target.id.isNotEmpty &&
+      target.id != '0' &&
+      !_hasCollision(target.order, target.kind);
+
+  Future<void> _fetchCancelEntrust(
+    MSXFuturesOrderModel order,
+    MSXFuturesEntrustTabType kind,
+  ) => _cancelGuard.runAction(() async {
+    final session = MSXUserInfoManager().getUserInfo()?.token;
+    final market = _marketFor(order);
+    final target = _FuturesCancellation(order, kind, market);
+    if (session == null || !_isCurrentAccount(session) || market == null ||
+        !_canCancel(target)) {
+      return;
     }
+    MSXLoading.show();
+    try {
+      final api = _repositoryFor(market);
+      switch (kind) {
+        case MSXFuturesEntrustTabType.stopPL:
+          await api.cancelStopPL(profitId: target.id);
+          break;
+        case MSXFuturesEntrustTabType.tracking:
+          await api.cancelTrack(trackId: target.id);
+          break;
+        case MSXFuturesEntrustTabType.plan:
+        case MSXFuturesEntrustTabType.limit:
+          await api.cancelEntrust(id: target.id,
+              type: kind == MSXFuturesEntrustTabType.plan ? 'ENTRUST' : 'ORDER');
+          break;
+        default:
+          return;
+      }
+    } catch (error) {
+      logger.w('委托撤销失败：${market.name} ${kind.name} ${error.runtimeType}');
+      return;
+    } finally {
+      MSXLoading.dismiss();
+    }
+    if (!mounted || !_isCurrentAccount(session)) return;
+    XCMToast.success(context.l10n().spot_order_canceled);
+    _requestEntrustRefresh();
+  });
+
+  bool _isCurrentLimitOrder(MSXFuturesOrderModel original, MSXKlineMarketType market) {
+    final orders = _ordersFor(MSXFuturesEntrustTabType.limit);
+    final matches = orders.where((order) => order.id == original.id).toList();
+    if (matches.length != 1) return false;
+    final current = matches.single;
+    return isActiveFuturesLimitOrder(current) &&
+        Decimal.tryParse(current.origQty) == Decimal.tryParse(original.origQty) &&
+        current.symbol.toLowerCase() == original.symbol.toLowerCase() &&
+        _marketFor(current) == market;
   }
 
   // 追单会以市价执行，先按委托自身交易对校验，休市时不打开确认弹窗。
   Future<void> _trackingOrders({required MSXFuturesOrderModel orderM}) async {
-    if (!await _canFollowUpOrder(orderM)) return;
-    if (!mounted) return;
+    final market = _marketFor(orderM);
+    if (market == null) return;
+    final pageMarket = _coinType;
+    final target = FuturesOrderWriteTarget(market: market, order: orderM);
+    bool isCurrent() => mounted && _coinType == pageMarket &&
+        target.isCurrentAccount && _isCurrentLimitOrder(orderM, market);
+    if (!await _canFollowUpOrder(target, isCurrent) || !mounted || !isCurrent()) return;
     showTrackingOrdersDialog(
         context: context,
+        contractLabel:
+            _catalogSymbol(market, target.symbol)?.historyShowName(context),
         positiveOnPressed: () {
           MSXUserBehaviorTracker()
               .trackButtonClick('futures_tracking_order', screenName: 'futuresTradeMain');
-          _fetchFollowUpOrder(model: orderM);
+          _fetchFollowUpOrder(target, isCurrent);
         });
   }
 
-  // 全币对列表不能借用顶部当前币对的状态；等待期间退出页面、退出登录或切换
-  // 市场则停止操作，查询失败也不能默认为开市。公共校验只合并查询，提交另行互斥。
-  Future<bool> _canFollowUpOrder(MSXFuturesOrderModel model) {
-    if (!mounted || !MSXUserInfoManager().isLogin()) return Future.value(false);
-    final market = _coinType;
+  Future<bool> _canFollowUpOrder(FuturesOrderWriteTarget target, bool Function() isCurrent) {
+    if (!isCurrent()) return Future.value(false);
+    final config = _catalogSymbol(target.market, target.symbol);
+    if (config == null) return Future.value(false);
     return canSubmitFuturesMarketAction(
-      context,
-      market: market,
-      symbol: MSXFuturesDataCenter.getSymbolModel(
-          coinType: market, symbol: model.symbol),
-      isCurrent: () => mounted && widget.coinType == market &&
-          MSXUserInfoManager().isLogin(),
+      context, market: target.market, symbol: config, isCurrent: isCurrent,
     );
   }
 
-  // 确认或免确认入口提交前再次复核时段，不缓存弹窗打开时的开市结果。
-  Future<void> _fetchFollowUpOrder({
-    required MSXFuturesOrderModel model,
-  }) async {
-    await _followUpSubmissionGuard.run(
-      canSubmit: () async => await _canFollowUpOrder(model) && mounted,
-      submit: () async {
+  // 确认或免确认入口都使用打开弹窗时的账号，并重查委托。
+  Future<void> _fetchFollowUpOrder(
+    FuturesOrderWriteTarget target,
+    bool Function() isCurrent,
+  ) async {
+    await _followUpSubmissionGuard.runAction(() async {
+      if (!mounted) return;
+      if (!isCurrent()) {
+        XCMToast.warning(context.l10n().futures_order_write_target_changed);
+        if (target.isCurrentAccount) _requestEntrustRefresh();
+        return;
+      }
+      if (!await _canFollowUpOrder(target, isCurrent) || !isCurrent()) return;
+      MSXLoading.show();
+      try {
+        final current = await target.validate(repositoryFor: _repositoryFor, isCurrent: isCurrent);
         if (!mounted) return;
-        final symbolM = MSXFuturesDataCenter.getSymbolModel(
-            coinType: _coinType, symbol: model.symbol);
-        if (!MSXFuturesOrderQuantity.isValid(model.origQty.decimal,
-            minQty: symbolM.minQty.decimal)) {
-          XCMToast.error(
-              MSXFuturesQuantityText.error(context, symbolM, model.origQty.decimal));
+        if (current == null || !isCurrent()) {
+          XCMToast.warning(context.l10n().futures_order_write_target_changed);
+          if (target.isCurrentAccount) _requestEntrustRefresh();
           return;
         }
-        MSXLoading.show();
-        try {
-          await _apiServer!.followUpOrder(
-            orderId: model.id,
-            origQty: model.origQty.decimal,
-            // 止盈
-            triggerProfitPrice: model.triggerProfitPrice.decimal,
-            profitDelegatePrice: model.profitDelegatePrice.decimal,
-            profitDelegateOrderType: model.profitDelegateOrderType,
-            profitDelegateTimeInForce: model.profitDelegateTimeInForce,
-            // 止损
-            triggerStopPrice: model.triggerStopPrice.decimal,
-            stopDelegatePrice: model.stopDelegatePrice.decimal,
-            stopDelegateOrderType: model.stopDelegateOrderType,
-            stopDelegateTimeInForce: model.stopDelegateTimeInForce,
-            //
-            triggerPriceType: model.triggerPriceType,
-          );
-          if (!mounted) return;
-          ref.invalidate(refreshPositionDataProvoider);
-          ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-          XCMToast.success(context.l10n().delegated_successfully);
-          eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
-        } catch (error) {
-          if (mounted) XCMToast.error(context.l10n().failed);
-        } finally {
-          MSXLoading.dismiss();
+        final config = _catalogSymbol(target.market, target.symbol);
+        if (config == null) return;
+        if (!MSXFuturesOrderQuantity.isValid(current.origQty.decimal,
+            minQty: config.minQty.decimal)) {
+          XCMToast.error(MSXFuturesQuantityText.error(context, config, current.origQty.decimal));
+          return;
         }
-      },
-    );
+        try {
+          await _repositoryFor(target.market).followUpOrder(
+            orderId: current.id,
+            origQty: current.origQty.decimal,
+            triggerProfitPrice: current.triggerProfitPrice.decimal,
+            profitDelegatePrice: current.profitDelegatePrice.decimal,
+            profitDelegateOrderType: current.profitDelegateOrderType,
+            profitDelegateTimeInForce: current.profitDelegateTimeInForce,
+            triggerStopPrice: current.triggerStopPrice.decimal,
+            stopDelegatePrice: current.stopDelegatePrice.decimal,
+            stopDelegateOrderType: current.stopDelegateOrderType,
+            stopDelegateTimeInForce: current.stopDelegateTimeInForce,
+            triggerPriceType: current.triggerPriceType,
+          );
+        } catch (error) {
+          logger.w('合约追单请求失败：${error.runtimeType}');
+          if (mounted && target.isCurrentAccount) {
+            XCMToast.error(context.l10n().failed);
+          }
+          return;
+        }
+        if (!mounted || !target.isCurrentAccount) return;
+        _requestEntrustRefresh();
+        XCMToast.success(context.l10n().jc_operation_successful);
+        eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
+      } finally {
+        MSXLoading.dismiss();
+      }
+    });
   }
+}
+
+
+class _FuturesCancellation {
+  const _FuturesCancellation(this.order, this.kind, this.market);
+
+  final MSXFuturesOrderModel order;
+  final MSXFuturesEntrustTabType kind;
+  final MSXKlineMarketType? market;
+
+  String get id => futuresOrderId(order, kind);
 }

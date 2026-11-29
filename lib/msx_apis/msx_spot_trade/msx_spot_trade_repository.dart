@@ -54,6 +54,8 @@ class MSXSpotTradeRepository {
 
   final MSXSpotProduct product;
   MSXSpotApiPaths get _paths => MSXSpotApiPaths(product);
+  // 整条订单链路复用同一个客户端，便于隔离验证各类请求的路径和参数。
+  MSXRequest get _orderClient => _orderRequest ?? MSXRequest();
 
   String get _entrustOrder => _paths.order('entrust-order');
 
@@ -172,7 +174,7 @@ class MSXSpotTradeRepository {
     if (bizType == MSXBizType.stock) {
       path = '/ex/equity/order/history-order';
 
-      resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
+      resultJson = await _orderClient.get(path: path, queryParameters: queryParameters);
     } else {
       path = type == MSXSpotDoOrderModel.market
           ? _paths.order('history-order')
@@ -188,7 +190,7 @@ class MSXSpotTradeRepository {
       }
       queryParameters['bizType'] = bizType.value;
 
-      resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
+      resultJson = await _orderClient.get(path: path, queryParameters: queryParameters);
     }
 
     return resultJson == null ? null : MSXSpotHistoryOrderModel.fromJson(resultJson);
@@ -207,7 +209,7 @@ class MSXSpotTradeRepository {
     } else {
       path = _paths.order('trade');
     }
-    final resultJson = await MSXRequest().get(path: path, queryParameters: {
+    final resultJson = await _orderClient.get(path: path, queryParameters: {
       'symbol': screenData?.hasSelectSymbol?.symbol,
       'bizType': bizType.value,
       'fromId': fromId,
@@ -392,7 +394,7 @@ class MSXSpotTradeRepository {
     final requestData = product == MSXSpotProduct.rwa
         ? (Map<String, String?>.from(mapValue)..remove('orderId'))
         : mapValue;
-    final resultJson = await MSXRequest().put(
+    final resultJson = await _orderClient.put(
         path: '$_order/${mapValue['orderId']}',
         routeTemplate: '$_order/:orderId',
         data: requestData);
@@ -477,7 +479,7 @@ class MSXSpotTradeRepository {
       //价距
       'priceDiff': priceDiff
     };
-    return (_orderRequest ?? MSXRequest()).post(
+    return _orderClient.post(
         path: urlPath, data: requestData, isBehaviorTracker: true);
   }
 
@@ -492,7 +494,7 @@ class MSXSpotTradeRepository {
       queryParameters = {'bizType': bizType.value};
     }
     try {
-      final resultJson = await MSXRequest().get(path: path, queryParameters: queryParameters);
+      final resultJson = await _orderClient.get(path: path, queryParameters: queryParameters);
       if (resultJson is List) {
         return resultJson.map((e) => MSXSpotOrderInfo.fromJson(e)).toList();
       }
@@ -516,7 +518,7 @@ class MSXSpotTradeRepository {
 
   //盘前交易当前挂单查询-限价
   Future<List<MSXSpotOrderInfo>?> getPreOrderTradeEntrust() async {
-    final resultJson = await MSXRequest().get(path: _preOrderList);
+    final resultJson = await _orderClient.get(path: _preOrderList);
     if (resultJson is List) {
       return resultJson.map((e) => MSXSpotOrderInfo.fromJson(e)).toList();
     }
@@ -525,7 +527,7 @@ class MSXSpotTradeRepository {
 
   //当前挂单-止盈止损，跟踪委托
   Future<List<MSXSpotOrderInfo>?> getEntrustOrderProfitTrack({required MSXBizType bizType}) async {
-    final resultJson = await MSXRequest().get(
+    final resultJson = await _orderClient.get(
         path: _entrustOrderList,
         queryParameters: {'bizType': bizType.value}).onError((error, stackTrace) {
       logger.e('$error');
@@ -540,13 +542,13 @@ class MSXSpotTradeRepository {
   Future cancelOrder(Pair<MSXSpotDoOrderModel, String?> value, {required MSXBizType bizType}) async {
     if (bizType == MSXBizType.stock) {
       MSXbitStockTradeRepository.cancelOrderStatic(value);
-      final resultJson = await MSXRequest().delete(
+      final resultJson = await _orderClient.delete(
           path: '/ex/equity/order/order',
           queryParameters: {"orderId": "${value.second}", "platform": "2"},
           isBehaviorTracker: true);
       return resultJson;
     } else {
-      final resultJson = await MSXRequest().delete(
+      final resultJson = await _orderClient.delete(
           path: value.first == MSXSpotDoOrderModel.market
               ? '$_order?orderId=${value.second}'
               : '$_entrustOrderCancel${value.second}',
@@ -561,7 +563,7 @@ class MSXSpotTradeRepository {
   //单笔撤单
   Future cancelCallAuctionOrder(Pair<MSXSpotDoOrderModel, String?> value) async {
     final resultJson =
-        await MSXRequest().delete(
+        await _orderClient.delete(
             path: product == MSXSpotProduct.rwa
                 ? '$_preOrder/${value.second}'
                 : '$_preOrder?orderId=${value.second}',
@@ -573,7 +575,7 @@ class MSXSpotTradeRepository {
 
   //撤销所有委托
   Future cancelAllOrder(String? symbol, MSXBizType bizType) async {
-    final resultJson = await MSXRequest().delete(
+    final resultJson = await _orderClient.delete(
         path: _paths.order('open-order'),
         data: {'symbol': symbol, 'bizType': bizType.value},
         isBehaviorTracker: true);
@@ -937,7 +939,7 @@ class MSXSpotTradeWsRepository extends MSXTradeRepository with SpotPrivateListen
 
   @override
   void didReceiveOrderChange(SpotPrivateWsManager manager, MSXSpotOrderInfo order) {
-    // 两类现货共用连接，按服务端 bt 分栏；杠杆仍由原业务类型分发。
+    // 两类现货共用 SPOT 订单类别；杠杆仍由原业务类型分发。
     if (bizType == MSXBizType.spot &&
         !product.acceptsOrderCategory(order.orderCategory)) {
       return;

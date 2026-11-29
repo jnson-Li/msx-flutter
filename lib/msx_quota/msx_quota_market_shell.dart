@@ -347,8 +347,8 @@ class _MSXQuotaHotRankPageState extends State<MSXQuotaHotRankPage>
                 underlined: true,
                 labels: [
                   context.l10n().futures_favorites,
-                  context.l10n().home_rwa_spot,
-                  context.l10n().home_rwa_futures,
+                  context.l10n().home_spot,
+                  context.l10n().home_futures,
                 ],
               ),
             ),
@@ -538,8 +538,8 @@ class _MSXCryptoQuotaPageState extends State<MSXCryptoQuotaPage>
             underlined: true,
             labels: [
               context.l10n().futures_favorites,
-              context.l10n().quota_crypto_spot,
-              context.l10n().futures_crypto_contract,
+              context.l10n().home_spot,
+              context.l10n().home_futures,
             ],
           ),
           Expanded(

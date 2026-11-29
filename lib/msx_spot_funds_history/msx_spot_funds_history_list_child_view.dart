@@ -25,17 +25,39 @@ import 'package:msx/generated/jc_assets.dart';
 
 import '../msx_common/msx_common_enum.dart';
 
+/// 现货资金历史的账户名称与合并后的资产账户保持一致。
+String _transferAccountName(BuildContext context, String? type) {
+  switch (type?.trim().toUpperCase()) {
+    case 'SPOT':
+    case 'RWA_SPOT':
+    case '':
+    case null:
+      return context.l10n().spot_account;
+    case 'FUTURES_U':
+    case 'FUTURES_RWA_U':
+      return context.l10n().partner_console_futures_account;
+    default:
+      return getTransferAccount(context, type);
+  }
+}
+
 class MSXSpotFundsHistoryListChildView extends StatefulWidget {
   const MSXSpotFundsHistoryListChildView({
     Key? key,
     required this.tag,
     this.product = MSXSpotProduct.spot,
+    this.transferHistoryLoader,
+    this.currencyLoader,
   }) : super(key: key);
 
   final MSXSpotFundsHistoryTag tag;
 
   /// RWA 现货入口的充值列表需带 `bizType=16`；其它 Tab 暂不依赖该字段。
   final MSXSpotProduct product;
+
+  /// 可注入记录与币种加载器，用于隔离页面测试中的网络请求。
+  final Future<MSXTransferHistoryModel?> Function(String?, int?, int?)? transferHistoryLoader;
+  final Future<List<MSXCurrencyConfig>?> Function()? currencyLoader;
 
   @override
   State<MSXSpotFundsHistoryListChildView> createState() =>
@@ -98,7 +120,8 @@ class MSX_SpotFundsHistoryListChildViewState
 
   void _getSymbolCurrencyList() {
     // 获取币种列表
-    MSXCurrencyConfigRepository().asynGetAllCurrencyConfig().then((value) {
+    (widget.currencyLoader?.call() ??
+            MSXCurrencyConfigRepository().asynGetAllCurrencyConfig()).then((value) {
       spotConfig = value;
       if (widget.tag == MSXSpotFundsHistoryTag.Deposit ||
           widget.tag == MSXSpotFundsHistoryTag.Withdraw ||
@@ -243,8 +266,8 @@ class MSX_SpotFundsHistoryListChildViewState
       case MSXSpotFundsHistoryTag.MSXTransfer:
 
         /// 请求划转数据
-        MSXSpotFundsHistoryRepository()
-            .getTransferHistoryList(fromId, startTime, endTime)
+        (widget.transferHistoryLoader?.call(fromId, startTime, endTime) ??
+            MSXSpotFundsHistoryRepository().getTransferHistoryList(fromId, startTime, endTime))
             .then((value) {
           List<MSXFundingHistoryPagingItem> list = [];
           value?.items?.forEach((element) {
@@ -255,7 +278,7 @@ class MSX_SpotFundsHistoryListChildViewState
                     ?.toDecimalString(isNeedGroupSeparator: true),
                 time: element.createdTime,
                 bottomRightText:
-                    "${getTransferAccount(context, element.bizType)}>${getTransferAccount(context, element.toBizType)}",
+                    "${_transferAccountName(context, element.bizType)}>${_transferAccountName(context, element.toBizType)}",
                 status: element.state,
                 remark: "",
                 timeMS: DateFormat('yyyy-MM-dd HH:mm:ss').format(

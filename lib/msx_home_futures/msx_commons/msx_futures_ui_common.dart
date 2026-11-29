@@ -64,7 +64,7 @@ bool shouldEnableCancelAllEntrust({
   required bool hasOrders,
   required bool hideOtherSymbols,
 }) {
-  // 隐藏其他合约时，撤销请求会按当前交易对限定范围，因此筛选状态不应禁用按钮。
+  // 筛选只影响列表展示，全撤仍可操作整个账户。
   return hasOrders;
 }
 

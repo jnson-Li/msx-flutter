@@ -26,15 +26,11 @@ void main() {
         '/ex/future-u/market/rwa/public/symbol/list');
   });
 
-  test('RWA leverage bracket requests retain the asset discriminator', () {
-    expect(futuresLeverageBracketParams(rwa), {'assetType': 'rwa'});
-    expect(futuresLeverageBracketParams(rwa, symbol: 'spcxusdt'), {
-      'symbol': 'spcxusdt',
-      'assetType': 'rwa',
-    });
-    expect(futuresLeverageBracketParams(ordinary, symbol: 'btcusdt'), {
-      'symbol': 'btcusdt',
-    });
+  test('只有 RWA 档位列表请求添加品种筛选', () {
+    expect(futuresLeverageBracketListParams(rwa), {'assetType': '1'});
+    expect(futuresLeverageBracketListParams(ordinary), isEmpty);
+    expect(futuresLeverageBracketListParams(MSXKlineMarketType.cType), isEmpty);
+    expect(futuresLeverageBracketListParams(MSXKlineMarketType.simUType), isEmpty);
   });
 
   test('ordinary, coin and demo paths retain their existing routes', () {

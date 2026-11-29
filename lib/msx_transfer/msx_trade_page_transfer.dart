@@ -18,18 +18,16 @@ class MSXTradePageTransferDirection {
   final String to;
   final String currency;
 
-  /// 币币现货转到现货，RWA 现货转到 RWA 现货。
+  /// 现货和 RWA 现货均转到统一现货账户。
   static MSXTradePageTransferDirection forSpot(MSXSpotProduct product) {
-    return MSXTradePageTransferDirection(
+    return const MSXTradePageTransferDirection(
       from: MSXFundingTransferRule.fundAccount,
-      to: product == MSXSpotProduct.rwa
-          ? MSXFundingTransferRule.rwaSpotAccount
-          : MSXFundingTransferRule.spotAccount,
+      to: MSXFundingTransferRule.spotAccount,
       currency: MSXFundingTransferRule.currency,
     );
   }
 
-  /// U 本位转到 U 本位合约，RWA 合约转到 RWA 合约。
+  /// 普通合约和 RWA 合约均转到统一 U 本位账户。
   /// 其余市场沿用原方向：有交易对时用交易对币种，否则 U 本位默认 usdt、币本位默认 btc。
   static MSXTradePageTransferDirection forFutures(
     MSXKlineMarketType coinType, {
@@ -39,7 +37,7 @@ class MSXTradePageTransferDirection {
     if (coinType == MSXKlineMarketType.rwaFutures) {
       return const MSXTradePageTransferDirection(
         from: MSXFundingTransferRule.fundAccount,
-        to: MSXFundingTransferRule.rwaContractAccount,
+        to: MSXFundingTransferRule.usdtFuturesAccount,
         currency: MSXFundingTransferRule.currency,
       );
     }

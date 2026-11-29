@@ -8,7 +8,7 @@ abstract class MSXFeeDeductionSource {
       MSXFeeDeductionTarget target, Map<String, dynamic> body, String key);
 }
 
-/// 概览查询的合约产品线由路径区分，现货传 productLine；偏好保存均传 productLine。
+/// 合约概览按 symbolId 定位产品线，现货额外传 productLine；偏好保存均传 productLine。
 class MSXFeeDeductionRepository implements MSXFeeDeductionSource {
   MSXFeeDeductionRepository({MSXRequest? request})
       : _request = request ?? MSXRequest();

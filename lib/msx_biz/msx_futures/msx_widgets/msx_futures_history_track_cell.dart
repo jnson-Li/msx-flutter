@@ -105,7 +105,7 @@ class MSX_JCFuturesHistoryTrackCellState extends ConsumerState<MSXJCFuturesHisto
     // BTCUSDT 永续
     final singleShowName = widget.orderModel.symbol.toUpperCase().replaceAll("_", "");
     // 永续
-    String contractTypeDec = _symbolModel?.contractType.toUpperCase() == "PERPETUAL"
+    String contractTypeDec = _symbolModel.contractType.toUpperCase() == "PERPETUAL"
         ? context.l10n().futures_perpetual
         : context.l10n().futures_delivery;
     //

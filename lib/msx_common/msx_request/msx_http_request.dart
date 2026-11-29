@@ -658,6 +658,7 @@ class MSXRequest {
   /// （RWA 现货交易对配置约 1.8MB，gzip 后约 0.3MB）。这里按字节接收，
   /// 由 [msxDecodeJsonBytes] 解压和解析；HTTP/1.1 回退时 dart:io 可能已自动解压，
   /// 按 gzip 魔数判断，不会二次解压。业务码解包和错误处理与 [get] 一致。
+  /// 调试工具开启明文响应时，显式协商 identity 并让 Dio 在拦截器之前解析 JSON。
   ///
   /// 每次调用输出一行分段耗时日志（等待、下载、解压解析），成功和失败都会输出，
   /// 用于定位慢在网络还是本地解析。[onTiming] 仅供测试或调用方额外采集。
@@ -669,6 +670,7 @@ class MSXRequest {
     void Function(MSXGzipJsonTiming timing)? onTiming,
   }) async {
     final url = _buildUrl(path);
+    final inspectUncompressed = MSXDevToolConfig.inspectUncompressedJson;
     final timing = MSXGzipJsonTiming();
     Object? failure;
     try {
@@ -676,27 +678,35 @@ class MSXRequest {
         path,
         routeTemplate,
         'GET',
-        (extra) => _dio.get<List<int>>(url,
+        (extra) => _dio.get<dynamic>(url,
             queryParameters: queryParameters,
             // 第一次下载进度回调即第一块响应体到达，用来拆分“等待”和“下载”。
-            onReceiveProgress: (_, __) => timing.markFirstByte(),
+            onReceiveProgress: (received, _) {
+              timing.markFirstByte();
+              timing.receivedBytes = received;
+            },
             options: Options(
               extra: extra,
-              headers: {'accept-encoding': 'gzip'},
-              responseType: ResponseType.bytes,
+              headers: {
+                'accept-encoding': inspectUncompressed ? 'identity' : 'gzip',
+              },
+              responseType:
+                  inspectUncompressed ? ResponseType.json : ResponseType.bytes,
             )),
         (response) async {
           timing
             ..statusCode = response.statusCode
             ..contentEncoding = response.headers.value('content-encoding')
-            ..receivedBytes = response.data?.length
             ..markDownloaded();
-          // 压缩体较小时主线程解析只需几毫秒，开 isolate 的往返反而更慢（实测 626KB 目录
-          // 约 4ms 对 8ms）；只有超过阈值的大响应才放到后台 isolate，避免卡主线程。
-          final bytes = response.data ?? const <int>[];
-          final body = bytes.length >= msxGzipJsonIsolateThreshold
-              ? await compute(msxDecodeJsonBytes, bytes)
-              : msxDecodeJsonBytes(bytes);
+          dynamic body = response.data;
+          if (!inspectUncompressed) {
+            // 小压缩体直接解析，超过阈值才转后台，避免 isolate 往返开销。
+            final bytes = response.data as List<int>? ?? const <int>[];
+            timing.receivedBytes = bytes.length;
+            body = bytes.length >= msxGzipJsonIsolateThreshold
+                ? await compute(msxDecodeJsonBytes, bytes)
+                : msxDecodeJsonBytes(bytes);
+          }
           timing.markDecoded();
           return MSXDioWrapper.responseWrapper(Response(
             requestOptions: response.requestOptions,
@@ -706,7 +716,7 @@ class MSXRequest {
             headers: response.headers,
           ));
         },
-        decodeHttpError: _decodeGzipErrorBody,
+        decodeHttpError: inspectUncompressed ? null : _decodeGzipErrorBody,
       );
     } catch (error) {
       failure = error;

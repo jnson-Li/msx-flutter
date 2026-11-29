@@ -11,19 +11,17 @@ void main() {
     Global.channelConfigModel = previousConfig;
   });
 
-  test('funding and rwa accounts come before crypto accounts', () {
+  test('funding and unified spot precede pre-ipo', () {
     Global.channelConfigModel = null;
     expect(MSXWalletTabHelper.visibleTabs, [
       MSXWalletMainTab.overview,
       MSXWalletMainTab.newFunding,
-      MSXWalletMainTab.rwaSpot,
-      MSXWalletMainTab.rwaContract,
       MSXWalletMainTab.spot,
       MSXWalletMainTab.preIpo,
     ]);
   });
 
-  test('channel accounts sit between crypto futures and pre-ipo', () {
+  test('channel accounts sit between unified futures and pre-ipo', () {
     Global.channelConfigModel = MSXChannelConfigModel(
       appConfig: MSXAppConfig(
         hideFutures: false,
@@ -35,8 +33,6 @@ void main() {
     expect(MSXWalletTabHelper.visibleTabs, [
       MSXWalletMainTab.overview,
       MSXWalletMainTab.newFunding,
-      MSXWalletMainTab.rwaSpot,
-      MSXWalletMainTab.rwaContract,
       MSXWalletMainTab.spot,
       MSXWalletMainTab.contract,
       MSXWalletMainTab.stock,
@@ -58,24 +54,24 @@ void main() {
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_NEW_FUNDING), 1);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_RWA_SPOT), 2);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_RWA_CONTRACT), 3);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT), 4);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_CONTRACT), 5);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_STOCK), 6);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN), 7);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT), 2);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_CONTRACT), 3);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_STOCK), 4);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_ONCHAIN), 5);
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_FOUNDS), 0);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 8);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 6);
     expect(MSXWalletTabHelper.tabAt(1), MSXWalletMainTab.newFunding);
-    expect(MSXWalletTabHelper.tabAt(4), MSXWalletMainTab.spot);
+    expect(MSXWalletTabHelper.tabAt(2), MSXWalletMainTab.spot);
   });
 
-  test('hiding crypto futures does not shift funding or rwa tabs', () {
+  test('hiding futures keeps unified spot and funding tabs', () {
     Global.channelConfigModel = MSXChannelConfigModel(
       appConfig: MSXAppConfig(hideFutures: true),
     );
     expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_NEW_FUNDING), 1);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_RWA_CONTRACT), 3);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT), 4);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_RWA_CONTRACT), 0);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_SPOT), 2);
     expect(MSXWalletTabHelper.indexOf(MSXWalletMainTab.contract), -1);
-    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 5);
+    expect(MSXWalletTabHelper.walletTypeToIndex(WALLET_PRE_IPO), 3);
   });
 }

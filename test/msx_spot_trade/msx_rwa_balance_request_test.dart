@@ -60,7 +60,7 @@ class _BalanceAdapter implements HttpClientAdapter {
 void _expectAllRwaAssetsRequest(_BalanceAdapter adapter) {
   final request = adapter.requests.single;
   expect(request.method, 'GET');
-  expect(request.uri.path, '/ex/spot/balance/rwa/balances');
+  expect(request.uri.path, '/ex/spot/balance/balances');
   expect(request.queryParameters, isEmpty);
   expect(request.uri.hasQuery, isFalse);
   expect(request.data, isNull);

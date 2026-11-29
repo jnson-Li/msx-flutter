@@ -1,11 +1,11 @@
-import 'package:dartx/dartx.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
 /// 总盈亏金额沿用持仓收益额的展示规则：正数补“+”，零保持默认格式。
-String formatTotalPnlValue(double value) {
-  if (value == 0) return '0 USDT';
+String formatTotalPnlValue(Decimal value) {
+  if (value == Decimal.zero) return '0 USDT';
   final formatted = value.toString().toDecimalString(minDigits: 2, scale: 2) ?? '0.00';
-  return '${value > 0 ? '+' : ''}$formatted USDT';
+  return '${value > Decimal.zero ? '+' : ''}$formatted USDT';
 }
 
 bool shouldShowTotalPnl(int activePositionCount) => activePositionCount > 0;
@@ -93,7 +93,24 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
 
   Widget _totalPnlValueText() {
     return Consumer(builder: (context, ref, child) {
-      ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap));
+      final priceType = ref.watch(priceTypeProvider);
+      final peer = _coinType.unifiedFuturesPeer;
+      for (final market in [_coinType, if (peer != null) peer]) {
+        final provider = futuresStateProvider(type: market);
+        ref.watch(provider.select((state) {
+          switch (priceType) {
+            case MSXJCCoinSelectedPrice.MARK:
+              return state.allMarkPriceMap;
+            case MSXJCCoinSelectedPrice.INDEX:
+              return state.allIndexPriceMap;
+            case MSXJCCoinSelectedPrice.NEW:
+              return state.allCoinTickersMap;
+          }
+        }));
+        if (priceType == MSXJCCoinSelectedPrice.NEW) {
+          ref.watch(provider.select((state) => state.latestTrades));
+        }
+      }
       ref.watch(futuresStateProvider(type: _coinType).select((v) => v.allPositionList));
       pList =
           ref.read(futuresStateProvider(type: _coinType).select((value) => value.allPositionList));
@@ -109,10 +126,10 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
   }
 
   void _updateTotalPnlValue() {
-    double value = 0;
+    var value = Decimal.zero;
     Color valueColor;
     if (pList.isEmpty) {
-      _totalPnl = formatTotalPnlValue(0);
+      _totalPnl = formatTotalPnlValue(Decimal.zero);
       _totalPnlColor = context.cvColors().textFirst;
       return;
     }
@@ -122,13 +139,19 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
       if (model.positionSize.decimal > 0.decimal) {
         MSXFuturesPositionMath positionMath =
             MSXFuturesPositionMath(coinType: _coinType, position: model);
-        final floatRealised = positionMath.mathFloatProfit(isMathOwn: true).toDoubleOrNull() ?? 0.0;
+        final floatRealised =
+            Decimal.tryParse(positionMath.mathFloatProfit(isMathOwn: true));
+        if (floatRealised == null) {
+          _totalPnl = '--';
+          _totalPnlColor = context.cvColors().textFirst;
+          return;
+        }
         value += floatRealised;
       }
     }
-    if (value == 0.0) {
+    if (value == Decimal.zero) {
       valueColor = context.cvColors().textFirst;
-    } else if (value > 0) {
+    } else if (value > Decimal.zero) {
       valueColor = context.cvColors().positive;
     } else {
       valueColor = context.cvColors().negative;

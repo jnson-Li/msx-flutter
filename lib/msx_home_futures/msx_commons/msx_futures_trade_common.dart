@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
@@ -442,6 +444,36 @@ enum MSXFuturesEntrustTabType {
         return context.l10n().futures_auto_deleveraging;
     }
   }
+}
+
+void showFuturesBatchCancellationResult(
+    BuildContext context, Map<MSXFuturesEntrustTabType, bool> results) {
+  final l10n = context.l10n();
+  String categories(bool confirmed) => results.entries
+      .where((entry) => entry.value == confirmed)
+      .map((entry) => entry.key.title(context))
+      .join(' / ');
+  final unconfirmed = categories(false);
+  if (unconfirmed.isEmpty) {
+    XCMToast.success(l10n.spot_all_order_cancel);
+    return;
+  }
+  final confirmed = categories(true);
+  unawaited(showBasicDialog(
+    context: context,
+    title: l10n.jc_batch_cancellation,
+    positiveText: l10n.confirm,
+    customContent: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.futures_cancel_unconfirmed(unconfirmed)),
+        if (confirmed.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(l10n.futures_cancel_confirmed(confirmed)),
+        ],
+      ],
+    ),
+  ));
 }
 
 // 历史列表委托方向类型

@@ -1,7 +1,7 @@
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 
 /// Tab 身份独立于服务端业务类型；两个入口的 bizType 均为 SPOT。
-/// HTTP 路径由 product 选择，页面布局和数据模型共用。
+/// HTTP 路径与 WS 账户类别共用，product 保留页面与交易对配置的区分。
 enum MSXSpotProduct {
   spot,
   rwa;
@@ -17,13 +17,13 @@ enum MSXSpotProduct {
   /// 交易路由查询参数。币币不带这个值，RWA 现货用 `rwa`。
   String get tradeQuery => this == MSXSpotProduct.rwa ? 'rwa' : 'spot';
 
-  /// 私有余额推送共用连接，按 z 字段隔离币币与 RWA 页面。
+  /// 币币与 RWA 共用现货账户，均接收 z=SPOT 的余额推送。
   bool acceptsBalanceCategory(String? category) =>
-      category == (this == MSXSpotProduct.rwa ? 'RWA_SPOT' : 'SPOT');
+      category == 'SPOT';
 
-  /// 私有订单按 bt 分栏，不依赖可能尚未加载的交易对配置。
+  /// 币币与 RWA 均接收 bt=SPOT 的订单推送，交易对由业务上层筛选。
   bool acceptsOrderCategory(String? category) =>
-      category == (this == MSXSpotProduct.rwa ? 'RWA_SPOT' : 'SPOT');
+      category == 'SPOT';
 
   /// 下单区仅响应本栏、当前交易对两种币的余额推送。
   bool acceptsBalanceForPair({

@@ -179,7 +179,7 @@ class MSXSpotFundsHistoryRepository {
     return resultJson == null ? null : MSXFinanceHistoryModel.fromJson(resultJson);
   }
 
-  /// 现货成交历史列表。币币与 RWA 的 bizType 都是 SPOT，只能由 product 选择接口路径。
+  /// 现货成交历史列表。币币与 RWA 共用 SPOT 接口，交易对筛选沿用调用方参数。
   Future<MSXSpotFundsHistoryTradeResp?> getSpotFundsTradeList(String? symbol,
       String? fromId, int? startTime, int? endTime, String? orderSide,
       {MSXSpotProduct product = MSXSpotProduct.spot}) async {

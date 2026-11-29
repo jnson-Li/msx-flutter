@@ -62,7 +62,7 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
                 ? SizedBox(
                     height: 40,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Flexible(
@@ -91,7 +91,6 @@ class MSXCommonDialogHeaderWidget extends StatelessWidget {
                                     BlendMode.srcATop,
                                   )),
                             )),
-                        const Spacer(),
                       ],
                     ),
                   )

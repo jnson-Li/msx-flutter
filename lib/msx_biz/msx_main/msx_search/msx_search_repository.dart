@@ -1,3 +1,4 @@
+import 'msx_search_rwa_futures_logos.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_data/msx_rwa_futures_market.dart';
 import 'package:msx/msx_market/msx_module/msx_rwa_futures/msx_repository/msx_rwa_futures_star_repository.dart';
 import 'msx_unified_search.dart';
@@ -395,7 +396,9 @@ class MSXSearchPageViewModal {
     MSXRwaSpotStarRepository? rwaStars,
     MSXRwaFuturesStarRepository? rwaFuturesStars,
     Future<dynamic> Function()? loadRwaCurrencies,
-  }) : _unifiedSearchRepository = unifiedSearchRepository ?? MSXUnifiedSearchRepository(),
+    MSXSearchRwaFuturesLogos? rwaFuturesLogos,
+  }) : _rwaFuturesLogos = rwaFuturesLogos ?? MSXSearchRwaFuturesLogos(),
+       _unifiedSearchRepository = unifiedSearchRepository ?? MSXUnifiedSearchRepository(),
        _rwaStars = rwaStars ?? MSXRwaSpotStarRepository(),
        _rwaFuturesStars = rwaFuturesStars ?? MSXRwaFuturesStarRepository(),
        _loadRwaCurrencies = loadRwaCurrencies ?? (() =>
@@ -405,6 +408,7 @@ class MSXSearchPageViewModal {
   final MSXRwaSpotStarRepository _rwaStars;
   final MSXRwaFuturesStarRepository _rwaFuturesStars;
   final Future<dynamic> Function() _loadRwaCurrencies;
+  final MSXSearchRwaFuturesLogos _rwaFuturesLogos;
   int _rwaFavoriteVersion = 0;
 
   Future setFavorites({required MSXKlineMarketType marketType,
@@ -635,7 +639,13 @@ class MSXSearchPageViewModal {
         subtitle: category == 'future'
             ? (future?.isDelivery == true ? future?.deliveryName : null)
             : rwa != null ? rwa.names[base] : currency?.fullName,
-        logo: rwa != null ? rwa.logos[base] : currency?.logo,
+        // RWA 合约复用行情列表的 spotCoin 映射与全部币种图标来源。
+        logo: type == MSXKlineMarketType.rwaFutures
+            ? await _rwaFuturesLogos.resolve(
+                baseCoin: base.isNotEmpty ? base : future?.baseCoin ?? '',
+                symbolSpotCoin: row['spotCoin']?.toString() ?? future?.spotCoin ?? '',
+              )
+            : rwa != null ? rwa.logos[base] : currency?.logo,
         // 热门保留接口价格的小数位和尾零；搜索结果仍按行情配置选择精度。
         precision: useRwaCurrencyCache
             ? null

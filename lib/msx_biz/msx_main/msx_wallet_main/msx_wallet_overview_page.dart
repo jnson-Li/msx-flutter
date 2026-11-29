@@ -264,25 +264,6 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
                 // 账户行顺序与顶栏一致：资金账户、RWA 现货、RWA 合约、币币现货、币币合约，
                 // 其余账户之后是 Pre-IPO。
                 _buildNewFundingAccount(),
-                _buildRwaAccount(
-                  context.l10n().wallet_rwa_spot_tab,
-                  WALLET_RWA_SPOT,
-                  _overviewRowAmount(
-                    kind: _mController.rwaSpotBalanceKind.value,
-                    usdtAmount: _mController.rwaSpotUsdtAmount.value,
-                    btcAmount: _mController.rwaSpotBtcAmount.value,
-                  ),
-                ),
-                _buildRwaAccount(
-                  context.l10n().wallet_rwa_contract_tab,
-                  WALLET_RWA_CONTRACT,
-                  _overviewRowAmount(
-                    kind: _mController.rwaContractBalanceKind.value,
-                    usdtAmount: _mController.rwaContractUsdtAmount.value,
-                    btcAmount: _mController.rwaContractBtcAmount.value,
-                  ),
-                  notOpened: _mController.rwaContractOpened.value == false,
-                ),
                 if (_mController.spotShow.value) _buildSpotAccount(),
                 if (_mController.uFutureShow.value) _builduFutureAccount(),
                 if (_mController.onChainShow.value) _buildOnChainAccount(),
@@ -325,7 +306,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              context.l10n().wallet_crypto_spot_account,
+              context.l10n().spot_account,
               style: context.cvColors().textFirst.s16W400,
             ),
             const Spacer(),
@@ -425,7 +406,7 @@ class MSXWalletOverviewPageState extends ConsumerState<MSXWalletOverviewPage> wi
         child: Row(
           children: [
             Text(
-              context.l10n().wallet_crypto_contract_account,
+              context.l10n().partner_console_futures_account,
               style: context.cvColors().textFirst.s16W400,
             ),
             const Spacer(),

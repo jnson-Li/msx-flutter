@@ -5,7 +5,20 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 
+String? futuresFeeDeductionProductLine(MSXKlineMarketType market) {
+  if (market == MSXKlineMarketType.rwaFutures) return 'RWA_FUTURES';
+  const cryptoMarkets = {
+    MSXKlineMarketType.uType,
+    MSXKlineMarketType.cType,
+    MSXKlineMarketType.deUType,
+    MSXKlineMarketType.deCType,
+  };
+  return cryptoMarkets.contains(market) ? 'CRYPTO_FUTURES' : null;
+}
+
 abstract class MSXFuturesHomeListener {
+  void didInvalidateFuturesFeeDeduction(String? productLine) {}
+
   void didReceiveRwaMarketState(Map<String, dynamic> data, String? symbol) {}
   /// 已订阅页面连接恢复后补 HTTP 快照。
   void didRestoreFuturesConnection() {}
@@ -42,6 +55,8 @@ class MSXFuturesHomeWSRepository with FuturesListener {
 
   final MSXKlineMarketType type;
   final MSXFuturesHomeListener? delegate;
+  bool _listening = false;
+  static final _feeStatusTopic = FuturesTopic(FuturesEvent.feeDeductionLineStatus);
 
   String? _lastFollowSymbol; // 上次订阅的交易对
   List<String>? _lastFollowPositionList; //上次订阅的仓位所有交易对;
@@ -50,17 +65,47 @@ class MSXFuturesHomeWSRepository with FuturesListener {
   void connectionDidChanged(WebSocketManagerV2 manager, bool isConnected) {
     if (isConnected && _lastFollowSymbol != null) {
       delegate?.didRestoreFuturesConnection();
+      if (_listening && futuresFeeDeductionProductLine(type) != null) {
+        delegate?.didInvalidateFuturesFeeDeduction(null);
+      }
     }
   }
 
   /// 添加websocket监听者
   void addListener() {
-    type.wsManager().addListener(this);
+    if (_listening) return;
+    _listening = true;
+    final manager = type.wsManager();
+    manager.addListener(this);
+    if (delegate != null && futuresFeeDeductionProductLine(type) != null) {
+      manager.addChannel(_feeStatusTopic);
+    }
+  }
+
+  void dispose() {
+    final symbol = _lastFollowSymbol;
+    if (symbol != null) stopSymbolFollow(symbol: symbol);
+    final positions = _lastFollowPositionList;
+    if (positions != null) stopAllPositionFollow(list: positions);
+    removeListener();
   }
 
   /// 移除websocket监听者
   void removeListener() {
-    type.wsManager().removeListener(this);
+    if (!_listening) return;
+    _listening = false;
+    final manager = type.wsManager();
+    manager.removeListener(this);
+    if (delegate != null && futuresFeeDeductionProductLine(type) != null) {
+      manager.removeChannel(_feeStatusTopic);
+    }
+  }
+
+  @override
+  void didReceiveFeeDeductionLineStatus(String productLine) {
+    if (_listening && futuresFeeDeductionProductLine(type) == productLine) {
+      delegate?.didInvalidateFuturesFeeDeduction(productLine);
+    }
   }
 
   /// 当前选中交易对的订阅事件参数
@@ -100,16 +145,24 @@ class MSXFuturesHomeWSRepository with FuturesListener {
     }
     _lastFollowSymbol = symbol;
     final parmas = _symbolFollowParmas(symbol: symbol, method: "subscribe");
-    type.wsManager().addChannelParam(parmas, symbol);
+    final manager = type.wsManager();
+    manager.addChannelParam(parmas, symbol);
+    if (type == MSXKlineMarketType.rwaFutures) {
+      manager.addChannel(FuturesTopic(FuturesEvent.rwaStatus, args: [symbol]));
+    }
   }
 
   // 停止交易对订阅
   void stopSymbolFollow({required String symbol}) {
-    if (symbol.isEmpty) {
+    if (_lastFollowSymbol != symbol) {
       return;
     }
     final parmas = _symbolFollowParmas(symbol: symbol, method: "unsubscribe");
-    type.wsManager().removeChannelParam(parmas, symbol);
+    final manager = type.wsManager();
+    manager.removeChannelParam(parmas, symbol);
+    if (type == MSXKlineMarketType.rwaFutures) {
+      manager.removeChannel(FuturesTopic(FuturesEvent.rwaStatus, args: [symbol]));
+    }
     _lastFollowSymbol = null;
   }
 

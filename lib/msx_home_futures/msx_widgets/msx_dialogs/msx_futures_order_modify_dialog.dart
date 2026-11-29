@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_write_guard.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_futures_dialog_data.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:dartx/dartx_io.dart';
@@ -42,7 +43,10 @@ void showOrderModifySheet(
   required MSXFuturesOrderModel orderModel,
   // 更新列表
   GestureTapCallback? reloadDataBlcok,
+  bool Function()? isCurrentOrder,
+  MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor,
 }) {
+  final writeTarget = FuturesOrderWriteTarget(market: coinType, order: orderModel);
   // 初始化改单止盈止损数据
   final notifier = kGlobalRef.read(
       stopPLProvider(coinType: coinType, stopPLType: MSXFuturesStopPLSettingsTabType.modifyOrder)
@@ -69,7 +73,9 @@ void showOrderModifySheet(
           coinType: coinType,
           orderModel: orderModel,
           reloadDataBlcok: reloadDataBlcok,
-          // confirmTap: confirmTap,
+          writeTarget: writeTarget,
+          isCurrentOrder: isCurrentOrder,
+          repositoryFor: repositoryFor,
         );
       });
 }
@@ -83,6 +89,9 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
     this.marketDataRepository,
     this.orderRepository,
     this.selectedPriceLoader,
+    this.writeTarget,
+    this.isCurrentOrder,
+    this.repositoryFor,
   });
 
   // 币种类型
@@ -98,6 +107,9 @@ class MSXJCFuturesOrderModifyDialog extends ConsumerStatefulWidget {
   final MSXFuturesMarketDataRepository? marketDataRepository;
   final MSXFuturesRepository? orderRepository;
   final int? Function()? selectedPriceLoader;
+  final FuturesOrderWriteTarget? writeTarget;
+  final bool Function()? isCurrentOrder;
+  final MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => MSXJCFuturesOrderModifyDialogState();
@@ -112,10 +124,16 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
     return ref.read(futuresStateProvider(type: _coinType));
   }
 
-  // 接口
-  MSXFuturesRepository get _apiServer {
-    return widget.orderRepository ?? MSXFuturesRepository(type: _coinType);
+  late final FuturesOrderWriteTarget _writeTarget;
+
+  MSXFuturesRepository _repositoryFor(MSXKlineMarketType market) {
+    final repository = widget.orderRepository;
+    if (repository?.type == market) return repository!;
+    return widget.repositoryFor?.call(market) ?? MSXFuturesRepository(type: market);
   }
+
+  bool _isCurrentOrder() =>
+      mounted && _writeTarget.isCurrentAccount && (widget.isCurrentOrder?.call() ?? true);
 
   //
   MSXFuturesOrderModel get _orderModel {
@@ -196,6 +214,8 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
   void initState() {
     // TODO: implement initState
     super.initState();
+    _writeTarget = widget.writeTarget ??
+        FuturesOrderWriteTarget(market: _coinType, order: _orderModel);
     _initLocalDataStore();
     _initData();
     _initListener();
@@ -777,57 +797,65 @@ class MSXJCFuturesOrderModifyDialogState extends ConsumerState<MSXJCFuturesOrder
 
   }
 
-  void _fetchUpdateOrder({
+  Future<void> _fetchUpdateOrder({
     required MSXJCUpdateOrderModel model,
     required Decimal quantity,
-  }) {
+  }) async {
+    if (_isUpdateLoading || !mounted) return;
     if (!MSXFuturesOrderQuantity.isValid(quantity, minQty: _symbolModel.minQty.decimal)) {
       XCMToast.error(MSXFuturesQuantityText.error(context, _symbolModel, quantity));
       return;
     }
-    MSXLoading.show();
-    if (_isUpdateLoading == true) {
-      return;
-    }
+    final triggerPriceType = _stopPLState.priceType.triggerPriceType;
     _isUpdateLoading = true;
-    MSXUserBehaviorTracker().trackButtonClick('当前委托修改订单确定点击事件', screenName: '修改订单弹框', extraData: {
-      "orderId": _orderModel.id,
-      "origQty": quantity,
-      "price": model.price,
-    });
-    _apiServer
-        .updateOrder(
-      orderId: _orderModel.id,
-      origQty: quantity,
-      price: model.price,
-      // 止盈
-      triggerProfitPrice: model.triggerProfitPrice,
-      profitDelegatePrice: model.profitDelegatePrice,
-      profitDelegateOrderType: model.profitDelegateOrderType,
-      profitDelegateTimeInForce: model.profitDelegateTimeInForce,
-      // 止损
-      triggerStopPrice: model.triggerStopPrice,
-      stopDelegatePrice: model.stopDelegatePrice,
-      stopDelegateOrderType: model.stopDelegateOrderType,
-      stopDelegateTimeInForce: model.stopDelegateTimeInForce,
-      //
-      triggerPriceType: _stopPLState.priceType.triggerPriceType,
-    )
-        .then((value) {
-      MSXLoading.dismiss();
-      XCMToast.success(context.l10n().delegated_successfully);
-      ref.invalidate(refreshPositionDataProvoider);
-      ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
-      // 下单成功
+    MSXLoading.show();
+    try {
+      final current = await _writeTarget.validate(
+          repositoryFor: _repositoryFor, isCurrent: _isCurrentOrder);
+      if (!mounted) return;
+      if (current == null || !_isCurrentOrder()) {
+        XCMToast.warning(context.l10n().futures_order_write_target_changed);
+        if (_writeTarget.isCurrentAccount) _refreshOrders();
+        return;
+      }
+      MSXUserBehaviorTracker().trackButtonClick(
+          '当前委托修改订单确定点击事件', screenName: '修改订单弹框',
+          extraData: {'orderId': current.id, 'origQty': quantity, 'price': model.price});
+      try {
+        await _repositoryFor(_writeTarget.market).updateOrder(
+          orderId: current.id,
+          origQty: quantity,
+          price: model.price,
+          triggerProfitPrice: model.triggerProfitPrice,
+          profitDelegatePrice: model.profitDelegatePrice,
+          profitDelegateOrderType: model.profitDelegateOrderType,
+          profitDelegateTimeInForce: model.profitDelegateTimeInForce,
+          triggerStopPrice: model.triggerStopPrice,
+          stopDelegatePrice: model.stopDelegatePrice,
+          stopDelegateOrderType: model.stopDelegateOrderType,
+          stopDelegateTimeInForce: model.stopDelegateTimeInForce,
+          triggerPriceType: triggerPriceType,
+        );
+      } catch (error) {
+        logger.w('合约改单请求失败：${error.runtimeType}');
+        return;
+      }
+      if (!mounted || !_writeTarget.isCurrentAccount) return;
+      XCMToast.success(context.l10n().jc_operation_successful);
+      _refreshOrders();
       eventBus.fire(const MSXJCFuturesOrderNotification(isSuccess: true));
-      //
-      _isUpdateLoading = false;
-      Navigator.of(context).pop();
-      widget.reloadDataBlcok?.call();
-    }).onError((error, stackTrace) {
+      if (ModalRoute.of(context)?.isCurrent == true && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } finally {
       _isUpdateLoading = false;
       MSXLoading.dismiss();
-      widget.reloadDataBlcok?.call();
-    });
+    }
+  }
+
+  void _refreshOrders() {
+    ref.invalidate(refreshPositionDataProvoider);
+    ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+    widget.reloadDataBlcok?.call();
   }
 }

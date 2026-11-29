@@ -60,6 +60,9 @@ void main() {
             .mathIsolatedTransferableMargins();
       }
 
+      // 首次加载仍没有有效标记价时，不能减少保证金。
+      mark('0');
+      expect(reducible('LONG', '1000'), '0');
       // 标记价 = 开仓价：初始保证金限制更小，100 - 100 + 保证金 110 => 10。
       mark('100');
       expect(reducible('LONG', '110'), '10');
@@ -74,10 +77,12 @@ void main() {
       expect(reducible('SHORT', '110'), '105.5');
       // 保证金低于维持保证金时不得返回负数。
       expect(reducible('SHORT', '1'), '0');
-      // 杠杆无效、标记价缺失时保守返回 0。
+      // 杠杆无效时保守返回 0。
       expect(reducible('LONG', '1000', leverage: 0), '0');
+      // 无效标记价保留上次有效报价 90：1000 - 100 - 90 = 810。
+      expect(reducible('LONG', '1000'), '810');
       mark('0');
-      expect(reducible('LONG', '1000'), '0');
+      expect(reducible('LONG', '1000'), '810');
       // 隔离保证金缺失/非法时不能当作零以外的值放大额度。
       mark('100');
       expect(reducible('LONG', ''), '0');

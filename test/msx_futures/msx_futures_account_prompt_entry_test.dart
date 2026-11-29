@@ -105,9 +105,7 @@ void main() {
       expect(form.needAuthCode, isFalse);
       expect(find.byType(TextField), findsNothing);
       expect(calls, [
-        market == rwa
-            ? '/ex/future-u/user/rwa/account/info'
-            : '/ex/future-u/user/account/info',
+        '/ex/future-u/user/account/info',
         '/ex/future-u/user/account/region',
       ]);
       Navigator.of(context).pop();

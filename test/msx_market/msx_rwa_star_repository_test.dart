@@ -252,7 +252,7 @@ void main() {
       return requests.singleWhere((item) => item.uri.path.endsWith(path));
     }
 
-    test('合约列表和整表保存带 assetType=rwa，单条添加取消不带', () async {
+    test('合约列表、整表保存、单条添加取消都带 assetType=1', () async {
       final client = MSXRwaFuturesStarHttpClient();
 
       expect(await client.list(), ['aapl_usdt']);
@@ -262,9 +262,11 @@ void main() {
 
       expect(take('/collection/list').queryParameters['assetType'],
           msxRwaFuturesAssetType);
-      expect(take('/collection/add').data, {'symbol': 'tsla_usdt'});
+      expect(take('/collection/add').data,
+          {'symbol': 'tsla_usdt', 'assetType': msxRwaFuturesAssetType});
       expect(take('/collection/add').queryParameters, isEmpty);
-      expect(take('/collection/cancel').data, {'symbol': 'tsla_usdt'});
+      expect(take('/collection/cancel').data,
+          {'symbol': 'tsla_usdt', 'assetType': msxRwaFuturesAssetType});
       expect(take('/collection/update').data, {
         'symbols': ['aapl_usdt', 'msft_usdt'],
         'assetType': msxRwaFuturesAssetType,

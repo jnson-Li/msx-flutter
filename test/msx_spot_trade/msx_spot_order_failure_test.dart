@@ -14,6 +14,7 @@ import 'package:msx/msx_apis/msx_spot_trade/msx_spot_trade_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_common/msx_request/msx_order_outcome.dart';
+import 'package:msx/msx_home/msx_model/msx_spot_market_config.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_order_submission.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_spot_trade_enum.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
@@ -36,6 +37,43 @@ void main() {
   });
 
   for (final product in MSXSpotProduct.values) {
+    test('${product.name} 所有下单类型复用现货路径并保留下单字段', () async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      final requests = <RequestOptions>[];
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        requests.add(options);
+        handler.resolve(Response(requestOptions: options, statusCode: 200,
+            data: {'code': 0, 'data': null}));
+      }));
+      final repo = MSXSpotTradeRepository(product: product,
+          orderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'));
+      // 普通、特殊与集合竞价下单均验证实际发出的请求，禁止只检查路径常量。
+      for (final type in MSXSpotDoOrderModel.values) {
+        await repo.doOrder(MSXSpotMarketConfig(symbol: 'aapl_usdt'),
+            state: 0, orderType: type, bizType: MSXBizType.spot,
+            price: '182.11', quantity: '1', triggerPrice: '180');
+      }
+      await repo.doOrder(MSXSpotMarketConfig(symbol: 'aapl_usdt', isListing: 1),
+          state: 1, orderType: MSXSpotDoOrderModel.limit,
+          bizType: MSXBizType.spot, price: '182.11', quantity: '1');
+      for (var i = 0; i < MSXSpotDoOrderModel.values.length; i++) {
+        final type = MSXSpotDoOrderModel.values[i];
+        final ordinary = type == MSXSpotDoOrderModel.limit ||
+            type == MSXSpotDoOrderModel.market;
+        expect(requests[i].uri.path,
+            '/ex/spot/order/${ordinary ? 'order' : 'entrust-order'}');
+        expect(requests[i].method, 'POST');
+        expect(requests[i].data['type'],
+            ['LIMIT', 'MARKET', 'ENTRUST_PROFIT', 'ENTRUST_TRACK'][i]);
+        expect(requests[i].data['symbol'], 'aapl_usdt');
+        expect(requests[i].data['bizType'], 'SPOT');
+        expect(requests[i].data['quantity'], '1');
+      }
+      expect(requests.last.uri.path, '/ex/spot/order/pre-order');
+      expect(requests.last.data['side'], 'SELL');
+    });
+
     test('${product.name} retains rejection and timeout without resubmitting',
         () async {
       final dio = Dio();
@@ -95,9 +133,7 @@ void main() {
       await feedbackStarted.future;
       expect(submission.value, isTrue);
       expect(await submission.run(request), isNull);
-      final path = product == MSXSpotProduct.rwa
-          ? '/ex/spot/order/rwa/order'
-          : '/ex/spot/order/order';
+      const path = '/ex/spot/order/order';
       expect(paths, [path, path]);
       feedback.complete();
       expect(await result, isNull);

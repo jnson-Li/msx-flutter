@@ -4,6 +4,7 @@ import 'package:dartx/dartx.dart';
 import 'package:dio/dio.dart' as dio show Response, ResponseType;
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_rwa_currency_config_cache.dart';
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_spot_market_config_repository.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_api_paths.dart';
@@ -28,6 +29,7 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_k_line/msx_on_chain/msx_tab_page/assets/msx_model/msx_asset_position_list_model.dart';
 import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
@@ -42,21 +44,31 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchai
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_overview_model.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 
+/// 充提选币的完整币种配置请求，显式指定资产范围。
+typedef MSXWalletCurrencyConfigLoader = Future<dynamic> Function({
+  String? version,
+  int? assetType,
+  bool includeHidden,
+});
+
 class MSXWalletRepository {
   MSXWalletRepository({
     MSXRequest? balanceRequest,
     Future<dynamic> Function(String version)? rwaCurrenciesFetch,
     Future<List<MSXCurrencyConfig>?> Function()? spotCurrenciesLoad,
+    MSXWalletCurrencyConfigLoader? allWithdrawCurrenciesFetch,
   })  : _balanceRequest = balanceRequest,
         _rwaCurrenciesFetch = rwaCurrenciesFetch,
-        _spotCurrenciesLoad = spotCurrenciesLoad;
+        _spotCurrenciesLoad = spotCurrenciesLoad,
+        _allWithdrawCurrenciesFetch = allWithdrawCurrenciesFetch;
 
-  // 余额请求允许注入客户端，测试可验证实际参数而不访问外部服务。
+  // 余额及合约账户请求允许注入客户端，测试可验证实际参数而不访问外部服务。
   final MSXRequest? _balanceRequest;
 
   // 币种配置来源同样允许注入，默认走公开配置接口和普通现货配置缓存。
   final Future<dynamic> Function(String version)? _rwaCurrenciesFetch;
   final Future<List<MSXCurrencyConfig>?> Function()? _spotCurrenciesLoad;
+  final MSXWalletCurrencyConfigLoader? _allWithdrawCurrenciesFetch;
 
   String baseUrl = "/ex/spot/balance";
 
@@ -115,9 +127,32 @@ class MSXWalletRepository {
   /// RWA 现货请求全部资产，不传查询参数。折 U 无法解析时返回 null，页面显示 --。
   Future<MSXWalletSpotViewModel?> getRwaSpotBalances() async {
     final result = await (_balanceRequest ?? MSXRequest()).get(
-      path: '$baseUrl/rwa/balances',
+      path: const MSXSpotApiPaths(MSXSpotProduct.rwa).balances,
     );
     return MSXRwaSpotBalanceDisplay.tryParse(result);
+  }
+
+  /// 提现读取合并后的现货余额，不按币种类型过滤。
+  Future<MSXWalletSpotViewModel?> getWithdrawSpotBalances() async {
+    final result = await (_balanceRequest ?? MSXRequest()).get(
+      path: '$baseUrl/balances',
+    );
+    return MSXRwaSpotBalanceDisplay.tryParse(result);
+  }
+
+  /// 提现币种配置每次获取完整列表，避免旧分类版本返回空增量。
+  Future<List<MSXCurrencyConfig>> getAllWithdrawCurrencies() async {
+    final fetch = _allWithdrawCurrenciesFetch ?? MSXHomeRepository().currencies;
+    final result = await fetch(assetType: 3, includeHidden: true);
+    return result == null
+        ? <MSXCurrencyConfig>[]
+        : MSXCurrencyConfigVersion.fromJson(result).currencies ?? [];
+  }
+
+  Future<MSXCurrencyConfig?> getAllWithdrawCurrencyConfig(String currency) async {
+    final configs = await getAllWithdrawCurrencies();
+    return configs.firstWhereOrNull(
+        (config) => config.currency?.toLowerCase() == currency.toLowerCase());
   }
 
   final _rwaCurrencies = MSXRwaCurrencyConfigCache();
@@ -140,22 +175,23 @@ class MSXWalletRepository {
     return MSXRwaSpotBalanceDisplay.usdtAvailableAmount(balances);
   }
 
-  /// RWA 合约是否已开通。data 为 null 时返回 null。结构异常向外抛出。
+  MSXFuturesAccountRepository _rwaContractAccountRepository() =>
+      MSXFuturesAccountRepository(MSXKlineMarketType.rwaFutures,
+          client: _balanceRequest);
+
+  /// 钱包与交易页读取同一个实盘 U 本位账户。未知状态交由调用方按查询失败处理。
   Future<MSXRwaContractAccountInfo?> getRwaContractAccountInfo() async {
-    final result = await MSXRequest().get(
-      path: '/ex/future-u/user/rwa/account/info',
-    );
-    return MSXRwaContractBalanceDisplay.tryParseAccount(result);
+    final opened = await _rwaContractAccountRepository().isOpen();
+    if (opened == null) {
+      throw const FormatException('Unified futures account status is unknown');
+    }
+    return MSXRwaContractAccountInfo(open: opened);
   }
 
-  /// 开通 RWA 合约。accountType 固定 20。只有 data 为 true 才算成功。
+  /// 开通统一实盘合约账户。只有 data 为 true 才算成功。
   Future<bool> openRwaContractAccount() async {
-    final result = await MSXRequest().post(
-      path: '/ex/future-u/user/rwa/account/open',
-      queryParameters: {'accountType': 20},
-    );
-    if (!MSXRwaContractBalanceDisplay.isOpened(result)) {
-      throw const FormatException('RWA contract open did not succeed');
+    if (!await _rwaContractAccountRepository().open()) {
+      throw const FormatException('Unified futures account open did not succeed');
     }
     return true;
   }
@@ -251,7 +287,7 @@ class MSXWalletRepository {
     if (MSXWithdrawBalanceSource.usesFundAccount(currency)) {
       return getFundAccountAvailableOf(currency);
     }
-    final balances = await getRwaSpotBalances();
+    final balances = await getWithdrawSpotBalances();
     if (balances == null) {
       return null;
     }

@@ -112,8 +112,8 @@ void main() {
       expect(find.byType(MSXSpotListSkeleton), findsNothing);
       expect(tabs(tester).index, 0);
       expect(find.text('自选'), findsOneWidget);
-      expect(find.text('币币现货'), findsOneWidget);
-      expect(find.text('币币合约'), findsOneWidget);
+      expect(find.text('现货'), findsOneWidget);
+      expect(find.text('合约'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
@@ -121,12 +121,12 @@ void main() {
       await mount(tester);
       await reveal(tester);
 
-      await tester.tap(find.text('币币现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
       expect(tabs(tester).index, 1);
       expect(built, ['0-0', '1-1']);
 
-      await tester.tap(find.text('币币合约'));
+      await tester.tap(find.text('合约'));
       await tester.pumpAndSettle();
       expect(tabs(tester).index, 2);
       expect(built, ['0-0', '1-1', '2-2']);
@@ -178,7 +178,7 @@ void main() {
     testWidgets('停在现货时切换语言保留现货页，回到自选才重建', (tester) async {
       await mount(tester);
       await reveal(tester);
-      await tester.tap(find.text('币币现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
 
       eventBus.fire(MSXLanChangeNotify());

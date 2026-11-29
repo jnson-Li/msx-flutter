@@ -2,6 +2,8 @@ import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_exact_decimal.dart';
+import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_uis/msx_futures_sheet_title_widget.dart';
@@ -61,6 +63,35 @@ class MSXJCFuturesOrderConfirmDialogState
 
   /// 复选框是否选择了
   bool _isSelected = false;
+
+  // 弹窗从缓存展示预估值，Debug 时独立复算一次，便于核对缓存和当前输入。
+  @override
+  void initState() {
+    super.initState();
+    final state = _futuresState;
+    final symbol = state.symbolM;
+    if (!MSXFuturesLiquidatePriceMath.shouldTrace(symbol.symbol)) return;
+
+    final direction = widget.isBuy
+        ? MSXLongShortDirection.LONG
+        : MSXLongShortDirection.SHORT;
+    final cached = ref.read(widget.isBuy ? longLiqPriceProvider : shortLiqPriceProvider);
+    try {
+      final math = state.getMath(direction);
+      MSXFuturesLiquidatePriceMath(
+        coinType: _coinType,
+        longShortType: direction,
+        symbolM: symbol,
+        position: MSXFuturesDataCenter.getPositionModel(
+          coinType: _coinType, longshortType: direction, symbol: symbol.symbol,
+        ),
+        costMargin: widget.isBuy ? math.openLongMargins() : math.openShortMargins(),
+      ).mathLiquidatePrice(debugCachedEstimate: cached);
+    } catch (error) {
+      debugPrint('[MsftLiquidation] source=confirmation cached=$cached '
+          'reason=diagnostic_failed type=${error.runtimeType}');
+    }
+  }
 
   void _updateConfirmIson() {
     // 更新缓存数据
@@ -312,7 +343,6 @@ class MSXJCFuturesOrderConfirmDialogState
             .removeGroupingSeparator() ??
         "";
     if (_futuresState.isShowLiquidatePrice()) {
-      final isLineText = liqPrice.contains('--');
       final liqPriceText = "$liqPrice ${symbolM.priceUnit}";
       columnChildren.add(
         MSXJCTitleValueRowWidget(
@@ -330,21 +360,22 @@ class MSXJCFuturesOrderConfirmDialogState
           },
         ),
       );
-      // 预估强平价与标记价的差距 = (预估强平价 - 标记价格) / 标记价格
+      // 百分比与金额共用一行。价格未就绪时只显示一个占位值。
       final markPrice =
-          ref.watch(futuresStateProvider(type: _coinType)).markPriceM.p;
-      final diffValue = liqPrice.decimal - markPrice.decimal;
-      final diffRate = (diffValue | markPrice.decimal) * 100.decimal;
-
-      final diffValueText = isLineText
-          ? '-- ${symbolM.priceUnit}'
-          : "${diffValue.formatString(digits: symbolM.pricePrecision)} ${symbolM.priceUnit}";
-      final diffRateText =
-          isLineText ? '--' : "${diffRate.scaleString(digits: 2)} %";
-      columnChildren.addAll([
+          ref.watch(futuresStateProvider(type: _coinType)).markPriceM.p.decimal;
+      final estimatedPrice = Decimal.tryParse(liqPrice);
+      var differenceText = '--';
+      if (estimatedPrice != null && markPrice > Decimal.zero) {
+        final difference = estimatedPrice - markPrice;
+        final rate = (difference * 100.decimal).divideExactOrThrow(markPrice);
+        final amount = difference.formatString(digits: symbolM.pricePrecision);
+        differenceText = "${rate.scaleString(digits: 2)} % ($amount ${symbolM.priceUnit})";
+      }
+      columnChildren.add(
         MSXJCTitleValueRowWidget(
           title: context.l10n().liquidate_price_minus_mark_price,
-          value: diffRateText,
+          titleMaxLines: 2,
+          value: differenceText,
           marginTop: marginTop,
           titleClickCallBack: () {
             showCommonTipsBottomSheetDialog(
@@ -355,14 +386,7 @@ class MSXJCFuturesOrderConfirmDialogState
             );
           },
         ),
-        MSXJCTitleValueRowWidget(
-            title: "",
-            value: diffValueText,
-            marginTop: 4,
-            valueStyle: context.font14().copyWith(
-                color: context.cvColors().textThird,
-                fontWeight: FontWeight.w400)),
-      ]);
+      );
     }
 
     if (_futuresState.isEnabledProfitLoss &&

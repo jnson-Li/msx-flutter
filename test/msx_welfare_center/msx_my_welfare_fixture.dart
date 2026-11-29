@@ -96,7 +96,7 @@ void setUpWelfareTests() {
         MSXUserInfoModel(userId: 1, token: 'fixture-session');
     final interceptors = MSXRequest().dioForTesting.interceptors;
     final accountStatus = InterceptorsWrapper(onRequest: (options, handler) {
-      if (options.uri.path == '/ex/future-u/user/rwa/account/info') {
+      if (options.uri.path == '/ex/future-u/user/account/info') {
         handler.resolve(Response(
           requestOptions: options,
           statusCode: 200,

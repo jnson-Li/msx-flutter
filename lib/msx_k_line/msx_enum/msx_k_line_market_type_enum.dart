@@ -88,8 +88,6 @@ enum MSXKlineMarketType {
   FuturesWsManager wsManager({bool isUser = false}) {
     switch (this) {
       case MSXKlineMarketType.rwaFutures:
-        // 公共行情继续共用连接；私有频道使用独立连接和 RWA listenKey。
-        return isUser ? FuturesWsManager.rwaUserManager : FuturesWsManager.manager;
       case MSXKlineMarketType.uType:
       case MSXKlineMarketType.deUType:
       case MSXKlineMarketType.forceType:
@@ -190,6 +188,23 @@ enum MSXKlineMarketType {
   /// 业务路径单独生成，RWA 标识位于 user、trade、market 等业务段之后。
   String futuresApiPath(String business) =>
       msxFuturesApiPathForMarketKey(futuresMarketKey(), business);
+
+  /// 统一 U 本位账户接口的数字品种过滤值。
+  int? get accountAssetType {
+    if (this == MSXKlineMarketType.rwaFutures) return 1;
+    if (this == MSXKlineMarketType.uType ||
+        this == MSXKlineMarketType.deUType ||
+        this == MSXKlineMarketType.forceType) {
+      return 0;
+    }
+    return null;
+  }
+
+  MSXKlineMarketType? get unifiedFuturesPeer {
+    final assetType = accountAssetType;
+    if (assetType == null) return null;
+    return assetType == 0 ? MSXKlineMarketType.rwaFutures : MSXKlineMarketType.uType;
+  }
 
   String get typeKey {
     switch (this) {

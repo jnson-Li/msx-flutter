@@ -159,10 +159,10 @@ class MSXFuturesStopPLState {
       final priceType = MSXJCCoinSelectedPrice.fromType(m.triggerPriceType);
       s.priceType = priceType ?? s.priceType;
     }
-    if (m.triggerProfitPrice > 0) {
+    if (m.triggerProfitPrice > 0.decimal) {
       s.pTriggerPrice = m.triggerProfitPrice.toString();
     }
-    if (m.triggerStopPrice > 0) {
+    if (m.triggerStopPrice > 0.decimal) {
       s.lTriggerPrice = m.triggerStopPrice.toString();
     }
     if (m.profitDelegateOrderType == "LIMIT") {

@@ -8,7 +8,6 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_analysis_profit_loss/ms
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_BaseGetxController.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_new_funding_balance.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_prefs.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_wallet_utils.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_enum/msx_wallet_type_enum.dart';
@@ -452,36 +451,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     }
     final requestId = ++_extraBalanceRequestId;
     _loadFundOverviewRow(requestId);
-    _loadRwaSpotOverviewRow(requestId);
-    _loadRwaContractOpenState(requestId);
     _loadPreIpoOverviewRow(requestId);
-  }
-
-  /// RWA 合约开通状态，和币币合约行一样未开通时显示「未开通」。查询失败置 null，不把失败显示成未开通。
-  Future<void> _loadRwaContractOpenState(int requestId) async {
-    return await MSXSentryHomePerformance.observePageData(
-        'RwaContractOpenState',
-        () => _sentryLoadRwaContractOpenState(requestId),
-        pages: {'/main/assets'});
-  }
-
-  Future<void> _sentryLoadRwaContractOpenState(int requestId) async {
-    try {
-      final account = await repository.value.getRwaContractAccountInfo();
-      if (!_extraBalanceStillCurrent(requestId)) {
-        return;
-      }
-      rwaContractOpened.value =
-          MSXRwaContractBalanceDisplay.isAccountOpened(account);
-    } catch (error, stackTrace) {
-      if (!_extraBalanceStillCurrent(requestId)) {
-        return;
-      }
-      rwaContractOpened.value = null;
-      debugPrint(
-        'MSXWalletOverviewController rwa contract open state failed: ${error.runtimeType}\n$stackTrace',
-      );
-    }
   }
 
   Future<void> _loadFundOverviewRow(int requestId) async {
@@ -510,36 +480,6 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
       _markFundOverviewFailed();
       debugPrint(
         'MSXWalletOverviewController fund row failed: ${error.runtimeType}\n$stackTrace',
-      );
-    }
-  }
-
-  Future<void> _loadRwaSpotOverviewRow(int requestId) async {
-    return await MSXSentryHomePerformance.observePageData(
-        'RwaSpotOverviewRow', () => _sentryLoadRwaSpotOverviewRow(requestId),
-        pages: {'/main/assets'});
-  }
-
-  Future<void> _sentryLoadRwaSpotOverviewRow(int requestId) async {
-    try {
-      final balances = await repository.value.getRwaSpotBalances();
-      if (!_extraBalanceStillCurrent(requestId)) {
-        return;
-      }
-      if (balances == null) {
-        _markRwaSpotOverviewFailed();
-        return;
-      }
-      rwaSpotUsdtAmount.value = balances.totalUsdtAmount;
-      rwaSpotBtcAmount.value = balances.totalBtcAmount;
-      rwaSpotBalanceKind.value = MSXNewFundingBalanceKind.success;
-    } catch (error, stackTrace) {
-      if (!_extraBalanceStillCurrent(requestId)) {
-        return;
-      }
-      _markRwaSpotOverviewFailed();
-      debugPrint(
-        'MSXWalletOverviewController rwa spot row failed: ${error.runtimeType}\n$stackTrace',
       );
     }
   }
@@ -640,11 +580,7 @@ class MSXWalletOverviewController extends MSXBaseGetxController {
     rwaContractBalanceKind.value = MSXNewFundingBalanceKind.failed;
   }
 
-  void _markRwaSpotOverviewFailed() {
-    rwaSpotUsdtAmount.value = null;
-    rwaSpotBtcAmount.value = null;
-    rwaSpotBalanceKind.value = MSXNewFundingBalanceKind.failed;
-  }
+
 
   @override
   void onClose() {

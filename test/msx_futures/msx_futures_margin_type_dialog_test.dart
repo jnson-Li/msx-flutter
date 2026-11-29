@@ -43,6 +43,7 @@ void main() {
     bool withToast = false,
     String maxLeverage = '20',
     MSXFuturesPositionModel? position,
+    MSXKlineMarketType? snapshotMarket,
     required MarginTypeSubmit submit,
     Future<List<MSXFuturesPositionModel>> Function()? positions,
     Future<MSXJCLeverageMode?> Function()? mode,
@@ -100,6 +101,7 @@ void main() {
                         symbolM: symbol,
                         longShortType: MSXLongShortDirection.LONG,
                         positionM: position,
+                        snapshotMarket: snapshotMarket,
                         isShowMarginType: true)
                     : MSXFuturesMarginTypeDialog(
                         coinType: market, symbolM: symbol, isCross: isCross),
@@ -193,6 +195,51 @@ void main() {
     MSXKlineMarketType.uType,
     MSXKlineMarketType.rwaFutures
   ]) {
+    testWidgets('${market.name} ignores activity outside the target market and symbol',
+        (tester) async {
+      final sent = <String>[];
+      final env = await mount(
+        tester,
+        market: market,
+        withToast: true,
+        submit: (_, __, type, ___) async => sent.add(type),
+      );
+      final targetAssetType = market.accountAssetType!;
+      final notifier =
+          env.container.read(futuresStateProvider(type: market).notifier);
+      notifier.updateAllPositionList([
+        MSXFuturesPositionModel.fromMap({
+          'symbol': 'btc_usdt',
+          'assetType': 1 - targetAssetType,
+          'positionSide': 'LONG',
+          'positionSize': '1',
+        }),
+        MSXFuturesPositionModel.fromMap({
+          'symbol': 'eth_usdt',
+          'assetType': targetAssetType,
+          'positionSide': 'LONG',
+          'positionSize': '1',
+        }),
+      ]);
+      notifier.updateAllLimitMarketEntrustList([
+        MSXFuturesOrderModel.fromMap({
+          'symbol': 'btc_usdt',
+          'assetType': 1 - targetAssetType,
+          'positionSide': 'SHORT',
+          'state': 'NEW',
+        }),
+      ]);
+      await tester.pump();
+
+      await tester.tap(find.text(env.strings.full_warehouse));
+      await tester.tap(find.text(env.strings.confirm));
+      await tester.pumpAndSettle();
+
+      expect(sent, ['CROSSED']);
+      expect(find.byType(MSXFuturesMarginTypeDialog), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('${market.name} 成功后刷新完成再关闭，空仓且模式为空仍同步配置', (tester) async {
       final response = Completer<List<MSXFuturesPositionModel>>();
       final calls = <String>[];
@@ -232,6 +279,64 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('保证金模式确认时拦截刚出现的同币对空头持仓', (tester) async {
+    final sent = <String>[];
+    final env = await mount(
+      tester,
+      market: MSXKlineMarketType.rwaFutures,
+      withToast: true,
+      submit: (_, __, type, ___) async => sent.add(type),
+    );
+    await tester.tap(find.text(env.strings.full_warehouse));
+    env.container
+        .read(futuresStateProvider(type: MSXKlineMarketType.rwaFutures).notifier)
+        .updateAllPositionList([
+      MSXFuturesPositionModel.fromMap({
+        'symbol': 'BTC_USDT',
+        'positionSide': 'SHORT',
+        'positionSize': '1',
+      }),
+    ]);
+
+    await tester.tap(find.text(env.strings.confirm));
+    await tester.pump();
+
+    expect(sent, isEmpty);
+    expect(find.text(env.strings.futures_cannot_modify_ptype), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('分方向杠杆弹窗只用同方向委托拦截保证金模式变更', (tester) async {
+    final env = await mount(
+      tester,
+      market: MSXKlineMarketType.rwaFutures,
+      advanced: true,
+      snapshotMarket: MSXKlineMarketType.uType,
+      withToast: true,
+      submit: (_, __, ___, ____) async {},
+    );
+    final notifier = env.container
+        .read(futuresStateProvider(type: MSXKlineMarketType.uType).notifier);
+    MSXFuturesOrderModel order(String side) => MSXFuturesOrderModel.fromMap({
+          'symbol': 'btc_usdt',
+          'assetType': 1,
+          'positionSide': side,
+          'state': 'NEW',
+        });
+    notifier.updateAllLimitMarketEntrustList([order('SHORT')]);
+    await tester.tap(find.text(env.strings.full_warehouse));
+    await tester.pump();
+    expect(find.text(env.strings.futures_cannot_modify_ptype), findsNothing);
+
+    notifier.updateAllLimitMarketEntrustList([order('LONG')]);
+    await tester.tap(find.text(env.strings.confirm));
+    await tester.pump();
+    expect(find.text(env.strings.futures_cannot_modify_ptype), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('全仓可反向切为逐仓，全部币对设置随提交传递', (tester) async {
     final env = await mount(

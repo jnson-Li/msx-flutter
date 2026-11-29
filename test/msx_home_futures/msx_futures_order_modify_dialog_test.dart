@@ -1,8 +1,4 @@
-import 'dart:ffi' show Pointer, Void;
-
 import 'package:dio/dio.dart';
-// ignore: depend_on_referenced_packages
-import 'package:ffi/ffi.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 // ignore: depend_on_referenced_packages
 import 'package:mmkv_platform_interface/mmkv_platform_interface.dart';
@@ -32,6 +28,8 @@ import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
+import 'order_action_test_mmkv.dart';
+
 void main() {
   late bool previousNetworkBlocked;
   setUp(() {
@@ -50,7 +48,11 @@ void main() {
     await _pumpDialog(tester, MSXKlineMarketType.rwaFutures,
         unit: MSXUnitType.amount, loadRepository: false);
     expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1.000');
-    expect(find.text('AAPLUSDT 永续'), findsOneWidget);
+    final contract = find.text('AAPLUSDT 永续');
+    expect(contract, findsOneWidget);
+    final strings = Lt.of(tester.element(contract));
+    expect(tester.getTopLeft(find.text(strings.modify_order)).dx,
+        tester.getTopLeft(contract).dx);
     expect(find.text('数量(AAPL)'), findsOneWidget);
     expect(find.text('-- USDT'), findsNWidgets(2));
     final notifier = kGlobalRef.read(futuresStateProvider(type: MSXKlineMarketType.rwaFutures).notifier);
@@ -132,7 +134,7 @@ void main() {
   for (final market in [MSXKlineMarketType.uType, MSXKlineMarketType.rwaFutures]) {
     testWidgets('${market.name} 数量只聚焦再失焦后仍提交原始张数', (tester) async {
       final previousMmkv = MMKVPluginPlatform.instance;
-      MMKVPluginPlatform.instance = _ModifyOrderMmkv();
+      MMKVPluginPlatform.instance = OrderActionTestMmkv();
       addTearDown(() => MMKVPluginPlatform.instance = previousMmkv);
       await MSXMMKVUtil.initialize(rootDir: 'modify-order-quantity-fixture');
       final tracker = MSXUserBehaviorTracker();
@@ -141,7 +143,16 @@ void main() {
       final dio = Dio();
       addTearDown(dio.close);
       final submitted = <String>[];
+      final reads = <RequestOptions>[];
       dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        if (options.method == 'GET') {
+          reads.add(options);
+          handler.resolve(Response(requestOptions: options, statusCode: 200,
+              data: {'rc': 0, 'result': {'items': [
+                _liveOrder(market, quantity: '100'),
+              ]}}));
+          return;
+        }
         submitted.add(options.uri.queryParameters['origQty']!);
         handler.resolve(Response(
           requestOptions: options,
@@ -149,16 +160,17 @@ void main() {
           data: {'rc': 0, 'result': true},
         ));
       }));
+      final request = MSXRequest.forTesting(dio, host: 'fixture.invalid');
       await _pumpDialog(
         tester,
         market,
         unit: MSXUnitType.nominalValue,
         initialPrice: '350.01',
         initialQuantity: '100',
-        orderRepository: MSXFuturesRepository(
-          type: market,
-          positionOrderRequest: MSXRequest.forTesting(dio, host: 'fixture.invalid'),
+        repositoryFor: (type) => MSXFuturesRepository(
+          type: type, positionOrderRequest: request,
         ),
+        showLoading: true,
       );
       final quantity = find.byType(TextField).at(1);
       final controller = tester.widget<TextField>(quantity).controller!;
@@ -173,14 +185,102 @@ void main() {
       expect(controller.text, '100');
       _confirm(tester).onTap!();
       await tester.pumpAndSettle();
+      expect(reads.single.queryParameters, isNot(contains('assetType')));
       expect(submitted, ['100']);
       expect(tester.takeException(), isNull);
     });
   }
 
+  for (final scenario in ['true', 'false', 'null', 'filled', 'cancelled',
+      'collision', 'wrong-market', 'wrong-symbol', 'missing-asset-type',
+      'account-changed', 'target-next-page', 'repeated-page', 'read-failed']) {
+    testWidgets('改单提交时核对实时委托并展示实际结果 $scenario', (tester) async {
+      final previousMmkv = MMKVPluginPlatform.instance;
+      MMKVPluginPlatform.instance = OrderActionTestMmkv(preference: scenario == 'account-changed');
+      addTearDown(() => MMKVPluginPlatform.instance = previousMmkv);
+      await MSXMMKVUtil.initialize(rootDir: 'modify-order-validation-fixture');
+      final tracker = MSXUserBehaviorTracker();
+      tracker.setQueueWriteHook((_) async => throw StateError('fixture storage'));
+      addTearDown(() => tracker.setQueueWriteHook(null));
+      const market = MSXKlineMarketType.rwaFutures;
+      const ordinary = MSXKlineMarketType.uType;
+      final dio = Dio();
+      addTearDown(dio.close);
+      final reads = <RequestOptions>[];
+      final writes = <RequestOptions>[];
+      final request = MSXRequest.forTesting(dio, host: 'fixture.invalid');
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        if (options.method == 'GET') {
+          reads.add(options);
+          final page = options.queryParameters['page'];
+          if (scenario == 'read-failed') {
+            handler.reject(DioException(
+                requestOptions: options, type: DioExceptionType.connectionError));
+            return;
+          }
+          final more = scenario == 'repeated-page' ||
+              (scenario == 'target-next-page' && page == 1);
+          final target = _liveOrder(scenario == 'wrong-market' ? ordinary : market,
+              state: scenario == 'filled' ? 'FILLED'
+                  : scenario == 'cancelled' ? 'CANCELED' : 'NEW');
+          if (scenario == 'missing-asset-type') target.remove('assetType');
+          if (scenario == 'wrong-symbol') target['symbol'] = 'other_usdt';
+          final items = [
+            if (more)
+              {..._liveOrder(market), 'id': 2}
+            else
+              target,
+            if (scenario == 'collision')
+              {..._liveOrder(market), 'symbol': 'other_usdt'},
+          ];
+          handler.resolve(Response(requestOptions: options, statusCode: 200,
+              data: {'rc': 0, 'result': {'items': items, 'hasNext': more}}));
+          return;
+        }
+        writes.add(options);
+        handler.resolve(Response(requestOptions: options, statusCode: 200,
+            data: {'rc': 0, 'result': scenario == 'null' ? null
+                : ['true', 'target-next-page', 'missing-asset-type'].contains(scenario)}));
+      }));
+      await _pumpDialog(tester, market, unit: MSXUnitType.cont,
+          repositoryFor: (type) => MSXFuturesRepository(type: type, positionOrderRequest: request),
+          showLoading: true, showToasts: true);
+      final strings = Lt.of(tester.element(find.byType(MSXJCFuturesOrderModifyDialog)));
+      _confirm(tester).onTap!();
+      if (scenario == 'account-changed') {
+        await tester.pumpAndSettle();
+        expect(find.byType(MSXJCFuturesUpdateOrderConfirmDialog), findsOneWidget);
+        MSXUserInfoCase().setUserInfoCase = MSXUserInfoModel(token: 'another-fixture-session');
+        await tester.tap(find.text(strings.confirm).last);
+      }
+      await tester.pumpAndSettle();
+      final submitted = ['true', 'target-next-page', 'missing-asset-type'].contains(scenario) ||
+          scenario == 'false' || scenario == 'null';
+      expect(reads.map((read) => read.queryParameters['page']),
+          scenario == 'account-changed' ? isEmpty
+              : ['target-next-page', 'repeated-page'].contains(scenario) ? [1, 2] : [1]);
+      for (final read in reads) {
+        expect(read.queryParameters, isNot(contains('assetType')));
+        expect(read.queryParameters['symbol'], _liveOrder(market)['symbol']);
+        expect(read.queryParameters['state'], 'UNFINISHED');
+        expect(read.queryParameters['type'], 'ORDER');
+      }
+      expect(writes, hasLength(submitted ? 1 : 0));
+      if (submitted) {
+        expect(writes.single.path, endsWith('/order/update'));
+        expect(writes.single.queryParameters['orderId'], 1);
+      }
+      final message = submitted ? strings.jc_operation_successful
+          : strings.futures_order_write_target_changed;
+      expect(find.text(message), findsOneWidget);
+      if (!submitted) expect(find.text(strings.jc_operation_successful), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
   testWidgets('改单最小名义价值保留超出浮点有效位的门槛', (tester) async {
     final previousMmkv = MMKVPluginPlatform.instance;
-    MMKVPluginPlatform.instance = _ModifyOrderMmkv();
+    MMKVPluginPlatform.instance = OrderActionTestMmkv();
     addTearDown(() => MMKVPluginPlatform.instance = previousMmkv);
     await MSXMMKVUtil.initialize(rootDir: 'modify-order-quantity-fixture');
     final tracker = MSXUserBehaviorTracker();
@@ -325,6 +425,9 @@ MSXCommonButton _confirm(WidgetTester tester) =>
 Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
     {required MSXUnitType unit,
     MSXFuturesRepository? orderRepository,
+    MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor,
+    bool showLoading = false,
+    bool showToasts = false,
     String initialPrice = '350',
     String minNotional = '0',
     String initialQuantity = '1000', String orderSide = 'SELL', bool loadRepository = true, bool loadProvider = true,
@@ -376,7 +479,8 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
       theme: MSXAppThemeData.light(),
       child: MaterialApp(
         navigatorObservers: [defaultLifecycleObserver],
-        builder: orderRepository != null ? EasyLoading.init() : null,
+        navigatorKey: showToasts ? Global.navigatorKey : null,
+        builder: orderRepository != null || showLoading ? EasyLoading.init() : null,
         theme: MSXJCThemeData.light,
         locale: const Locale('zh', 'CN'),
         localizationsDelegates: Lt.localizationsDelegates,
@@ -410,6 +514,7 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
             reloadDataBlcok: null,
             marketDataRepository: repository,
             orderRepository: orderRepository,
+            repositoryFor: repositoryFor,
             selectedPriceLoader: () => null,
           );
         })),
@@ -419,21 +524,13 @@ Future<void> _pumpDialog(WidgetTester tester, MSXKlineMarketType market,
   if (settle) { await tester.pumpAndSettle(); } else { await tester.pump(); }
 }
 
-// 原生存储替身关闭二次确认，使用真实改单弹窗及请求构造。
-class _ModifyOrderMmkv extends MMKVPluginPlatform {
-  @override
-  Future<String> initialize(String rootDir,
-          {String? groupDir, int logLevel = 1}) async =>
-      rootDir;
-
-  @override
-  Pointer<Void> Function(int, Pointer<Utf8>) getDefaultMMKVFunc() =>
-      (_, __) => Pointer<Void>.fromAddress(1);
-
-  @override
-  int Function(Pointer<Void>, Pointer<Utf8>) containsKeyFunc() => (_, __) => 1;
-
-  @override
-  int Function(Pointer<Void>, Pointer<Utf8>, int) decodeBoolFunc() =>
-      (_, __, ___) => 0;
-}
+Map<String, Object> _liveOrder(MSXKlineMarketType market,
+        {String state = 'NEW', String quantity = '1000'}) =>
+    {
+      'id': 1,
+      'assetType': market.accountAssetType!,
+      'symbol': 'aapl_usdt',
+      'state': state,
+      'executedQty': '0',
+      'origQty': quantity,
+    };

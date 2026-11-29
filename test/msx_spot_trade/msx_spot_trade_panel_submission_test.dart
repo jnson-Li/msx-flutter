@@ -21,6 +21,10 @@ void main() {
             (tester) async {
           final panel = SpotTradePanelFixture();
           await panel.mount(tester, product: product, type: type, sell: sell);
+          // RWA 各订单类型及买卖方向均启用认证，普通现货保持原有行为。
+          final submit = tester.widget<MSXTradeSubmitButton>(
+              find.byType(MSXTradeSubmitButton));
+          expect(submit.requiresKycBenefit, product == MSXSpotProduct.rwa);
           final priced = type == MSXSpotDoOrderModel.limit ||
               type == MSXSpotDoOrderModel.profitLoss;
           if (!priced) await panel.selectAmountUnit(tester, 0);

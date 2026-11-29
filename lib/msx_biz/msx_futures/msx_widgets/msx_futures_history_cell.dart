@@ -60,7 +60,12 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
   }
 
   //
-  late MSXFuturesSymbolModel? _symbolModel;
+  MSXFuturesSymbolModel? get _symbolModel {
+    final symbol = _orderModel.symbol.toLowerCase();
+    final configured = ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
+    return configured.firstWhereOrNull((item) => item.symbol.toLowerCase() == symbol) ??
+        MSXFuturesMarketDataRepository.instance.symbol(_coinType, _orderModel.symbol);
+  }
   //
   int get _maxF {
     if (_symbolModel == null) {
@@ -95,29 +100,6 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
 
   //
   final _defaultDft = DateFormat('yyyy-MM-dd HH:mm:ss');
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    _initData();
-  }
-
-  void _initData() {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
-    setState(() {
-      _symbolModel = symbolModel;
-    });
-  }
-
-  //
-  @override
-  void didUpdateWidget(covariant MSXJCFuturesHistoryCell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.orderModel != widget.orderModel) {
-      _initData();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -405,7 +387,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.positionSize.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -425,7 +407,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.origQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -671,7 +653,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.positionSize.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -681,7 +663,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.positionSize.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -692,7 +674,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.origQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -702,7 +684,7 @@ class MSX_JCFuturesHistoryCellState extends ConsumerState<MSXJCFuturesHistoryCel
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.executedQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );

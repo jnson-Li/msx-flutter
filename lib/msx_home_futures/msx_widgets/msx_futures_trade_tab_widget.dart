@@ -5,6 +5,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_futures_config_availability.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
@@ -226,10 +227,11 @@ class MSXJCFuturesTradeTabWidgetState
             tabs: tabs,
           )),
           InkWell(
-            onTap: () {
-              // 跳转到全部订单页面
-              _pushRecordVC();
-            },
+            onTap: () => _pushRecordVC(
+              fromPosition: futuresPageTypes
+                      .indexOf(MSXJCFuturesPageType.position) ==
+                  widget.tabController.index,
+            ),
             child: Padding(
               padding: const EdgeInsets.only(
                 left: 16,
@@ -271,8 +273,8 @@ class MSXJCFuturesTradeTabWidgetState
     );
   }
 
-  /// 跳转到订单记录的页面
-  void _pushRecordVC() {
+  /// 实盘记录只读统一账户，可在交易配置或开户状态未就绪时查看。
+  void _pushRecordVC({required bool fromPosition}) {
     if (!mounted) {
       return;
     }
@@ -281,15 +283,16 @@ class MSXJCFuturesTradeTabWidgetState
       return;
     }
 
-    /// - 这边有个判断有没有开通合约，要是没有有个弹窗 -
-    final symbolM = ref.read(futuresStateProvider(type: _coinType)).symbolM;
-    // 是否已开通合约
-    if (_coinType.isOpenFuture != true) {
+    if (_coinType != MSXKlineMarketType.uType &&
+        _coinType != MSXKlineMarketType.rwaFutures &&
+        _coinType.isOpenFuture != true) {
+      final symbolM = ref.read(futuresStateProvider(type: _coinType)).symbolM;
       validIsOpenFutures(context, symbolM, coinType: _coinType);
       return;
     }
-    if (mounted) {
-      context.push(MSXJCFuturesRouters.historyRecordPage(coinType: _coinType));
-    }
+    context.push(MSXJCFuturesRouters.historyRecordPage(
+      coinType: _coinType,
+      index: '${fromPosition ? MSXJCHistoryPageType.position.value : 0}',
+    ));
   }
 }

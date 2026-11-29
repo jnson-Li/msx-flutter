@@ -80,6 +80,15 @@ class MSXDevToolDebugSwitches extends StatelessWidget {
             onChanged: MSXDevToolConfig.setShowWebViewArea,
           ),
         ),
+        ValueListenableBuilder<bool>(
+          valueListenable: MSXDevToolConfig.inspectUncompressedJsonListenable,
+          builder: (context, enabled, child) => SwitchListTile(
+            title: Text(labels.dev_tool_inspect_uncompressed_json),
+            activeTrackColor: const Color(0xFF00C853),
+            value: enabled,
+            onChanged: MSXDevToolConfig.setInspectUncompressedJson,
+          ),
+        ),
       ],
     );
   }

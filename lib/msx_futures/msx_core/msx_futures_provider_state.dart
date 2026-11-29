@@ -24,6 +24,12 @@ class MSXFuturesTickerSnapshot {
   final Map<String, int> _liveVersions;
 }
 
+MSXFuturesPriceModel? _futuresBenchmarkFor(
+    Map<String, MSXFuturesPriceModel> quotes, String symbol) {
+  final key = symbol.trim();
+  return quotes[key] ?? quotes[key.toLowerCase()] ?? quotes[key.toUpperCase()];
+}
+
 class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
   MSXFuturesSateNotifier(MSXKlineMarketType coinType)
       : super(MSXFuturesState.init(coinType));
@@ -372,6 +378,7 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
       allStopPLEntrustList: [],
       allPlanEntrustList: [],
       allTrackOrdersList: [],
+      staleCurrentOrderKinds: const {},
       stepRateM: MSXFuturesUserStepRateModel.fromMap({}),
       validCouponList: [],
       bonusCongList: [],
@@ -496,20 +503,20 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     return true;
   }
 
-  void updateMarkPrice(MSXFuturesPriceModel m) {
-    var dic = <String, MSXFuturesPriceModel>{};
-    dic.addAll(state.allMarkPriceMap);
-    dic[m.s] = m;
-    state = state.copyWith(allMarkPriceMap: dic);
-    state = state.copyWith(markPriceM: m);
+  void updateMarkPrice(MSXFuturesPriceModel m, {
+    Map<String, MSXFuturesPriceModel>? snapshotBase,
+  }) {
+    updateAllMarkPriceList([m], snapshotBase: snapshotBase);
+    final accepted = state.markPriceFor(m.s);
+    if (accepted != null) state = state.copyWith(markPriceM: accepted);
   }
 
-  void updateIndexPrice(MSXFuturesPriceModel m) {
-    var dic = <String, MSXFuturesPriceModel>{};
-    dic.addAll(state.allIndexPriceMap);
-    dic[m.s] = m;
-    state = state.copyWith(allIndexPriceMap: dic);
-    state = state.copyWith(indexPriceM: m);
+  void updateIndexPrice(MSXFuturesPriceModel m, {
+    Map<String, MSXFuturesPriceModel>? snapshotBase,
+  }) {
+    updateAllIndexPriceList([m], snapshotBase: snapshotBase);
+    final accepted = state.indexPriceFor(m.s);
+    if (accepted != null) state = state.copyWith(indexPriceM: accepted);
   }
 
   void updateStepRateM(MSXFuturesUserStepRateModel m) {
@@ -554,6 +561,18 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
 
   void updateAllTrackOrdersList(List<MSXFuturesOrderModel> list) {
     state = state.copyWith(allTrackOrdersList: list);
+  }
+
+  void setCurrentOrdersStale(MSXFuturesEntrustTabType kind, bool stale) {
+    final previous = state.staleCurrentOrderKinds;
+    if (previous.contains(kind) == stale) return;
+    final updated = {...previous};
+    if (stale) {
+      updated.add(kind);
+    } else {
+      updated.remove(kind);
+    }
+    state = state.copyWith(staleCurrentOrderKinds: Set.unmodifiable(updated));
   }
 
   void updatePositionAdlList(List<MSXJCFuturesCoinAdlModel> list) {
@@ -604,22 +623,55 @@ class MSXFuturesSateNotifier extends StateNotifier<MSXFuturesState> {
     updateAllCoinTickerList([model], snapshot: false);
   }
 
-  void updateAllIndexPriceList(List<MSXFuturesPriceModel> list) {
-    var dic = <String, MSXFuturesPriceModel>{};
-    dic.addAll(state.allIndexPriceMap);
-    for (var e in list) {
-      dic[e.s] = e;
-    }
-    state = state.copyWith(allIndexPriceMap: dic);
+  Map<String, MSXFuturesPriceModel> beginBenchmarkSnapshot({required bool mark}) =>
+      mark ? state.allMarkPriceMap : state.allIndexPriceMap;
+
+  void updateAllIndexPriceList(List<MSXFuturesPriceModel> list, {
+    Map<String, MSXFuturesPriceModel>? snapshotBase,
+  }) {
+    final previous = state.allIndexPriceMap;
+    final next = _mergeBenchmarks(previous, list, snapshotBase);
+    if (!identical(previous, next)) state = state.copyWith(allIndexPriceMap: next);
   }
 
-  void updateAllMarkPriceList(List<MSXFuturesPriceModel> list) {
-    var dic = <String, MSXFuturesPriceModel>{};
-    dic.addAll(state.allMarkPriceMap);
-    for (var e in list) {
-      dic[e.s] = e;
+  void updateAllMarkPriceList(List<MSXFuturesPriceModel> list, {
+    Map<String, MSXFuturesPriceModel>? snapshotBase,
+  }) {
+    final previous = state.allMarkPriceMap;
+    final next = _mergeBenchmarks(previous, list, snapshotBase);
+    if (!identical(previous, next)) state = state.copyWith(allMarkPriceMap: next);
+  }
+
+  Map<String, MSXFuturesPriceModel> _mergeBenchmarks(
+      Map<String, MSXFuturesPriceModel> previous,
+      List<MSXFuturesPriceModel> incoming,
+      Map<String, MSXFuturesPriceModel>? snapshotBase) {
+    var result = previous;
+    for (final price in incoming) {
+      final symbol = price.s.trim();
+      if (symbol.isEmpty || (Decimal.tryParse(price.p) ?? Decimal.zero) <= Decimal.zero) {
+        continue;
+      }
+      final key = [symbol, symbol.toLowerCase(), symbol.toUpperCase()]
+          .firstWhere(result.containsKey, orElse: () => symbol);
+      final old = result[key];
+      final oldTimestamp = old?.latestKnownTimestamp ?? 0;
+      final timestamped = price.t > 0;
+      if (timestamped && price.t < oldTimestamp) continue;
+      if (snapshotBase != null) {
+        // 同时刻保留现有推送。无时间戳时只接受请求期间未变动的币对。
+        if (timestamped && price.t == oldTimestamp) continue;
+        if (!identical(previous[key], snapshotBase[key]) &&
+            (!timestamped || (old?.t ?? 0) <= 0)) {
+          continue;
+        }
+      }
+      if (identical(result, previous)) result = {...previous};
+      result[key] = !timestamped && oldTimestamp > 0
+          ? price.copyWith(previousTimestamp: oldTimestamp)
+          : price;
     }
-    state = state.copyWith(allMarkPriceMap: dic);
+    return result;
   }
 
   void updateOptionalList(List<String> list) {
@@ -717,6 +769,12 @@ class MSXFuturesState {
   MSXFuturesTickertModel tickerM = MSXFuturesTickertModel.fromMap({});
   Map<String, MSXFuturesLatestTrade> latestTrades = const {};
 
+  MSXFuturesPriceModel? markPriceFor(String symbol) =>
+      _futuresBenchmarkFor(allMarkPriceMap, symbol);
+
+  MSXFuturesPriceModel? indexPriceFor(String symbol) =>
+      _futuresBenchmarkFor(allIndexPriceMap, symbol);
+
   /// 交易页面/交互使用：当前币对最近成交优先，缺失时回退 ticker。
   String get latestTradeOrTickerPrice =>
       latestTradeOrTickerPriceFor(symbolM.symbol);
@@ -773,6 +831,7 @@ class MSXFuturesState {
   List<MSXFuturesOrderModel> allPlanEntrustList = [];
   // 当前跟踪委托列表数据 （所有交易对）
   List<MSXFuturesOrderModel> allTrackOrdersList = [];
+  Set<MSXFuturesEntrustTabType> staleCurrentOrderKinds = const {};
   // 杠杆分层数据（当前选中交易对）
   List<MSXFuturesLeverageModel> symbolLeverList = [];
   // 可用优惠券列表 （当前选中交易对）
@@ -854,6 +913,7 @@ class MSXFuturesState {
     required this.allStopPLEntrustList,
     required this.allPlanEntrustList,
     required this.allTrackOrdersList,
+    this.staleCurrentOrderKinds = const {},
     required this.symbolLeverList,
     required this.validCouponList,
     required this.bonusCongList,
@@ -911,6 +971,7 @@ class MSXFuturesState {
     List<MSXFuturesOrderModel>? allStopPLEntrustList,
     List<MSXFuturesOrderModel>? allPlanEntrustList,
     List<MSXFuturesOrderModel>? allTrackOrdersList,
+    Set<MSXFuturesEntrustTabType>? staleCurrentOrderKinds,
     List<MSXFuturesOrderModel>? allEntrustList,
     List<MSXFuturesLeverageModel>? symbolLeverList,
     List<MSXFuturesCouponModel>? validCouponList,
@@ -972,6 +1033,7 @@ class MSXFuturesState {
       allStopPLEntrustList: allStopPLEntrustList ?? this.allStopPLEntrustList,
       allPlanEntrustList: allPlanEntrustList ?? this.allPlanEntrustList,
       allTrackOrdersList: allTrackOrdersList ?? this.allTrackOrdersList,
+      staleCurrentOrderKinds: staleCurrentOrderKinds ?? this.staleCurrentOrderKinds,
       symbolLeverList: symbolLeverList ?? this.symbolLeverList,
       validCouponList: validCouponList ?? this.validCouponList,
       bonusCongList: bonusCongList ?? this.bonusCongList,

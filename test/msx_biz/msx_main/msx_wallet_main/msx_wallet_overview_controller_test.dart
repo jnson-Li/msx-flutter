@@ -162,7 +162,7 @@ void main() {
   }
 
   group('总览额外账户行', () {
-    scenario('四行都成功时分别写入折 U、折 BTC 并标记成功', () async {
+    scenario('资金与 Pre-IPO 加载时不请求旧 RWA 账户', () async {
       controller.debugLoadExtraBalances();
       await _flush();
 
@@ -170,15 +170,12 @@ void main() {
           controller.fundBalanceKind.value, MSXNewFundingBalanceKind.success);
       expect(controller.fundUsdtAmount.value, '10');
       expect(controller.fundBtcAmount.value, '0.0001');
-      expect(controller.rwaSpotBalanceKind.value,
-          MSXNewFundingBalanceKind.success);
-      expect(controller.rwaSpotUsdtAmount.value, '20');
-      expect(controller.rwaSpotBtcAmount.value, '0.0002');
+      expect(repository.rwaSpotCalls, 0);
+      expect(repository.rwaAccountCalls, 0);
       expect(
           controller.preIpoBalanceKind.value, MSXNewFundingBalanceKind.success);
       expect(controller.preIpoUsdtAmount.value, '30');
       expect(controller.preIpoBtcAmount.value, '0.0003');
-      expect(controller.rwaContractOpened.value, isTrue);
     });
 
     scenario('金额原样保留十进制字符串，不经过浮点转换', () async {
@@ -200,22 +197,16 @@ void main() {
       expect(controller.fundBalanceKind.value, MSXNewFundingBalanceKind.failed);
       expect(controller.fundUsdtAmount.value, isNull);
       expect(controller.fundBtcAmount.value, isNull);
-      expect(controller.rwaSpotBalanceKind.value,
-          MSXNewFundingBalanceKind.success);
       expect(
           controller.preIpoBalanceKind.value, MSXNewFundingBalanceKind.success);
     });
 
     scenario('接口返回空结果按失败处理，不当成 0 资产', () async {
-      repository.rwaSpot = null;
       repository.preIpo = null;
 
       controller.debugLoadExtraBalances();
       await _flush();
 
-      expect(
-          controller.rwaSpotBalanceKind.value, MSXNewFundingBalanceKind.failed);
-      expect(controller.rwaSpotUsdtAmount.value, isNull);
       expect(
           controller.preIpoBalanceKind.value, MSXNewFundingBalanceKind.failed);
       expect(controller.preIpoUsdtAmount.value, isNull);
@@ -240,32 +231,26 @@ void main() {
     });
   });
 
-  group('RWA 合约开通状态', () {
-    scenario('open=false 记为未开通', () async {
-      repository.rwaAccount = const MSXRwaContractAccountInfo(open: false);
-
-      controller.debugLoadExtraBalances();
-      await _flush();
-
-      expect(controller.rwaContractOpened.value, isFalse);
-    });
-
-    scenario('查询失败记为未知 null，不当成未开通', () async {
+  group('统一账户不再查询 RWA 开通状态', () {
+    for (final account in <MSXRwaContractAccountInfo?>[
+      const MSXRwaContractAccountInfo(open: false),
+      null,
+    ]) {
+      scenario('旧开通状态 $account 不影响总览', () async {
+        repository.rwaAccount = account;
+        controller.debugLoadExtraBalances();
+        await _flush();
+        expect(repository.rwaAccountCalls, 0);
+        expect(controller.fundBalanceKind.value, MSXNewFundingBalanceKind.success);
+        expect(controller.preIpoBalanceKind.value, MSXNewFundingBalanceKind.success);
+      });
+    }
+    scenario('旧接口异常不会影响总览', () async {
       repository.rwaAccountError = StateError('account');
-
       controller.debugLoadExtraBalances();
       await _flush();
-
-      expect(controller.rwaContractOpened.value, isNull);
-    });
-
-    scenario('接口返回空账户信息按未开通处理', () async {
-      repository.rwaAccount = null;
-
-      controller.debugLoadExtraBalances();
-      await _flush();
-
-      expect(controller.rwaContractOpened.value, isFalse);
+      expect(repository.rwaAccountCalls, 0);
+      expect(controller.fundBalanceKind.value, MSXNewFundingBalanceKind.success);
     });
   });
 

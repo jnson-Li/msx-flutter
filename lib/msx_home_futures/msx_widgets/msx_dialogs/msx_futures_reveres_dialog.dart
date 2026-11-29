@@ -12,8 +12,9 @@ Future<bool> showReveresFirstDialog(
   BuildContext context,
   MSXKlineMarketType coinType,
   MSXJCShowReveresDialogType showReveresDialogType,
-  MSXFuturesPositionModel data,
-) async {
+  MSXFuturesPositionModel data, {
+  MSXKlineMarketType? displayMarket,
+}) async {
   MSXUserBehaviorTracker().trackPageView('合约仓位反手下单弹出框', isDialog: true);
   if (showReveresDialogType == MSXJCShowReveresDialogType.first ||
       showReveresDialogType == MSXJCShowReveresDialogType.all) {
@@ -29,13 +30,15 @@ Future<bool> showReveresFirstDialog(
         coinType: coinType,
         showReveresDialogType: showReveresDialogType,
         positionModel: data,
+        displayMarket: displayMarket,
       ),
     );
     if (confirmed != true || !context.mounted) return false;
     if (showReveresDialogType == MSXJCShowReveresDialogType.first) return true;
   }
   if (showReveresDialogType == MSXJCShowReveresDialogType.none) return true;
-  return await showReveresSecondDialog(context, coinType, showReveresDialogType, data) == true;
+  return await showReveresSecondDialog(context, coinType, showReveresDialogType, data,
+      displayMarket: displayMarket) == true;
 }
 
 class MSXJCFuturesReveresFirstDialog extends ConsumerStatefulWidget {
@@ -44,9 +47,11 @@ class MSXJCFuturesReveresFirstDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.showReveresDialogType,
     required this.positionModel,
+    this.displayMarket,
   });
 
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
 
   ///
   final MSXJCShowReveresDialogType showReveresDialogType;
@@ -76,7 +81,7 @@ class MSXJCFuturesReveresFirstDialogState extends ConsumerState<MSXJCFuturesReve
     final latestPrice = ref.watch(futuresStateProvider(type: widget.coinType)
         .select((v) => v.latestTradeOrTickerPriceFor(symbolModel.symbol)));
     final unitType = ref.watch(
-        futuresStateProvider(type: widget.coinType).select((v) => v.unitType));
+        futuresStateProvider(type: widget.displayMarket ?? widget.coinType).select((v) => v.unitType));
     final qty = MSXUnitConverter.getShowDecimalAmounts(
       unitType: unitType,
       isUBased: widget.coinType.isUBased,
@@ -407,8 +412,9 @@ Future<bool?> showReveresSecondDialog(
   BuildContext context,
   MSXKlineMarketType coinType,
   MSXJCShowReveresDialogType showReveresDialogType,
-  MSXFuturesPositionModel data,
-) {
+  MSXFuturesPositionModel data, {
+  MSXKlineMarketType? displayMarket,
+}) {
   return showModalBottomSheet<bool>(
       isScrollControlled: true,
       isDismissible: true,
@@ -422,6 +428,7 @@ Future<bool?> showReveresSecondDialog(
           coinType: coinType,
           showReveresDialogType: showReveresDialogType,
           positionModel: data,
+          displayMarket: displayMarket,
         );
       });
 }
@@ -432,9 +439,11 @@ class MSXJCFuturesReveresSecondDialog extends ConsumerStatefulWidget {
     required this.coinType,
     required this.showReveresDialogType,
     required this.positionModel,
+    this.displayMarket,
   });
 
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
 
   ///
   final MSXJCShowReveresDialogType showReveresDialogType;
@@ -473,7 +482,7 @@ class MSXJCFuturesReveresSecondDialogState extends ConsumerState<MSXJCFuturesRev
 
     ///
     final unitType = ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.unitType));
+        futuresStateProvider(type: widget.displayMarket ?? _coinType).select((v) => v.unitType));
 
     ///
     // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。

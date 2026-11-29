@@ -13,12 +13,36 @@ import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 /// 可控延迟仓储：挂起 RWA 配置，便于断言充值选币首屏 loading。
 class _DelayedRechargeCurrencyRepository extends MSXWalletRepository {
+  int calls = 0;
   final Completer<List<MSXCurrencyConfig>> rwaConfigCompleter =
       Completer<List<MSXCurrencyConfig>>();
 
   @override
   Future<List<MSXCurrencyConfig>> getRwaCurrencies() {
+    calls++;
     return rwaConfigCompleter.future;
+  }
+}
+
+class _RechargeHomeRepository {
+  int calls = 0;
+  String? requestedVersion;
+  int? requestedAssetType;
+  bool? requestedIncludeHidden;
+
+  Future<dynamic> currencies({String? version, int? assetType,
+      bool includeHidden = false, bool gzip = false}) async {
+    calls++;
+    requestedVersion = version;
+    requestedAssetType = assetType;
+    requestedIncludeHidden = includeHidden;
+    return {
+      'currencies': [
+        {'id': 1, 'currency': 'btc', 'displayName': 'BTC'},
+        {'id': 2, 'currency': 'aapl.m', 'displayName': 'AAPL.M'},
+        {'id': 3, 'currency': 'hidden', 'displayName': 'HIDDEN', 'is_display': 0},
+      ],
+    };
   }
 }
 
@@ -64,7 +88,6 @@ void main() {
       MSXCurrencyConfig(
           id: 3, currency: 'usdt', displayName: 'USDT', weight: 1),
     ]);
-    repository.rwaConfigCompleter.complete(const <MSXCurrencyConfig>[]);
     await tester.pump();
     await tester.pump();
 
@@ -72,5 +95,37 @@ void main() {
     expect(find.text(l10n.wallet_select_coin_hot), findsOneWidget);
     expect(find.text(l10n.wallet_select_coin_list), findsOneWidget);
     expect(find.text('USDT'), findsWidgets);
+    expect(repository.calls, 0);
+  });
+
+  testWidgets('充值请求全部币种且不请求 RWA 分类，隐藏币不展示', (tester) async {
+    final homeRepository = _RechargeHomeRepository();
+    final walletRepository = _DelayedRechargeCurrencyRepository();
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletsRechargeCurrencyListPage(
+          pop: true,
+          fromAccount: 'SPOT',
+          loadRechargeAd: false,
+          rechargeCurrenciesLoader: homeRepository.currencies,
+          walletRepository: walletRepository,
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    expect(homeRepository.calls, 1);
+    expect(homeRepository.requestedAssetType, 3);
+    expect(homeRepository.requestedVersion, isNull);
+    expect(homeRepository.requestedIncludeHidden, isTrue);
+    expect(walletRepository.calls, 0);
+    expect(find.text('BTC'), findsWidgets);
+    expect(find.text('AAPL.M'), findsWidgets);
+    expect(find.text('HIDDEN'), findsNothing);
   });
 }

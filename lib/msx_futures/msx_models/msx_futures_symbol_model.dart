@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
@@ -38,16 +39,10 @@ extension MSXFuturesSymbolModelEx on MSXFuturesSymbolModel {
 
   // 面值精度
   int get parPrecision {
-    if (contractSize >= 1) {
-      return 0;
-    }
-    final par = "$contractSize";
-    int dotIndex = par.indexOf('.');
-    if (dotIndex == -1) {
-      return 0; // 没有小数部分
-    } else {
-      return par.length - dotIndex - 1;
-    }
+    final size = Decimal.tryParse(tradeContractSize);
+    return size == null || size <= Decimal.zero || size >= Decimal.one
+        ? 0
+        : size.scale;
   }
 
   // 价格单位

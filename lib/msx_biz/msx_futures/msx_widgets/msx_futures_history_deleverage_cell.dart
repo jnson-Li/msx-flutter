@@ -53,24 +53,14 @@ class MSX_JCFuturesHistoryDeleverageCellState extends ConsumerState<MSXJCFutures
   final _defaultDft = DateFormat('yyyy-MM-dd HH:mm:ss');
 
   String realizedPnl() {
-    int quoteCoinDisplayPrecision = 8;
-    String value = "0.0";
-    String unit = "USDT";
-    if (_coinType == MSXKlineMarketType.uType ||
-        _coinType == MSXKlineMarketType.simUType ||
-        _coinType == MSXKlineMarketType.forceType ||
-        _coinType == MSXKlineMarketType.deUType ) {
-      quoteCoinDisplayPrecision = _symbolModel.quoteCoinDisplayPrecision;
-      value = _orderModel.realizedProfit.decimal.formatString(digits: quoteCoinDisplayPrecision);
-      unit = _symbolModel.quoteCoin.toUpperCase();
-    } else if (_coinType == MSXKlineMarketType.cType ||
-        _coinType == MSXKlineMarketType.simCType ||
-        _coinType == MSXKlineMarketType.deCType) {
-      quoteCoinDisplayPrecision = _symbolModel.baseCoinDisplayPrecision;
-      value = _orderModel.realizedProfit.decimal.formatString(digits: quoteCoinDisplayPrecision);
-      unit = _symbolModel.baseCoin.toUpperCase();
-    }
-    return "$value $unit";
+    final symbol = _symbolModel;
+    final precision = _coinType.isUBased
+        ? symbol.quoteCoinDisplayPrecision
+        : symbol.baseCoinDisplayPrecision;
+    final coin = _coinType.isUBased ? symbol.quoteCoin : symbol.baseCoin;
+    final profit = Decimal.tryParse(_orderModel.realizedProfit);
+    final value = profit?.formatString(digits: precision) ?? '--';
+    return coin.isEmpty ? value : '$value ${coin.toUpperCase()}';
   }
 
   @override

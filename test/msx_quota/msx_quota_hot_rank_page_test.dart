@@ -120,7 +120,7 @@ void main() {
     testWidgets('点二级 Tab 才创建对应榜单', (tester) async {
       await mount(tester);
 
-      await tester.tap(find.text('RWA现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
 
       expect(built, contains('rwaSpot-0'));
@@ -132,11 +132,11 @@ void main() {
     testWidgets('榜单只创建一次：来回切换不重复创建', (tester) async {
       await mount(tester);
 
-      await tester.tap(find.text('RWA现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('自选'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('RWA现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
 
       // 看构造器调用次数：元素复用会掩盖重复构造，榜单页必须只向外要一次。
@@ -233,7 +233,7 @@ void main() {
 
     testWidgets('停在其它榜单时：自选只清空，等切回再重建', (tester) async {
       await mount(tester);
-      await tester.tap(find.text('RWA现货'));
+      await tester.tap(find.text('现货'));
       await tester.pumpAndSettle();
       log.clear();
 
@@ -304,13 +304,13 @@ void main() {
           before.where((e) => e.startsWith('create:')).length);
     });
 
-    testWidgets('二级 Tab 文案：自选、RWA现货、RWA合约', (tester) async {
+    testWidgets('二级 Tab 文案：自选、现货、合约', (tester) async {
       await mount(tester);
 
       expect(find.byType(MSXQuotaTextTabBar), findsWidgets);
       expect(find.text('自选'), findsWidgets);
-      expect(find.text('RWA现货'), findsOneWidget);
-      expect(find.text('RWA合约'), findsOneWidget);
+      expect(find.text('现货'), findsOneWidget);
+      expect(find.text('合约'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

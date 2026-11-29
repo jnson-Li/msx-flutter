@@ -41,6 +41,12 @@ const feeTarget = MSXFeeDeductionTarget(
     symbol: 'sol_usdt',
     scope: 'spot');
 
+const rwaFuturesFeeTarget = MSXFeeDeductionTarget(
+    productLine: 'RWA_FUTURES',
+    symbolId: '640',
+    symbol: 'aapl_usdt',
+    scope: 'rwaFutures');
+
 void main() {
   late String? identity;
   late FakeFeeSource source;
@@ -55,6 +61,104 @@ void main() {
         newKey: () => 'operation-${++key}');
   });
   tearDown(() => controller.dispose());
+
+  test('RWA 推送只刷新同品种，运营关停时停用抵扣并保留已存偏好', () async {
+    final refresh = Completer<MSXFeeDeductionOverview>();
+    await controller.load(rwaFuturesFeeTarget);
+    expect(controller.visible, true);
+    await controller.invalidateLineStatus('CRYPTO_FUTURES');
+    expect(source.loads, 1);
+    source.read = (_) => refresh.future;
+    final invalidation = controller.invalidateLineStatus('RWA_FUTURES');
+    expect(controller.visible, false);
+    expect(controller.canInteract, false);
+    refresh.complete(MSXFeeDeductionOverview.fromJson(feeOverviewJson(
+      productLine: 'RWA_FUTURES', lineEnabled: false, enabled: true,
+    )));
+    await invalidation;
+    expect(source.loads, 2);
+    expect(controller.overview!.enabled, true);
+    expect(controller.visible, false);
+    expect(source.bodies, isEmpty);
+
+    source.read = null;
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    expect(controller.visible, true);
+    identity = null;
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    expect(source.loads, 3);
+    expect(controller.visible, false);
+  });
+
+  test('配置变化期间丢弃首次概览旧响应，完成后补读一次', () async {
+    final initial = Completer<MSXFeeDeductionOverview>();
+    final latest = Completer<MSXFeeDeductionOverview>();
+    source.read = (_) => source.loads == 1 ? initial.future : latest.future;
+    final loadingStates = <bool>[];
+    controller.addListener(
+        () => loadingStates.add(controller.waitingForInitialOverview));
+    final first = controller.load(rwaFuturesFeeTarget);
+    expect(controller.waitingForInitialOverview, true);
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    expect(source.loads, 1);
+    initial.complete(MSXFeeDeductionOverview.fromJson(
+        feeOverviewJson(productLine: 'RWA_FUTURES')));
+    await first;
+    expect(controller.overview, isNull);
+    expect(source.loads, 2);
+    expect(controller.waitingForInitialOverview, true);
+    expect(loadingStates, isNot(contains(false)));
+    latest.complete(MSXFeeDeductionOverview.fromJson(feeOverviewJson(
+        productLine: 'RWA_FUTURES', lineEnabled: false)));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.overview?.lineEnabled, false);
+    expect(controller.waitingForInitialOverview, false);
+  });
+
+  test('运营配置变化使确认弹窗旧快照失效，关闭后重新读取', () async {
+    await controller.load(rwaFuturesFeeTarget);
+    final preview = controller.overview!;
+    expect(controller.beginPreview(preview), true);
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    expect(source.loads, 1);
+    controller.endPreview(preview);
+    expect(
+      await controller.save(expected: preview, enabled: true),
+      MSXFeeDeductionIssue.unavailable,
+    );
+    expect(source.loads, 2);
+    expect(source.bodies, isEmpty);
+  });
+
+  test('保存结果不覆盖运营开关，刷新后仍保留原幂等操作', () async {
+    await controller.load(rwaFuturesFeeTarget);
+    final response = Completer<MSXFeePreferenceResult>();
+    source.write = (_) => response.future;
+    final save = controller.save(expected: controller.overview!, enabled: true);
+    source.read = (_) async => MSXFeeDeductionOverview.fromJson(
+        feeOverviewJson(productLine: 'RWA_FUTURES', lineEnabled: false));
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    expect(controller.visible, false);
+    expect(source.loads, 1);
+    response.completeError(TimeoutException('fixture'));
+    expect(await save, MSXFeeDeductionIssue.unknown);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.retryPending, true);
+    expect(controller.overview?.lineEnabled, false);
+    await controller.load(rwaFuturesFeeTarget);
+    expect(controller.visible, false);
+
+    source.read = null;
+    await controller.invalidateLineStatus('RWA_FUTURES');
+    source.write = null;
+    expect(
+      await controller.save(expected: controller.overview!, enabled: true),
+      isNull,
+    );
+    expect(source.keys, ['operation-1', 'operation-1']);
+    expect(source.bodies.first, source.bodies.last);
+  });
 
   test('logged out does not request; login, refresh and logout isolate state',
       () async {

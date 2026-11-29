@@ -43,6 +43,13 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
   String _currentLeverMaxOpen = "--";
   // 是否可以切换仓位类型
   bool get _cannotModifyTabType {
+    if (widget.coinType.unifiedFuturesPeer != null) {
+      return MSXFuturesDataCenter.hasMarginTypeBlockingActivity(
+        coinType: widget.coinType,
+        symbol: _symbolM.symbol,
+        positionSide: _longShortType.value,
+      );
+    }
     final flag = _position != null && _position!.positionSize.decimal > 0.decimal;
     return flag;
   }
@@ -214,6 +221,10 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
     final side = _longShortType.value;
     final newLeverType = ref.read(leverTypeProvider);
     if (_fromLeverType != newLeverType) {
+      if (widget.coinType.unifiedFuturesPeer != null && _cannotModifyTabType) {
+        XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
+        return;
+      }
       final pType = newLeverType == MSXLeverageType.CROSS ? "CROSSED" : "ISOLATED";
       await MSXFuturesRepository(type: widget.coinType).updatePositionType(
         symbol: symbol,
@@ -368,7 +379,7 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
         Expanded(
             child: InkWell(
           onTap: () {
-            if (_cannotModifyTabType) {
+            if (_fromLeverType != MSXLeverageType.ISOLATED && _cannotModifyTabType) {
               XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
               return;
             }
@@ -389,7 +400,7 @@ class MSX_FuturesAdjustLeverPageState extends ConsumerState<MSXFuturesAdjustLeve
         Expanded(
             child: InkWell(
           onTap: () {
-            if (_cannotModifyTabType) {
+            if (_fromLeverType != MSXLeverageType.CROSS && _cannotModifyTabType) {
               XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
               return;
             }

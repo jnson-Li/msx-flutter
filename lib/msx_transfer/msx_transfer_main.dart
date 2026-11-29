@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:msx/msx_common/msx_exact_money.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_data/msx_rwa_contract_balance.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_onchain_list_model.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -46,6 +45,7 @@ class MSXTransferMainPage extends StatefulWidget {
   final MSXFuturesPublicRepository? futuresRepository;
   final MSXCurrencyConfigRepository? currencyRepository;
   final Future<MSXStockTransferLimit?> Function()? stockTransferLimitLoader;
+  final Future<List<MSXFuturesPositionModel>> Function()? positionLoader;
 
   const MSXTransferMainPage({Key? key,
     required this.currencyName,
@@ -56,7 +56,8 @@ class MSXTransferMainPage extends StatefulWidget {
     this.walletRepository,
     this.futuresRepository,
     this.currencyRepository,
-    this.stockTransferLimitLoader})
+    this.stockTransferLimitLoader,
+    this.positionLoader})
       : super(key: key);
 
   @override
@@ -109,9 +110,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   ///是否开通合约
   late bool _futuresIsOpen = false;
 
-  /// RWA 合约是否开通。null 表示查询中或查询失败，此时不展示「未开通」标签和提示。
-  bool? _rwaContractOpened;
-
   final _amountTextFieldController = TextEditingController();
 
   /// 币种列表
@@ -149,11 +147,20 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
 
     /// 获取传入数据
     currencyName = widget.currencyName.toLowerCase();
-    fromAccount = widget.fromAccount;
+    fromAccount = MSXFundingTransferRule.unifiedAccount(widget.fromAccount);
     if (widget.toAccount == MSXTransferAccountTag.Stock.value) {
       toAccount = MSXTransferAccountTag.CeDefi.value;//如果是股票，先用onchain显示默认的，不要触发合约的逻辑
     } else {
-      toAccount = widget.toAccount;
+      toAccount = MSXFundingTransferRule.unifiedAccount(widget.toAccount);
+    }
+
+    final wasLegacyAccount =
+        widget.fromAccount == MSXFundingTransferRule.rwaSpotAccount ||
+        widget.fromAccount == MSXFundingTransferRule.rwaContractAccount ||
+        widget.toAccount == MSXFundingTransferRule.rwaSpotAccount ||
+        widget.toAccount == MSXFundingTransferRule.rwaContractAccount;
+    if (wasLegacyAccount && fromAccount == toAccount) {
+      toAccount = MSXTransferAccountTag.Fund.value;
     }
 
     ///账户有杠杆时获取市场
@@ -165,7 +172,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     }
     getSpotCurrency();
     _getCurrencyList();
-    _getRwaContractOpenState();
     if (Global.channelConfigModel?.appConfig?.hideStock == false){
       getStockTransferConfig();
       getStockAllProperty();
@@ -214,29 +220,21 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         error.mc == 'contract_not_open';
   }
 
-  /// 是否为币币 U/币本位合约账户（不含 RWA 合约）。
+  /// 是否为 U/币本位合约账户。
   static bool _isClassicFuturesAccount(String? account) {
     return account == MSXTransferAccountTag.USDTFutures.value ||
         account == MSXTransferAccountTag.CoinFutures.value;
   }
 
-  /// 转出账户是否可能持有体验金：币币 U/币本位合约和 RWA 合约。
+  /// 转出账户是否可能持有体验金。
   /// 这些账户转出时需要提示体验金将被回收。
   bool get _isBonusTransferSource =>
-      _isClassicFuturesAccount(fromAccount) ||
-      fromAccount == MSXTransferAccountTag.RwaContract.value;
+      _isClassicFuturesAccount(fromAccount);
 
   /// 转出账户是币币合约且未开通时，不再请求余额/持仓。
   /// 页面黄条已承接未开通状态；继续请求只会反复触发全局 toast。
   bool get _shouldSkipClassicFuturesAmountRequest =>
       _isClassicFuturesAccount(fromAccount) && !_futuresIsOpen;
-
-  /// 转出账户是 RWA 合约且尚未确认已开通时，不再请求余额。
-  /// null（查询中/失败）与 false 都短路，避免状态落地前打出失败接口弹 toast；
-  /// 开通状态查询完成后会再刷新一次可转数量。
-  bool get _shouldSkipRwaContractAmountRequest =>
-      fromAccount == MSXTransferAccountTag.RwaContract.value &&
-      _rwaContractOpened != true;
 
   /// 合约开通币种和杠杆币种
   Future _getCurrencyList() async {
@@ -247,7 +245,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         // 未开通可能直接返回 contract_not_open，页面用「未开通」标签承接，不弹全局 toast。
         apiErrorHandler: _isContractNotOpenError,
       );
-      // 只认 open 字段；rwaOpen 属于 RWA 合约，不能用来判断币币合约。
+      // 统一按普通合约账户的 open 字段判断。
       isOpen = MSXContractAccountInfo.openStatusOf(infoBean);
     } catch (error, stackTrace) {
       if (error is MSXJCBizError && _isContractNotOpenError(error)) {
@@ -295,29 +293,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     super.dispose();
   }
 
-  /// RWA 合约开通状态，用于账户弹框标签和黄条提示。查询失败保持 null，不把失败当成未开通。
-  /// 状态落地后若转出是 RWA 合约，再刷新可转数量：未开通短路，已开通才请求余额。
-  Future<void> _getRwaContractOpenState() async {
-    try {
-      final account = await _walletRepository.getRwaContractAccountInfo();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _rwaContractOpened =
-            MSXRwaContractBalanceDisplay.isAccountOpened(account);
-      });
-      if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
-        // 只刷新数量，不清输入框；避免开通状态晚于账户初始化时冲掉用户输入。
-        unawaited(_loadTransferAmount(delayed: false, polling: false));
-      }
-    } catch (error, stackTrace) {
-      debugPrint(
-        'MSXTransferMainPage rwa contract open state failed: ${error.runtimeType}\n$stackTrace',
-      );
-    }
-  }
-
   /// 需要根据币种判断账户
   /// 1.合约未开通，判断杠杆市场，没有杠杆市场切换为USDT币种
   /// 2.合约已开通，判断优先级 U本位合约》币本位合约》杠杠市场，三个市场都没有，切换为USDT币种
@@ -342,11 +317,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       } else if (toAccount == MSXTransferAccountTag.Fund.value) {
         // 资金账户不能被后面的合约默认分支改掉。
         _setToAccountData(MSXTransferAccountTag.Fund.value);
-      } else if (toAccount == MSXTransferAccountTag.RwaSpot.value ||
-          toAccount == MSXTransferAccountTag.RwaContract.value) {
-        // 币币现货可直接划转到 RWA 现货、RWA 合约，保留目标账户，币种固定 USDT。
-        currencyName = MSXFundingTransferRule.currency;
-        _setToAccountData(toAccount!);
       } else {
         ///合约是否开通，开通判断是否在U本位，未开通判断是否有杠杆市场
         if (_futuresIsOpen) {
@@ -365,16 +335,14 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         marginAccount(2);
       }
     } else if (fromAccount == MSXTransferAccountTag.USDTFutures.value) {
-      ///合约之间不能划转（RWA 账户除外）
+      /// 合约之间不能划转。
       if (toAccount == MSXTransferAccountTag.CoinFutures.value) {
         setState(() {
           toAccount = MSXTransferAccountTag.Spot.value;
         });
       }
-      if (toAccount == MSXTransferAccountTag.Fund.value ||
-          toAccount == MSXTransferAccountTag.RwaSpot.value ||
-          toAccount == MSXTransferAccountTag.RwaContract.value) {
-        // 资金账户、RWA 现货、RWA 合约只划转 USDT。
+      if (toAccount == MSXTransferAccountTag.Fund.value) {
+        // 涉及资金账户时只划转 USDT。
         currencyName = MSXFundingTransferRule.currency;
         _getAmount();
       } else if (toAccount == MSXTransferAccountTag.Spot.value) {
@@ -392,17 +360,9 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         });
       }
     } else if (fromAccount == MSXTransferAccountTag.Fund.value) {
-      // 资金账户可到现货、U 本位合约、RWA 现货、RWA 合约。其他方向拉回现货。
+      // 资金账户可到现货或 U 本位合约。其他方向拉回现货。
       if (!MSXFundingTransferRule.isDirectionAllowed(fromAccount, toAccount)) {
         toAccount = MSXTransferAccountTag.Spot.value;
-      }
-      currencyName = MSXFundingTransferRule.currency;
-      _getAmount();
-    } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value ||
-        fromAccount == MSXTransferAccountTag.RwaContract.value) {
-      // RWA 现货和 RWA 合约可以互转，也可以和资金账户互转。其他目标拉回资金账户。
-      if (!MSXFundingTransferRule.isDirectionAllowed(fromAccount, toAccount)) {
-        toAccount = MSXTransferAccountTag.Fund.value;
       }
       currencyName = MSXFundingTransferRule.currency;
       _getAmount();
@@ -747,14 +707,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       setState(() {
         fromTransferAccountTag = MSXTransferAccountTag.Fund;
       });
-    } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value) {
-      setState(() {
-        fromTransferAccountTag = MSXTransferAccountTag.RwaSpot;
-      });
-    } else if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
-      setState(() {
-        fromTransferAccountTag = MSXTransferAccountTag.RwaContract;
-      });
     } else {
       setState(() {
         fromTransferAccountTag = MSXTransferAccountTag.CoinFutures;
@@ -789,14 +741,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     } else if (toAccount == MSXTransferAccountTag.Fund.value) {
       setState(() {
         toTransferAccountTag = MSXTransferAccountTag.Fund;
-      });
-    } else if (toAccount == MSXTransferAccountTag.RwaSpot.value) {
-      setState(() {
-        toTransferAccountTag = MSXTransferAccountTag.RwaSpot;
-      });
-    } else if (toAccount == MSXTransferAccountTag.RwaContract.value) {
-      setState(() {
-        toTransferAccountTag = MSXTransferAccountTag.RwaContract;
       });
     } else {
       setState(() {
@@ -915,14 +859,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
       return;
     }
 
-    // RWA 合约尚未确认已开通：可转数量按 0，跳过余额请求，避免「RWA合约未开通」toast。
-    if (_shouldSkipRwaContractAmountRequest) {
-      if (!polling) {
-        applyAmount("0", bonus: "0");
-      }
-      return;
-    }
-
     if (fromAccount == MSXTransferAccountTag.Spot.value) {
       try {
         final value =
@@ -1013,40 +949,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         );
         applyFailure();
       }
-    } else if (fromAccount == MSXTransferAccountTag.RwaSpot.value) {
-      try {
-        final value = await _walletRepository.getRwaSpotAvailableAmount();
-        if (value == null) {
-          // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
-          applyFailure();
-        } else {
-          applyAmount(value);
-        }
-      } catch (error, stackTrace) {
-        debugPrint(
-          'MSXTransferMainPage rwa spot amount failed: ${error.runtimeType}\n$stackTrace',
-        );
-        applyFailure();
-      }
-    } else if (fromAccount == MSXTransferAccountTag.RwaContract.value) {
-      // 可划金额取 RWA 合约 USDT 的 transferBalance，缺失时退回 availableBalance。
-      // 列表失败时首次按 0，避免把钱包余额划出去；轮询失败保留上一次余额。
-      try {
-        final value =
-            await _walletRepository.getRwaContractTransferAmounts();
-        if (value == null) {
-          // 接口没有返回余额：首次加载按 0，轮询保留上一次余额。
-          applyFailure(resetBonus: true);
-        } else {
-          // 同时更新体验金，用于转出前的回收提示。
-          applyAmount(value.available, bonus: value.bonus);
-        }
-      } catch (error, stackTrace) {
-        debugPrint(
-          'MSXTransferMainPage rwa contract amount failed: ${error.runtimeType}\n$stackTrace',
-        );
-        applyFailure(resetBonus: true);
-      }
     } else if (fromAccount == MSXTransferAccountTag.Stock.value) {
       try {
         final value = await MSXStocksApi.getStockAssetData();
@@ -1116,11 +1018,10 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
     if (_shouldSkipClassicFuturesAmountRequest) {
       return;
     }
-    MSXFuturesRepository(
+    (widget.positionLoader?.call() ?? MSXFuturesRepository(
         type: fromAccount == MSXTransferAccountTag.USDTFutures.value
             ? MSXKlineMarketType.uType
-            : MSXKlineMarketType.cType)
-        .allPositionList()
+            : MSXKlineMarketType.cType).allPositionList())
         .then((value) {
       /// 过滤持仓数据
       final p = value.firstWhereOrNull((e) {
@@ -1250,7 +1151,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
   Color _accountSheetSelectedColor(BuildContext context) =>
       context.cvColors().textBrand;
 
-  /// 账户弹框里合约选项后的「未开通」标签，币币合约和 RWA 合约共用。
+  /// 账户弹框里合约选项后的「未开通」标签。
   /// 背景用 mainA40，避免 mainA10 在白底几乎看不见；左侧留 6pt 与账户名分开。
   Widget _notActivatedTag(BuildContext context) {
     return Container(
@@ -1295,43 +1196,18 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
         (type == 2 && fromAccount != MSXTransferAccountTag.Spot.value)) {
       addOption(
         MSXTransferAccountTag.Spot.value,
-        context.l10n().wallet_crypto_spot_account,
+        context.l10n().spot_account,
       );
     }
     if ((type == 1 &&
             (toAccount == MSXTransferAccountTag.Spot.value ||
-                toAccount == MSXTransferAccountTag.USDTFutures.value ||
-                toAccount == MSXTransferAccountTag.RwaSpot.value ||
-                toAccount == MSXTransferAccountTag.RwaContract.value)) ||
+                toAccount == MSXTransferAccountTag.USDTFutures.value)) ||
         (type == 2 &&
             (fromAccount == MSXTransferAccountTag.Spot.value ||
-                fromAccount == MSXTransferAccountTag.USDTFutures.value ||
-                fromAccount == MSXTransferAccountTag.RwaSpot.value ||
-                fromAccount == MSXTransferAccountTag.RwaContract.value))) {
+                fromAccount == MSXTransferAccountTag.USDTFutures.value))) {
       addOption(
         MSXTransferAccountTag.Fund.value,
         context.l10n().wallet_new_funding_account,
-      );
-    }
-    if (MSXFundingTransferRule.showsRwaSpotChoice(
-      pickingFrom: type == 1,
-      from: fromAccount,
-      to: toAccount,
-    )) {
-      addOption(
-        MSXTransferAccountTag.RwaSpot.value,
-        context.l10n().wallet_rwa_spot_tab,
-      );
-    }
-    if (MSXFundingTransferRule.showsRwaContractChoice(
-      pickingFrom: type == 1,
-      from: fromAccount,
-      to: toAccount,
-    )) {
-      addOption(
-        MSXTransferAccountTag.RwaContract.value,
-        context.l10n().wallet_rwa_contract_tab,
-        showNotActivatedTag: _rwaContractOpened == false,
       );
     }
     if ((type == 1 &&
@@ -1346,7 +1222,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
             fromAccount != MSXTransferAccountTag.Stock.value)) {
       addOption(
         MSXTransferAccountTag.USDTFutures.value,
-        context.l10n().wallet_crypto_contract_account,
+        context.l10n().partner_console_futures_account,
         showNotActivatedTag: !_futuresIsOpen,
       );
     }
@@ -1392,7 +1268,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                 .bgFirst,
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            // 币币现货选项：对侧不是币币现货时展示（对侧为 RWA 现货、RWA 合约时同样可选）。
+            // 现货选项在对侧不是现货时展示。
             if ((type == 1 &&
                     toAccount != MSXTransferAccountTag.Spot.value) ||
                 (type == 2 &&
@@ -1408,7 +1284,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                     child: Text(
                       context
                           .l10n()
-                          .wallet_crypto_spot_account,
+                          .spot_account,
                       style: context.font16().copyWith(
                           color: ((type == 1 &&
                               fromAccount ==
@@ -1426,15 +1302,11 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
               ),
             if ((type == 1 &&
                     (toAccount == MSXTransferAccountTag.Spot.value ||
-                        toAccount == MSXTransferAccountTag.USDTFutures.value ||
-                        toAccount == MSXTransferAccountTag.RwaSpot.value ||
-                        toAccount == MSXTransferAccountTag.RwaContract.value)) ||
+                        toAccount == MSXTransferAccountTag.USDTFutures.value)) ||
                 (type == 2 &&
                     (fromAccount == MSXTransferAccountTag.Spot.value ||
                         fromAccount ==
-                            MSXTransferAccountTag.USDTFutures.value ||
-                        fromAccount == MSXTransferAccountTag.RwaSpot.value ||
-                        fromAccount == MSXTransferAccountTag.RwaContract.value)))
+                            MSXTransferAccountTag.USDTFutures.value)))
               InkWell(
                 onTap: () {
                   _manualChangeAccount(type, MSXTransferAccountTag.Fund.value);
@@ -1454,74 +1326,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                                           MSXTransferAccountTag.Fund.value))
                               ? _accountSheetSelectedColor(context)
                               : context.cvColors().textFirst),
-                    ),
-                  ),
-                ),
-              ),
-            if (MSXFundingTransferRule.showsRwaSpotChoice(
-              pickingFrom: type == 1,
-              from: fromAccount,
-              to: toAccount,
-            ))
-              InkWell(
-                onTap: () {
-                  _manualChangeAccount(
-                      type, MSXTransferAccountTag.RwaSpot.value);
-                  Navigator.pop(context, 'closed');
-                },
-                child: SizedBox(
-                  height: 60,
-                  child: Center(
-                    child: Text(
-                      context.l10n().wallet_rwa_spot_tab,
-                      style: context.font16().copyWith(
-                          color: ((type == 1 &&
-                                      fromAccount ==
-                                          MSXTransferAccountTag
-                                              .RwaSpot.value) ||
-                                  (type == 2 &&
-                                      toAccount ==
-                                          MSXTransferAccountTag.RwaSpot.value))
-                              ? _accountSheetSelectedColor(context)
-                              : context.cvColors().textFirst),
-                    ),
-                  ),
-                ),
-              ),
-            if (MSXFundingTransferRule.showsRwaContractChoice(
-              pickingFrom: type == 1,
-              from: fromAccount,
-              to: toAccount,
-            ))
-              InkWell(
-                onTap: () {
-                  _manualChangeAccount(
-                      type, MSXTransferAccountTag.RwaContract.value);
-                  Navigator.pop(context, 'closed');
-                },
-                child: SizedBox(
-                  height: 60,
-                  child: Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          context.l10n().wallet_rwa_contract_tab,
-                          style: context.font16().copyWith(
-                              color: ((type == 1 &&
-                                          fromAccount ==
-                                              MSXTransferAccountTag
-                                                  .RwaContract.value) ||
-                                      (type == 2 &&
-                                          toAccount ==
-                                              MSXTransferAccountTag
-                                                  .RwaContract.value))
-                                  ? _accountSheetSelectedColor(context)
-                                  : context.cvColors().textFirst),
-                        ),
-                        if (_rwaContractOpened == false)
-                          _notActivatedTag(context),
-                      ],
                     ),
                   ),
                 ),
@@ -1566,7 +1370,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
             //       color: context.cvColors().divideSecondLine,
             //     ),
             //   ),
-            // U 本位合约选项：对侧是 RWA 现货、RWA 合约时同样可选；对侧是合约、链上、股票时隐藏。
+            // U 本位合约选项在对侧是合约、链上、股票时隐藏。
             if ((type == 1 &&
                 toAccount != MSXTransferAccountTag.USDTFutures.value &&
                 toAccount != MSXTransferAccountTag.CoinFutures.value &&
@@ -1592,7 +1396,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                             Text(
                               context
                                   .l10n()
-                                  .wallet_crypto_contract_account,
+                                  .partner_console_futures_account,
                               style: context.font16().copyWith(
                                   color: ((type == 1 &&
                                       fromAccount ==
@@ -1838,7 +1642,7 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
           ]);
         } else if (_isClassicFuturesAccount(fromAccount) &&
             allPositionList.isNotEmpty) {
-          // 持仓列表只来自币币合约，RWA 合约转出不能沿用它。
+          // 普通合约账户的持仓用于划转提醒。
           /// 有持仓提示
           remindContent =
               context
@@ -1902,21 +1706,6 @@ class MSX_TransferMainPageState extends State<MSXTransferMainPage>
                     itemIcon: MSXReminderItemIcon.none,
                     width: double.infinity,
                     message: context.l10n().transfer_futures_error,
-                  ),
-                ),
-              // RWA 合约未开通提示：样式与合约未开通黄条一致，开通状态未知时不展示
-              if (MSXFundingTransferRule.showsRwaContractNotOpened(
-                from: fromAccount,
-                to: toAccount,
-                rwaContractOpened: _rwaContractOpened,
-              ))
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, left: 20, right: 20),
-                  child: MSXReminder(
-                    style: MSXReminderStyle.warning,
-                    itemIcon: MSXReminderItemIcon.none,
-                    width: double.infinity,
-                    message: context.l10n().transfer_rwa_futures_error,
                   ),
                 ),
               _stockTips(),

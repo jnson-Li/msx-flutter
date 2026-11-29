@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
 import 'package:msx/msx_performance/msx_performance_page_route.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
@@ -10,6 +14,7 @@ import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_scope.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
 import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart';
 import 'package:msx/msx_spot_trade/msx_all_order/msx_controller/msx_screen_controller.dart';
@@ -19,7 +24,6 @@ import 'package:msx/msx_widgets/msx_item_choose_dialog.dart';
 import 'package:msx/msx_widgets/msx_order_symbol_select_dialog.dart';
 import 'package:msx/msx_widgets/msx_show_bottom_sheet.dart';
 import 'package:msx/msx_widgets/msx_keep_alive_wrapper.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
@@ -30,6 +34,7 @@ import 'package:msx/msx_biz/msx_futures/msx_models/msx_position_history_model.da
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_balance_bills_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_current_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_cell.dart';
+import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_config_gate.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_deleverage_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_tpsl_cell.dart';
 import 'package:msx/msx_biz/msx_futures/msx_widgets/msx_futures_history_track_cell.dart';
@@ -73,6 +78,60 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   MSXJCHistoryPageType get _pageType {
     return widget.pageType;
   }
+
+  bool get _usesUnifiedHistory => _coinType == MSXKlineMarketType.uType ||
+      _coinType == MSXKlineMarketType.rwaFutures;
+
+  bool get _mergeOrders => _usesUnifiedHistory &&
+      (_pageType == MSXJCHistoryPageType.current ||
+          _pageType == MSXJCHistoryPageType.history);
+
+  Map<String, MSXFuturesSymbolModel> _contractsFor(MSXKlineMarketType market) => {
+    for (final symbol in MSXFuturesMarketDataRepository.instance.cachedSymbols(market))
+      symbol.symbol.toLowerCase(): symbol,
+    for (final symbol in ref.read(futuresStateProvider(type: market)).allSymbolList)
+      symbol.symbol.toLowerCase(): symbol,
+  };
+
+  Future<void> _loadOrderMarketConfig(MSXKlineMarketType market) async {
+    if (_contractsFor(market).isNotEmpty) return;
+    try {
+      await MSXFuturesMarketDataRepository.instance.load(market);
+      if (mounted) setState(() {});
+    } catch (error) {
+      logger.w('合约记录目录加载失败：${market.name} ${error.runtimeType}');
+    }
+  }
+
+  void _loadOrderMarketConfigs() {
+    if (!_usesUnifiedHistory ||
+        (!_mergeOrders &&
+            !_positionHistoryModels.any((row) => row.symbol?.isNotEmpty == true) &&
+            !_balanceBills.any((row) => row.symbol?.isNotEmpty == true))) {
+      return;
+    }
+    _loadOrderMarketConfig(MSXKlineMarketType.uType);
+    _loadOrderMarketConfig(MSXKlineMarketType.rwaFutures);
+  }
+
+  bool _hasOrderContract(MSXKlineMarketType market, String symbol) {
+    final code = symbol.toLowerCase();
+    return ref.read(futuresStateProvider(type: market)).allSymbolList
+        .any((item) => item.symbol.toLowerCase() == code) ||
+        MSXFuturesMarketDataRepository.instance.cachedSymbols(market)
+            .any((item) => item.symbol.toLowerCase() == code);
+  }
+
+  MSXKlineMarketType? _orderMarket(MSXFuturesOrderModel order) => _mergeOrders
+      ? futuresOrderMarket(order, _coinType, _hasOrderContract)
+      : _coinType;
+
+  MSXKlineMarketType? _recordMarket(int? assetType, String? symbol) =>
+      _usesUnifiedHistory
+          ? futuresContractMarket(assetType, symbol, _coinType, _hasOrderContract)
+          : _coinType;
+
+  String _contractLabel(MSXFuturesSymbolModel item) => item.historyShowName(context);
 
   // 接口
   MSXFuturesRepository get _apiServer {
@@ -119,8 +178,8 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   // 方向类型
   MSXFuturesEntrustSideType _sideType = MSXFuturesEntrustSideType.all;
   MSXFuturesSymbolModel? _selectedContract;
-  // 只让当前合约或币种筛选对应的请求更新列表内容。
-  int _instrumentFilterVersion = 0;
+  int _historyQueryVersion = 0;
+  bool _historyPageLoading = false;
   // 资金流水按币种筛选。
   String? _selectedCoin;
   // 全部币种
@@ -166,18 +225,19 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   void initState() {
     super.initState();
     _initData();
+    _loadOrderMarketConfigs();
+    _refreshData();
     if (_pageType == MSXJCHistoryPageType.current) {
-      _entrustListHistory(isRefresh: true);
       _stopProfitLossListHistory(onlyGetTotal: true);
       _entrustListHistory(isRefresh: true, onlyGetTotal: true, type: "ENTRUST");
       _currentTrackListHistory(onlyGetTotal: true);
-      return;
     }
-    _refreshData();
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onScreenFilterRequested);
+    _tabScrollController.dispose();
     _refreshController.dispose();
     _searchController.dispose();
     _controller.dispose();
@@ -234,11 +294,13 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       ];
     }
     //
-    widget.controller.addListener(() {
-      if (widget.controller.tabIndex == _pageType.value) {
-        _showDateFilterSheet();
-      }
-    });
+    widget.controller.addListener(_onScreenFilterRequested);
+  }
+
+  void _onScreenFilterRequested() {
+    if (mounted && widget.controller.tabIndex == _pageType.value) {
+      _showDateFilterSheet();
+    }
   }
 
   @override
@@ -313,7 +375,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
                     //   _showDateFilterSheet();
                     // },
                     onTapCancelAll:
-                        (_pageType == MSXJCHistoryPageType.current && _dataArray.isNotEmpty)
+                        (_pageType == MSXJCHistoryPageType.current &&
+                            (_coinType.accountAssetType != null
+                                ? MSXUserInfoManager().isLogin()
+                                : _dataArray.isNotEmpty))
                             ? () {
                                 _onTapCancelAll();
                               }
@@ -355,6 +420,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
                           enablePullUp: _hasNextPage,
                           enablePullDown: true,
                           onRefresh: () {
+                            _loadOrderMarketConfigs();
                             _refreshData(isRefresh: true);
                           },
                           onLoading: () {
@@ -498,13 +564,19 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult));
       }
       final orderModel = _dataArray[index];
+      final market = _orderMarket(orderModel);
+      if (market == null || (_mergeOrders &&
+          hasFuturesOrderIdCollision(orderModel, _entrustTabType, _dataArray))) {
+        return MSXFuturesOrderConfigUnavailable(symbol: orderModel.symbol);
+      }
       late Widget child;
       if (_entrustTabType == MSXFuturesEntrustTabType.limit ||
           _entrustTabType == MSXFuturesEntrustTabType.stopPL ||
           _entrustTabType == MSXFuturesEntrustTabType.plan ||
           _entrustTabType == MSXFuturesEntrustTabType.tracking) {
         child = MSXJCFuturesCurrentCell(
-          coinType: _coinType,
+          key: ValueKey(futuresOrderKey(orderModel, _entrustTabType)),
+          coinType: market,
           orderModel: orderModel,
           entrustTabType: _entrustTabType,
           reloadDataBlcok: () {
@@ -523,12 +595,18 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult));
       }
       final orderModel = _dataArray[index];
+      final market = _orderMarket(orderModel);
+      if (market == null || (_mergeOrders &&
+          !_hasOrderContract(market, orderModel.symbol))) {
+        return MSXFuturesOrderConfigUnavailable(symbol: orderModel.symbol);
+      }
       if (_entrustTabType == MSXFuturesEntrustTabType.limit ||
           _entrustTabType == MSXFuturesEntrustTabType.plan ||
           _entrustTabType == MSXFuturesEntrustTabType.liqEntrust ||
           _entrustTabType == MSXFuturesEntrustTabType.takeover) {
         return MSXJCFuturesHistoryCell(
-          coinType: _coinType,
+          key: ValueKey(futuresOrderKey(orderModel, _entrustTabType)),
+          coinType: market,
           orderModel: orderModel,
           entrustTabType: _entrustTabType,
           onTap: () {
@@ -538,7 +616,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
                 context,
                 MSXPerformancePageRoute(
                     builder: (context) => MSXJCFuturesHistoryLimitDetail(
-                          coinType: _coinType,
+                          coinType: market,
                           orderModel: orderModel,
                           welfareAccount: _welfareAccount,
                           entrustTabType: _entrustTabType,
@@ -549,14 +627,14 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         );
       } else if (_entrustTabType == MSXFuturesEntrustTabType.stopPL) {
         return MSXJCFuturesHistoryTpSlCell(
-          coinType: _coinType,
+          coinType: market,
           orderModel: orderModel,
           onTap: () {
             Navigator.push(
               context,
               MSXPerformancePageRoute(
                   builder: (context) => MSXJCFuturesHistoryStopPLDetail(
-                        coinType: _coinType,
+                        coinType: market,
                         orderModel: orderModel,
                         welfareAccount: _welfareAccount,
                         entrustTabType: _entrustTabType,
@@ -566,14 +644,14 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         );
       } else if (_entrustTabType == MSXFuturesEntrustTabType.tracking) {
         return MSXJCFuturesHistoryTrackCell(
-          coinType: _coinType,
+          coinType: market,
           orderModel: orderModel,
           onTap: () {
             Navigator.push(
               context,
               MSXPerformancePageRoute(
                   builder: (context) => MSXJCFuturesHistoryTrackDetail(
-                        coinType: _coinType,
+                        coinType: market,
                         orderModel: orderModel,
                         welfareAccount: _welfareAccount,
                         entrustTabType: _entrustTabType,
@@ -583,7 +661,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         );
       } else if (_entrustTabType == MSXFuturesEntrustTabType.deleverage) {
         return MSXJCFuturesHistoryDeleverageCell(
-          coinType: _coinType,
+          coinType: market,
           orderModel: orderModel,
         );
       }
@@ -595,9 +673,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
           icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
         );
       }
+      final model = _positionHistoryModels[index];
+      final market = _recordMarket(model.assetType, model.symbol);
       return MSXJCFuturesPositionHistoryCell(
-        coinType: _coinType,
-        model: _positionHistoryModels[index],
+        coinType: market ?? _coinType,
+        marketResolved: market != null,
+        model: model,
       );
     } else if (_pageType == MSXJCHistoryPageType.capital) {
       // 资金流水
@@ -606,9 +687,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
           icon: context.asset(MsximageAsset.assetSvgMsxIconsNoResult),
         );
       }
+      final bill = _balanceBills[index];
       return MSXJCFuturesBalanceBillsCell(
-        coinType: _coinType,
-        billsModel: _balanceBills[index],
+        coinType: _recordMarket(bill.assetType, bill.symbol),
+        billsModel: bill,
       );
     }
     return const SizedBox();
@@ -643,8 +725,8 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     } else if (_pageType == MSXJCHistoryPageType.capital) {
       title = _selectedCoin?.toUpperCase() ?? context.l10n().all_coin;
     } else {
-      title = _selectedContract?.historyShowName(context) ??
-          context.l10n().all_symbols;
+      final contract = _selectedContract;
+      title = contract == null ? context.l10n().all_symbols : _contractLabel(contract);
     }
     return title;
   }
@@ -676,21 +758,10 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             selectedIndex: selectedIndex,
             maxShowCount: 5)
         .then((value) {
-      setState(() {
-        final int index = value["index"];
-        if (selectedIndex != index) {
-          setState(() {
-            if (index == 0) {
-              _positionMode = _HistoryPositionMode.none;
-            } else if (index == 1) {
-              _positionMode = _HistoryPositionMode.crossed;
-            } else {
-              _positionMode = _HistoryPositionMode.isolated;
-            }
-            _refreshData(isRefresh: true);
-          });
-        }
-      });
+      final index = value?["index"];
+      if (!mounted || index is! int || index == selectedIndex) return;
+      setState(() => _positionMode = _HistoryPositionMode.values[index]);
+      _refreshData();
     });
   }
 
@@ -709,7 +780,6 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
           if (!mounted || coin == _selectedCoin) return;
           setState(() {
             _selectedCoin = coin;
-            _instrumentFilterVersion++;
           });
           _refreshData(isRefresh: true);
         },
@@ -722,9 +792,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     final configured =
         ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
     // 从其他入口直接打开 RWA 历史页时，配置门已加载仓库缓存，交易页状态可能尚未初始化。
-    final contracts =
-        configured.isEmpty && _coinType == MSXKlineMarketType.rwaFutures
-        ? MSXFuturesMarketDataRepository.instance.peek(_coinType)
+    final contracts = _mergeOrders
+        ? {
+            ..._contractsFor(MSXKlineMarketType.uType),
+            ..._contractsFor(MSXKlineMarketType.rwaFutures),
+          }.values
         : configured;
     showMSXOrderSymbolSelectSheet(
       context,
@@ -733,12 +805,11 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
         selectedSymbol: _symbol,
         allLabel: context.l10n().all_symbols,
         symbolOf: (item) => item.symbol,
-        labelOf: (item) => item.historyShowName(context),
+        labelOf: _contractLabel,
         onSelected: (item) {
           if (!mounted || item?.symbol == _symbol) return;
           setState(() {
             _selectedContract = item;
-            _instrumentFilterVersion++;
           });
           _refreshData(isRefresh: true);
         },
@@ -759,16 +830,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     showItemChooseDialog(context,
             list: titles, selectedIndex: selectedIndex, maxShowCount: 9, isShowDividerLine: true)
         .then((value) {
-      setState(() {
-        int index = value["index"];
-        final balanceBillsType = _balanceBillsTypes[index];
-        if (_balanceBillsType != balanceBillsType) {
-          setState(() {
-            _balanceBillsType = balanceBillsType;
-            _refreshData(isRefresh: true);
-          });
-        }
-      });
+      final index = value?["index"];
+      if (!mounted || index is! int) return;
+      final balanceBillsType = _balanceBillsTypes[index];
+      if (_balanceBillsType == balanceBillsType) return;
+      setState(() => _balanceBillsType = balanceBillsType);
+      _refreshData();
     });
   }
 
@@ -777,14 +844,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     List<String> titles = MSXFuturesEntrustSideType.values.map((e) => e.title(context)).toList();
     showItemChooseDialog(context, list: titles, selectedIndex: _sideType.number, maxShowCount: 5)
         .then((value) {
-      setState(() {
-        int index = value["index"];
-        final sideType = MSXFuturesEntrustSideType.fromInt(index);
-        if (sideType != _sideType) {
-          _sideType = sideType;
-          _refreshData(isRefresh: true);
-        }
-      });
+      final index = value?["index"];
+      if (!mounted || index is! int) return;
+      final sideType = MSXFuturesEntrustSideType.fromInt(index);
+      if (sideType == _sideType) return;
+      setState(() => _sideType = sideType);
+      _refreshData();
     });
   }
 
@@ -796,6 +861,7 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       addSixMonth: true,
       defaultDateRange: Pair(startDateTime, endDateTime),
       onDatePicked: (t) {
+        if (!mounted) return;
         _startTime = t.startDate.millisecondsSinceEpoch;
         _endTime = t.endDate.millisecondsSinceEpoch;
         setState(() {
@@ -812,11 +878,9 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             final dft = DateFormat("dd/MM/yy");
             dateFilterText = "${dft.format(t.startDate)}-${dft.format(t.endDate)}";
           }
-          setState(() {
-            _dateFilterTitle = dateFilterText;
-          });
+          _dateFilterTitle = dateFilterText;
         });
-        context.pop();
+        Navigator.of(context).pop();
         _refreshData(isRefresh: true);
       },
     );
@@ -832,7 +896,13 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     }
   }
 
-  void _refreshData({bool isRefresh = true}) {
+  bool _acceptsHistoryQuery(int version) =>
+      mounted && version == _historyQueryVersion;
+
+  Future<void> _refreshData({bool isRefresh = true}) async {
+    if (!isRefresh && (_historyPageLoading || !_hasNextPage)) return;
+    final version = ++_historyQueryVersion;
+    _historyPageLoading = true;
     if (isRefresh) {
       _currentPage = 1;
       _dataArray.clear();
@@ -841,86 +911,82 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     } else {
       _currentPage++;
     }
-    final List<Future> futures = [
-      _getAllCoinSymbolCoins(),
-    ];
-    if (_pageType == MSXJCHistoryPageType.capital) {
-      // 资金流水
-      futures.add(
-        _balanceBillsHistory(),
-      );
-    } else if (_pageType == MSXJCHistoryPageType.position) {
-      // 仓位历史
-      futures.add(
-        _positionHistory(),
-      );
-    } else {
-      if (_entrustTabType == MSXFuturesEntrustTabType.limit) {
-        // 限价市价
-        futures.add(
-          _entrustListHistory(isRefresh: isRefresh),
-        );
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.stopPL) {
-        // 止盈止损
-        futures.add(
-          _stopProfitLossListHistory(),
-        );
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.plan) {
-        // 计划委托
-        if (_pageType == MSXJCHistoryPageType.current) {
-          futures.add(
-            _entrustListHistory(isRefresh: isRefresh),
-          );
-        } else if (_pageType == MSXJCHistoryPageType.history) {
-          futures.add(
-            _planListHistory(),
-          );
-        }
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.tracking) {
-        // 跟踪委托
-        if (_pageType == MSXJCHistoryPageType.current) {
-          futures.add(
-            // 跟踪委托当前委托列表 - 跟踪委托
-            _currentTrackListHistory(),
-          );
-        } else if (_pageType == MSXJCHistoryPageType.history) {
-          futures.add(
-            // 跟踪委托历史列表 - 跟踪委托
-            _trackListHistory(),
-          );
-        }
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.liqEntrust) {
-        // 强平委托
-        futures.add(
-          _entrustListHistory(isRefresh: isRefresh),
-        );
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.takeover) {
-        // 仓位接管
-        futures.add(
-          _takerOverListHistory(),
-        );
-      } else if (_entrustTabType == MSXFuturesEntrustTabType.deleverage) {
-        // 自动减仓
-        futures.add(
-          _autoDeleverageHistory(),
-        );
+
+    try {
+      switch (_pageType) {
+        case MSXJCHistoryPageType.capital:
+          if (isRefresh) unawaited(_getAllCoinSymbolCoins(version));
+          await _balanceBillsHistory();
+          break;
+        case MSXJCHistoryPageType.position:
+          await _positionHistory();
+          break;
+        case MSXJCHistoryPageType.current:
+        case MSXJCHistoryPageType.history:
+          await _loadOrderPage(isRefresh: isRefresh);
+          break;
+      }
+    } finally {
+      if (_acceptsHistoryQuery(version)) {
+        _historyPageLoading = false;
+        _finishLoad();
       }
     }
+  }
 
-    Future.wait(futures).whenComplete(() {
-      _finishLoad();
+  Future<void> _loadOrderPage({required bool isRefresh}) {
+    switch (_entrustTabType) {
+      case MSXFuturesEntrustTabType.all:
+      case MSXFuturesEntrustTabType.limit:
+      case MSXFuturesEntrustTabType.liqEntrust:
+        return _entrustListHistory(isRefresh: isRefresh);
+      case MSXFuturesEntrustTabType.stopPL:
+        return _stopProfitLossListHistory();
+      case MSXFuturesEntrustTabType.plan:
+        return _pageType == MSXJCHistoryPageType.current
+            ? _entrustListHistory(isRefresh: isRefresh)
+            : _planListHistory();
+      case MSXFuturesEntrustTabType.tracking:
+        return _pageType == MSXJCHistoryPageType.current
+            ? _currentTrackListHistory()
+            : _trackListHistory();
+      case MSXFuturesEntrustTabType.takeover:
+        return _takerOverListHistory();
+      case MSXFuturesEntrustTabType.deleverage:
+        return _autoDeleverageHistory();
+    }
+  }
+
+  Future<void> _getAllCoinSymbolCoins(int version) async {
+    try {
+      final coins = await _apiServer.allCoinSymbolCoins();
+      if (_acceptsHistoryQuery(version)) setState(() => _symbolCoins = coins);
+    } catch (error) {
+      logger.w('合约流水币种查询失败：${error.runtimeType}');
+    }
+  }
+
+  void _onHistoryPageError(int version, Object? error, {bool countOnly = false}) {
+    if (!_acceptsHistoryQuery(version)) return;
+    logger.w('合约记录加载失败：${_pageType.name} ${error.runtimeType}');
+    if (countOnly) return;
+    setState(() {
+      _isWaitingLoad = false;
+      if (_currentPage > 1) {
+        _currentPage--;
+      } else {
+        _hasNextPage = false;
+      }
     });
   }
 
-  // 获取交易对币种
-  Future<void> _getAllCoinSymbolCoins() async {
-    MSXFuturesRepository(type: _coinType).allCoinSymbolCoins().then((value) {
-      if (!mounted) return;
-      setState(() {
-        _symbolCoins = value;
-      });
-    });
-  }
+  bool _hasNextCurrentOrderPage(List<MSXFuturesOrderModel> orders) =>
+      _mergeOrders && orders.length == kFuturesCurrentOrderPageSize;
+
+  int _currentOrderCount(List<MSXFuturesOrderModel> orders, bool? onlyGetTotal) =>
+      _mergeOrders && _currentPage > 1 && onlyGetTotal != true
+          ? _dataArray.length + orders.length
+          : orders.length;
 
   // 历史委托 强平委托 限价市价
   // 当前委托 计划委托 限价市价
@@ -929,18 +995,24 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     bool? onlyGetTotal,
     String? type,
   }) async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    final orderType = type ?? _type;
+    final countKind = orderType == 'ENTRUST'
+        ? MSXFuturesEntrustTabType.plan : MSXFuturesEntrustTabType.limit;
+    final forceClose = _forceClose;
+    var forceCloseHasNext = false;
+    await _apiServer
         .entrustListHistory(
       state: _state,
-      type: type ?? _type,
+      type: orderType,
       welfareAccount: _welfareAccount,
       startTime: _startTime,
       endTime: _endTime,
       page: _currentPage,
       symbol: _symbol,
-      forceClose: _forceClose,
-      lastId: _forceClose != true
+      forceClose: forceClose,
+      onForceCloseHasNext: (value) => forceCloseHasNext = value,
+      lastId: forceClose != true
           ? null
           : _currentPage == 1
               ? null
@@ -948,15 +1020,15 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     )
         .then((value) {
       if (!mounted) return;
-      final matchesFilter = filterVersion == _instrumentFilterVersion;
-      if (!matchesFilter && onlyGetTotal != true) return;
-      if (matchesFilter) _finishLoad();
+      if (!_acceptsHistoryQuery(version) &&
+          (onlyGetTotal != true || _entrustTabType == countKind)) {
+        return;
+      }
       if (_pageType == MSXJCHistoryPageType.current) {
-        final orderType = type ?? _type;
         if (orderType == "ENTRUST") {
-          _planTabTotal = value.length;
+          _planTabTotal = _currentOrderCount(value, onlyGetTotal);
         } else {
-          _limitTabTotal = value.length;
+          _limitTabTotal = _currentOrderCount(value, onlyGetTotal);
         }
         _updateAllTotal();
       }
@@ -970,26 +1042,22 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage = _pageType == MSXJCHistoryPageType.current
-            ? false
-            : _forceClose == true
-                ? liqEntrustHasNext //如果是强平委托，分页用这个字段处理
+            ? _hasNextCurrentOrderPage(value)
+            : forceClose == true
+                ? forceCloseHasNext
                 : value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error, countOnly: onlyGetTotal == true);
     });
   }
 
   // 止盈止损
   Future<void> _stopProfitLossListHistory({bool? onlyGetTotal}) async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    const countKind = MSXFuturesEntrustTabType.stopPL;
+    await _apiServer
         .stopProfitLossListHistory(
       state: _state,
       isDelivery: true,
@@ -1001,11 +1069,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     )
         .then((value) {
       if (!mounted) return;
-      final matchesFilter = filterVersion == _instrumentFilterVersion;
-      if (!matchesFilter && onlyGetTotal != true) return;
-      if (matchesFilter) _finishLoad();
+      if (!_acceptsHistoryQuery(version) &&
+          (onlyGetTotal != true || _entrustTabType == countKind)) {
+        return;
+      }
       if (_pageType == MSXJCHistoryPageType.current) {
-        _profitTabTotal = value.length;
+        _profitTabTotal = _currentOrderCount(value, onlyGetTotal);
         _updateAllTotal();
       }
       if (onlyGetTotal == true) {
@@ -1015,49 +1084,40 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage =
-            _pageType == MSXJCHistoryPageType.current ? false : value.length == kRequestSize;
+            _pageType == MSXJCHistoryPageType.current
+                ? _hasNextCurrentOrderPage(value)
+                : value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error, countOnly: onlyGetTotal == true);
     });
   }
 
   // 计划委托
   Future<void> _planListHistory() async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .planListHistory(
             direction: "NEXT",
             id: _currentPage == 1 ? null : _dataArray.last.entrustId,
             symbol: _symbol)
         .then((value) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
   // 强平委托
   Future<void> _takerOverListHistory() async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .takerOverListHistory(
       direction: "NEXT",
       welfareAccount: _welfareAccount,
@@ -1065,70 +1125,54 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       symbol: _symbol,
     )
         .then((value) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
   // 仓位接管
   Future<void> _autoDeleverageHistory() async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .autoDeleverageHistory(
-            startTime: _startTime, endTime: _endTime, page: _currentPage, symbol: _symbol)
+            startTime: _startTime, endTime: _endTime, page: _currentPage, symbol: _symbol,
+            id: _currentPage > 1 && _dataArray.isNotEmpty ? "${_dataArray.last.id}" : null)
         .then((value) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
   // 跟踪委托
   Future<void> _trackListHistory() async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .trackListHistory(
       direction: "NEXT",
       symbol: _symbol,
+      id: _currentPage > 1 && _dataArray.isNotEmpty ? _dataArray.last.trackId : null,
     )
         .then((value) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
@@ -1136,8 +1180,9 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
   Future<void> _currentTrackListHistory({
     bool? onlyGetTotal,
   }) async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    const countKind = MSXFuturesEntrustTabType.tracking;
+    await _apiServer
         .currentTrackListHistory(
       state: _state,
       symbol: _symbol,
@@ -1145,11 +1190,12 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     )
         .then((value) {
       if (!mounted) return;
-      final matchesFilter = filterVersion == _instrumentFilterVersion;
-      if (!matchesFilter && onlyGetTotal != true) return;
-      if (matchesFilter) _finishLoad();
+      if (!_acceptsHistoryQuery(version) &&
+          (onlyGetTotal != true || _entrustTabType == countKind)) {
+        return;
+      }
       if (_pageType == MSXJCHistoryPageType.current) {
-        _trackTabTotal = value.length;
+        _trackTabTotal = _currentOrderCount(value, onlyGetTotal);
         _updateAllTotal();
       }
       if (onlyGetTotal == true) {
@@ -1159,23 +1205,20 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       setState(() {
         _dataArray.addAll(value);
         _hasNextPage =
-            _pageType == MSXJCHistoryPageType.current ? false : value.length == kRequestSize;
+            _pageType == MSXJCHistoryPageType.current
+                ? _hasNextCurrentOrderPage(value)
+                : value.length == kRequestSize;
         _isWaitingLoad = false;
       });
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error, countOnly: onlyGetTotal == true);
     });
   }
 
   // 资金流水
   Future<void> _balanceBillsHistory() async {
-    final filterVersion = _instrumentFilterVersion;
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .balanceBillsHistory(
       startTime: _startTime,
       endTime: _endTime,
@@ -1184,26 +1227,22 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
       id: _currentPage == 1 ? null : "${_balanceBills.last.id}",
     )
         .then((value) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _balanceBills.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
+      _loadOrderMarketConfigs();
     }).onError((error, stackTrace) {
-      if (!mounted || filterVersion != _instrumentFilterVersion) return;
-      _finishLoad();
-      setState(() {
-        _isWaitingLoad = false;
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
   // 仓位历史
   Future<void> _positionHistory() async {
-    _apiServer
+    final version = _historyQueryVersion;
+    await _apiServer
         .positionHistory(
             direction: "NEXT",
             startTime: _startTime,
@@ -1211,18 +1250,15 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
             id: _currentPage == 1 ? null : _positionHistoryModels.last.id,
             positionType: _positionMode.positionType)
         .then((value) {
-      _finishLoad();
+      if (!_acceptsHistoryQuery(version)) return;
       setState(() {
         _positionHistoryModels.addAll(value);
         _hasNextPage = value.length == kRequestSize;
         _isWaitingLoad = false;
       });
+      _loadOrderMarketConfigs();
     }).onError((error, stackTrace) {
-      _finishLoad();
-      setState(() {
-        _currentPage = _currentPage-- < 1 ? 1 : _currentPage--;
-        _isWaitingLoad = false;
-      });
+      _onHistoryPageError(version, error);
     });
   }
 
@@ -1263,78 +1299,76 @@ class MSX_JCFuturesHistoryListState extends ConsumerState<MSXJCFuturesHistoryLis
     return null;
   }
 
-  // 点击撤销全部
-  void _onTapCancelAll() {
-    String content = context.l10n().futures_order_cancel;
-    switch (_entrustTabType) {
-      case MSXFuturesEntrustTabType.limit:
-        // 确认撤销全部限价|市价委托？
-        content = context.l10n().futures_current_limit_tips;
-        break;
-      case MSXFuturesEntrustTabType.stopPL:
-        // 确认撤销全部止盈止损委托？
-        content = context.l10n().futures_tp_sl_tips;
-        break;
-      case MSXFuturesEntrustTabType.plan:
-        // 确认撤销全部计划委托？
-        content = context.l10n().futures_trigger_tips;
-        break;
-      case MSXFuturesEntrustTabType.tracking:
-        // 确认撤销全部跟踪委托？
-        content = context.l10n().futures_cancel_tracking;
-        break;
-      default:
-        // 一键撤销
-        content = context.l10n().futures_order_cancel;
-        break;
+  final _cancelAllGuard = MSXFuturesFollowUpSubmissionGuard();
+
+  Future<void> _onTapCancelAll() => _cancelAllGuard.runAction(() async {
+    final session = MSXUserInfoManager().getUserInfo()?.token;
+    if (session == null) return;
+    final market = _coinType;
+    final kind = _entrustTabType;
+    final unified = market.accountAssetType != null;
+    final l10n = context.l10n();
+    String content = l10n.spot_cancel_all_ordering_tip;
+    if (!unified) {
+      switch (kind) {
+        case MSXFuturesEntrustTabType.stopPL:
+          content = l10n.futures_tp_sl_tips;
+          break;
+        case MSXFuturesEntrustTabType.plan:
+          content = l10n.futures_trigger_tips;
+          break;
+        case MSXFuturesEntrustTabType.tracking:
+          content = l10n.futures_cancel_tracking;
+          break;
+        default:
+          content = l10n.futures_current_limit_tips;
+      }
     }
-    showBasicDialog(
+    bool isCurrent() => mounted && market == _coinType &&
+        session == MSXUserInfoManager().getUserInfo()?.token;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var confirmed = false;
+    final result = await showBasicDialog(
       context: context,
-      // 批量撤单
-      title: context.l10n().jc_batch_cancellation,
+      title: l10n.jc_batch_cancellation,
       content: content,
-      negativeText: context.l10n().cancel,
-      positiveText: context.l10n().jc_sure,
+      negativeText: l10n.cancel,
+      positiveText: l10n.jc_sure,
       positiveOnPressed: () {
-        Navigator.of(context).pop();
-        _fetchCancelAllEntrust();
+        if (confirmed) return;
+        confirmed = true;
+        navigator.pop('confirmed');
       },
     );
-  }
+    if (result != 'confirmed' || !isCurrent() || (!unified && kind != _entrustTabType)) {
+      return;
+    }
+    try {
+      if (unified) {
+        final results = await _apiServer.cancelAllOrdersAndEntrusts();
+        if (!mounted || !isCurrent()) return;
+        showFuturesBatchCancellationResult(context, results);
+      } else {
+        await _cancelCurrentEntrustType(kind);
+        if (isCurrent()) XCMToast.success(l10n.spot_all_order_cancel);
+      }
+    } catch (error) {
+      logger.w('合约委托页全撤失败：${market.name} ${error.runtimeType}');
+    } finally {
+      if (isCurrent()) _refreshData();
+    }
+  });
 
-  // 请求撤销全部委托
-  void _fetchCancelAllEntrust() {
-    const symbol = null;
-    switch (_entrustTabType) {
-      case MSXFuturesEntrustTabType.limit:
-        // 限价|市价
-        _apiServer.cancelAllEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _refreshData();
-        });
-        break;
+  Future<bool?> _cancelCurrentEntrustType(MSXFuturesEntrustTabType kind) {
+    switch (kind) {
       case MSXFuturesEntrustTabType.stopPL:
-        // 止盈止损
-        _apiServer.cancelAllStopPL(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _refreshData();
-        });
-        break;
+        return _apiServer.cancelAllStopPL();
       case MSXFuturesEntrustTabType.plan:
-        // 计划委托
-        _apiServer.cancelAllPlanEntrust(symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _refreshData();
-        });
-        break;
+        return _apiServer.cancelAllPlanEntrust();
       case MSXFuturesEntrustTabType.tracking:
-        // 跟踪委托
-        _apiServer.cancelAllTrack(symbol: symbol).then((value) {
-          XCMToast.success(context.l10n().spot_all_order_cancel);
-          _refreshData();
-        });
-        break;
+        return _apiServer.cancelAllTrack();
       default:
+        return _apiServer.cancelAllEntrust();
     }
   }
 

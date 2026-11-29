@@ -212,6 +212,30 @@ void main() {
     expect(result.stdout, isNot(contains(occupied.path)));
   });
 
+  test('基线元数据缺失或无效时指出字段并保留上次摘要', () async {
+    expect((await run('save')).exitCode, 0);
+    final saved = summaryFile();
+    final previous = saved.readAsStringSync();
+    // 先校验元数据，避免 LCOV 故障掩盖可直接定位的 CI 配置问题。
+    File('${project.path}/coverage/lcov.raw.info').deleteSync();
+
+    const invalidValue = 'invalid-fixture-value';
+    for (final field in ['CI_PIPELINE_ID', 'CI_JOB_ID', 'CI_COMMIT_SHA']) {
+      final missing = await run('save', {field: ''});
+      expectUnavailable(missing);
+      expect(missing.stdout, contains('$field 缺失'));
+
+      final invalid = await run('save', {field: invalidValue});
+      expectUnavailable(invalid);
+      expect(invalid.stdout, contains('$field 必须是'));
+      expect(invalid.stdout, isNot(contains(invalidValue)));
+    }
+    final invalidId = await run('save', {'CI_JOB_ID': '0'});
+    expectUnavailable(invalidId);
+    expect(invalidId.stdout, contains('CI_JOB_ID 必须是正整数'));
+    expect(saved.readAsStringSync(), previous);
+  });
+
   // 实际执行 CI shell：测试失败优先返回；成功后报告失败也必须阻断，不能显示旧基线。
   for (final testExit in [0, 42]) {
     for (final reportExit in [0, 79]) {

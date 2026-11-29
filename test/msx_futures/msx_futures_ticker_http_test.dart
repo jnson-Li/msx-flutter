@@ -56,9 +56,13 @@ void main() {
       ]);
       expect(
           request.queries.single,
-          rwa
-              ? {'isDelivery': true, 'isPredict': false, 'assetType': 'rwa'}
-              : {'isDelivery': true, 'isPredict': false});
+          {
+            'isDelivery': true,
+            'isPredict': false,
+            // RWA 传 1、U 本位币合约传 0，币本位不带该参数。
+            if (market != MSXKlineMarketType.cType)
+              'assetType': rwa ? '1' : '0',
+          });
       expect(rows.single.symbol, 'AAPL-USDT');
       expect(MSXFuturesTickerStore.legacy(rows.single).symbol, 'AAPL-USDT');
       expect(rows.single.volume, '999999999999999999');

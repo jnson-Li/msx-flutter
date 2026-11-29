@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart'
     show parseFuturesTradingBalanceDetail, parseFuturesTradingBalanceList;
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
@@ -35,6 +36,206 @@ MSXFuturesBalanceModel _balance(String amount) =>
     });
 
 void main() {
+  testWidgets('同名合约保留各自的三种价格并忽略无品种行情推送', (tester) async {
+    const ordinary = MSXKlineMarketType.uType;
+    const rwa = MSXKlineMarketType.rwaFutures;
+    const name = 'btc_usdt';
+    final h = await _Harness.mount(tester, ordinary);
+    const quotes = {
+      ordinary: ['110', '111', '112'],
+      rwa: ['210', '211', '212'],
+    };
+    for (final entry in quotes.entries) {
+      final market = entry.key;
+      final mark = entry.value[0];
+      final index = entry.value[1];
+      final last = entry.value[2];
+      h.container.read(futuresStateProvider(type: market).notifier)
+        ..updateAllSymbolList([
+          _symbol(name, {'contractSize': market == rwa ? '0.001' : '0.01'}),
+          if (market == rwa) _symbol('rwa_only_usdt'),
+        ], complete: true)
+        ..updateAllMarkPriceList([MSXFuturesPriceModel.fromMap({'s': name, 'p': mark, 't': 10})])
+        ..updateAllIndexPriceList([MSXFuturesPriceModel.fromMap({'s': name, 'p': index, 't': 10})])
+        ..updateAllCoinTickerList([MSXFuturesTickertModel.fromMap({'s': name, 'c': last})]);
+    }
+
+    h.state.didReceiveFuturesMarkPriceData(
+        MSXFuturesPriceModel.fromMap({'s': name, 'p': '999', 't': 20}), name);
+    h.state.didReceiveFuturesIndexPriceData(
+        MSXFuturesPriceModel.fromMap({'s': name, 'p': '999', 't': 20}), name);
+    h.state.didReceiveFuturesTickerData(
+        MSXFuturesTickertModel.fromMap({'s': name, 'c': '999'}), name);
+    h.state.didReceiveFuturesTradeData(
+        MSXFuturesTrade(symbol: name, price: '999', time: 20), name);
+    for (final entry in quotes.entries) {
+      final market = entry.key;
+      final mark = entry.value[0];
+      final index = entry.value[1];
+      final last = entry.value[2];
+      final state = h.container.read(futuresStateProvider(type: market));
+      expect(state.markPriceFor(name)?.p, mark);
+      expect(state.indexPriceFor(name)?.p, index);
+      expect(state.latestTradeOrTickerPriceFor(name), last);
+    }
+    final rwaProvider = futuresStateProvider(type: rwa);
+    h.state.didReceiveFuturesMarkPriceData(
+        MSXFuturesPriceModel.fromMap({'s': 'rwa_only_usdt', 'p': '23', 't': 30}),
+        'rwa_only_usdt');
+    expect(h.container.read(rwaProvider).markPriceFor('rwa_only_usdt')?.p, '23');
+    expect(h.container.read(h.provider).markPriceFor('rwa_only_usdt'), isNull);
+    final rwaNotifier = h.container.read(rwaProvider.notifier);
+    rwaNotifier.updateAllMarkPriceList([
+      MSXFuturesPriceModel.fromMap({'s': name, 'p': '1', 't': 9}),
+    ], snapshotBase: rwaNotifier.beginBenchmarkSnapshot(mark: true));
+
+    MSXFuturesPositionModel position(int assetType) => MSXFuturesPositionModel.fromMap({
+      'assetType': assetType, 'symbol': name, 'positionSize': '1000',
+      'positionSide': 'LONG', 'positionType': 'CROSSED', 'entryPrice': '100',
+    });
+    final math = MSXFuturesPositionMath(
+        coinType: ordinary, position: position(1), allPositionList: [position(0), position(1)]);
+    expect(math.mathFloatProfit_isolated(priceType: MSXJCCoinSelectedPrice.MARK), '110');
+    expect(math.crossUnrealizedPnl(isContainOwn: true), Decimal.fromInt(210).toRational());
+    await h.dispose();
+  });
+
+  for (final mark in [true, false]) {
+    test('缺时间戳的${mark ? '标记' : '指数'}价格可更新并保留时序保护', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final provider = futuresStateProvider(type: MSXKlineMarketType.uType);
+      final notifier = container.read(provider.notifier);
+      const symbol = 'btc_usdt';
+      String? price() {
+        final state = container.read(provider);
+        return (mark ? state.markPriceFor(symbol) : state.indexPriceFor(symbol))?.p;
+      }
+
+      void update(String value, int timestamp, {
+        Map<String, MSXFuturesPriceModel>? snapshotBase,
+      }) {
+        final quote = MSXFuturesPriceModel.fromMap({'s': symbol, 'p': value, 't': timestamp});
+        if (mark) {
+          notifier.updateMarkPrice(quote, snapshotBase: snapshotBase);
+        } else {
+          notifier.updateIndexPrice(quote, snapshotBase: snapshotBase);
+        }
+      }
+
+      update('100', 20);
+      final pending = notifier.beginBenchmarkSnapshot(mark: mark);
+      update('101', 0);
+      expect(price(), '101');
+      update('99', 19);
+      update('98', 0, snapshotBase: pending);
+      update('97', 20, snapshotBase: pending);
+      update('96', 21, snapshotBase: pending);
+      expect(price(), '101');
+      update('102', 0, snapshotBase: notifier.beginBenchmarkSnapshot(mark: mark));
+      expect(price(), '102');
+      update('0', 22);
+      expect(price(), '102');
+      update('103', 21);
+      expect(price(), '103');
+      update('96', 21, snapshotBase: notifier.beginBenchmarkSnapshot(mark: mark));
+      expect(price(), '103');
+    });
+  }
+
+  testWidgets('委托请求失败保留当前分类，恢复后应用新快照并清除提示', (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    const limit = MSXFuturesEntrustTabType.limit;
+    final notifier = h.container.read(h.provider.notifier);
+    notifier.updateAllLimitMarketEntrustList([
+      MSXFuturesOrderModel.fromMap({'id': 3, 'symbol': 'btc_usdt', 'assetType': 0}),
+    ]);
+    final first = h.state.refreshOrders();
+    h.orderSnapshots.single.completeError(StateError('offline fixture'));
+    await first;
+    expect(h.container.read(h.provider).allLimitMarketEntrustList.single.id, 3);
+    expect(h.container.read(h.provider).staleCurrentOrderKinds, {limit});
+    final retry = h.state.refreshOrders();
+    h.orderSnapshots.last.complete([]);
+    await retry;
+    expect(h.container.read(h.provider).allLimitMarketEntrustList, isEmpty);
+    expect(h.container.read(h.provider).staleCurrentOrderKinds, isEmpty);
+    await h.dispose();
+  });
+
+  testWidgets('委托快照与撤单推送冲突时立即补查，不恢复已撤委托', (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    const limit = MSXFuturesEntrustTabType.limit;
+    MSXFuturesOrderModel order(int id) => MSXFuturesOrderModel.fromMap({
+      'id': id, 'symbol': 'btc_usdt', 'assetType': 0, 'state': 'NEW',
+    });
+    final notifier = h.container.read(h.provider.notifier);
+    notifier.updateAllSymbolList([_symbol('btc_usdt')]);
+    notifier.updateAllLimitMarketEntrustList([order(3)]);
+    final refresh = h.state.refreshOrders();
+    h.state.didReceiveFuturesUserOrderData(MSXFuturesOrder.fromWsJson({
+      'orderId': '3', 'symbol': 'btc_usdt', 'state': 'CANCELED', 'assetType': 0,
+    }));
+    h.orderSnapshots.single.complete([order(3)]);
+    await tester.pump();
+    expect(h.orderSnapshots, hasLength(2));
+    expect(h.container.read(h.provider).allLimitMarketEntrustList, isEmpty);
+    expect(h.container.read(h.provider).staleCurrentOrderKinds, {limit});
+    h.orderSnapshots.last.complete([order(4)]);
+    await refresh;
+    expect(h.container.read(h.provider).allLimitMarketEntrustList.single.id, 4);
+    expect(h.container.read(h.provider).staleCurrentOrderKinds, isEmpty);
+    await h.dispose();
+  });
+
+  testWidgets('相同币对和订单号的 WS 更新只替换实际品种', (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    final notifier = h.container.read(h.provider.notifier);
+    notifier.updateAllLimitMarketEntrustList([
+      for (final assetType in [0, 1])
+        MSXFuturesOrderModel.fromMap({
+          'id': 3, 'assetType': assetType, 'symbol': 'btc_usdt',
+          'state': 'NEW', 'executedQty': '0',
+        }),
+    ]);
+    void update([int? assetType]) {
+      h.state.didReceiveFuturesUserOrderData(MSXFuturesOrder.fromWsJson({
+        'orderId': '3', 'symbol': 'btc_usdt', 'state': 'CANCELED',
+        if (assetType != null) 'assetType': assetType,
+      }));
+    }
+    update();
+    expect(h.container.read(h.provider).allLimitMarketEntrustList, hasLength(2));
+    update(1);
+    final remaining = h.container.read(h.provider).allLimitMarketEntrustList;
+    expect(remaining.single.assetType, 0);
+    await h.dispose();
+  });
+
+  testWidgets('重复的止盈止损取消推送不会恢复已撤委托或删除另一品种',
+      (tester) async {
+    final h = await _Harness.mount(tester, MSXKlineMarketType.uType);
+    h.container.read(h.provider.notifier).updateAllStopPLEntrustList([
+      for (final assetType in [0, 1])
+        MSXFuturesOrderModel.fromMap({
+          'profitId': 'protect-3',
+          'assetType': assetType,
+          'symbol': 'btc_usdt',
+          'state': 'NEW',
+        }),
+    ]);
+    final cancelled = MSXFuturesProfitOrder.fromJson({
+      'profitId': 'protect-3',
+      'assetType': 1,
+      'symbol': 'btc_usdt',
+      'state': 'CANCELED',
+    });
+    h.state.didReceiveFuturesUserProfitData(cancelled);
+    h.state.didReceiveFuturesUserProfitData(cancelled);
+    expect(h.container.read(h.provider).allStopPLEntrustList.single.assetType, 0);
+    await h.dispose();
+  });
+
   test('交易余额解析区分成功空数据、真实零和错误结构', () {
     expect(parseFuturesTradingBalanceList(null), isEmpty);
     expect(parseFuturesTradingBalanceList([]), isEmpty);
@@ -651,6 +852,7 @@ class _Harness {
   final key = GlobalKey<_PageState>();
   final details = <Completer<MSXFuturesBalanceModel>>[];
   final lists = <Completer<List<MSXFuturesBalanceModel>>>[];
+  final orderSnapshots = <Completer<List<MSXFuturesOrderModel>>>[];
   _PageState get state => key.currentState!;
   String get available => MSXFuturesDataCenter.getRealAvailableBalance(
       coinType: market, symbolM: container.read(provider).symbolM, scale: 2);
@@ -743,6 +945,16 @@ class _PageState extends MSX_JCHomeFuturesPageListState {
     h.lists.add(response);
     return response.future;
   }
+
+  @override
+  Future<List<MSXFuturesOrderModel>> requestCurrentOrders(MSXFuturesEntrustTabType kind) {
+    if (kind != MSXFuturesEntrustTabType.limit) return Future.value([]);
+    final response = Completer<List<MSXFuturesOrderModel>>();
+    h.orderSnapshots.add(response);
+    return response.future;
+  }
+
+  Future<void> refreshOrders() => refreshCurrentEntrusts();
 
   void select(String symbol, [Map<String, dynamic>? overrides]) =>
       applySymbolConfiguration(_symbol(symbol, overrides));

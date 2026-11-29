@@ -23,6 +23,8 @@ void main() {
       expect(MSXFuturesOrderResult.parse('  '), isNull);
       expect(MSXFuturesOrderResult.parse(null), isNull);
       expect(MSXFuturesOrderResult.parse(123), isNull);
+      expect(MSXFuturesOrderResult.parse('unexpected'), isNull);
+      expect(MSXFuturesOrderResult.parse('-1'), isNull);
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:dartx/dartx.dart';
 import 'package:msx/msx_apis/msx_config/msx_etf_market_config_repository.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_quota_repo.dart';
@@ -469,14 +470,14 @@ class MSXQuotaRepo {
   /// 修改收藏列表(上面的变体)
   Future<dynamic> add2SymbolStar({required List<String> symbols}) async {
     var postStr = symbols.joinToString(separator: ',');
-    var result = await MSXRequest().post(path: '/ex/spot/account/symbol-star/edit', data: {'symbols': postStr});
+    var result = await MSXRequest().post(path: '/ex/spot/account/symbol-star/edit', data: {'symbols': postStr, 'assetType': msxCryptoSpotAssetType});
     return result;
   }
 
   /// 修改收藏列表
   Future<dynamic> edit2SymbolStar({required List<MSXSpotSymbolStar?> symbols}) async {
     var postStr = symbols.map((e) => e?.symbol).joinToString(separator: ',');
-    var result = await MSXRequest().post(path: '/ex/spot/account/symbol-star/edit', data: {'symbols': postStr});
+    var result = await MSXRequest().post(path: '/ex/spot/account/symbol-star/edit', data: {'symbols': postStr, 'assetType': msxCryptoSpotAssetType});
     return result;
   }
 
@@ -583,7 +584,8 @@ class MSXQuotaRepo {
   Future<List<MSXPlatesModel>?> obtainPlateList({int? assetType}) async {
     final resultJson = await MSXRequest().get(
       path: "/ex/spot/market/public/plate",
-      queryParameters: assetType == null ? null : {'assetType': assetType},
+      // 不传 assetType 会返回全部品种，币币默认传 0。
+      queryParameters: {'assetType': assetType ?? msxCryptoSpotAssetType},
     );
     if (resultJson is List) {
       var list = resultJson.map((e) => MSXPlatesModel.fromJson(e)).toList();
@@ -597,7 +599,8 @@ class MSXQuotaRepo {
   Future<List<CexSpotPlate>?> obtainPlateListV2({int? assetType}) async {
     final result = await MSXRequest().get(
       path: "/ex/spot/market/public/plate/v2/list",
-      queryParameters: assetType == null ? null : {'assetType': assetType},
+      // 不传 assetType 会返回全部品种，币币默认传 0。
+      queryParameters: {'assetType': assetType ?? msxCryptoSpotAssetType},
     );
     if (result is List) {
       List<CexSpotPlate> values = result.map((e) => CexSpotPlate.fromJson(e)).toList();

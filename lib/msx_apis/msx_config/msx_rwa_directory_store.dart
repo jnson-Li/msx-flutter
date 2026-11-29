@@ -54,8 +54,9 @@ class MSXRwaDirectoryStore {
   /// 旧版本（没有格式号、序列化有损）使用的键。读到后直接清除。
   static const _legacyKey = 'rwaSpotDirectorySnapshot';
 
-  /// 快照格式号。字段集合变化时递增，不匹配的快照按未命中处理。
-  static const _format = 2;
+  /// 版本 3 改存不按 assetType 筛选的完整目录。旧分类目录的服务端版本号
+  /// 可能与完整目录相同，必须失效后重新拉取，避免一直沿用缺少币对的快照。
+  static const _format = 3;
 
   /// 默认的 MMKV 存储。
   static const MSXRwaDirectoryStorage defaultStorage = _MmkvDirectoryStorage();

@@ -20,6 +20,9 @@ import 'package:msx/msx_apis/msx_config/msx_assist_price_repository.dart';
 import 'package:msx/msx_apis/msx_config/msx_currency_config_repository.dart';
 
 class MSXTransferRepository {
+  MSXTransferRepository({MSXRequest? request}) : _request = request;
+
+  final MSXRequest? _request;
   /// 查询用合约U本位币种列表
   String get _usdtList =>
       "/ex/${MSXWalletContractApiType.FUTURES_U_API.value}/user/public/compat/coins";
@@ -169,15 +172,18 @@ class MSXTransferRepository {
 
   ///请求划转
   Future<int?> doTransfer(MSXTransferReq bean) async {
-    if (MSXTransferAccountTag.fromString(bean.from) == null ||
+    if (bean.from == MSXFundingTransferRule.rwaSpotAccount ||
+        bean.to == MSXFundingTransferRule.rwaSpotAccount ||
+        bean.from == MSXFundingTransferRule.rwaContractAccount ||
+        bean.to == MSXFundingTransferRule.rwaContractAccount ||
+        MSXTransferAccountTag.fromString(bean.from) == null ||
         MSXTransferAccountTag.fromString(bean.to) == null) {
       throw StateError('Unsupported transfer account');
     }
-    // 划转完成时只通知原登录会话；请求期间退出或切账号不能刷新另一账号。
     final userManager = MSXUserInfoManager();
     final session = userManager.isLogin() ? userManager.getUserInfo()?.token : null;
-    final involvesRwa = bean.from == MSXFundingTransferRule.rwaContractAccount ||
-        bean.to == MSXFundingTransferRule.rwaContractAccount;
+    final affectsFutures = bean.from == MSXFundingTransferRule.usdtFuturesAccount ||
+        bean.to == MSXFundingTransferRule.usdtFuturesAccount;
     var params = {
       "bizId": bean.bizId,
       "from": bean.from,
@@ -186,11 +192,11 @@ class MSXTransferRepository {
       "symbol": bean.symbol,
       "amount": bean.amount
     };
-    final result = await MSXRequest().post(
+    final result = await (_request ?? MSXRequest()).post(
       path: _doTransfer,
       data: params,
     );
-    if (involvesRwa && session != null && userManager.isLogin() &&
+    if (affectsFutures && session != null && userManager.isLogin() &&
         userManager.getUserInfo()?.token == session) {
       eventBus.fire(const MSXRwaContractBalanceRefreshEvent());
     }
@@ -217,8 +223,6 @@ class MSXTransferRepository {
         }
         return null;
       case 'FUND':
-      case 'RWA_SPOT':
-      case 'FUTURES_RWA_U':
         return <String?>['usdt'];
     }
     return null;

@@ -466,6 +466,7 @@ class MSXFuturesOrder {
 
   /// 交易对
   String? symbol;
+  int? assetType;
 
   /// 有效类型
   String? timeInForce;
@@ -482,11 +483,11 @@ class MSXFuturesOrder {
 
   String? profitDelegateOrderType;
   String? profitDelegateTimeInForce;
-  double? profitDelegatePrice;
+  String? profitDelegatePrice;
 
   String? stopDelegateOrderType;
   String? stopDelegateTimeInForce;
-  double? stopDelegatePrice;
+  String? stopDelegatePrice;
 
   /// 类型：ORDER(限价和市价委托)，ENTRUST(计划委托)
   String? type;
@@ -589,6 +590,7 @@ class MSXFuturesOrder {
     positionSize = json['positionSize'];
     coin = json['coin'];
     symbol = json['symbol'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
     timeInForce = json['timeInForce'];
     delegateTriggerPriceType = json['delegateTriggerPriceType'];
     triggerPriceType = json['triggerPriceType'];
@@ -596,10 +598,10 @@ class MSXFuturesOrder {
     triggerStopPrice = json['triggerStopPrice'];
     profitDelegateOrderType = json['profitDelegateOrderType'];
     profitDelegateTimeInForce = json['profitDelegateTimeInForce'];
-    profitDelegatePrice = double.tryParse('${json['profitDelegatePrice']}');
+    profitDelegatePrice = json['profitDelegatePrice']?.toString();
     stopDelegateOrderType = json['stopDelegateOrderType'];
     stopDelegateTimeInForce = json['stopDelegateTimeInForce'];
-    stopDelegatePrice = double.tryParse('${json['stopDelegatePrice']}');
+    stopDelegatePrice = json['stopDelegatePrice']?.toString();
     type = json['type'];
     openOrderSize = json['openOrderSize'];
     sourceType = json['sourceType'];
@@ -638,6 +640,7 @@ class MSXFuturesOrder {
     positionSize = json['positionSize'];
     coin = json['coin'];
     symbol = json['symbol'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
     timeInForce = json['timeInForce'];
     delegateTriggerPriceType = json['delegateTriggerPriceType'];
     triggerPriceType = json['triggerPriceType'];
@@ -645,10 +648,10 @@ class MSXFuturesOrder {
     triggerStopPrice = json['triggerStopPrice'];
     profitDelegateOrderType = json['profitDelegateOrderType'];
     profitDelegateTimeInForce = json['profitDelegateTimeInForce'];
-    profitDelegatePrice = double.tryParse('${json['profitDelegatePrice']}');
+    profitDelegatePrice = json['profitDelegatePrice']?.toString();
     stopDelegateOrderType = json['stopDelegateOrderType'];
     stopDelegateTimeInForce = json['stopDelegateTimeInForce'];
-    stopDelegatePrice = double.tryParse('${json['stopDelegatePrice']}');
+    stopDelegatePrice = json['stopDelegatePrice']?.toString();
     type = json['type'];
     openOrderSize = json['openOrderSize'];
     sourceType = json['sourceType'];
@@ -688,6 +691,7 @@ class MSXFuturesOrder {
       'state': state,
       'stopPrice': stopPrice,
       'symbol': symbol,
+      'assetType': assetType,
       'timeInForce': timeInForce,
       'delegateTriggerPriceType': delegateTriggerPriceType,
       'triggerPriceType': triggerPriceType,
@@ -765,6 +769,7 @@ class MSXFuturesProfitOrder {
 
   /// 交易对
   String? symbol;
+  int? assetType;
 
   /// 止盈价格
   String? triggerProfitPrice;
@@ -856,16 +861,17 @@ class MSXFuturesProfitOrder {
     profitId = json['profitId'];
     state = json['state'];
     symbol = json['symbol'];
-    triggerProfitPrice = json['triggerProfitPrice'];
-    triggerStopPrice = json['triggerStopPrice'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
+    triggerProfitPrice = json['triggerProfitPrice']?.toString();
+    triggerStopPrice = json['triggerStopPrice']?.toString();
     isolatedMargin = json['isolatedMargin'];
     positionSize = json['positionSize'];
     positionType = json['positionType'];
     leverage = json['leverage'];
     triggerPriceType = json['triggerPriceType'];
     avgPrice = json['avgPrice'];
-    profitDelegatePrice = json['profitDelegatePrice'];
-    stopDelegatePrice = json['stopDelegatePrice'];
+    profitDelegatePrice = json['profitDelegatePrice']?.toString();
+    stopDelegatePrice = json['stopDelegatePrice']?.toString();
     triggerPriceSide = json['triggerPriceSide'];
     delegatePrice = json['delegatePrice'];
     delegateQty = json['delegateQty'];
@@ -891,6 +897,7 @@ class MSXFuturesProfitOrder {
       'profitId': profitId,
       'state': state,
       'symbol': symbol,
+      'assetType': assetType,
       'triggerProfitPrice': triggerProfitPrice,
       'triggerStopPrice': triggerStopPrice,
       'isolatedMargin': isolatedMargin,
@@ -1032,6 +1039,9 @@ class MSXFuturesPosition {
 
   /// 交易对
   String? symbol;
+  int? assetType;
+  int? stockType;
+  String? instrumentId;
 
   /// 开仓订单保证金占用
   String? openOrderMarginFrozen;
@@ -1081,6 +1091,9 @@ class MSXFuturesPosition {
       this.positionType,
       this.realizedProfit,
       this.symbol,
+      this.assetType,
+      this.stockType,
+      this.instrumentId,
       this.openOrderMarginFrozen,
       this.availableCloseSize,
       this.openOrderSize,
@@ -1109,6 +1122,9 @@ class MSXFuturesPosition {
     positionType = json['positionType'];
     realizedProfit = json['realizedProfit'];
     symbol = json['symbol'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
+    stockType = int.tryParse(json['stockType']?.toString() ?? '');
+    instrumentId = json['instrumentId']?.toString();
     openOrderMarginFrozen = json['openOrderMarginFrozen'];
     availableCloseSize = json['availableCloseSize'];
     openOrderSize = json['openOrderSize'];
@@ -1116,14 +1132,14 @@ class MSXFuturesPosition {
     profitId = json['profitId'];
     triggerPriceType = json['triggerPriceType'];
     triggerProfitPrice = json['triggerProfitPrice'].toString();
-    triggerStopPrice = json['triggerStopPrice'];
+    triggerStopPrice = json['triggerStopPrice']?.toString();
     specId = json['specId'];
     welfareAccount = json['welfareAccount'];
-    isEffective = (positionSize?.toDouble() ?? 0) > 0;
+    isEffective = (Decimal.tryParse(positionSize ?? '') ?? Decimal.zero) > Decimal.zero;
     underlyingType = json['underlyingType'];
-    totalFee = json['totalFee'];
-    closeProfit = json['closeProfit'];
-    totalFundFee = json['totalFundFee'];
+    totalFee = json['totalFee']?.toString();
+    closeProfit = json['closeProfit']?.toString();
+    totalFundFee = json['totalFundFee']?.toString();
   }
 
   Map<String, dynamic> toMap() {
@@ -1140,6 +1156,9 @@ class MSXFuturesPosition {
       'positionType': positionType,
       'realizedProfit': realizedProfit,
       'symbol': symbol,
+      'assetType': assetType,
+      'stockType': stockType,
+      'instrumentId': instrumentId,
       'openOrderMarginFrozen': openOrderMarginFrozen,
       'availableCloseSize': availableCloseSize,
       'openOrderSize': openOrderSize,

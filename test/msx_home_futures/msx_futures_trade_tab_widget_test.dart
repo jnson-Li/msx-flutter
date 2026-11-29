@@ -6,10 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:get/get.dart' show Get, Inst;
 import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
+import 'package:msx/generated/jc_assets.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/main.dart' show Global, kGlobalRef;
+import 'package:msx/msx_biz/msx_futures/msx_index.dart';
+import 'package:msx/msx_biz/msx_login/msx_login_routers.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -53,6 +58,100 @@ void main() {
     expect(countActiveFuturesPositions(const []), 0);
   });
 
+  testWidgets('RWA 持仓记录不依赖交易币对或开户缓存，首次点击即进入仓位历史',
+      (tester) async {
+    const market = MSXKlineMarketType.rwaFutures;
+    final session = MSXUserInfoCase();
+    final previousUser = session.getUserInfoCase;
+    session.setUserInfoCase =
+        MSXUserInfoModel(userId: 1, token: 'fixture-session');
+    addTearDown(() => session.setUserInfoCase = previousUser);
+    final previousNavigatorKey = Global.navigatorKey;
+    final previousLoginFlag = MSXLoginRouters.hasInLoginPage;
+    final navigatorKey = GlobalKey<NavigatorState>();
+    Global.navigatorKey = navigatorKey;
+    MSXLoginRouters.hasInLoginPage = false;
+    addTearDown(() {
+      Global.navigatorKey = previousNavigatorKey;
+      MSXLoginRouters.hasInLoginPage = previousLoginFlag;
+    });
+    final tabs = TabController(length: 3, vsync: tester);
+    addTearDown(tabs.dispose);
+    final http = MSXRequest();
+    final previousHost = http.host;
+    http.host = 'fixture.invalid';
+    final paths = <String>[];
+    final interceptor = InterceptorsWrapper(onRequest: (request, handler) {
+      paths.add(request.uri.path);
+      handler.resolve(Response(
+        requestOptions: request,
+        statusCode: 200,
+        data: '{"rc":0,"result":{"items":[]}}',
+      ));
+    });
+    http.dioForTesting.interceptors.insert(0, interceptor);
+    addTearDown(() {
+      http.dioForTesting.interceptors.remove(interceptor);
+      http.host = previousHost;
+    });
+    final router = GoRouter(navigatorKey: navigatorKey, routes: [
+      GoRoute(path: '/', builder: (_, __) => Scaffold(
+        body: MSXJCFuturesTradeTabWidget(coinType: market, tabController: tabs),
+      )),
+      GoRoute(
+        path: MSXJCFuturesRouters.futuresHistoryRecordPage,
+        builder: (_, state) => Scaffold(
+          body: Text('${state.queryParams['coinType']}:${state.queryParams['index']}'),
+        ),
+      ),
+      GoRoute(
+        path: MSXLoginRouters.loginPage,
+        builder: (_, __) => const Scaffold(body: Text('Login route')),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      child: MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: MSXJCThemeData.light,
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final records = find.byWidgetPredicate((widget) {
+      if (widget is! SvgPicture) return false;
+      final loader = widget.bytesLoader;
+      return loader is SvgAssetLoader &&
+          loader.assetName == MsximageAsset.assetSvgMsxSpotOrder;
+    });
+    await tester.tap(records);
+    await tester.pumpAndSettle();
+    expect(find.text('${market.value}:2'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    tabs.index = 1;
+    await tester.pumpAndSettle();
+    await tester.tap(records);
+    await tester.pumpAndSettle();
+    expect(find.text('${market.value}:0'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    session.setUserInfoCase = null;
+    await tester.tap(records);
+    await tester.pumpAndSettle();
+    expect(find.text('Login route'), findsOneWidget);
+    expect(find.text('${market.value}:0'), findsNothing);
+    expect(paths, isNot(contains('/ex/future-u/user/account/info')));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   Future<void> verifyCouponFlow(
     WidgetTester tester,
     MSXKlineMarketType market,
@@ -60,9 +159,7 @@ void main() {
   ) async {
     final isRwa = market == MSXKlineMarketType.rwaFutures;
     MSXLoading.config(false);
-    final balancePath = isRwa
-        ? '/ex/future-u/user/rwa/balance/detail'
-        : '/ex/future-u/user/balance/detail';
+    const balancePath = '/ex/future-u/user/balance/detail';
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 844);
     addTearDown(tester.view.reset);
@@ -161,7 +258,7 @@ void main() {
         expect(options.method, 'POST');
         redeemed.add(options.uri.pathSegments.last);
         reply(true);
-      } else if (options.uri.path == '/ex/future-u/user/rwa/account/info' && isRwa) {
+      } else if (options.uri.path == '/ex/future-u/user/account/info' && isRwa) {
         rwaAccountRequests++;
         handler.resolve(Response(
           requestOptions: options,

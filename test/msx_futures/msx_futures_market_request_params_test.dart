@@ -56,7 +56,7 @@ void main() {
         expect(
             sent.last.uri.queryParameters,
             market == MSXKlineMarketType.rwaFutures
-                ? {'assetType': 'rwa'}
+                ? {'assetType': '1'}
                 : {});
       }
     });
@@ -88,7 +88,7 @@ void main() {
     );
     expect(
       futuresFollowUpOrderPath(MSXKlineMarketType.rwaFutures),
-      '/ex/future-u/trade/rwa/order/follow-up',
+      '/ex/future-u/trade/order/follow-up',
     );
   });
 }

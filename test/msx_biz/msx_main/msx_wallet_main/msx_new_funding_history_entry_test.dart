@@ -536,6 +536,9 @@ void main() {
     final transferInFinder = find.text('+30.00000000 USDT');
     expect(transferOutFinder, findsOneWidget);
     expect(transferInFinder, findsOneWidget);
+    expect(find.text('资金账户 > 合约账户'), findsOneWidget);
+    expect(find.text('现货账户 > 资金账户'), findsOneWidget);
+    expect(find.textContaining('RWA合约'), findsNothing);
     expect(
       tester.widget<Text>(transferOutFinder).style?.color,
       const Color(0xFFEF4444),

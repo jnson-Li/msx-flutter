@@ -183,7 +183,7 @@ class _Harness {
       account: () => account,
       request: (method, path, domain, params) async {
         requests++;
-        expect(path, '/ex/future-u/user/rwa/account/info');
+        expect(path, '/ex/future-u/user/account/info');
         return response;
       },
     );

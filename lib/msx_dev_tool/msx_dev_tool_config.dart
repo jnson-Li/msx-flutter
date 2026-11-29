@@ -7,6 +7,8 @@ class MSXDevToolConfig {
 
   static final ValueNotifier<bool> _devOpen = ValueNotifier(true);
   static final ValueNotifier<bool> _showWebViewArea = ValueNotifier(false);
+  static final ValueNotifier<bool> _inspectUncompressedJson =
+      ValueNotifier(false);
 
   static bool get devOpen => _devOpen.value;
 
@@ -26,6 +28,16 @@ class MSXDevToolConfig {
 
   static void setShowWebViewArea(bool value) {
     _showWebViewArea.value = value && isEnabled;
+  }
+
+  static ValueListenable<bool> get inspectUncompressedJsonListenable =>
+      _inspectUncompressedJson;
+
+  static bool get inspectUncompressedJson =>
+      isEnabled && _inspectUncompressedJson.value;
+
+  static void setInspectUncompressedJson(bool value) {
+    _inspectUncompressedJson.value = value && isEnabled;
   }
 
   static String _proxyIp = '';
@@ -59,7 +71,10 @@ class MSXDevToolConfig {
 
   // 关闭仅影响当前进程，并通知根部工具层立即移除悬浮入口与已打开的面板。
   static void setDevOpenForCurrentRun(bool value) {
-    if (!value) setShowWebViewArea(false);
+    if (!value) {
+      setShowWebViewArea(false);
+      setInspectUncompressedJson(false);
+    }
     _devOpen.value = value;
   }
 

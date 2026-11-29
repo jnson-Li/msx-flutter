@@ -88,9 +88,7 @@ void main() {
         expect(calls, hasLength(3));
         expect(
             calls.last,
-            endsWith(market == rwa
-                ? '/user/rwa/account/open'
-                : '/user/account/open'));
+            endsWith('/user/account/open'));
       });
     }
   }

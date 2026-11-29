@@ -1,3 +1,6 @@
+import 'package:msx/msx_apis/msx_futures/msx_futures_account_repository.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_follow_up_submission_guard.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_scope.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:msx/msx_biz/msx_futures/msx_extension/msx_futures_extension.dart';
@@ -29,6 +32,7 @@ class MSXJCFuturesCurrentCell extends ConsumerStatefulWidget {
     required this.entrustTabType,
     required this.reloadDataBlcok,
     this.symbolChangeOnTap,
+    this.repositoryFor,
     // this.modifyOrderOnTap,
     // this.cancelOrderOnTap,
   });
@@ -43,6 +47,7 @@ class MSXJCFuturesCurrentCell extends ConsumerStatefulWidget {
 
   // 点击交易对重新选择
   final GestureTapCallback? symbolChangeOnTap;
+  final MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor;
 
   // 修改订单
   // final GestureTapCallback? modifyOrderOnTap;
@@ -77,7 +82,12 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   //
-  late MSXFuturesSymbolModel? _symbolModel;
+  MSXFuturesSymbolModel? get _symbolModel {
+    final symbol = _orderModel.symbol.toLowerCase();
+    final configured = ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
+    return configured.firstWhereOrNull((item) => item.symbol.toLowerCase() == symbol) ??
+        MSXFuturesMarketDataRepository.instance.symbol(_coinType, _orderModel.symbol);
+  }
 
   //
   int get _maxF {
@@ -109,25 +119,18 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
   }
 
   // 接口
-  MSXFuturesRepository get _apiServer {
-    return MSXFuturesRepository(type: _coinType);
-  }
+  final _orderAction = MSXFuturesFollowUpSubmissionGuard();
+
+  MSXFuturesRepository _repositoryFor(MSXKlineMarketType market) =>
+      widget.repositoryFor?.call(market) ?? MSXFuturesRepository(type: market);
+
+  MSXKlineMarketType? _marketFor(MSXFuturesOrderModel order) =>
+      futuresOrderMarket(order, _coinType,
+        (market, symbol) => MSXFuturesDataCenter.findSymbolModel(
+            coinType: market, symbol: symbol) != null);
+
   // 是否追单请求中
   late bool _isFollowUpOrderLoading = false;
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    _initData();
-  }
-
-  void _initData() {
-    final symbolModel = MSXFuturesMarketDataRepository.instance.symbol(_coinType, widget.orderModel.symbol);
-    setState(() {
-      _symbolModel = symbolModel;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -648,49 +651,52 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
     );
   }
 
-  // 请求撤销委托
-  void _fetchCancelEntrust() {
-    switch (_entrustTabType) {
-      case MSXFuturesEntrustTabType.limit:
-      case MSXFuturesEntrustTabType.plan:
-        MSXLoading.show();
-        _apiServer
-            .cancelEntrust(id: "${_orderModel.id}", type: _orderModel.type)
-            .then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          widget.reloadDataBlcok?.call();
-        });
-        break;
-      case MSXFuturesEntrustTabType.stopPL:
-        // 止盈止损
-        MSXLoading.show();
-        _apiServer.cancelStopPL(profitId: _orderModel.profitId).then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          // 止盈止损撤销后没有收到ws消息，手动刷新
-          ref.invalidate(refreshPositionDataProvoider);
-          ref
-              .read(refreshPositionDataProvoider.notifier)
-              .update((state) => true);
-          widget.reloadDataBlcok?.call();
-        });
-        break;
-      case MSXFuturesEntrustTabType.tracking:
-        // 跟踪委托
-        MSXLoading.show();
-        _apiServer.cancelTrack(trackId: _orderModel.trackId).then((value) {
-          MSXLoading.dismiss();
-          XCMToast.success(context.l10n().spot_order_canceled);
-          ref.invalidate(refreshPositionDataProvoider);
-          ref
-              .read(refreshPositionDataProvoider.notifier)
-              .update((state) => true);
-          widget.reloadDataBlcok?.call();
-        });
-        break;
-      default:
+  Future<void> _fetchCancelEntrust() => _orderAction.runAction(() async {
+    final account = MSXFuturesAccountRepository.currentAccount();
+    final order = _orderModel;
+    final market = _marketFor(order);
+    final kind = _entrustTabType;
+    if (account == null || market == null) return;
+    final id = futuresOrderId(order, kind);
+    if (id.trim().isEmpty || id == '0') {
+      XCMToast.warning(context.l10n().futures_order_write_target_changed);
+      return;
     }
+
+    final api = _repositoryFor(market);
+    MSXLoading.show();
+    try {
+      switch (kind) {
+        case MSXFuturesEntrustTabType.limit:
+          await api.cancelEntrust(id: id, type: 'ORDER');
+          break;
+        case MSXFuturesEntrustTabType.plan:
+          await api.cancelEntrust(id: id, type: 'ENTRUST');
+          break;
+        case MSXFuturesEntrustTabType.stopPL:
+          await api.cancelStopPL(profitId: id);
+          break;
+        case MSXFuturesEntrustTabType.tracking:
+          await api.cancelTrack(trackId: id);
+          break;
+        default:
+          return;
+      }
+    } catch (error) {
+      logger.w('合约当前委托单笔撤销失败：${kind.name} ${error.runtimeType}');
+      return;
+    } finally {
+      MSXLoading.dismiss();
+    }
+    if (!mounted || account != MSXFuturesAccountRepository.currentAccount()) return;
+    XCMToast.success(context.l10n().spot_order_canceled);
+    _refreshOrdersAfterWrite();
+  });
+
+  void _refreshOrdersAfterWrite() {
+    ref.invalidate(refreshPositionDataProvoider);
+    ref.read(refreshPositionDataProvoider.notifier).update((state) => true);
+    widget.reloadDataBlcok?.call();
   }
 
   // 追单按钮的点击事件
@@ -727,7 +733,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
     // }
     MSXLoading.show();
     _isFollowUpOrderLoading = true;
-    _apiServer.followUpOrder(
+    _repositoryFor(_coinType).followUpOrder(
       orderId: model.id,
       origQty: model.origQty.decimal,
       // price: price,

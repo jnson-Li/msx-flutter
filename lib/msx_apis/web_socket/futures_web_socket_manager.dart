@@ -47,7 +47,9 @@ enum FuturesEvent {
   /// 资金费率 (symbol)
   fundRate('fund_rate'),
 
-  rwaMarketState('rwa_market_state');
+  rwaStatus('rwa_status'),
+
+  feeDeductionLineStatus('fee_deduction_line_status');
 
   const FuturesEvent(this.value);
 
@@ -139,8 +141,7 @@ class FuturesTopic implements Topic {
 }
 
 class FuturesListener implements ListenerV2 {
-  /// RWA 私有订阅凭据失效，仅通知所属私有连接的监听者。
-  void didInvalidateFuturesUserListenKey(FuturesWsManager manager) {}
+  void didReceiveFeeDeductionLineStatus(String productLine) {}
 
   /// 休市状态变化由页面补拉交易时段快照，复用既有校验和计时规则。
   void didReceiveFuturesRwaMarketStateData(
@@ -230,23 +231,14 @@ class FuturesWsManager extends WebSocketManagerV2
   static final FuturesWsManager simUserManager =
       FuturesWsManager(type: MSXKlineMarketType.simUType, isUser: true);
 
-  /// 应用生命周期单例，RWA 私有数据与普通合约监听者、频道缓存完全分离。
-  static final FuturesWsManager rwaUserManager =
-      FuturesWsManager(type: MSXKlineMarketType.rwaFutures, isUser: true);
-
   // 本地连接关联号仅用于本进程诊断，不冒充服务端 connectionId。
   late final String _privateDiagnosticId =
       MSXFuturesRefreshDiagnostics.nextTraceId('private-ws');
   int _privateConnectionEpoch = 0;
   bool _privateConnected = false;
 
-  bool get isRwaUser => isUser && type == MSXKlineMarketType.rwaFutures;
-  final Map<String, int> _rwaUserKeys = {};
-  String? _rwaSession;
-  static const _rwaUserEvents = [
-    'order', 'trade', 'balance', 'position', 'notify', 'entrust',
-    'profit', 'track_entrust', 'user_profile',
-  ];
+  bool get _isUnifiedPrivate => isUser && type == MSXKlineMarketType.uType;
+  String? _userSession;
 
   // 状态诊断按实例合并，异常和业务通知继续逐次记录，释放时输出剩余计数。
   late final _diagnosticLog = MSXWsDiagnosticLog(write: (data) {
@@ -298,8 +290,7 @@ class FuturesWsManager extends WebSocketManagerV2
         }
         
         final path = isUser ? '/user' : '/market';
-        final fullUrl = '$rootHost$path${isRwaUser ? '?type=USER' : ''}';
-        return fullUrl;
+        return '$rootHost$path';
       },
       this,
       reconnectConfig: const ReconnectConfig(
@@ -309,7 +300,8 @@ class FuturesWsManager extends WebSocketManagerV2
       ),
       pingInterval: const Duration(seconds: 10),
       connectionTimeout: const Duration(seconds: 8),
-      enableMessageQueue: true,
+      // 统一私有频道由引用缓存重放，断线时无需另存一份订阅报文。
+      enableMessageQueue: !_isUnifiedPrivate,
       maxQueueSize: 100,
     );
     
@@ -354,38 +346,19 @@ class FuturesWsManager extends WebSocketManagerV2
   }
 
   ///订阅用户频道
-  void bindRwaUserSession(String session) {
-    if (!isRwaUser || _rwaSession == session) return;
-    // 切会话时重建独立连接，旧连接的无后缀消息也不能进入新会话。
-    _rwaSession = session;
-    _rwaUserKeys.clear();
+  void bindUserSession(String session) {
+    if (!isUser || _userSession == session) return;
+    final hadSession = _userSession != null;
+    _userSession = session;
+    if (!hadSession) return;
+    // 旧连接上的无账户字段推送不能分发给新账号，切会话时先丢弃待发送内容。
     channelList.clear();
     wsService.clearMessageQueue();
     wsService.reconnect();
   }
 
-  /// 订阅用户频道；RWA 使用服务端 key 后缀，普通合约保留既有协议。
+  /// 普通 U 本位和 RWA 共用账户频道，首个监听者订阅，末个监听者退订。
   void addUserChannel(String listenKey, {String? id}) {
-    if (MSXFuturesRefreshDiagnostics.enabled) {
-      final key = isRwaUser ? 'rwa_user_$listenKey' : 'sub_user';
-      final references = channelList[key]?.first ?? 0;
-      MSXFuturesRefreshDiagnostics.log('private.subscription.intent', {
-        'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
-        'market': type.name, 'rwaPrivate': isRwaUser,
-        // 诊断使用回调状态，不额外访问构造期间可能尚未赋值的 wsService。
-        'connected': _privateConnected, 'balanceIncluded': true,
-        'referencesBefore': references,
-        'action': references == 0 ? 'enqueue-send' : 'reference-only',
-      });
-    }
-    if (isRwaUser) {
-      _rwaUserKeys.update(listenKey, (count) => count + 1, ifAbsent: () => 1);
-      addChannelParam({
-        'method': 'subscribe',
-        'params': _rwaUserEvents.map((event) => '$event@$listenKey').toList(),
-      }, 'rwa_user_$listenKey');
-      return;
-    }
     Map<String, dynamic> methodData = {
       'method': 'SUBSCRIBE',
       'params': [
@@ -409,20 +382,8 @@ class FuturesWsManager extends WebSocketManagerV2
 
   /// 取消订阅用户频道
   void removeUserChannel(String listenKey, {String? id}) {
-    if (isRwaUser) {
-      final count = _rwaUserKeys[listenKey];
-      if (count == null) return;
-      if (count <= 1) {
-        _rwaUserKeys.remove(listenKey);
-      } else {
-        _rwaUserKeys[listenKey] = count - 1;
-      }
-      removeChannelParam({
-        'method': 'unsubscribe',
-        'params': _rwaUserEvents.map((event) => '$event@$listenKey').toList(),
-      }, 'rwa_user_$listenKey');
-      // 独立连接断开期间清除旧会话队列，重连只恢复 channelList 中仍有效的频道。
-      if (!wsService.isConnected()) wsService.clearMessageQueue();
+    if ((_userSession != null && _userSession != listenKey) ||
+        !channelList.containsKey('sub_user')) {
       return;
     }
     Map<String, dynamic> methodData = {
@@ -444,50 +405,53 @@ class FuturesWsManager extends WebSocketManagerV2
       methodData['id'] = id;
     }
     removeChannelParam(methodData, 'sub_user');
+    if (!channelList.containsKey('sub_user') && !wsService.isConnected()) {
+      wsService.clearMessageQueue();
+    }
   }
 
   @override
   void parseData(Map<String, dynamic> json) {
+    final feeStatus = FuturesEvent.feeDeductionLineStatus.value;
+    if (json['topic'] == feeStatus || json['event'] == feeStatus) {
+      final payload = json['data'];
+      final productLine = payload is Map ? payload['productLine'] : null;
+      if (!isUser && productLine is String && channelList.containsKey(feeStatus)) {
+        for (final listener in listeners.toList().whereType<FuturesListener>()) {
+          listener.didReceiveFeeDeductionLineStatus(productLine);
+        }
+      }
+      return;
+    }
+    if (!isUser && json['topic'] == FuturesEvent.rwaStatus.value) {
+      final payload = json['data'];
+      if (payload is Map<String, dynamic>) {
+        for (final listener in listeners.toList().whereType<FuturesListener>()) {
+          listener.didReceiveFuturesRwaMarketStateData(
+              this, payload, payload['s']?.toString());
+        }
+      }
+      return;
+    }
     if (isUser && MSXFuturesRefreshDiagnostics.enabled) {
-      // 在 RWA key/结构校验之前观察，区分未收到与收到后被过滤。
       MSXFuturesRefreshDiagnostics.log('private.websocket.ingress', {
         'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
-        'market': type.name, 'rwaPrivate': isRwaUser,
+        'market': type.name, 'connected': _privateConnected,
         ...MSXFuturesBalanceDiagnostics.privateEnvelopeMetadata(
-            json, rwa: isRwaUser, activeKeys: _rwaUserKeys.keys),
+            json, rwa: false, activeKeys: const <String>[]),
       });
     }
-    if (isRwaUser) {
-      if (json['code'] == 2 && _rwaUserKeys.isNotEmpty) {
-        for (final listener in listeners.toList().whereType<FuturesListener>()) {
-          listener.didInvalidateFuturesUserListenKey(this);
-        }
-        return;
-      }
-      final rawEvent = json['event'];
-      if (rawEvent is! String || _rwaUserKeys.isEmpty) return;
-      final separator = rawEvent.indexOf('@');
-      final event = separator < 0 ? rawEvent : rawEvent.substring(0, separator);
-      if (separator >= 0 && !_rwaUserKeys.containsKey(rawEvent.substring(separator + 1))) return;
-      if (event == 'news') {
-        if (json['data'].toString().contains('invalid_listen_key')) {
-          for (final listener in listeners.toList().whereType<FuturesListener>()) {
-            listener.didInvalidateFuturesUserListenKey(this);
-          }
-        }
-        return;
-      }
-      if (!_rwaUserEvents.contains(event) || json['data'] is! Map) return;
-      // 只分发当前 RWA key 的事件；协议后缀含凭据，去除后才能进入跟踪和业务解析。
+    final event = json['event'];
+    // 私有连接无活跃账号订阅时，忽略仍在传输的用户事件。
+    if (isUser && event != null && !channelList.containsKey('sub_user')) return;
+    if (_isUnifiedPrivate && event == 'balance' && json['data'] is Map) {
       final data = Map<String, dynamic>.from(json['data'] as Map);
-      if (event == 'position') data.putIfAbsent('underlyingType', () => 'U_BASED');
-      if (event == 'balance') {
-        final underlying = data['underlyingType'];
-        if (underlying is String) {
-          data['underlyingType'] = underlying == 'U_BASED' ? 2 : int.tryParse(underlying);
-        }
+      final underlying = data['underlyingType'];
+      if (underlying is String) {
+        data['underlyingType'] = underlying == 'U_BASED' ? 2
+            : underlying == 'COIN_BASED' ? 1 : int.tryParse(underlying);
+        json = {...json, 'data': data};
       }
-      json = {...json, 'event': event, 'data': data};
     }
     if (json.containsKey('event')) {
       final useTopic = FuturesUserEvent.fromString(json['event']);
@@ -501,7 +465,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 'wsTrace': balanceTrace,
                 'connection': _privateDiagnosticId, 'epoch': _privateConnectionEpoch,
                 'market': type.name,
-                'rwaPrivate': isRwaUser,
+                'unifiedPrivate': _isUnifiedPrivate,
                 'dataType': json['data'].runtimeType.toString(),
                 'listenerCount': listeners.whereType<FuturesListener>().length,
                 ...MSXFuturesRefreshDiagnostics.positionEnvelopeMetadata(json),
@@ -510,7 +474,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: isRwaUser
+                extraData: _isUnifiedPrivate && json['data'] is Map
                     ? {'fieldCount': (json['data'] as Map).length}
                     : json['data']);
             _parseUserBalanceData(json['data'], traceId: balanceTrace);
@@ -540,7 +504,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: isRwaUser
+                extraData: _isUnifiedPrivate && json['data'] is Map
                     ? {'fieldCount': (json['data'] as Map).length}
                     : json['data']);
             _parseUserPositionData(json['data'], traceId: positionTraceId);
@@ -553,7 +517,7 @@ class FuturesWsManager extends WebSocketManagerV2
                 topic: useTopic.value,
                 socketType: type.toFuturesTypeString(),
                 rootHost: rootHost,
-                extraData: isRwaUser
+                extraData: _isUnifiedPrivate && json['data'] is Map
                     ? {'fieldCount': (json['data'] as Map).length}
                     : json['data']);
             _parseUserOrderData(json['data']);
@@ -578,14 +542,6 @@ class FuturesWsManager extends WebSocketManagerV2
         final topic = FuturesTopic.fromString(json['event']);
         if (topic != null) {
           switch (topic.event) {
-            case FuturesEvent.rwaMarketState:
-              if (json['data'] is Map) {
-                final data = Map<String, dynamic>.from(json['data'] as Map);
-                for (final listener in listeners.toList().whereType<FuturesListener>()) {
-                  listener.didReceiveFuturesRwaMarketStateData(this, data, topic.args?.firstOrNull);
-                }
-              }
-              break;
             case FuturesEvent.trade:
               _parseTradeData(json['data'], topic.args?.first);
               break;
@@ -886,13 +842,19 @@ class FuturesWsManager extends WebSocketManagerV2
       },
     );
     
+    if (_isUnifiedPrivate && isConnected) {
+      for (final channel in channelList.values) {
+        service.sendMessage(channel[1].toString());
+      }
+    }
+
     // 先通知所有监听者连接状态变化，让它们有机会重新添加监听器
-    for (var listener in listeners) {
+    for (final listener in listeners.toList()) {
       listener.connectionDidChanged(this, isConnected);
     }
     
     // 然后重新订阅所有频道，确保监听器已经添加
-    if (isConnected) {
+    if (isConnected && !_isUnifiedPrivate) {
       // 延迟一小段时间，确保监听器已经添加
       Future.delayed(const Duration(milliseconds: 100), () {
         if (service.isConnected()) {
@@ -923,12 +885,6 @@ class FuturesWsManager extends WebSocketManagerV2
 
   @override
   void fstreamHostChanged(String? host) {
-    if (isRwaUser) {
-      // 环境或线路切换可能使 key 失效，移除旧订阅再按当前 HTTP 环境重新取 key。
-      for (final listener in listeners.toList().whereType<FuturesListener>()) {
-        listener.didInvalidateFuturesUserListenKey(this);
-      }
-    }
     _recordDiagnostic(
       extraData: {
         'manager': 'FuturesWsManager',
@@ -948,7 +904,7 @@ class FuturesWsManager extends WebSocketManagerV2
     wsService.dispose();
     listeners.clear();
     channelList.clear();
-    _rwaUserKeys.clear();
-    _rwaSession = null;
+    _userSession = null;
+    removeLifecycleListener();
   }
 }

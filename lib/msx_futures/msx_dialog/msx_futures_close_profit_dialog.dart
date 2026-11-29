@@ -8,7 +8,8 @@ import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 void showFuturesCloseProfitDialog(
     {required BuildContext context,
     required MSXKlineMarketType coinType,
-    required MSXJCPositionHistoryModel historyModel}) {
+    required MSXJCPositionHistoryModel historyModel,
+    MSXFuturesSymbolModel? symbolModel}) {
   showModalBottomSheet(
       isScrollControlled: true,
       isDismissible: true,
@@ -18,17 +19,19 @@ void showFuturesCloseProfitDialog(
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
       builder: (context) {
-        return MSXFuturesCloseProfitDialog(coinType: coinType, historyModel: historyModel);
+        return MSXFuturesCloseProfitDialog(
+            coinType: coinType, historyModel: historyModel, symbolModel: symbolModel);
       });
 }
 
 class MSXFuturesCloseProfitDialog extends ConsumerStatefulWidget {
   const MSXFuturesCloseProfitDialog(
       {super.key, required this.coinType, required this.historyModel,
-      this.marketDataRepository});
+      this.marketDataRepository, this.symbolModel});
 
   final MSXJCPositionHistoryModel historyModel;
   final MSXFuturesMarketDataRepository? marketDataRepository;
+  final MSXFuturesSymbolModel? symbolModel;
 
   final MSXKlineMarketType coinType;
 
@@ -44,6 +47,7 @@ class MSXFuturesCloseProfitDialogState extends ConsumerState<MSXFuturesCloseProf
   }
 
   MSXFuturesSymbolModel? get _symbolModel {
+    if (widget.symbolModel != null) return widget.symbolModel;
     final repository = widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance;
     final symbolModel = repository.symbol(widget.coinType, _historyModel.symbol);
     return symbolModel;

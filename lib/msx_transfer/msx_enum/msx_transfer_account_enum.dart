@@ -28,11 +28,11 @@ enum MSXTransferAccountTag {
   String name(BuildContext context) {
     switch (this) {
       case MSXTransferAccountTag.Spot:
-        return context.l10n().wallet_crypto_spot_account;
+        return context.l10n().spot_account;
       case MSXTransferAccountTag.Margin:
         return context.l10n().wallet_lever_account_f;
       case MSXTransferAccountTag.USDTFutures:
-        return context.l10n().wallet_crypto_contract_account;
+        return context.l10n().partner_console_futures_account;
       case MSXTransferAccountTag.CoinFutures:
         return context.l10n().wallet_b_contract_account_f;
       case MSXTransferAccountTag.CeDefi:

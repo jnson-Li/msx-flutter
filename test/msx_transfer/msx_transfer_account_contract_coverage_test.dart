@@ -14,6 +14,10 @@ void main() {
       ['SPOT', 'JU_PAY'],
       ['UNKNOWN', 'FUND'],
       ['FUND', 'UNKNOWN'],
+      ['RWA_SPOT', 'FUND'],
+      ['FUND', 'RWA_SPOT'],
+      ['FUTURES_RWA_U', 'FUND'],
+      ['FUND', 'FUTURES_RWA_U'],
     ]) {
       await expectLater(
         repository.doTransfer(MSXTransferReq(
@@ -78,9 +82,9 @@ void main() {
     await tester.pumpAndSettle();
     final l10n = Lt.of(context);
     final expected = [
-      l10n.wallet_crypto_spot_account,
+      l10n.spot_account,
       l10n.wallet_lever_account_f,
-      l10n.wallet_crypto_contract_account,
+      l10n.partner_console_futures_account,
       l10n.wallet_b_contract_account_f,
       l10n.wallet_b_chain_account_f,
       l10n.wallet_b_stock_account_f,

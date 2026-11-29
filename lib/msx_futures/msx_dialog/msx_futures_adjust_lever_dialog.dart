@@ -35,6 +35,7 @@ class MSXFuturesAdjustLeverDialog extends ConsumerStatefulWidget {
     required this.longShortType,
     required this.symbolM,
     this.positionM,
+    this.snapshotMarket,
     this.isSimpleMode = false,
     this.isShowMarginType = false,
   });
@@ -42,6 +43,7 @@ class MSXFuturesAdjustLeverDialog extends ConsumerStatefulWidget {
   final MSXLongShortDirection longShortType;
   final MSXFuturesSymbolModel symbolM; // 交易对的配置
   final MSXFuturesPositionModel? positionM; // 对应仓位
+  final MSXKlineMarketType? snapshotMarket;
   final bool isSimpleMode; //是否为杠杆简约模式
   final bool isShowMarginType; // 是否显示保证金模式
 
@@ -120,10 +122,13 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
     _leverController.text = "$_newLever";
   }
 
-  // 仓位类型（全仓/逐仓）沿用原有规则；此限制不阻止调整杠杆倍数。
-  bool _isHaveAnyPositionOrEntrust() {
-    return MSXFuturesDataCenter.isHaveAnyPositionOrEntrust(
+  // 切换全仓或逐仓时检查当前合约与方向的持仓和委托。
+  bool _hasBlockingActivity() {
+    return MSXFuturesDataCenter.hasMarginTypeBlockingActivity(
       coinType: widget.coinType,
+      symbol: widget.symbolM.symbol,
+      positionSide: widget.longShortType.value,
+      snapshotMarket: widget.snapshotMarket,
     );
   }
 
@@ -190,6 +195,10 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
   void _fetchUpdate() async {
     if (_oldIsCross != _isSelectedCross &&
         !widget.symbolM.supportsPositionType(_isSelectedCross ? 'CROSSED' : 'ISOLATED')) {
+      return;
+    }
+    if (_oldIsCross != _isSelectedCross && _hasBlockingActivity()) {
+      XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
       return;
     }
     EasyLoading.show();
@@ -430,7 +439,7 @@ class MSX_FuturesAdjustLeverDialogState extends ConsumerState<MSXFuturesAdjustLe
                     : context.l10n().futures_margin_type_config_unavailable);
                 return;
               }
-              if (_isHaveAnyPositionOrEntrust()) {
+              if (isCross != _oldIsCross && _hasBlockingActivity()) {
                 XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
                 return;
               }

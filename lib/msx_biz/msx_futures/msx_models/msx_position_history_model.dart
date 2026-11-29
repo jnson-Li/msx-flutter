@@ -39,6 +39,7 @@ class MSXJCPositionHistoryModel {
 
   /// 交易对
   String? symbol;
+  int? assetType;
 
   // 破产价格
   String? bankPrice;
@@ -90,6 +91,7 @@ class MSXJCPositionHistoryModel {
     positionType = json['positionType'];
     startLeverage = json['startLeverage'];
     symbol = json['symbol'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
   }
 
   MSXJCPositionHistoryModel({
@@ -115,6 +117,7 @@ class MSXJCPositionHistoryModel {
     required this.positionType,
     required this.startLeverage,
     required this.symbol,
+    this.assetType,
   });
 }
 

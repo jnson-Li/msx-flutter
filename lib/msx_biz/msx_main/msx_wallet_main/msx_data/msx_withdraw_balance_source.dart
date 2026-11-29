@@ -102,7 +102,7 @@ class MSXWithdrawBalanceSource {
   static String depositAccountName(String? currency, Lt l10n) =>
       depositAccountIsFund(currency)
           ? l10n.wallet_new_funding_account
-          : l10n.wallet_rwa_spot_tab;
+          : l10n.spot_account;
 
   /// 提现主页标题里的币种：有展示名用展示名（如 AAPL.M），否则用大写符号。
   static String withdrawTitleCoin(String coin, MSXCurrencyConfig? config) {

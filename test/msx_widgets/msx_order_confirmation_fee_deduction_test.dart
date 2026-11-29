@@ -10,6 +10,9 @@ import 'package:msx/msx_futures/msx_core/msx_futures_provider_stopPL_state.dart'
 import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_dialogs/msx_futures_order_confirm_dialog.dart';
+import 'package:msx/msx_home_futures/msx_widgets/msx_title_value_row_widget.dart';
+import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_confirmation_dialog.dart';
 import 'package:msx/msx_spot_trade/msx_ui/msx_dialog/msx_order_type_select_dialog.dart';
 import 'package:msx/msx_widgets/msx_trade_fee_deduction.dart';
@@ -107,6 +110,10 @@ void main() {
   ]) {
     for (final isBuy in [true, false]) {
       testWidgets('$market isBuy=$isBuy 确认单无抵扣开关且保留确认操作', (tester) async {
+        final userCase = MSXUserInfoCase();
+        final previousUser = userCase.getUserInfoCase;
+        userCase.setUserInfoCase = MSXUserInfoModel(token: 'fixture-session');
+        addTearDown(() => userCase.setUserInfoCase = previousUser);
         final container = ProviderContainer(overrides: [
           stopPLProvider(
                   coinType: market,
@@ -129,9 +136,10 @@ void main() {
                   )),
         ]);
         addTearDown(container.dispose);
+        final tracesMsft = market == MSXKlineMarketType.rwaFutures && isBuy;
         final symbol = MSXFuturesSymbolModel.fromMap({
-          'symbol': 'sol_usdt',
-          'baseCoin': 'sol',
+          'symbol': tracesMsft ? 'msft_usdt' : 'sol_usdt',
+          'baseCoin': tracesMsft ? 'msft' : 'sol',
           'quoteCoin': 'usdt',
           'underlyingType': 'U_BASED',
           'contractSize': '0.001',
@@ -140,7 +148,18 @@ void main() {
         });
         container.read(futuresStateProvider(type: market).notifier)
           ..updateAllSymbolList([symbol])
-          ..updateSymbol(symbol);
+          ..updateSymbol(symbol)
+          ..updateOrderSide(MSXPositionDirection.OPEN)
+          ..updateOrderType(MSXFuturesOrderType.LIMIT)
+          ..updateUnitType(MSXUnitType.cont)
+          ..updatePriceInputValue('100')
+          ..updateMarkPrice(MSXFuturesPriceModel.fromMap({
+            's': symbol.symbol,
+            'p': !isBuy && market == MSXKlineMarketType.rwaFutures ? '0' : '100',
+          }));
+        final priceProvider = isBuy ? longLiqPriceProvider : shortLiqPriceProvider;
+        container.read(priceProvider.notifier).state =
+            isBuy || market == MSXKlineMarketType.rwaFutures ? '99.42' : '--';
         final source = FakeFeeSource();
         final controller = await _controller(
             market == MSXKlineMarketType.rwaFutures
@@ -154,8 +173,11 @@ void main() {
             return Column(children: [
               MSXTradeFeeDeduction(controller: controller),
               TextButton(
-                onPressed: () => showOrderConfirmSheet(context,
-                    coinType: market, isBuy: isBuy),
+                onPressed: () {
+                  container.read(futuresStateProvider(type: market).notifier)
+                      .updateCountInputValue('1');
+                  showOrderConfirmSheet(context, coinType: market, isBuy: isBuy);
+                },
                 child: const Text('open'),
               ),
             ]);
@@ -163,13 +185,45 @@ void main() {
         ));
         await tester.pumpAndSettle();
         expect(find.byType(CupertinoSwitch), findsOneWidget);
-        await tester.tap(find.text('open'));
-        await tester.pumpAndSettle();
+        final diagnostics = <String>[];
+        final previousDebugPrint = debugPrint;
+        debugPrint = (message, {wrapWidth}) {
+          if (message != null && message.startsWith('[MsftLiquidation]')) {
+            diagnostics.add(message);
+          }
+        };
+        try {
+          await tester.tap(find.text('open'));
+          await tester.pumpAndSettle();
+        } finally {
+          debugPrint = previousDebugPrint;
+        }
+        const debugDiagnostics = bool.fromEnvironment('MSX_MSFT_LIQ_DEBUG');
+        expect(diagnostics, tracesMsft && debugDiagnostics
+            ? ['[MsftLiquidation] source=confirmation cached=99.42 '
+                'side=LONG reason=balance_missing']
+            : isEmpty);
 
         final dialog = find.byType(MSXJCFuturesOrderConfirmDialog);
         expect(dialog, findsOneWidget);
         _expectNoFeeEntry(dialog);
-        final strings = Lt.of(tester.element(dialog));
+        final dialogContext = tester.element(dialog);
+        final strings = Lt.of(dialogContext);
+        final title = find.text(strings.jc_order_confirmation);
+        final contract = find.text(symbol.singleShowName(dialogContext));
+        expect(tester.getTopLeft(title).dx, tester.getTopLeft(contract).dx);
+        expect(find.text(strings.futures_rwa_perpetual), findsNothing);
+        final differenceRow = find.ancestor(
+          of: find.text(strings.liquidate_price_minus_mark_price),
+          matching: find.byType(MSXJCTitleValueRowWidget),
+        );
+        expect(
+          find.descendant(
+            of: differenceRow,
+            matching: find.text(isBuy ? '-0.58 % (-0.58 USDT)' : '--'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text(strings.confirm), findsOneWidget);
         await tester.tap(find.text(strings.futures_reveres_notip));
         await tester.pumpAndSettle();

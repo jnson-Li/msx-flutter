@@ -31,9 +31,9 @@ void main() {
     expect(await repo.open(recommendCode: 'test-code'), isTrue);
     expect(await repo.readRiskBook(), isTrue);
     expect(calls, [
-      'GET /ex/future-u/user/rwa/account/info',
+      'GET /ex/future-u/user/account/info',
       'GET /ex/future-u/user/account/region',
-      'POST /ex/future-u/user/rwa/account/open',
+      'POST /ex/future-u/user/account/open',
       'POST /ex/future-u/user/notice/view-notice/INNOVATION_PLATE',
     ]);
   });

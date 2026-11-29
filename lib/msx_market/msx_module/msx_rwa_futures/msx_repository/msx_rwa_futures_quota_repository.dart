@@ -44,11 +44,7 @@ class MSXRwaFuturesHttpMarketSource implements MSXRwaFuturesMarketSource {
         _currencyCache = currencyCache ??
             MSXRwaCurrencyCache(
               assetType: msxSpotCurrencyAllAssetType,
-              fetch: (version) => MSXHomeRepository().currencies(
-                version: version,
-                assetType: msxSpotCurrencyAllAssetType,
-                gzip: true,
-              ),
+              fetch: msxRwaFuturesCurrenciesFetch,
             );
 
   final MSXFuturesMarketDataRepository _configRepository;
@@ -409,3 +405,13 @@ List<MSXFuturesQuotaListBean> sortRwaFuturesQuotaList(
 
 // RWA 币对展示排序同样允许近似比较，不把排序键写回行情数据。
 double _number(String? value) => msxReadOnlySortValue(value);
+
+/// RWA 合约取 logo 的币种请求：全部资产类型，并带 includeHidden=true，
+/// 避免隐藏币种缺失导致合约标的没有图标。
+Future<dynamic> msxRwaFuturesCurrenciesFetch(String? version) =>
+    MSXHomeRepository().currencies(
+      version: version,
+      assetType: msxSpotCurrencyAllAssetType,
+      includeHidden: true,
+      gzip: true,
+    );

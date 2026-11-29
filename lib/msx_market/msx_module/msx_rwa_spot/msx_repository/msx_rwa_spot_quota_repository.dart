@@ -21,7 +21,7 @@ import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 
-/// RWA 现货行情数据源。接口与现货相同，调用方负责带上 `assetType=1`。
+/// RWA 现货行情数据源。交易对配置获取完整目录，其余行情接口按品种查询。
 abstract class MSXRwaSpotMarketSource {
   Future<List<MSXSpotMarketConfig>> fetchSymbols();
 
@@ -36,7 +36,7 @@ abstract class MSXRwaSpotMarketSource {
   Future<Map<String, List<double>>> fetchMiniKlines(List<String> symbols);
 }
 
-/// 现货行情 HTTP。交易对、板块、24h、开盘价和币种都追加 `assetType=1`，不写入普通现货缓存。
+/// 现货行情 HTTP。交易对不传 assetType；板块、24h、开盘价和币种仍传 1。
 class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
   MSXRwaSpotHttpMarketSource({
     MSXSpotMarketConfigRepository? configRepository,
@@ -46,11 +46,7 @@ class MSXRwaSpotHttpMarketSource implements MSXRwaSpotMarketSource {
         _currencyCache = currencyCache ??
             MSXRwaCurrencyCache(
               assetType: msxRwaSpotAssetType,
-              fetch: (version) => MSXHomeRepository().currencies(
-                version: version,
-                assetType: msxRwaSpotAssetType,
-                gzip: true,
-              ),
+              fetch: msxRwaSpotCurrenciesFetch,
             );
 
   final MSXSpotMarketConfigRepository _configRepository;
@@ -507,6 +503,16 @@ class MSXRwaSpotQuotaRepository {
     return _currentSnapshot()?.currencies[currency.trim().toLowerCase()];
   }
 }
+
+/// RWA 现货币种请求：带 includeHidden=true，隐藏币种也要返回，
+/// 否则已展示的交易对会因找不到币种配置而缺少 logo 和名称。
+Future<dynamic> msxRwaSpotCurrenciesFetch(String? version) =>
+    MSXHomeRepository().currencies(
+      version: version,
+      assetType: msxRwaSpotAssetType,
+      includeHidden: true,
+      gzip: true,
+    );
 
 Future<_Piece<T>> _capture<T>(Future<T> Function() run) async {
   try {

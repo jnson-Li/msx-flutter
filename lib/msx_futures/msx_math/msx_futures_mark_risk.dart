@@ -15,6 +15,7 @@ class MSXMarkRiskTier {
 class MSXMarkRiskPosition {
   MSXMarkRiskPosition({
     required this.symbol,
+    this.contractKey,
     required this.isLinear,
     required this.isLong,
     required Decimal quantity,
@@ -27,6 +28,7 @@ class MSXMarkRiskPosition {
         tiers = [...tiers]..sort((a, b) => a.cap.compareTo(b.cap));
 
   final String symbol;
+  final String? contractKey;
   final bool isLinear;
   final bool isLong;
   final Rational quantity;
@@ -102,9 +104,13 @@ class MSXFuturesMarkRisk {
     required List<MSXMarkRiskPosition> positions,
     required String symbol,
     required Decimal balance,
+    String? contractKey,
   }) {
     if (positions.isEmpty || positions.any((p) => !p.valid)) return null;
-    final target = positions.where((p) => p.symbol == symbol).toList();
+    bool isTarget(MSXMarkRiskPosition position) => contractKey == null
+        ? position.symbol == symbol
+        : position.contractKey == contractKey;
+    final target = positions.where(isTarget).toList();
     if (target.isEmpty ||
         target.any((p) => p.isLinear != target.first.isLinear)) {
       return null;
@@ -112,7 +118,7 @@ class MSXFuturesMarkRisk {
     final linear = target.first.isLinear;
     final reference = target.first.mark;
     var fixed = balance.toRational();
-    for (final p in positions.where((p) => p.symbol != symbol)) {
+    for (final p in positions.where((p) => !isTarget(p))) {
       fixed += p.pnl(p.mark) - p.maintenance(p.mark);
     }
 

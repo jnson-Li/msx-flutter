@@ -57,7 +57,6 @@ void main() {
       void mark(String price) => notifier.updateAllMarkPriceList([
             MSXFuturesPriceModel.fromMap({'s': 'gld_usdt', 'p': price}),
           ]);
-      mark('366.32');
       notifier.updateAllCoinTicker(MSXFuturesTickertModel.fromMap({
         's': 'gld_usdt',
         'c': '366.3',
@@ -82,6 +81,11 @@ void main() {
           coinType: market,
           position: MSXFuturesPositionModel.init(),
           symbolM: aapl);
+      // 缺少有效标记价时不能拿 ticker 代算，全仓可用显示未知。
+      mark('0');
+      expect(available(), Decimal.zero);
+      expect(display(), '--');
+      mark('366.32');
       // 盈亏为 1000 张 × 0.0001 面值 × (366.4 - 366.32) = 0.008 USDT。
       expect(math.mathMaintainMargins_cross(), '--');
       expect(math.crossRiskInputIssues(), 'gld_usdt:tier_rate_decreasing');
@@ -128,13 +132,12 @@ void main() {
       expect(display(), '0.00');
       mark('366.32');
       balance('100');
-      // 档位完全缺失同样不参与双向全仓公式，但标记价缺失仍阻断盈亏估算。
+      // 全仓公式不依赖档位；无效推送也不能覆盖已有的有效标记价。
       notifier.updateAllLeverList([]);
       expect(available(), Decimal.parse('100.008'));
       mark('0');
-      expect(available(), Decimal.zero);
-      expect(display(), '--');
-      mark('366.32');
+      expect(available(), Decimal.parse('100.008'));
+      expect(display(), '100.00');
       balance('-1');
       expect(available(), Decimal.zero);
       expect(display(), '0.00');

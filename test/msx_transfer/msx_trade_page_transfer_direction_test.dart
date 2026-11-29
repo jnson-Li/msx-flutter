@@ -4,17 +4,17 @@ import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_transfer/msx_trade_page_transfer.dart';
 
 void main() {
-  test('普通现货与 RWA 现货从资金账户转入各自的交易账户', () {
+  test('普通现货与 RWA 现货从资金账户转入统一现货账户', () {
     final spot = MSXTradePageTransferDirection.forSpot(MSXSpotProduct.spot);
     final rwa = MSXTradePageTransferDirection.forSpot(MSXSpotProduct.rwa);
     expect([spot.from, spot.to, spot.currency], ['FUND', 'SPOT', 'usdt']);
-    expect([rwa.from, rwa.to, rwa.currency], ['FUND', 'RWA_SPOT', 'usdt']);
+    expect([rwa.from, rwa.to, rwa.currency], ['FUND', 'SPOT', 'usdt']);
   });
 
   test('普通 U 本位与 RWA 合约都从资金账户转入并固定 USDT', () {
     final directions = {
       MSXKlineMarketType.uType: 'FUTURES_U',
-      MSXKlineMarketType.rwaFutures: 'FUTURES_RWA_U',
+      MSXKlineMarketType.rwaFutures: 'FUTURES_U',
     };
     for (final entry in directions.entries) {
       final transfer = MSXTradePageTransferDirection.forFutures(

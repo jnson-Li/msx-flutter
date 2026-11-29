@@ -167,12 +167,12 @@ extension MSXFuturesOrderModelEx on MSXFuturesOrderModel {
     m.positionSize = positionSize;
     m.origQty = origQty;
     // m.closeOrderSize = "$closeOrderSize";
-    m.triggerProfitPrice = double.tryParse(triggerProfitPrice) ?? 0;
+    m.triggerProfitPrice = triggerProfitPrice.decimal;
     m.profitDelegateOrderType = profitDelegateOrderType;
-    m.profitDelegatePrice = profitDelegatePrice;
-    m.triggerStopPrice = double.tryParse(triggerStopPrice) ?? 0;
+    m.profitDelegatePrice = profitDelegatePrice.decimal;
+    m.triggerStopPrice = triggerStopPrice.decimal;
     m.stopDelegateOrderType = stopDelegateOrderType;
-    m.stopDelegatePrice = stopDelegatePrice;
+    m.stopDelegatePrice = stopDelegatePrice.decimal;
     m.triggerPriceType = triggerPriceType;
     return m;
   }
@@ -280,6 +280,7 @@ class MSXFuturesOrderModel {
 
   /// 交易对
   String symbol = "";
+  int? assetType;
 
   /// 有效类型
   String timeInForce = "";
@@ -296,11 +297,11 @@ class MSXFuturesOrderModel {
 
   String profitDelegateOrderType = "";
   String profitDelegateTimeInForce = "";
-  double profitDelegatePrice = 0;
+  String profitDelegatePrice = '0';
 
   String stopDelegateOrderType = "";
   String stopDelegateTimeInForce = "";
-  double stopDelegatePrice = 0;
+  String stopDelegatePrice = '0';
 
   /// 平仓类型：FIXED 固定 ALL全部
   String closeType = "";
@@ -421,6 +422,7 @@ class MSXFuturesOrderModel {
       required this.sourceType,
       required this.updatedTime,
       required this.welfareAccount,
+      this.assetType,
       required this.realizedProfit,
       required this.quantity,
       required this.activationPrice,
@@ -482,16 +484,17 @@ class MSXFuturesOrderModel {
       triggerStopPrice: map['triggerStopPrice'] ?? '',
       profitDelegateOrderType: map['profitDelegateOrderType'] ?? '',
       profitDelegateTimeInForce: map['profitDelegateTimeInForce'] ?? '',
-      profitDelegatePrice: double.tryParse('${map['profitDelegatePrice']}') ?? 0.0,
+      profitDelegatePrice: map['profitDelegatePrice']?.toString() ?? '0',
       stopDelegateOrderType: map['stopDelegateOrderType'] ?? '',
       stopDelegateTimeInForce: map['stopDelegateTimeInForce'] ?? '',
-      stopDelegatePrice: double.tryParse('${map['stopDelegatePrice']}') ?? 0.0,
+      stopDelegatePrice: map['stopDelegatePrice']?.toString() ?? '0',
       closeType: map['closeType'] ?? '',
       type: map['type'] ?? '',
       openOrderSize: map['openOrderSize'] ?? '',
       sourceType: map['sourceType'] ?? '',
       updatedTime: int.tryParse('${map['updatedTime']}') ?? 0,
       welfareAccount: map['welfareAccount'] ?? false,
+      assetType: int.tryParse(map['assetType']?.toString() ?? ''),
       realizedProfit: map['realizedProfit'] ?? '',
       quantity: map['quantity'] ?? '',
       activationPrice: map['activationPrice'] ?? '',
@@ -565,6 +568,7 @@ class MSXFuturesOrderModel {
       'sourceType': sourceType,
       'updatedTime': updatedTime,
       'welfareAccount': welfareAccount,
+      'assetType': assetType,
       'realizedProfit': realizedProfit,
       'quantity': quantity,
       'activationPrice': activationPrice,

@@ -34,6 +34,7 @@ TextEditingValue clampFuturesCloseQuantityInput(
 Future<void> showCloseBottomSheet(
   BuildContext context, {
   required MSXKlineMarketType coinType,
+  MSXKlineMarketType? displayMarket,
   required MSXFuturesPositionModel data,
   required Function() closePositionCallback,
   required Function() dealPosition,
@@ -65,6 +66,7 @@ Future<void> showCloseBottomSheet(
             limitOnly: limitOnly,
             submissionGuard: submissionGuard,
             coinType: coinType,
+            displayMarket: displayMarket,
             positionModel: data,
             closePositionCallback: closePositionCallback,
             dealPosition: dealPosition);
@@ -75,6 +77,7 @@ class MSXJCFuturesClosePopWidget extends ConsumerStatefulWidget {
   const MSXJCFuturesClosePopWidget({
     super.key,
     required this.coinType,
+    this.displayMarket,
     required this.positionModel,
     required this.closePositionCallback,
     required this.dealPosition,
@@ -85,6 +88,7 @@ class MSXJCFuturesClosePopWidget extends ConsumerStatefulWidget {
 
   ///
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
 
   /// 持仓列表的数据
   final MSXFuturesPositionModel positionModel;
@@ -108,9 +112,8 @@ class MSXJCFuturesClosePopWidgetState
   MSXKlineMarketType get _coinType => widget.coinType;
 
   ///
-  MSXFuturesState get _futuresState {
-    return ref.read(futuresStateProvider(type: _coinType));
-  }
+  MSXKlineMarketType get _displayMarket => widget.displayMarket ?? _coinType;
+
 
   /// 是否选择了市价
   late bool _isSelectedMarketPrice = true;
@@ -158,7 +161,7 @@ class MSXJCFuturesClosePopWidgetState
 
   ///
   MSXUnitType get _unitType {
-    return ref.read(futuresStateProvider(type: _coinType)).unitType;
+    return ref.read(futuresStateProvider(type: _displayMarket)).unitType;
   }
 
   // 默认 100%、滑杆和超限回填都保留原始张数，手动编辑才按显示单位反算。
@@ -290,7 +293,7 @@ class MSXJCFuturesClosePopWidgetState
 
     /// 预计盈亏
     final expectedPl = MSXFuturesPositionMath(
-            coinType: _coinType, position: widget.positionModel)
+            coinType: _displayMarket, position: widget.positionModel, symbolM: _symbolModel)
         .mathFloatProfit_isolated(
       zhang: zhang,
       inputPrice: _isSelectedMarketPrice ? null : _textController!.text.decimal,
@@ -381,7 +384,7 @@ class MSXJCFuturesClosePopWidgetState
       }
       setState(() {});
     });
-    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
+    ref.listen(futuresStateProvider(type: _displayMarket).select((v) => v.unitType),
         (previous, next) {
       // 单位切换时先保留旧单位对应的张数，再按新单位回填。
       _selectQuantity(_selectedOrderQuantity ?? _manualInputZhang(previous ?? next));
@@ -591,12 +594,12 @@ class MSXJCFuturesClosePopWidgetState
             focusNode: _textFocusNode,
             controller: _textController!,
             enableInput: !_isSelectedMarketPrice,
-            rightText: _futuresState.symbolM.quoteCoin.toUpperCase(),
+            rightText: _symbolModel.quoteCoin.toUpperCase(),
             hintText: _isSelectedMarketPrice
                 ? context.l10n().market_price
                 : context.l10n().jc_closing_price,
             topText:
-                '${context.l10n().jc_closing_price}(${_futuresState.symbolM.quoteCoin.toUpperCase()})',
+                '${context.l10n().jc_closing_price}(${_symbolModel.quoteCoin.toUpperCase()})',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               // 限制小数位数

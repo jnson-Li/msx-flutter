@@ -6,6 +6,7 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 void showTrackingOrdersDialog({
   required BuildContext context,
   required VoidCallback positiveOnPressed,
+  String? contractLabel,
 }) {
   // final localDataStore = LocalDataStore();
   // localDataStore.getBool(kTrackingOrdersTipsIsOn).then((value) {
@@ -107,6 +108,7 @@ void showTrackingOrdersDialog({
                     alignment: Alignment.centerLeft,
                     child: Column(
                       children: [
+                        if (contractLabel != null) Text(contractLabel),
                         Text(
                           context.l10n().tracking_orders_tips,
                           style: context.h3().copyWith(

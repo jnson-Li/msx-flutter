@@ -5,7 +5,7 @@ enum MSXRwaContractViewKind {
   /// 未登录或已清空，金额按 0。
   cleared,
 
-  /// 账户接口 data 为 null，尚未开通。
+  /// 统一账户尚未开通。
   notOpened,
 
   /// 查询失败，金额显示 --。
@@ -15,11 +15,11 @@ enum MSXRwaContractViewKind {
   success,
 }
 
-/// `/ex/future-u/user/rwa/account/info` 拆包后的 data。
+/// 钱包从统一合约账户接口读取的开户状态。
 class MSXRwaContractAccountInfo {
   const MSXRwaContractAccountInfo({required this.open});
 
-  /// 服务端 `open`。未开通时接口 data 为 null，不会进到这个对象。
+  /// 服务端 `open`，或开户接口约定的空对象归为未开户。
   final bool open;
 }
 
@@ -70,27 +70,9 @@ class MSXRwaContractTransferAmounts {
 class MSXRwaContractBalanceDisplay {
   static const failedText = '--';
 
-  /// data 为 null 表示未开通，返回 null。结构不对向外抛出，不能当成未开通。
-  static MSXRwaContractAccountInfo? tryParseAccount(Object? json) {
-    if (json == null) {
-      return null;
-    }
-    if (json is! Map) {
-      throw const FormatException('RWA contract account info is not a map');
-    }
-    final open = json['open'];
-    if (open is! bool) {
-      throw const FormatException('RWA contract account open flag is missing');
-    }
-    return MSXRwaContractAccountInfo(open: open);
-  }
-
-  /// 账户接口 data 为 null 或 open 为 false 都算未开通。查询失败由调用方单独处理，不能传 null 冒充未开通。
+  /// 查询失败由调用方单独处理。
   static bool isAccountOpened(MSXRwaContractAccountInfo? account) =>
       account?.open == true;
-
-  /// 开通接口拆包后的 data。只有 true 算开通成功。
-  static bool isOpened(Object? data) => data == true;
 
   /// 余额 data 必须是数组。null 或非数组返回 null，页面按失败显示，不用空列表冒充。
   static List<MSXRwaContractBalance>? tryParseList(Object? json) {

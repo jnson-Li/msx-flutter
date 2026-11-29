@@ -1,3 +1,5 @@
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -80,22 +82,20 @@ class MSXHomeRepository {
   /// 扫码登录
   String get _qrLogin => '$_uaUaa/authorize/token/qrLogin';
 
-  /// 交易对配置两栏共用这条路径，RWA 与现货靠 assetType 分栏。
+  /// 交易对配置两栏共用这条路径，均获取全部品种以匹配跨栏委托名称。
   static String get symbolPath =>
       const MSXSpotApiPaths(MSXSpotProduct.spot).symbol;
 
-  /// 普通现货不附带 assetType；调用方传入时才写入查询参数。
+  /// 不传 assetType，币币与 RWA 现货共用完整交易对配置。
   static Map<String, dynamic> symbolQuery({
     String? symbol,
     List<String>? symbols,
     String? version,
-    int? assetType,
   }) {
     return {
       'symbol': symbol,
       'symbols': symbols,
       'version': version,
-      if (assetType != null) 'assetType': assetType,
     };
   }
 
@@ -107,8 +107,9 @@ class MSXHomeRepository {
     bool includeHidden = false,
   }) {
     return {
+      // 币币沿用 version 缓存语义；assetType 不传时默认 0，避免混入 RWA 币种。
       if (assetType == null || version != null) 'version': version,
-      if (assetType != null) 'assetType': assetType,
+      'assetType': assetType ?? msxCryptoSpotAssetType,
       if (includeHidden) 'includeHidden': true,
     };
   }
@@ -315,12 +316,11 @@ extension MSXHomeRequest on MSXHomeRepository {
   }
 
   /// 获取交易对配置 [symbol] 交易对 [symbols] 交易对集合 [version] 版本号,当请求版本号与响应内容版本一致时，不返回清单，减少IO
-  /// [assetType] 资产类型。RWA 现货传 1，普通现货不传。
+  /// 币币与 RWA 现货均不传 assetType，返回范围仅由 symbol / symbols 限定。
   Future<dynamic> symbol({
     String? symbol,
     List<String>? symbols,
     String? version,
-    int? assetType,
   }) async {
     final result = await MSXRequest().get(
       path: MSXHomeRepository.symbolPath,
@@ -328,7 +328,6 @@ extension MSXHomeRequest on MSXHomeRepository {
         symbol: symbol,
         symbols: symbols,
         version: version,
-        assetType: assetType,
       ),
     );
     return result;
@@ -413,7 +412,11 @@ extension MSXHomeRequest on MSXHomeRepository {
   Future<dynamic> futuresSymbol({required bool isUFutures, String? version}) async {
     final result = await MSXRequest().get(
         path: '/ex/${isUFutures ? 'future-u' : 'future-c'}/market/public/symbol/list',
-        queryParameters: {'version': version});
+        queryParameters: {
+          'version': version,
+          // U 本位币合约传 0，避免混入 RWA 合约；币本位不处理。
+          if (isUFutures) 'assetType': msxCryptoFuturesAssetType,
+        });
     return result;
   }
 

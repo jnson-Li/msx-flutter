@@ -1,17 +1,20 @@
 import 'package:msx/msx_common/logger.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_k_line/msx_time_zone/msx_time_zone_setting_controller.dart';
 import 'package:msx/msx_quota/msx_model/msx_spot_quota_model.dart';
 
 class MSXQuotaApi {
-  /// 合约今开。普通合约不传 [assetType]，RWA 合约传 `rwa`。
+  /// 合约今开。币合约默认传 `0`，RWA 合约传 `1`。
   static Future<List<MSXOpenPriceBean>> getFutureOpenPrice({
     String? assetType,
   }) async {
     try {
       final params = <String, dynamic>{
         'timezone': timeZoneSettingController.timezone,
-        if (assetType != null) 'assetType': assetType,
+        // 不传 assetType 会返回全部品种，币合约默认传 0。
+        'assetType': assetType ?? msxCryptoFuturesAssetType,
       };
       final resultJson = await MSXRequest().get(
           path: '/ex/future-u/market/public/q/open-price',
@@ -32,9 +35,8 @@ class MSXQuotaApi {
     try {
       Map<String, dynamic> params = {};
       params['timezone'] = timeZoneSettingController.timezone;
-      if (assetType != null) {
-        params['assetType'] = assetType;
-      }
+      // 不传 assetType 会返回全部品种，币币默认传 0。
+      params['assetType'] = assetType ?? msxCryptoSpotAssetType;
       final resultJson = await MSXRequest().get(
           path: '/ex/spot/market/public/kline/open-price', queryParameters: params);
 

@@ -4,7 +4,6 @@ import 'package:msx/msx_apis/msx_config/msx_user_ip_config_repository.dart';
 import 'package:msx/msx_apis/msx_home/msx_home_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_dev_tool/msx_environment_switch_gate.dart';
-import 'package:msx/msx_k_line/msx_rwa/msx_rwa_spot_asset.dart';
 import 'package:msx/msx_spot_trade/msx_controller/msx_spot_symbol_selection.dart';
 import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
@@ -229,7 +228,6 @@ class MSXSpotMarketConfigRepository {
       path: MSXHomeRepository.symbolPath,
       queryParameters: MSXHomeRepository.symbolQuery(
         version: version,
-        assetType: msxRwaSpotAssetType,
       ),
     );
     if (result is! Map) throw StateError('RWA 现货目录响应无效');

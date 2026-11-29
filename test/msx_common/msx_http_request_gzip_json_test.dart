@@ -8,6 +8,7 @@ import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_common/msx_request/msx_error_feedback.dart';
 import 'package:msx/msx_common/msx_request/msx_gzip_json.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_dev_tool/msx_dev_tool_config.dart';
 
 /// 按预设状态码、字节和响应头返回，并记录请求，用来验证 gzip 协商与解压。
 class _BytesAdapter implements HttpClientAdapter {
@@ -139,6 +140,44 @@ void main() {
       expect(adapter.lastOptions?.headers['accept-encoding'], 'gzip');
       expect(adapter.lastOptions?.responseType, ResponseType.bytes);
       expect(adapter.lastOptions?.queryParameters['assetType'], 1);
+    });
+
+    test('明文开关向服务器协商 identity 并将 JSON 交给网络拦截器', () async {
+      final adapter = _BytesAdapter(utf8.encode(jsonEncode(_payload)), headers: {
+        'content-type': ['application/json'],
+      });
+      final dio = Dio()..httpClientAdapter = adapter;
+      addTearDown(dio.close);
+      final inspectorBodies = <dynamic>[];
+      dio.interceptors.add(InterceptorsWrapper(onResponse: (response, handler) {
+        inspectorBodies.add(response.data);
+        handler.next(response);
+      }));
+      final request = MSXRequest.forTesting(dio, host: 'example.invalid');
+      addTearDown(() => MSXDevToolConfig.setInspectUncompressedJson(false));
+      MSXDevToolConfig.setInspectUncompressedJson(true);
+      MSXGzipJsonTiming? timing;
+
+      final result = await request.getGzipJson(
+        path: _path,
+        queryParameters: _query,
+        onTiming: (value) => timing = value,
+      );
+
+      expect(result, _payload['data']);
+      expect(inspectorBodies.single, _payload);
+      expect(adapter.lastOptions?.headers['accept-encoding'], 'identity');
+      expect(adapter.lastOptions?.responseType, ResponseType.json);
+      expect(adapter.lastOptions?.queryParameters, _query);
+      expect(timing?.receivedBytes, adapter.body.length);
+
+      await request.get(path: _path, queryParameters: _query);
+      expect(adapter.lastOptions?.headers, isNot(contains('accept-encoding')));
+
+      MSXDevToolConfig.setInspectUncompressedJson(false);
+      expect(await request.getGzipJson(path: _path), _payload['data']);
+      expect(adapter.lastOptions?.headers['accept-encoding'], 'gzip');
+      expect(adapter.lastOptions?.responseType, ResponseType.bytes);
     });
   });
 

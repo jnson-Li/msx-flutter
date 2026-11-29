@@ -57,10 +57,12 @@ class MSXFuturesStopPLSettingsFormWidget extends ConsumerStatefulWidget {
     required this.tabType,
     this.isUpdate = false,
     this.positionM,
+    this.displayMarket,
     this.isEnableConfirmBlock,
     this.forceLimitOnly = false,
   });
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
   final MSXFuturesStopPLSettingsTabType tabType;
   final MSXFuturesPositionModel? positionM;
   final bool isUpdate;
@@ -75,6 +77,8 @@ class MSXFuturesStopPLSettingsFormWidget extends ConsumerStatefulWidget {
 
 class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesStopPLSettingsFormWidget>
     with LifecycleAware, LifecycleMixin {
+  MSXKlineMarketType get _displayMarket => widget.displayMarket ?? _coinType;
+
   late Decimal _maxAmounts;
   bool _quantityReady = true;
   late Decimal _maxZhang;
@@ -163,7 +167,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   }
 
   MSXUnitType get _unitType {
-    return ref.read(futuresStateProvider(type: _coinType)).unitType;
+    return ref.read(futuresStateProvider(type: _displayMarket)).unitType;
   }
 
   // 类型输入框精度
@@ -227,7 +231,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     final selected = _selectedQuantityZhang;
     if (selected != null) return selected;
     final zhang = MSXFuturesDataCenter.getZhang(
-      coinType: _coinType,
+      coinType: _displayMarket,
       symbol: _symbolM.symbol,
       count: _amountsController.text,
       inputPrice: _quantityPrice,
@@ -400,7 +404,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     }
     final m = widget.positionM!;
     final zhang = m.positionSize.decimal;
-    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    final unitType = ref.read(futuresStateProvider(type: _displayMarket)).unitType;
     _quantityPrice = m.entryPrice.decimal > Decimal.zero
         ? m.entryPrice
         : MSXFuturesDataCenter.getMathPrice(coinType: _coinType, symbol: _symbolM.symbol);
@@ -597,9 +601,9 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
     ref.watch(
         futuresStateProvider(type: _coinType).select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
     ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allMarkPriceMap))[_symbolM.symbol];
+        futuresStateProvider(type: _coinType).select((v) => v.markPriceFor(_symbolM.symbol)));
     ref.watch(
-        futuresStateProvider(type: _coinType).select((v) => v.allIndexPriceMap))[_symbolM.symbol];
+        futuresStateProvider(type: _coinType).select((v) => v.indexPriceFor(_symbolM.symbol)));
 
     // 未知数量等待行情补齐后重算；已有效的用户输入不随每次 WS 报价跳动。
     ref.listen(futuresStateProvider(type: _coinType).select((state) =>
@@ -607,7 +611,7 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
         (previous, next) {
       if (!_quantityReady) Future(() { if (mounted) setState(_initMaxAmounts); });
     });
-    ref.listen(futuresStateProvider(type: _coinType).select((v) => v.unitType),
+    ref.listen(futuresStateProvider(type: _displayMarket).select((v) => v.unitType),
         (previous, next) {
       if (widget.positionM == null ||
           (widget.tabType != MSXFuturesStopPLSettingsTabType.fixed &&
@@ -979,10 +983,10 @@ class MSX_FuturesStopPLSettingsFormWidgetState extends ConsumerState<MSXFuturesS
   Widget _fixedTabFormBody() {
     final symbolM = MSXFuturesDataCenter.getSymbolModel(
         coinType: _coinType, symbol: widget.positionM?.symbol ?? "");
-    final unit = _coinType.amountsUnit(ref: ref, symbolModel: symbolM);
-    final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _coinType, symbolM: _symbolM);
+    final unit = _displayMarket.amountsUnit(ref: ref, symbolModel: symbolM);
+    final maxF = MSXFuturesDataCenter.getCountPrecision(coinType: _displayMarket, symbolM: _symbolM);
     final maxAmountsText = "${_quantityReady ? _maxAmounts.formatString(digits: maxF) : '--'} $unit";
-    final unitType = ref.read(futuresStateProvider(type: _coinType)).unitType;
+    final unitType = ref.read(futuresStateProvider(type: _displayMarket)).unitType;
     return Column(
       children: [
         // _checkBarWidget(),

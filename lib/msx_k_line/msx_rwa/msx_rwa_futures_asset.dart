@@ -1,7 +1,12 @@
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
 
 /// RWA 合约资产类型。行情和收藏仍走 U 本位路径，用这个参数和普通合约分开。
-const String msxRwaFuturesAssetType = 'rwa';
+/// 后端约定 RWA 传 `1`，类型保持字符串。
+const String msxRwaFuturesAssetType = '1';
+
+/// 普通（Crypto）U 本位合约资产类型。后端约定币合约传 `0`，类型保持字符串。
+/// 不传 assetType 时服务端返回全部品种，币合约列表必须显式带上该值。
+const String msxCryptoFuturesAssetType = '0';
 
 /// 行情公共接口的路径段。RWA 合约详情和普通 U 本位共用 `future-u`，不走 `future-u/rwa`。
 String msxFuturesPublicMarketApi(MSXKlineMarketType type) {
@@ -49,4 +54,19 @@ String? msxFuturesTickersEventScope(List<dynamic>? args) {
     return null;
   }
   return first;
+}
+
+/// 按合约市场标识返回行情、收藏接口的 `assetType`。
+///
+/// `rwa-futures` 传 RWA，U 本位 `future-u` 传币合约；币本位、模拟盘等其他市场
+/// 没有该需求，返回 null 保持原请求。
+String? msxFuturesAssetTypeForMarketKey(String marketKey) {
+  switch (marketKey) {
+    case 'rwa-futures':
+      return msxRwaFuturesAssetType;
+    case 'future-u':
+      return msxCryptoFuturesAssetType;
+    default:
+      return null;
+  }
 }

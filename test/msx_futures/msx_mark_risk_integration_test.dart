@@ -1,11 +1,57 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/main.dart';
+import 'package:msx/msx_k_line/msx_model/msx_futures_model.dart' show MSXFuturesOrder;
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_futures/msx_math/msx_futures_liquidate_price_math.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_widgets/msx_futures_margin_format.dart';
 
 void main() {
+  test('保本价沿用原始费用和面值，只在价格档位按方向舍入', () {
+    final symbol = MSXFuturesSymbolModel.fromMap({
+      'symbol': 'aapl_usdt', 'contractSize': '0.001', 'pricePrecision': 2,
+    });
+    const type = MSXKlineMarketType.rwaFutures;
+    for (final side in ['LONG', 'SHORT']) {
+      final position = MSXFuturesPositionModel.fromMap({
+        'symbol': symbol.symbol,
+        'positionSide': side,
+        'positionSize': '1000',
+        'entryPrice': '100',
+        'totalFee': '9007199254740992.010000000000000001',
+        'totalFundFee': '9007199254740992',
+      });
+      final restored = MSXFuturesPositionModel.fromMap(position.toMap());
+      expect(restored.totalFee, Decimal.parse('9007199254740992.010000000000000001'));
+      final math = MSXFuturesPositionMath(coinType: type, position: restored, symbolM: symbol);
+      expect(math.mathBreaevenPrice('0.00'), side == 'LONG' ? '100.02' : '99.98');
+    }
+  });
+
+  test('止盈止损从订单回填时保留触发价和委托价原始精度', () {
+    const price = '9007199254740992.010000000000000001';
+    const fields = {
+      'triggerProfitPrice': price,
+      'profitDelegatePrice': price,
+      'triggerStopPrice': price,
+      'stopDelegatePrice': price,
+    };
+    for (final order in [
+      MSXFuturesOrderModel.fromMap(fields),
+      MSXFuturesOrderModel.fromOrder(MSXFuturesOrder.fromWsJson(fields)),
+    ]) {
+      final restored = MSXFuturesPositionModel.fromMap(order.toPostionModel().toMap());
+      for (final value in [
+        restored.triggerProfitPrice,
+        restored.triggerStopPrice,
+        restored.profitDelegatePrice,
+        restored.stopDelegatePrice,
+      ]) {
+        expect(value, Decimal.parse(price));
+      }
+    }
+  });
+
   testWidgets('币本位循环小数余额能恰好支付两张合约的保证金', (tester) async {
     await tester.pumpWidget(ProviderScope(child: Consumer(builder: (_, ref, __) {
       kGlobalRef = ref;
@@ -155,7 +201,6 @@ void main() {
             'p': value,
             'type': MSXJCCoinSelectedPrice.MARK.name,
           }));
-      mark('100');
       MSXFuturesPositionModel position(
               {String mode = 'ISOLATED', bool welfare = false}) =>
           MSXFuturesPositionModel.fromMap({
@@ -171,6 +216,12 @@ void main() {
       final isolated = position();
       final math = MSXFuturesPositionMath(
           coinType: type, position: isolated, symbolM: symbol);
+      mark('0');
+      expect(math.mathForcePrice(), '--');
+      expect(math.mathMaintainMargins(), '--');
+      expect(math.mathMarginsRate(), '--');
+      expect(math.mathIsolatedCanReducedMargins(), '0');
+      mark('100');
       final expected = linear ? '90.45226131' : '91.36363637';
       expect(math.mathForcePrice(), expected);
       expect(math.mathMaintainMargins(), linear ? '5' : '0.05');
@@ -236,6 +287,12 @@ void main() {
       expect(available(), Decimal.zero);
       // 配置完整后，列表外的仓位视为已下架并跳过，其余全仓仓位照常计入。
       notifier.updateAllSymbolList([symbol], complete: true);
+      if (linear) {
+        kGlobalRef.read(futuresStateProvider(type: MSXKlineMarketType.rwaFutures).notifier)
+            .updateAllSymbolList([MSXFuturesSymbolModel.fromMap({
+              ...symbol.toMap(), 'symbol': 'AAPLUSDT', 'baseCoin': 'AAPL',
+            })], complete: true);
+      }
       final skippedValue = available();
       expect(skippedValue, (linear ? '93.75' : '0.96').decimal);
       // 跳过结果与「只持有已知仓位」完全一致，说明只剔除了下架仓位。
@@ -262,12 +319,13 @@ void main() {
           double.parse(reduceMath.mathForcePrice(
               margins: highLever.isolatedMargin.decimal - reduced)),
           closeTo(98, 1e-7));
+      final availableToReduce = math.mathIsolatedCanReducedMargins();
+      // 已有有效标记价时，后续无效报价不能覆盖缓存或改变风险结果。
       mark('0');
-      expect(math.mathForcePrice(), '--');
-      expect(math.mathMaintainMargins(), '--');
-      expect(math.mathMarginsRate(), '--');
-      expect(math.mathIsolatedCanReducedMargins(), '0');
-      mark('100');
+      expect(math.mathForcePrice(), expected);
+      expect(math.mathMaintainMargins(), linear ? '5' : '0.05');
+      expect(math.mathMarginsRate(), '0.05');
+      expect(math.mathIsolatedCanReducedMargins(), availableToReduce);
       notifier.updateAllLeverList([]);
       expect(math.mathForcePrice(), '--');
       expect(crossMath.mathForcePrice(), '--');
@@ -416,8 +474,13 @@ void main() {
     expect(MSXFuturesDataCenter.unconfiguredCrossSymbols(state()), ['oldxusdt']);
     expect(available(), Decimal.zero);
 
-    // 配置完整：跳过下架仓位，结果与只持有已知仓位一致。
+    // 统一账户下需确认普通和 RWA 目录完整，才能安全跳过已下架仓位。
     notifier.updateAllSymbolList([symbol], complete: true);
+    expect(available(), Decimal.zero);
+    kGlobalRef.read(futuresStateProvider(type: MSXKlineMarketType.uType).notifier)
+        .updateAllSymbolList([MSXFuturesSymbolModel.fromMap({
+          ...symbol.toMap(), 'symbol': 'BTCUSDT', 'baseCoin': 'BTC',
+        })], complete: true);
     expect(available(), reference);
   });
 
@@ -515,5 +578,112 @@ void main() {
     expect(estimate(held), '--');
     notifier.updateOrderSide(MSXPositionDirection.CLOSE);
     expect(estimate(held), '--');
+  });
+
+  testWidgets('MSFT cross diagnostics capture actual risk inputs and deduplicate',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(child: Consumer(builder: (_, ref, __) {
+      kGlobalRef = ref;
+      return const SizedBox();
+    })));
+    final logs = <String>[];
+    const market = MSXKlineMarketType.rwaFutures;
+    final notifier = kGlobalRef.read(futuresStateProvider(type: market).notifier);
+    MSXFuturesSymbolModel symbol(String ticker, String base, String face) =>
+        MSXFuturesSymbolModel.fromMap({
+          'symbol': ticker, 'baseCoin': base, 'quoteCoin': 'USDT',
+          'underlyingType': 'U_BASED', 'contractSize': face,
+          'initPositionType': 'CROSSED', 'initLeverage': 5, 'pricePrecision': 2,
+        });
+    final msft = symbol('msft_usdt', 'MSFT', '0.001');
+    final peer = symbol('peer_usdt', 'PEER', '0.5');
+    MSXFuturesPositionModel longPosition(
+            MSXFuturesSymbolModel symbol, String size, String entry) =>
+        MSXFuturesPositionModel.fromMap({
+          'symbol': symbol.symbol, 'assetType': market.accountAssetType,
+          'positionSide': 'LONG', 'positionType': 'CROSSED',
+          'positionSize': size, 'entryPrice': entry, 'leverage': 5,
+        });
+    final held = longPosition(msft, '20', '439');
+    notifier
+      ..updateSymbol(msft)
+      ..updateAllSymbolList([msft, peer])
+      ..updateAllLeverList([
+        for (final symbol in [msft, peer])
+          MSXFuturesLeverageResult(symbol: symbol.symbol, leverageBrackets: [
+            MSXFuturesLeverageModel(
+                maxLeverage: '100', maxNominalValue: '50000',
+                maintMarginRate: '0.005'),
+          ]),
+      ])
+      ..updateAllMarkPriceList([
+        MSXFuturesPriceModel.fromMap({'s': msft.symbol, 'p': '495.25'}),
+        MSXFuturesPriceModel.fromMap({'s': peer.symbol, 'p': '110'}),
+      ])
+      ..updateTicker(
+          MSXFuturesTickertModel.fromMap({'s': msft.symbol, 'c': '500'}))
+      ..updateAllPositionList([held, longPosition(peer, '2', '100')])
+      ..updateOrderSide(MSXPositionDirection.OPEN)
+      ..updateOrderType(MSXFuturesOrderType.MARKET)
+      ..updateUnitType(MSXUnitType.amount)
+      ..updateCountInputValue('0.041');
+    void updateWallet(String wallet) => notifier.updateBalanceModelList([
+          MSXFuturesBalanceModel.fromMap({
+            'coin': 'USDT', 'walletBalance': wallet,
+            'isolatedMargin': '10', 'openOrderMarginFrozen': '5',
+            'availableBalanceBase': '8.1234', 'crossedMargin': '12.5',
+          }),
+        ]);
+    String estimate({String? cached}) {
+      final previousDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null && message.startsWith('[MsftLiquidation]')) {
+          logs.add(message);
+        }
+      };
+      try {
+        return MSXFuturesLiquidatePriceMath(
+          coinType: market,
+          longShortType: MSXLongShortDirection.LONG,
+          symbolM: msft,
+          position: held,
+          costMargin: '6.65'.decimal,
+        ).mathLiquidatePrice(debugCachedEstimate: cached);
+      } finally {
+        debugPrint = previousDebugPrint;
+      }
+    }
+
+    updateWallet('100');
+    expect(estimate(), '--');
+    expect(estimate(), '--');
+    const enabled = bool.fromEnvironment('MSX_MSFT_LIQ_DEBUG');
+    if (enabled) {
+      expect(logs, hasLength(5));
+      expect(logs[0], contains('result=-- targetCount=1 reference=495.25'));
+      expect(logs[1], contains('walletBalance=100 isolatedMargin=10 '
+          'openOrderMarginFrozen=5 crossBalance=85'));
+      expect(logs[1], contains('availableBalanceBase=8.1234 crossedMargin=12.5 '
+          'longMarginMode=CROSS shortMarginMode=CROSS'));
+      expect(logs[2], contains('orderContracts=41 priorContracts=20 '
+          'mergedContracts=61 face=0.001 riskQuantity=0.061 '
+          'orderPrice=500 priorEntry=439 mergedEntry=480'));
+      expect(logs[3], contains('peer_usdt side=LONG mark=110 pnl=10 maintenance=0.55'));
+      expect(logs[4], contains('otherPnl=10 otherMaintenance=0.55 '
+          'effectiveCrossBalance=94.45'));
+    }
+    updateWallet('90');
+    expect(estimate(), '--');
+    if (enabled) {
+      expect(logs, hasLength(10));
+      expect(logs.last, contains('effectiveCrossBalance=84.45'));
+      expect(estimate(cached: '--'), '--');
+      expect(estimate(cached: '--'), '--');
+      expect(logs, hasLength(20));
+      expect(logs[10], contains('source=confirmation cached=--'));
+      expect(logs[15], contains('source=confirmation cached=--'));
+    } else {
+      expect(logs, isEmpty);
+    }
   });
 }

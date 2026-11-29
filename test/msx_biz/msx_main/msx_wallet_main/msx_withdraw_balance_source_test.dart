@@ -364,14 +364,15 @@ void main() {
       expect(adapter.paths, ['/ex/spot/balance/fundAccount/balances']);
     });
 
-    test('RWA 币只请求 RWA 现货，取 availableAmount', () async {
+    test('非 USDT 查询全部现货余额，取 availableAmount', () async {
       expect(await wallet.getWithdrawAvailableOf('tsm'), '1.25');
-      expect(adapter.paths, ['/ex/spot/balance/rwa/balances']);
+      expect(adapter.paths, ['/ex/spot/balance/balances']);
+      expect(adapter.queries.single.containsKey('assetType'), isFalse);
     });
 
     test('RWA 现货没有该币按 0；资金账户里的同名币不会被使用', () async {
       expect(await wallet.getWithdrawAvailableOf('btc'), '0');
-      expect(adapter.paths, ['/ex/spot/balance/rwa/balances']);
+      expect(adapter.paths, ['/ex/spot/balance/balances']);
     });
 
     test('RWA 现货响应无法解析时返回 null，提现校验按不足拦截', () async {
@@ -382,6 +383,43 @@ void main() {
         MSXNewFundingWithdraw.isInsufficient(available: available, amount: '1'),
         isTrue,
       );
+    });
+
+    test('全部现货余额可读取普通币种', () async {
+      adapter.rwaData = {
+        'totalUsdtAmount': '100',
+        'assets': [
+          {'currency': 'btc', 'availableAmount': '0.5', 'totalAmount': '0.5'},
+        ],
+      };
+      expect(await wallet.getWithdrawAvailableOf('btc'), '0.5');
+      expect(adapter.queries.single.containsKey('assetType'), isFalse);
+    });
+
+    test('提现配置获取完整币种，传 assetType=3 且不传旧版本', () async {
+      var calls = 0;
+      String? requestedVersion = 'unset';
+      int? requestedAssetType;
+      bool? requestedHidden;
+      final wallet = MSXWalletRepository(allWithdrawCurrenciesFetch:
+          ({String? version, int? assetType, bool includeHidden = false}) async {
+        calls++;
+        requestedVersion = version;
+        requestedAssetType = assetType;
+        requestedHidden = includeHidden;
+        return {'currencies': [
+          {'id': 1, 'currency': 'btc', 'withdrawStatus': 1},
+          {'id': 2, 'currency': 'aapl', 'withdrawStatus': 0},
+        ]};
+      });
+      final configs = await wallet.getAllWithdrawCurrencies();
+      expect(configs.map((item) => item.currency), ['btc', 'aapl']);
+      expect(calls, 1);
+      expect(requestedVersion, isNull);
+      expect(requestedAssetType, 3);
+      expect(requestedHidden, isTrue);
+      expect((await wallet.getAllWithdrawCurrencyConfig('AAPL'))?.withdrawStatus, 0);
+      expect(await wallet.getAllWithdrawCurrencyConfig('missing'), isNull);
     });
   });
 
@@ -511,13 +549,13 @@ void main() {
       }
     });
 
-    test('到账账户名称：充值页与充值详情页共用，USDT 显示资金账户，其他显示 RWA 现货', () async {
+    test('到账账户名称：充值页与充值详情页共用，USDT 显示资金账户，其他显示现货账户', () async {
       await Lokalise.initMock();
       final zh = await Lt.load(const Locale('zh', 'CN'));
       expect(MSXWithdrawBalanceSource.depositAccountName('USDT', zh), '资金账户');
       expect(MSXWithdrawBalanceSource.depositAccountName('usdt', zh), '资金账户');
       for (final coin in ['aapl', 'TSM', '', null]) {
-        expect(MSXWithdrawBalanceSource.depositAccountName(coin, zh), 'RWA现货',
+        expect(MSXWithdrawBalanceSource.depositAccountName(coin, zh), zh.spot_account,
             reason: '$coin');
       }
 
@@ -525,7 +563,7 @@ void main() {
       expect(MSXWithdrawBalanceSource.depositAccountName('usdt', en),
           en.wallet_new_funding_account);
       expect(
-          MSXWithdrawBalanceSource.depositAccountName('aapl', en), 'RWA Spot');
+          MSXWithdrawBalanceSource.depositAccountName('aapl', en), en.spot_account);
     });
   });
 
@@ -722,6 +760,7 @@ void main() {
 // 按路径返回资金账户或 RWA 现货余额，隔离网络与登录插件。
 class _PathAdapter implements HttpClientAdapter {
   final paths = <String>[];
+  final queries = <Map<String, dynamic>>[];
 
   Object? fundData = {
     'totalUsdtAmount': '100',
@@ -756,6 +795,7 @@ class _PathAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     paths.add(options.uri.path);
+    queries.add(options.queryParameters);
     final data =
         options.uri.path.endsWith('/fundAccount/balances') ? fundData : rwaData;
     return ResponseBody.fromString(

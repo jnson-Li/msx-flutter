@@ -42,7 +42,7 @@ void main() {
     final transfers = _Transfers();
     final strings = await _mount(tester, balances, transfers);
     expect(find.text(strings.wallet_new_funding_account), findsOneWidget);
-    expect(find.text(strings.wallet_rwa_spot_tab), findsOneWidget);
+    expect(find.text(strings.spot_account), findsOneWidget);
     expect(find.text('12.00000001 USDT'), findsOneWidget);
     expect(find.text('BTC'), findsNothing);
     await tester.tap(find.text('USDT').first);
@@ -64,11 +64,27 @@ void main() {
 
     final submitted = transfers.submissions.single;
     expect(submitted.from, 'FUND');
-    expect(submitted.to, 'RWA_SPOT');
+    expect(submitted.to, 'SPOT');
     expect(submitted.currency, 'usdt');
     expect(submitted.amount, '12.00000001');
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
     expect(canTransfer(tester), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('合并后相同账户的旧入口改为转入资金账户', (tester) async {
+    final transfers = _Transfers();
+    final strings = await _mount(tester, _Wallet(), transfers,
+        from: 'RWA_SPOT', to: 'SPOT');
+    expect(find.text(strings.spot_account), findsOneWidget);
+    expect(find.text(strings.wallet_new_funding_account), findsOneWidget);
+    expect(find.text(strings.wallet_rwa_spot_tab), findsNothing);
+    await tester.enterText(field, '0.5');
+    await tester.pump();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(transfers.submissions.single.from, 'SPOT');
+    expect(transfers.submissions.single.to, 'FUND');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -98,58 +114,56 @@ void main() {
     expect(balances.fundCalls, 3);
   });
 
-  testWidgets('切换转出账户后忽略旧余额，未开通提示随划转方向更新', (tester) async {
-    final oldBalance = Completer<String?>();
-    final balances = _Wallet();
-    balances.fund = () => oldBalance.future;
-    balances.rwaSpot = () async => '3';
-    final strings =
-        await _mount(tester, balances, _Transfers(), to: 'FUTURES_RWA_U');
-    expect(balances.fundCalls, 1);
-    expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
-
-    await tester.tap(find.text(strings.wallet_new_funding_account));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(strings.wallet_rwa_spot_tab));
-    await tester.pumpAndSettle();
-    expect(find.text('3.00000000 USDT'), findsOneWidget);
-    oldBalance.complete('99');
-    await tester.pump();
-    expect(find.text('3.00000000 USDT'), findsOneWidget);
-    expect(find.text('99.00000000 USDT'), findsNothing);
-
-    await tester.tap(find.text(strings.wallet_rwa_contract_tab));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(strings.wallet_new_funding_account));
-    await tester.pumpAndSettle();
+  testWidgets('旧 RWA 合约入口使用普通合约账户和开户状态', (tester) async {
+    final wallet = _Wallet()..fund = () async => '10';
+    final futures = _Futures()..info = MSXContractAccountInfo.fromJson({'open': true});
+    final transfers = _Transfers()..usdtFuturesBalances = [
+      MSXWalletContractModel(coin: 'usdt', transferBalance: '4', bonus: '0'),
+    ];
+    final strings = await _mount(tester, wallet, transfers,
+        to: 'FUTURES_RWA_U', futures: futures);
+    expect(find.text(strings.partner_console_futures_account), findsOneWidget);
+    expect(find.text(strings.wallet_rwa_contract_tab), findsNothing);
     expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
-    expect(find.text(strings.wallet_new_funding_account), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('互换划转方向后清空输入并展示新转出账户的余额', (tester) async {
-    final balances = _Wallet();
-    balances.fund = () async => '10';
-    balances.rwaContract = () async => '4';
-    balances.rwaOpened = true;
-    final strings =
-        await _mount(tester, balances, _Transfers(), to: 'FUTURES_RWA_U');
-    expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
-    // 头部为上下两卡：标签在账户名上方
-    expect(
-      tester.getTopLeft(find.text(strings.wallet_transfer_from)).dy,
-      lessThan(
-          tester.getTopLeft(find.text(strings.wallet_new_funding_account)).dy),
-    );
-    expect(
-      tester.getTopLeft(find.text(strings.wallet_transfer_to)).dy,
-      lessThan(
-          tester.getTopLeft(find.text(strings.wallet_rwa_contract_tab)).dy),
-    );
     await tester.enterText(field, '7');
     await tester.pump();
     expect(canTransfer(tester), isTrue);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(transfers.submissions.single.to, 'FUTURES_U');
+    expect(wallet.rwaContractCalls, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
 
+  testWidgets('切换转出账户后忽略旧余额，且不展示 RWA 账户选项', (tester) async {
+    final oldBalance = Completer<String?>();
+    final wallet = _Wallet()..fund = () => oldBalance.future;
+    final futures = _Futures()..info = MSXContractAccountInfo.fromJson({'open': true});
+    final strings = await _mount(tester, wallet, _Transfers(),
+        to: 'FUTURES_RWA_U', futures: futures);
+    await tester.tap(find.text(strings.wallet_new_funding_account));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.wallet_rwa_spot_tab), findsNothing);
+    expect(find.text(strings.wallet_rwa_contract_tab), findsNothing);
+    await tester.tap(find.text(strings.spot_account).last);
+    await tester.pumpAndSettle();
+    expect(find.text('1.00000000 USDT'), findsOneWidget);
+    oldBalance.complete('99');
+    await tester.pump();
+    expect(find.text('99.00000000 USDT'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('互换方向使用统一合约余额并清空输入', (tester) async {
+    final wallet = _Wallet()..fund = () async => '10';
+    final futures = _Futures()..info = MSXContractAccountInfo.fromJson({'open': true});
+    final transfers = _Transfers()..usdtFuturesBalances = [
+      MSXWalletContractModel(coin: 'usdt', transferBalance: '4', bonus: '0'),
+    ];
+    final strings = await _mount(tester, wallet, transfers,
+        to: 'FUTURES_RWA_U', futures: futures);
+    await tester.enterText(field, '7');
+    await tester.pump();
     final swap = find.byWidgetPredicate((widget) {
       if (widget is! SvgPicture) return false;
       final loader = widget.bytesLoader;
@@ -158,14 +172,11 @@ void main() {
     });
     await tester.tap(swap);
     await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.text(strings.wallet_rwa_contract_tab)).dy,
-      lessThan(
-          tester.getTopLeft(find.text(strings.wallet_new_funding_account)).dy),
-    );
+    expect(find.text(strings.partner_console_futures_account), findsOneWidget);
     expect(find.text('4.00000000 USDT'), findsOneWidget);
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
     expect(canTransfer(tester), isFalse);
+    expect(wallet.rwaContractCalls, 0);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -322,129 +333,45 @@ void main() {
     });
   });
 
-  group('RWA 合约未开通不请求余额', () {
-    testWidgets('转出 RWA 合约未开通：不请求余额，轮询也不请求，黄条仍展示', (tester) async {
-      final balances = _Wallet()..rwaOpened = false;
-      final strings = await _mount(
-        tester,
-        balances,
-        _Transfers(),
-        from: 'FUTURES_RWA_U',
-        to: 'FUND',
-      );
-      expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
-      expect(balances.rwaContractCalls, 0);
-
+  group('历史 RWA 合约入口统一使用 U 本位状态', () {
+    testWidgets('普通合约未开通时不请求余额', (tester) async {
+      final futures = _Futures()..info = MSXContractAccountInfo.fromJson({'open': false});
+      final transfers = _Transfers();
+      final strings = await _mount(tester, _Wallet(), transfers,
+          from: 'FUTURES_RWA_U', to: 'FUND', futures: futures);
+      expect(find.text(strings.transfer_futures_error), findsOneWidget);
+      expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
+      expect(transfers.usdtFuturesBalanceCalls, 0);
       await tester.pump(const Duration(seconds: 3));
-      await tester.pump();
-      expect(balances.rwaContractCalls, 0);
-      expect(find.text(strings.transfer_rwa_futures_error), findsOneWidget);
+      expect(transfers.usdtFuturesBalanceCalls, 0);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('转出 RWA 合约有体验金：展示不包含体验金提示并在划转前二次确认', (tester) async {
-      final balances = _Wallet()
-        ..rwaOpened = true
-        ..rwaContractBonus = '12.50000001'
-        ..rwaContract = () async => '8';
-      final transfers = _Transfers();
-      final strings = await _mount(
-        tester,
-        balances,
-        transfers,
-        from: 'FUTURES_RWA_U',
-        to: 'FUND',
-      );
-      expect(
-          find.text(strings.transferred_trial_fund_tips
-              .replaceFirst('%1\$s', '12.50000001 USDT')),
-          findsOneWidget);
-      expect(find.text('*Excludes 12.50000001 USDT trial funds'),
-          findsOneWidget);
-
+    testWidgets('普通合约开通后使用统一余额和体验金二次确认', (tester) async {
+      final futures = _Futures()..info = MSXContractAccountInfo.fromJson({'open': true});
+      final wallet = _Wallet();
+      final transfers = _Transfers()..usdtFuturesBalances = [
+        MSXWalletContractModel(coin: 'usdt', transferBalance: '8', bonus: '12.50000001'),
+      ];
+      final strings = await _mount(tester, wallet, transfers,
+          from: 'FUTURES_RWA_U', to: 'FUND', futures: futures);
+      expect(find.text('8.00000000 USDT'), findsOneWidget);
+      expect(find.textContaining('12.50000001 USDT'), findsWidgets);
+      expect(wallet.rwaContractCalls, 0);
       await tester.enterText(field, '1');
       await tester.pump();
       await tester.tap(button);
       await tester.pumpAndSettle();
-      // 有体验金时先弹回收确认，确认前不发起划转。
-      expect(
-          find.text(strings.transfer_bonus_remind
-              .replaceFirst('%1\$s', '12.50000001')
-              .replaceFirst('%2\$s', 'USDT')),
-          findsOneWidget);
       expect(transfers.submissions, isEmpty);
-      await tester.tap(find.text(strings.cancel));
-      await tester.pumpAndSettle();
-      expect(transfers.submissions, isEmpty);
-
-      await tester.tap(button);
-      await tester.pumpAndSettle();
       await tester.tap(find.text(strings.confirm));
       await tester.pumpAndSettle();
-      final submitted = transfers.submissions.single;
-      expect(submitted.from, 'FUTURES_RWA_U');
-      expect(submitted.to, 'FUND');
-      expect(submitted.amount, '1');
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('转出 RWA 合约无体验金：不展示体验金提示', (tester) async {
-      final balances = _Wallet()
-        ..rwaOpened = true
-        ..rwaContract = () async => '8';
-      final transfers = _Transfers();
-      final strings = await _mount(
-        tester,
-        balances,
-        transfers,
-        from: 'FUTURES_RWA_U',
-        to: 'FUND',
-      );
-      expect(find.textContaining('体验金'), findsNothing);
-      // 无体验金时直接发起划转，不弹回收确认。
-      await tester.enterText(field, '1');
-      await tester.pump();
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      expect(find.text(strings.jc_reminder), findsNothing);
-      expect(transfers.submissions.single.from, 'FUTURES_RWA_U');
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('转出 RWA 合约已开通：请求可转余额', (tester) async {
-      final balances = _Wallet()
-        ..rwaOpened = true
-        ..rwaContract = () async => '8';
-      final strings = await _mount(
-        tester,
-        balances,
-        _Transfers(),
-        from: 'FUTURES_RWA_U',
-        to: 'FUND',
-      );
-      expect(find.text(strings.transfer_rwa_futures_error), findsNothing);
-      expect(balances.rwaContractCalls, greaterThan(0));
-      expect(find.text('8.00000000 USDT'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('转出 RWA 合约有体验金（中文）：按接口金额展示不包含体验金提示', (tester) async {
-      final balances = _Wallet()
-        ..rwaOpened = true
-        ..rwaContractBonus = '0.1'
-        ..rwaContract = () async => '8';
-      await _mount(
-        tester,
-        balances,
-        _Transfers(),
-        from: 'FUTURES_RWA_U',
-        to: 'FUND',
-        locale: const Locale('zh', 'CN'),
-      );
-      expect(find.text('*不包含0.1 USDT体验金'), findsOneWidget);
+      expect(transfers.submissions.single.from, 'FUTURES_U');
+      expect(transfers.submissions.single.to, 'FUND');
+      expect(transfers.submissions.single.amount, '1');
       await tester.pumpWidget(const SizedBox());
     });
   });
+
 }
 
 Future<Lt> _mount(
@@ -481,6 +408,7 @@ Future<Lt> _mount(
       futuresRepository: futures ?? _Futures(),
       currencyRepository: currencies,
       stockTransferLimitLoader: stockTransferLimitLoader,
+      positionLoader: () async => [],
     ),
   ));
   await tester.pumpAndSettle();
@@ -542,6 +470,12 @@ class _Transfers extends MSXTransferRepository {
   List<MSXWalletContractModel?>? coinFuturesBalances;
   int usdtFuturesBalanceCalls = 0;
   int coinFuturesBalanceCalls = 0;
+
+  @override
+  Future<List<String?>?> getAccountList(String? account) async => ['usdt'];
+
+  @override
+  Future<List<String?>?> getFuturesUsdtSupportCoinList() async => ['usdt'];
 
   @override
   Future<MSXWalletSpotViewModel?> getSpotSingleAmount(String? currency) async =>

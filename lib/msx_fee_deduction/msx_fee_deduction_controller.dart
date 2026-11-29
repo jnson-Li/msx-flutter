@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:msx/msx_common/msx_request/msx_biz_error.dart';
 import 'package:msx/msx_fee_deduction/msx_fee_deduction_model.dart';
@@ -32,6 +34,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
   MSXFeeDeductionOverview? overview;
   MSXFeeDeductionIssue? loadIssue;
   bool loading = false;
+  bool _lineStatusInvalidated = false;
   bool _overviewResolved = false;
   MSXFeeDeductionOverview? _preview;
   int _generation = 0;
@@ -74,6 +77,25 @@ class MSXFeeDeductionController extends ChangeNotifier {
     if (_preview != expected) return;
     _preview = null;
     _changed();
+    unawaited(_refreshInvalidatedLineStatus());
+  }
+
+  /// 公共推送只有产品线的配置变化。丢弃旧快照，重新读取当前账户的概览。
+  Future<void> invalidateLineStatus(String? productLine) async {
+    final target = _target;
+    if (_disposed || _lineStatusInvalidated || !currentAccount ||
+        target == null || !target.isFutures ||
+        (productLine != null && productLine != target.productLine)) {
+      return;
+    }
+    _lineStatusInvalidated = true;
+    overview = null;
+    _changed();
+    await _refreshInvalidatedLineStatus();
+  }
+
+  Future<void> _refreshInvalidatedLineStatus() async {
+    if (_lineStatusInvalidated && currentAccount) await load(_target);
   }
 
   void _changed() {
@@ -83,6 +105,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
   // 切币解析期间停止展示和保存旧标的，但不丢失同账户未确认的幂等操作。
   void detach() {
     _preview = null;
+    _lineStatusInvalidated = false;
     _generation++;
     _target = null;
     overview = null;
@@ -93,6 +116,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
 
   void clear() {
     _preview = null;
+    _lineStatusInvalidated = false;
     _generation++;
     _pending.clear();
     _target = null;
@@ -115,6 +139,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     if (_identity != identity) _pending.clear();
     final same = _identity == identity && _target?.key == target.key;
     if (same && (loading || saving || _preview != null)) return;
+    _lineStatusInvalidated = false;
     final generation = ++_generation;
     _identity = identity;
     _target = target;
@@ -125,9 +150,13 @@ class MSXFeeDeductionController extends ChangeNotifier {
     }
     loadIssue = null;
     final operation = _pending[contextKey];
-    if (operation != null) {
-      overview = operation.overview;
-      _overviewResolved = true;
+    if (operation != null && (operation.running || !target.isFutures)) {
+      if (target.isFutures) {
+        _lineStatusInvalidated = true;
+      } else {
+        overview = operation.overview;
+        _overviewResolved = true;
+      }
       loading = false;
       _changed();
       return;
@@ -136,21 +165,26 @@ class MSXFeeDeductionController extends ChangeNotifier {
     _changed();
     try {
       final result = await _source.overview(target);
-      if (!_accepts(generation, identity)) return;
+      if (!_accepts(generation, identity) || _lineStatusInvalidated) return;
       if (!target.accepts(result)) {
         throw const FormatException('Fee overview target mismatch');
       }
       overview = result;
     } catch (error) {
-      if (!_accepts(generation, identity)) return;
+      if (!_accepts(generation, identity) || _lineStatusInvalidated) return;
       overview = null;
       loadIssue = MSXFeeDeductionIssue.unavailable;
       debugPrint('Fee deduction overview failed: ${error.runtimeType}');
     } finally {
       if (_accepts(generation, identity)) {
-        _overviewResolved = true;
         loading = false;
-        _changed();
+        if (_lineStatusInvalidated) {
+          // 已丢弃的响应不能结束首次加载；直接补读，避免表单短暂解除占位。
+          unawaited(_refreshInvalidatedLineStatus());
+        } else {
+          _overviewResolved = true;
+          _changed();
+        }
       }
     }
   }
@@ -203,7 +237,9 @@ class MSXFeeDeductionController extends ChangeNotifier {
       if (contextKey != key) {
         return MSXFeeDeductionIssue.unavailable;
       }
-      overview = operation.overview.saved(result);
+      if (!_lineStatusInvalidated) {
+        overview = overview?.saved(result);
+      }
       return null;
     } on MSXJCBizError catch (error) {
       if (_disposed ||
@@ -227,6 +263,7 @@ class MSXFeeDeductionController extends ChangeNotifier {
     } finally {
       operation.running = false;
       _changed();
+      unawaited(_refreshInvalidatedLineStatus());
     }
   }
 

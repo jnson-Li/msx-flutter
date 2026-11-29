@@ -459,7 +459,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
   /// 查询失败只记日志并返回 null，后续链/手续费按空币种处理。
   Future<MSXCurrencyConfig?> _getCoinConfig(String coin) async {
     try {
-      return await MSXWalletRepository().getWithdrawCurrencyConfig(coin);
+      return await MSXWalletRepository().getAllWithdrawCurrencyConfig(coin);
     } catch (e) {
       logger.e('withdraw outter load currency config failed, '
           'coin: $coin, error: ${e.runtimeType}');
@@ -527,7 +527,7 @@ class MSX_WalletsWithdrawOutter extends ConsumerState<MSXWalletsWithdrawOutter> 
     try {
       // 额度按币种 id 查询，id 同样按 USDT/RWA 分流取自对应配置。
       final config =
-          await MSXWalletRepository().getWithdrawCurrencyConfig(_coin);
+          await MSXWalletRepository().getAllWithdrawCurrencyConfig(_coin);
       String currencyId = config?.id?.toString() ?? '';
       final limit = await MSXWithdrawRepository().getWithdrawLimit(currencyId);
       if (!mounted) {

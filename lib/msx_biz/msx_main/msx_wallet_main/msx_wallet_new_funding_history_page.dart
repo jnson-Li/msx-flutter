@@ -440,7 +440,7 @@ class _MSXWalletNewFundingHistoryPageState
       );
       final subtitle = record.bizType == null && record.toBizType == null
           ? MSXNewFundingRecordDisplay.missing
-          : '${getTransferAccount(context, record.bizType)} > ${getTransferAccount(context, record.toBizType)}';
+          : '${_transferAccountName(context, record.bizType)} > ${_transferAccountName(context, record.toBizType)}';
       return _buildTwoLineRow(
         context,
         title: title,
@@ -703,18 +703,31 @@ class _MSXWalletNewFundingHistoryPageState
     }
   }
 
+  String _transferAccountName(BuildContext context, String? type) {
+    switch (type?.trim().toUpperCase()) {
+      case 'SPOT':
+      case 'RWA_SPOT':
+        return context.l10n().spot_account;
+      case 'FUTURES_U':
+      case 'FUTURES_RWA_U':
+        return context.l10n().partner_console_futures_account;
+      default:
+        return getTransferAccount(context, type);
+    }
+  }
+
   String _accountName(BuildContext context, MSXNewFundingAccountKind kind) {
     switch (kind) {
       case MSXNewFundingAccountKind.spot:
-        return context.l10n().wallet_crypto_spot_account;
+        return context.l10n().spot_account;
       case MSXNewFundingAccountKind.fund:
         return context.l10n().wallet_new_funding_account;
       case MSXNewFundingAccountKind.rwaSpot:
-        return context.l10n().wallet_rwa_spot_tab;
+        return context.l10n().spot_account;
       case MSXNewFundingAccountKind.usdtFutures:
-        return context.l10n().wallet_crypto_contract_account;
+        return context.l10n().partner_console_futures_account;
       case MSXNewFundingAccountKind.rwaContract:
-        return context.l10n().wallet_rwa_contract_tab;
+        return context.l10n().partner_console_futures_account;
     }
   }
 

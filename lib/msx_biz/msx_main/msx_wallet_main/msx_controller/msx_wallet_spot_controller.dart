@@ -49,6 +49,8 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   final controller = ScrollController(keepScrollOffset: false);
 
   MSXWalletRepository _repository = MSXWalletRepository();
+  List<MSXCurrencyConfig> _lastRwaCurrencies = const [];
+  int _currencyRequestId = 0;
 
   void setContext(BuildContext ctx) {
     context = ctx;
@@ -92,13 +94,32 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   }
 
   //全部配置币种
-  void _getAllCoinData() {
-    var currencyList = MSXCurrencyConfigRepository().getAllCurrencyConfig();
-    if (currencyList != null && currencyList.isNotEmpty) {
-      coinConfigList.value = currencyList;
-      //获取金额
-      _getAmountData();
+  void _getAllCoinData() async {
+    final requestId = ++_currencyRequestId;
+    final currencyList = MSXCurrencyConfigRepository().getAllCurrencyConfig();
+    List<MSXCurrencyConfig> rwaCurrencies;
+    try {
+      rwaCurrencies = await _repository.getRwaCurrencies();
+    } catch (error, stackTrace) {
+      debugPrint('Spot asset RWA currency configuration failed: ${error.runtimeType}\n$stackTrace');
+      rwaCurrencies = _lastRwaCurrencies;
     }
+    if (isClosed || requestId != _currencyRequestId) return;
+    _lastRwaCurrencies = rwaCurrencies;
+    coinConfigList.value = mergeCurrencyConfigs(currencyList ?? const [], rwaCurrencies);
+    _getAmountData();
+  }
+
+  /// 普通和 RWA 品种共享现货余额，同一币种只保留普通配置。
+  static List<MSXCurrencyConfig> mergeCurrencyConfigs(
+      List<MSXCurrencyConfig> spot, List<MSXCurrencyConfig> rwa) {
+    final result = <MSXCurrencyConfig>[];
+    final seen = <String>{};
+    for (final config in [...spot, ...rwa]) {
+      final key = config.currency?.trim().toLowerCase() ?? '';
+      if (key.isNotEmpty && seen.add(key)) result.add(config);
+    }
+    return result;
   }
 
   /// 刷新

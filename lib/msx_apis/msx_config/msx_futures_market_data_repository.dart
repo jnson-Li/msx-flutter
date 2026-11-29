@@ -1,3 +1,4 @@
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_apis/msx_config/msx_rwa_futures_symbol_parser.dart';
 import 'package:msx/msx_common/msx_app_info_manager.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_config_repository.dart';
@@ -17,22 +18,22 @@ String futuresMarketSymbolListPath(MSXKlineMarketType market) =>
 Map<String, dynamic> futuresMarketSymbolListParams(MSXKlineMarketType market) =>
     {
       if (market == MSXKlineMarketType.rwaFutures)
-        'assetType': 'rwa'
+        'assetType': msxRwaFuturesAssetType
       else ...{
         'isPredict': true,
         'isDelivery': true,
+        // U 本位币合约传 0，模拟盘、币本位不带该参数。
+        if (msxFuturesAssetTypeForMarketKey(market.futuresMarketKey()) != null)
+          'assetType': msxCryptoFuturesAssetType,
       },
     };
 
-/// RWA and ordinary U contracts share the leverage endpoint, so include the
-/// asset discriminator used by the corresponding symbol configuration API.
-Map<String, dynamic> futuresLeverageBracketParams(
-  MSXKlineMarketType market, {
-  String? symbol,
-}) =>
+/// 列表省略品种会返回混合档位，RWA 列表通过 assetType 限定范围。
+Map<String, dynamic> futuresLeverageBracketListParams(
+  MSXKlineMarketType market,
+) =>
     {
-      if (symbol != null) 'symbol': symbol,
-      if (market == MSXKlineMarketType.rwaFutures) 'assetType': 'rwa',
+      if (market == MSXKlineMarketType.rwaFutures) 'assetType': msxRwaFuturesAssetType,
     };
 
 /// 公共配置以市场为边界；RWA 不读取普通 U 本位内存或本地配置。
@@ -78,6 +79,10 @@ class MSXFuturesMarketDataRepository {
     return MSXFuturesMarketConfigRepository()
         .refreshFromApi(isUFutures: !market.isCoinMode);
   }
+
+  /// 已完成的目录快照，可在 Widget 构建和事件回调中同步读取。
+  List<MSXFuturesSymbolModel> cachedSymbols(MSXKlineMarketType market) =>
+      _snapshots[market] ?? const [];
 
   List<MSXFuturesSymbolModel> peek(MSXKlineMarketType market) {
     if (_snapshots.containsKey(market) || _customLoader ||

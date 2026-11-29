@@ -7,6 +7,7 @@ class MSXJCFuturesCoinAdlModel {
   int shortQuantile = 0;
   /// 交易对
   String symbol = "";
+  final int? assetType;
   /// 是否体验金
   bool welfareAccount = false;
 
@@ -15,6 +16,7 @@ class MSXJCFuturesCoinAdlModel {
     required this.shortQuantile,
     required this.symbol,
     required this.welfareAccount,
+    this.assetType,
   });
 
   factory MSXJCFuturesCoinAdlModel.fromMap(Map<String, dynamic> map) {
@@ -25,6 +27,7 @@ class MSXJCFuturesCoinAdlModel {
       ) ?? 0,
       symbol: map['symbol'] ?? '',
       welfareAccount: map['welfareAccount'] ?? false,
+      assetType: int.tryParse(map['assetType']?.toString() ?? ''),
     );
   }
 }

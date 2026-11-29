@@ -23,7 +23,7 @@ void main() {
       MSXKlineMarketType.rwaFutures,
       account: () => 'fixture-session',
       request: (method, path, domain, params) async {
-        expect(path, '/ex/future-u/user/rwa/account/info');
+        expect(path, '/ex/future-u/user/account/info');
         // 保留服务端实际结构，以虚构身份数据验证真实解包和开户判断。
         return MSXDioWrapper.responseWrapper(Response(
           requestOptions: RequestOptions(path: path),

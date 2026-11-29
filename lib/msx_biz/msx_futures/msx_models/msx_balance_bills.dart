@@ -17,6 +17,7 @@ class MSXJCBalanceBillsModel {
   String? side;
   /// 交易对
   String? symbol;
+  int? assetType;
 
   /// EXCHANGE:划转;CLOSE_POSITION:平仓盈亏;TAKE_OVER:仓位接管;QIANG_PING_MANAGER:强平管理费（手续费）;
   /// FUND:资金费用;FEE:手续费 (开仓、平仓、强平);ADL:自动减仓;TAKE_OVER:仓位接管MERGE:仓位合并
@@ -36,6 +37,7 @@ class MSXJCBalanceBillsModel {
     id = json['id'];
     side = json['side'];
     symbol = json['symbol'];
+    assetType = int.tryParse(json['assetType']?.toString() ?? '');
     type = json['type'];
     bonus = json['bonus'];
   }

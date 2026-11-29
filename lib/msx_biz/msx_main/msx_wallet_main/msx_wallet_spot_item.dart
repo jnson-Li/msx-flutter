@@ -90,11 +90,12 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
     final primaryTextStyle = context.cvColors().textFirst.s16W500.copyWith();
     final secondaryStyle = context.cvColors().textThird.s12W400;
 
-    // 币种金额
+    // 币种金额：右侧按内容宽度排布，避免与名称区各占 50% 时互相挤压
     List<Widget> amountWidgets = [
       Obx(() => AutoSizeText(
           maxLines: 1,
           minFontSize: 8,
+          overflow: TextOverflow.ellipsis,
           mController.balanceModel.value.isShowAsset.value == true
               ? widget.amount
               : getHideAssetText(),
@@ -109,11 +110,14 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
             mController.balanceModel.value.isShowAsset.value == true
                 ? "${widget.convertDataUnit}${widget.convertAmount}"
                 : "${widget.convertDataUnit}${getHideAssetText()}",
-            style:secondaryStyle.copyWith(
-              height: 1.3
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: secondaryStyle.copyWith(
+              height: 1.3,
             )))
       ]);
     }
+    // 资产行：左侧名称吃剩余宽度并 ellipsis，右侧金额按 intrinsic 宽度，避免 Row 横向溢出
     return [
       [
         Padding(
@@ -133,26 +137,36 @@ class MSXWalletSpotItemWidgetState extends State<MSXWalletSpotItemWidget> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.displayName,
-                style: primaryTextStyle, textAlign: TextAlign.start),
+            Text(
+              widget.displayName,
+              style: primaryTextStyle,
+              textAlign: TextAlign.start,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             Visibility(
               visible: widget.fullName.isNotNullOrEmpty,
               child: Padding(
                 padding: const EdgeInsets.only(top: 2.0),
-                child: Text(widget.fullName, style: secondaryStyle),
+                child: Text(
+                  widget.fullName,
+                  style: secondaryStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
-        ),
+        ).intoExpanded(),
       ]
           .intoRow(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.center)
           .intoExpanded(),
+      const SizedBox(width: MSXUIConstants.px_8),
       amountWidgets
           .intoColumn(crossAxisAlignment: CrossAxisAlignment.end)
-          .paddingOnly(top: MSXUIConstants.px_1)
-          .intoExpanded()
+          .paddingOnly(top: MSXUIConstants.px_1),
     ].intoRow(mainAxisAlignment: MainAxisAlignment.spaceBetween).intoPadding(
           padding: const EdgeInsets.symmetric(
               horizontal: MSXUIConstants.commonPageMarginPro,

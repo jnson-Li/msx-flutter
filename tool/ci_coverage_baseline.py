@@ -13,6 +13,38 @@ import tempfile
 from coverage_report import excluded, parse_lcov, patterns_from, totals
 
 
+COMMIT_SHA = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
+
+
+class BaselineMetadataError(ValueError):
+    """保存失败时只报告字段名和固定原因，避免输出 Runner 环境值。"""
+
+
+def save_metadata():
+    metadata = {}
+    for field, key in (
+        ('CI_PIPELINE_ID', 'pipeline_id'),
+        ('CI_JOB_ID', 'job_id'),
+    ):
+        raw = os.environ.get(field)
+        if not raw:
+            raise BaselineMetadataError(f'{field} 缺失')
+        try:
+            value = int(raw)
+        except ValueError:
+            raise BaselineMetadataError(f'{field} 必须是正整数') from None
+        if not re.fullmatch(r'[0-9]+', raw) or value <= 0:
+            raise BaselineMetadataError(f'{field} 必须是正整数')
+        metadata[key] = value
+
+    sha = os.environ.get('CI_COMMIT_SHA')
+    if not sha:
+        raise BaselineMetadataError('CI_COMMIT_SHA 缺失')
+    if not COMMIT_SHA.fullmatch(sha):
+        raise BaselineMetadataError('CI_COMMIT_SHA 必须是 40 或 64 位小写十六进制')
+    return dict(metadata, sha=sha)
+
+
 def identity():
     project = os.environ.get('CI_PROJECT_ID', '')
     ref = os.environ.get('MSX_COVERAGE_BASELINE_REF', 'main_qa')
@@ -56,7 +88,7 @@ def validate(data, project, ref, check_policy=True):
     if (min(data['files'], data['lines'], data['pipeline_id'], data['job_id']) <= 0
             or data['covered'] > data['lines']):
         raise ValueError('invalid counts')
-    if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', data.get('sha', '')):
+    if not COMMIT_SHA.fullmatch(data.get('sha', '')):
         raise ValueError('invalid commit')
     stamp = datetime.fromisoformat(data['collected_at_utc'])
     if stamp.utcoffset() != timezone.utc.utcoffset(stamp):
@@ -89,15 +121,14 @@ def save(project, ref, path):
             or os.environ.get('CI_COMMIT_REF_PROTECTED') != 'true'):
         print('[CoverageBaseline] 跳过写入：仅保护的基线分支定时任务可更新')
         return
+    metadata = save_metadata()
     root = Path.cwd()
     records = parse_lcov(root / 'coverage/lcov.raw.info', root)
     patterns = patterns_from(root / 'tool/coverage_exclusions.txt')
     data = dict(totals({p: v for p, v in records.items() if not excluded(p, patterns)}),
                 version=1, project=project, ref=ref, policy=policy_hash(),
-                sha=os.environ.get('CI_COMMIT_SHA', ''),
-                pipeline_id=int(os.environ.get('CI_PIPELINE_ID', '0')),
-                job_id=int(os.environ.get('CI_JOB_ID', '0')),
-                collected_at_utc=datetime.now(timezone.utc).isoformat())
+                collected_at_utc=datetime.now(timezone.utc).isoformat(),
+                **metadata)
     validate(data, project, ref)
     with write_lock(path):
         try:
@@ -144,7 +175,9 @@ def main():
     except (OSError, ValueError, TypeError, KeyError, OverflowError) as error:
         # 异常文本可能包含 Runner 路径或缓存内容，只打印类别和固定提示。
         if args.action == 'save':
-            if isinstance(error, FileNotFoundError):
+            if isinstance(error, BaselineMetadataError):
+                hint = str(error)
+            elif isinstance(error, FileNotFoundError):
                 hint = '检查 LCOV、排除规则文件或缓存目录是否存在'
             elif isinstance(error, OSError):
                 hint = f'检查覆盖率输入和缓存目录的读写权限（errno={error.errno}）'

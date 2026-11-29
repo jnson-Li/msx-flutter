@@ -1,3 +1,4 @@
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_common/msx_read_only_sort.dart';
 import 'package:msx/msx_apis/msx_quota/msx_futures_ticker_store.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
@@ -225,8 +226,11 @@ class MSXFuturesQuotaRepo {
   Future<List<MSXPlateConfig>?> obtainPlateList({required String typeApi}) async {
     // Web 的公开行情不插入 RWA 段，市场身份仅用于参数和本地隔离。
     final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
-    final result =
-    await MSXRequest().get(path: '/ex/$api/market/public/plate/list');
+    // 币合约传 0、RWA 传 1；其他市场保持原请求。
+    final assetType = msxFuturesAssetTypeForMarketKey(typeApi);
+    final result = await MSXRequest().get(
+        path: '/ex/$api/market/public/plate/list',
+        queryParameters: assetType == null ? null : {'assetType': assetType});
     if (result is List) {
       late List<MSXPlateConfig> values =
       result.map((e) => MSXPlateConfig.fromJson(e)).toList();
@@ -239,9 +243,11 @@ class MSXFuturesQuotaRepo {
     ///获取板块信息-合约
   Future<List<CexFuturesPlate>?> obtainPlateListV2({required String typeApi}) async {
     final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
-    final result =
-    await MSXRequest().get(path: '/ex/$api/market/public/plate/v2/list',
-        queryParameters: typeApi == 'rwa-futures' ? const {'assetType': 'rwa'} : null);
+    // 币合约传 0、RWA 传 1；其他市场保持原请求。
+    final assetType = msxFuturesAssetTypeForMarketKey(typeApi);
+    final result = await MSXRequest().get(
+        path: '/ex/$api/market/public/plate/v2/list',
+        queryParameters: assetType == null ? null : {'assetType': assetType});
         if (result is List) {
       late List<CexFuturesPlate> values =
       result.map((e) => CexFuturesPlate.fromJson(e)).toList();
@@ -549,9 +555,11 @@ class MSXFuturesQuotaRepo {
   Future<List<String>> getFuturesOptionalListService({required String typeApi}) async {
     // 旧调用入口也遵循 RWA 共用收藏路径，并通过参数限定 RWA 列表。
     final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
+    // 币合约传 0、RWA 传 1；其他市场保持原请求。
+    final assetType = msxFuturesAssetTypeForMarketKey(typeApi);
     final resultJson = await MSXRequest().get(
       path: '/ex/$api/user/user/collection/list',
-      queryParameters: typeApi == 'rwa-futures' ? const {'assetType': 'rwa'} : null,
+      queryParameters: assetType == null ? null : {'assetType': assetType},
       apiErrorHandler: (error) => true,
     );
     if (resultJson is List) {
@@ -565,10 +573,12 @@ class MSXFuturesQuotaRepo {
   Future<bool> updateFuturesOptionalListService(
       {required String typeApi, required List<String> symbols}) async {
     final api = typeApi == 'rwa-futures' ? 'future-u' : typeApi;
+    // 币合约传 0、RWA 传 1；其他市场保持原请求。
+    final assetType = msxFuturesAssetTypeForMarketKey(typeApi);
     final resultJson = await MSXRequest().post(
         path: '/ex/$api/user/user/collection/update',
         data: {'symbols': symbols,
-          if (typeApi == 'rwa-futures') 'assetType': 'rwa'});
+          if (assetType != null) 'assetType': assetType});
     return resultJson;
   }
 

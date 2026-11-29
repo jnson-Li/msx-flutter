@@ -41,7 +41,7 @@ void main() {
       () {
     expect(futuresMarketSymbolListPath(rwa),
         '/ex/future-u/market/public/symbol/list');
-    expect(futuresMarketSymbolListParams(rwa), {'assetType': 'rwa'});
+    expect(futuresMarketSymbolListParams(rwa), {'assetType': '1'});
     for (final market in [
       MSXKlineMarketType.uType,
       MSXKlineMarketType.cType,
@@ -50,8 +50,12 @@ void main() {
     ]) {
       expect(futuresMarketSymbolListPath(market),
           '${market.futuresApiPath('market')}/public/symbol/list');
-      expect(futuresMarketSymbolListParams(market),
-          {'isPredict': true, 'isDelivery': true});
+      // U 本位币合约额外带 assetType=0；币本位、模拟盘保持原参数。
+      expect(futuresMarketSymbolListParams(market), {
+        'isPredict': true,
+        'isDelivery': true,
+        if (market == MSXKlineMarketType.uType) 'assetType': '0',
+      });
     }
   });
 

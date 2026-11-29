@@ -372,7 +372,7 @@ class MSX_JCFuturesHistoryLimitDetailState
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.origQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -512,7 +512,7 @@ class MSX_JCFuturesHistoryLimitDetailState
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: _orderModel.executedQty.decimal,
-      par: _symbolModel!.contractSize.toString(),
+      par: _symbolModel!.tradeContractSize,
       price: _orderModel.avgPrice,
       lever: _orderModel.leverage,
     );
@@ -665,7 +665,7 @@ class MSX_JCFuturesHistoryLimitDetailState
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.positionSize.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -675,7 +675,7 @@ class MSX_JCFuturesHistoryLimitDetailState
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.positionSize.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -686,7 +686,7 @@ class MSX_JCFuturesHistoryLimitDetailState
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.origQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -696,7 +696,7 @@ class MSX_JCFuturesHistoryLimitDetailState
         unitType: _unitType,
         isUBased: _coinType.isUBased,
         zhang: _orderModel.executedQty.decimal,
-        par: _symbolModel!.contractSize.toString(),
+        par: _symbolModel!.tradeContractSize,
         price: price,
         lever: _orderModel.leverage,
       );
@@ -746,7 +746,7 @@ class MSX_JCFuturesHistoryLimitDetailState
       unitType: _unitType,
       isUBased: _coinType.isUBased,
       zhang: qty.decimal,
-      par: _symbolModel!.contractSize.toString(),
+      par: _symbolModel!.tradeContractSize,
       price: price,
       lever: _orderModel.leverage,
     );

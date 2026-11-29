@@ -114,9 +114,7 @@ void main() {
           request: (_, path, __, ___) async {
         expect(
             path,
-            market == MSXKlineMarketType.rwaFutures
-                ? '/ex/future-u/user/rwa/account/info'
-                : '/ex/future-u/user/account/info');
+            '/ex/future-u/user/account/info');
         if (++attempts == 1) throw TimeoutException('fixture timeout');
         return {'open': true};
       });

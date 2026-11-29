@@ -5535,6 +5535,20 @@
     "spot_account": "Spot Account",
     "spot_all_order": "All Orders",
     "spot_all_order_cancel": "All orders have been cancelled",
+    "futures_cancel_unconfirmed": "Cancellation requests unconfirmed for {categories}. Check your open orders.",
+    "@futures_cancel_unconfirmed": {
+      "placeholders": {
+        "categories": { "type": "String" }
+      }
+    },
+    "futures_cancel_confirmed": "Cancellation requests confirmed for {categories}.",
+    "@futures_cancel_confirmed": {
+      "placeholders": {
+        "categories": { "type": "String" }
+      }
+    },
+    "futures_current_orders_out_of_sync": "Open orders are out of sync. Refresh to check the latest status.",
+    "futures_position_actions_unavailable": "The position’s contract or its settings could not be verified. Refresh and try again.",
     "spot_all_symbol": "All Pairs",
     "spot_avg_price": "Average Price\/Price",
     "spot_cancel_all": "Cancel All",
@@ -10505,6 +10519,7 @@
     "kyc_benefits_xcard": "XCard activation",
     "dev_tool_debug_switches": "Debug switches",
     "dev_tool_show_webview_area": "Show WebView area",
+    "dev_tool_inspect_uncompressed_json": "Show uncompressed JSON in network inspector",
     "dev_tool_test_default_url": "Open normally",
     "dev_tool_test_fixed_close_url": "Fixed close",
     "dev_tool_open_fixed_app_bar_url": "Fixed app bar",
@@ -10677,5 +10692,37 @@
     "kyc_uploading_status": "Uploading",
     "kyc_image_size_exceed_5m": "Image size cannot exceed 5MB",
     "kyc_video_size_exceed_50m": "Video size cannot exceed 50MB",
-    "kyc_waiting_upload_video": "Waiting for verification video upload to complete"
+    "kyc_waiting_upload_video": "Waiting for verification video upload to complete",
+    "futures_ordinary_contracts": "Crypto futures",
+    "futures_cancel_market_count": "{market}: {count} orders",
+    "futures_cancel_include_protection": "Cancel the following orders, including take-profit and stop-loss orders?",
+    "futures_cancel_market_result": "{market}: {success} canceled, {failed} failed",
+    "futures_cancel_scope_unavailable": "Order details or cancellation scope changed. Refresh and try again.",
+    "@futures_cancel_market_count": {
+        "placeholders": {
+            "market": {
+                "type": "String"
+            },
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "@futures_cancel_market_result": {
+        "placeholders": {
+            "market": {
+                "type": "String"
+            },
+            "success": {
+                "type": "int"
+            },
+            "failed": {
+                "type": "int"
+            }
+        }
+    },
+  "futures_rwa_perpetual": "RWA Perpetual",
+  "futures_close_all_result_unknown": "Close-all result could not be confirmed. Check your positions before trying again.",
+  "futures_order_write_target_changed": "The order has changed or cannot be verified. Refresh your orders and try again.",
+  "futures_order_write_result_unknown": "The result could not be confirmed. Check your current orders before trying again."
 }

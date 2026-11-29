@@ -40,12 +40,12 @@ class MSXRwaFuturesStarHttpClient implements MSXRwaFuturesStarClient {
 
   @override
   Future<void> add(String symbol) async {
-    await MSXRequest().post(path: _addPath, data: {'symbol': symbol});
+    await MSXRequest().post(path: _addPath, data: {'symbol': symbol, 'assetType': msxRwaFuturesAssetType});
   }
 
   @override
   Future<void> remove(String symbol) async {
-    await MSXRequest().post(path: _cancelPath, data: {'symbol': symbol});
+    await MSXRequest().post(path: _cancelPath, data: {'symbol': symbol, 'assetType': msxRwaFuturesAssetType});
   }
 
   /// 整表覆盖只作用于 RWA。不带 assetType 时服务端只会改普通合约收藏。

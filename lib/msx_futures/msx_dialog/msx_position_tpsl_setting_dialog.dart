@@ -32,6 +32,7 @@ import 'package:msx/msx_futures/msx_dialog/msx_stopPL_settings_form_widget.dart'
 Future<void> showPositionTpslSettingDialog({
   required BuildContext context,
   required MSXKlineMarketType coinType,
+  MSXKlineMarketType? displayMarket,
   required MSXFuturesPositionModel positionM,
   bool isSelectedAll = false,
   bool isUpdate = false,
@@ -50,10 +51,12 @@ Future<void> showPositionTpslSettingDialog({
   }
   // 从全部止盈止损数据列表中查找对应的全部仓位数据
   final allList = kGlobalRef
-      .read(futuresStateProvider(type: coinType).select((value) => value.allStopPLEntrustList));
+      .read(futuresStateProvider(type: displayMarket ?? coinType).select((value) => value.allStopPLEntrustList));
   final editAllData = allList.firstOrNullWhere((e) =>
       e.symbol == positionM.symbol &&
       e.positionSide == positionM.positionSide &&
+      e.welfareAccount == positionM.welfareAccount &&
+      (coinType.accountAssetType == null || e.assetType == coinType.accountAssetType) &&
       e.closeType == "ALL");
   bool isEditAllData = editAllData != null; // 是否有全部仓位数据
   if (isEditAllData) {
@@ -74,6 +77,7 @@ Future<void> showPositionTpslSettingDialog({
     limitOnly: limitOnly,
     coinType: coinType,
     positionM: positionM,
+    displayMarket: displayMarket,
     isSelectedAll: isSelectedAll,
     isEditAll: false,
     isUpdate: isUpdate,
@@ -96,6 +100,7 @@ Future<void> showPositionTpslSettingDialog({
 class MSX_FuturesStopPLSettingsPositionDialog extends ConsumerStatefulWidget {
   const MSX_FuturesStopPLSettingsPositionDialog({super.key, 
     required this.coinType,
+    this.displayMarket,
     required this.positionM,
     required this.isSelectedAll,
     required this.isEditAll,
@@ -104,6 +109,7 @@ class MSX_FuturesStopPLSettingsPositionDialog extends ConsumerStatefulWidget {
     this.limitOnly = false,
   });
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
   final bool limitOnly;
   final MSXFuturesPositionModel positionM;
   final bool isSelectedAll; // 是否选中全部仓位
@@ -165,6 +171,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   MSXFuturesTpslSortType sortType = MSXFuturesTpslSortType.commission;
 
   MSXKlineMarketType get _coinType => widget.coinType;
+  MSXKlineMarketType get _displayMarket => widget.displayMarket ?? _coinType;
   bool get _isAllTab => _tabController.index == 1;
 
   MSXFuturesStopPLSettingsTabType get _tabType {
@@ -189,6 +196,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
         .where((e) =>
             e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
             e.positionSide == _positionModel.positionSide &&
+            e.welfareAccount == _positionModel.welfareAccount &&
+            (_coinType.accountAssetType == null || e.assetType == _coinType.accountAssetType) &&
             e.closeType == 'FIXED')
         .toList();
 
@@ -452,7 +461,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // 从全部止盈止损数据列表中查找对应的全部仓位数据
       final allList = ref.read(
-          futuresStateProvider(type: _coinType).select((value) => value.allStopPLEntrustList));
+          futuresStateProvider(type: _displayMarket).select((value) => value.allStopPLEntrustList));
       allOriginalList = allList;
 
       /// 当前仓位的部分委托
@@ -460,6 +469,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
           .where((e) =>
               e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
               e.positionSide == _positionModel.positionSide &&
+              e.welfareAccount == _positionModel.welfareAccount &&
+              (_coinType.accountAssetType == null || e.assetType == _coinType.accountAssetType) &&
               e.closeType == 'FIXED')
           .toList();
 
@@ -467,6 +478,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
           .where((e) =>
               e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
               e.positionSide == _positionModel.positionSide &&
+              e.welfareAccount == _positionModel.welfareAccount &&
+              (_coinType.accountAssetType == null || e.assetType == _coinType.accountAssetType) &&
               e.closeType == 'ALL')
           .toList();
 
@@ -488,7 +501,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(futuresStateProvider(type: _coinType).select((value) => value.allStopPLEntrustList),
+    ref.listen(futuresStateProvider(type: _displayMarket).select((value) => value.allStopPLEntrustList),
         (previous, next) {
       /// 当前仓位的部分委托
       allOriginalList = next;
@@ -498,6 +511,8 @@ class MSX_FuturesStopPLSettingsPositionDialogState
           .where((e) =>
               e.symbol.toLowerCase() == _positionModel.symbol.toLowerCase() &&
               e.positionSide == _positionModel.positionSide &&
+              e.welfareAccount == _positionModel.welfareAccount &&
+              (_coinType.accountAssetType == null || e.assetType == _coinType.accountAssetType) &&
               e.closeType == 'ALL')
           .toList();
 
@@ -585,6 +600,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
                 color: context.cvColors().bgFirst,
                 child: MSXFuturesStopPLSettingsFormWidget(
                   key: _fixedFormKey,
+                  displayMarket: _displayMarket,
                   coinType: _coinType,
                   tabType: MSXFuturesStopPLSettingsTabType.fixed,
                   forceLimitOnly: widget.limitOnly,
@@ -601,6 +617,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
                 color: context.cvColors().bgFirst,
                 child: MSXFuturesStopPLSettingsFormWidget(
                   key: _allFormKey,
+                  displayMarket: _displayMarket,
                   coinType: _coinType,
                   tabType: MSXFuturesStopPLSettingsTabType.all,
                   isUpdate: false,
@@ -729,7 +746,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
   Widget _headerWidget() {
     return Consumer(builder: (context, ref, child) {
       // 监听杠杆分层数据
-      ref.watch(futuresStateProvider(type: _coinType).select((value) => value.allLeverList));
+      ref.watch(futuresStateProvider(type: _displayMarket).select((value) => value.allLeverList));
       // 最新价展示和估算与盘口共用价格来源；当前币对随最近成交刷新。
       final latestPrice = ref.watch(futuresStateProvider(type: _coinType)
           .select((v) => v.latestTradeOrTickerPriceFor(_symbolM.symbol)));
@@ -743,7 +760,7 @@ class MSX_FuturesStopPLSettingsPositionDialogState
       final newestPrice = futuresDialogPriceText(latestPrice, digits);
       final markPrice = futuresDialogPriceText(markPriceForSymbol?.p, digits);
       final forcePrice =
-          MSXFuturesPositionMath(coinType: _coinType, position: widget.positionM).mathForcePrice();
+          MSXFuturesPositionMath(coinType: _displayMarket, position: widget.positionM, symbolM: _symbolM).mathForcePrice();
 
       final entryPriceText = "$entryPrice ${_symbolM.priceUnit}";
       final newestPriceText = "$newestPrice ${_symbolM.priceUnit}";

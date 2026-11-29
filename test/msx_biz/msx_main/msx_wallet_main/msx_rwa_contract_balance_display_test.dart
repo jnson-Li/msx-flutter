@@ -309,13 +309,6 @@ void main() {
     });
   });
 
-  test('开通接口只有 data 为 true 才算成功', () {
-    expect(MSXRwaContractBalanceDisplay.isOpened(true), isTrue);
-    for (final data in <Object?>[false, 'true', 1, null, {}]) {
-      expect(MSXRwaContractBalanceDisplay.isOpened(data), isFalse);
-    }
-  });
-
   test('USDT 体验金保留十进制原文，缺失或非法时按 0', () {
     MSXRwaContractBalance balance(String coin, String? bonus) =>
         MSXRwaContractBalance(

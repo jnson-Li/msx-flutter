@@ -24,7 +24,7 @@ class MSXJCFuturesBalanceBillsCell extends ConsumerStatefulWidget {
   final MSXJCBalanceBillsModel billsModel;
 
   //
-  final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? coinType;
 
   /// 可注入行情配置仓库，隔离测试中的网络和缓存刷新。
   final MSXFuturesMarketDataRepository? marketRepository;
@@ -36,42 +36,40 @@ class MSXJCFuturesBalanceBillsCell extends ConsumerStatefulWidget {
 }
 
 class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalanceBillsCell> {
-  MSXKlineMarketType get _coinType {
-    return widget.coinType;
-  }
-
   //
   MSXJCBalanceBillsModel get _billsModel {
     return widget.billsModel;
   }
 
   //
-  String get _symbol {
-    late String symbol = _billsModel.symbol ?? "";
-    if (symbol.isEmpty) {
-      symbol = _billsModel.coin?.toLowerCase() ?? "";
-    }
-    if (symbol.isEmpty) {
-      return '';
-    }
-    return symbol;
-  }
-
   //
   final _defaultDft = DateFormat('yyyy-MM-dd HH:mm:ss');
 
-  //
-  late MSXFuturesSymbolModel? _symbolModel;
+  MSXFuturesSymbolModel? _symbolModel;
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    final symbolModel = (widget.marketRepository ?? MSXFuturesMarketDataRepository.instance)
-        .symbol(_coinType, _symbol);
-    setState(() {
-      _symbolModel = symbolModel;
-    });
+    _symbolModel = _findSymbol();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXJCFuturesBalanceBillsCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _symbolModel = _findSymbol();
+  }
+
+  MSXFuturesSymbolModel? _findSymbol() {
+    final market = widget.coinType;
+    final symbol = _billsModel.symbol?.trim();
+    if (market == null || symbol == null || symbol.isEmpty) return null;
+    final configured = ref.read(futuresStateProvider(type: market)).allSymbolList;
+    final code = symbol.toLowerCase();
+    for (final item in configured) {
+      if (item.symbol.toLowerCase() == code) return item;
+    }
+    return (widget.marketRepository ?? MSXFuturesMarketDataRepository.instance)
+        .symbol(market, symbol);
   }
 
   @override
@@ -195,12 +193,14 @@ class MSX_JCFuturesBalanceBillsCellState extends ConsumerState<MSXJCFuturesBalan
   Widget _thirdRow() {
     // BTCUSDT 永续
     String title = "--";
-    if (_billsModel.symbol.isNotNullOrEmpty) {
-      final isDelivery = _symbolModel?.isDelivery ?? false;
-      if (isDelivery) {
-        title = _symbolModel?.deliveryNotPostionShowName(context) ?? "--";
+    final symbol = _billsModel.symbol?.trim() ?? '';
+    if (symbol.isNotEmpty) {
+      final config = _symbolModel;
+      final name = symbol.replaceAll('_', '').toUpperCase();
+      if (config?.isDelivery == true) {
+        title = config!.deliveryNotPostionShowName(context);
       } else {
-        title = _symbolModel?.singleShowName(context) ?? "--";
+        title = config?.singleShowName(context) ?? name;
       }
     }
     return Row(

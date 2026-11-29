@@ -110,12 +110,7 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         appBar: MSXJCAppBar(
-          // "U本位合约" : "币本位合约",
-          title: _coinType == MSXKlineMarketType.rwaFutures
-              ? context.l10n().home_rwa_futures
-              : _coinType.isUBased
-              ? context.l10n().futures_contract_u_f
-              : context.l10n().futures_contract_c_f,
+          title: context.l10n().recent_deal_record,
           bottom: PreferredSize(
               preferredSize: const Size.fromHeight(32 + 1), // 1为border底部的高度
               child: Container(

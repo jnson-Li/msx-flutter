@@ -26,8 +26,6 @@ class MSXWalletTabHelper {
     final tabs = <MSXWalletMainTab>[
       MSXWalletMainTab.overview,
       MSXWalletMainTab.newFunding,
-      MSXWalletMainTab.rwaSpot,
-      MSXWalletMainTab.rwaContract,
       MSXWalletMainTab.spot,
     ];
     if (config?.hideFutures == false) {
@@ -67,10 +65,10 @@ class MSXWalletTabHelper {
         tab = MSXWalletMainTab.contract;
         break;
       case WALLET_RWA_SPOT:
-        tab = MSXWalletMainTab.rwaSpot;
+        tab = MSXWalletMainTab.spot;
         break;
       case WALLET_RWA_CONTRACT:
-        tab = MSXWalletMainTab.rwaContract;
+        tab = MSXWalletMainTab.contract;
         break;
       case WALLET_STOCK:
         tab = MSXWalletMainTab.stock;
@@ -101,9 +99,9 @@ class MSXWalletTabHelper {
       case 'futures':
         return MSXWalletMainTab.contract;
       case 'rwa_spot':
-        return MSXWalletMainTab.rwaSpot;
+        return MSXWalletMainTab.spot;
       case 'rwa_contract':
-        return MSXWalletMainTab.rwaContract;
+        return MSXWalletMainTab.contract;
       case 'stock':
         return MSXWalletMainTab.stock;
       case 'onchain':

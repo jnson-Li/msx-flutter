@@ -127,7 +127,7 @@ void main() {
     test('RWA quote requests select the RWA dataset on the U market API', () {
       expect(
         futuresMarketAssetTypeParams(MSXKlineMarketType.rwaFutures),
-        {'assetType': 'rwa'},
+        {'assetType': '1'},
       );
       expect(futuresMarketAssetTypeParams(MSXKlineMarketType.uType), isEmpty);
     });
@@ -219,14 +219,14 @@ void main() {
       });
     });
 
-    test('uses the documented RWA trade route and preserves other markets', () {
+    test('uses the unified RWA trade route and preserves other markets', () {
       expect(
         futuresTradePath(MSXKlineMarketType.rwaFutures),
-        '/ex/future-u/trade/rwa',
+        '/ex/future-u/trade',
       );
       expect(
         futuresOrderCreatePath(MSXKlineMarketType.rwaFutures),
-        '/ex/future-u/trade/rwa/order/create',
+        '/ex/future-u/trade/order/create',
       );
       expect(
         futuresOrderCreatePath(MSXKlineMarketType.uType),

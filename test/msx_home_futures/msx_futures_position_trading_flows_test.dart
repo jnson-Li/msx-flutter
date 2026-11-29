@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_position_scope.dart';
 
 class _Flow {
   const _Flow(
@@ -16,6 +17,30 @@ class _Flow {
 }
 
 void main() {
+  test('同名同方向普通和 RWA 持仓在 HTTP 与 WS 对账中各自保留', () async {
+    final guard = MSXFuturesPositionSnapshotGuard();
+    MSXFuturesPositionModel position(int assetType, String size) =>
+        MSXFuturesPositionModel.fromMap({
+          'symbol': 'shared_usdt',
+          'positionSide': 'LONG',
+          'positionSize': size,
+          'assetType': assetType,
+        });
+    final response = Completer<List<MSXFuturesPositionModel>>();
+    var displayed = <MSXFuturesPositionModel>[];
+    final pending = guard.refresh(
+      fetch: () => response.future,
+      isActive: () => true,
+      apply: (next) => displayed = next,
+    );
+    expect(guard.updateFromWebsocket(position(1, '5')), isTrue);
+    response.complete([position(0, '2'), position(1, '1')]);
+    await pending;
+    expect({for (final row in displayed) row.assetType: row.positionSize},
+        {0: '2', 1: '5'});
+    expect(displayed.map(futuresPositionKey).toSet(), hasLength(2));
+  });
+
   // 正常交易后的全量 HTTP 必须反映已提交状态；慢请求另行验证请求期间 WS 优先。
   for (final market in [
     MSXKlineMarketType.uType,

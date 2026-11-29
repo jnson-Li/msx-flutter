@@ -64,14 +64,14 @@ void main() {
         request: MSXRequest.forTesting(dio, host: 'fixture.invalid'));
   });
 
-  test('RWA 现货资金历史的交易记录请求 RWA 成交接口，不查币币成交', () async {
+  test('RWA 现货资金历史的交易记录请求共用现货成交接口', () async {
     final result = await repository.getSpotFundsTradeList(
         'aapl.m_usdt', '', 1, 2, 'BUY',
         product: MSXSpotProduct.rwa);
 
     final request = adapter.requests.single;
     expect(request.method, 'GET');
-    expect(request.uri.path, '/ex/spot/order/rwa/trade');
+    expect(request.uri.path, '/ex/spot/order/trade');
     expect(request.queryParameters['bizType'], 'SPOT');
     expect(request.queryParameters['symbol'], 'aapl.m_usdt');
     expect(request.queryParameters['orderSide'], 'BUY');
@@ -97,7 +97,7 @@ void main() {
         null, '', null, null, '',
         product: MSXSpotProduct.rwa);
 
-    expect(adapter.requests.single.uri.path, '/ex/spot/order/rwa/trade');
+    expect(adapter.requests.single.uri.path, '/ex/spot/order/trade');
     expect(result, isNull);
   });
 }

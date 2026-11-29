@@ -51,6 +51,7 @@ void main() {
         'underlyingType': 'U_BASED',
       });
       notifier.updateSymbol(symbol);
+      notifier.updateAllSymbolList([symbol], complete: true);
       notifier.updateTicker(
           MSXFuturesTickertModel.fromMap({'s': symbolName, 'c': '1.58'}));
       final position = MSXFuturesPositionModel.fromMap({

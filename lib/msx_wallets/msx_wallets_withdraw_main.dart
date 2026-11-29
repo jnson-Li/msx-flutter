@@ -268,7 +268,7 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
     MSXCurrencyConfig? config;
     try {
       final loader = widget.currencyConfigLoader ??
-          MSXWalletRepository().getWithdrawCurrencyConfig;
+          MSXWalletRepository().getAllWithdrawCurrencyConfig;
       config = await loader(widget.coin);
     } catch (e) {
       logger.e('withdraw main load currency config failed, '

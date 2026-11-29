@@ -12,10 +12,8 @@ import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
 import 'package:msx/main.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_controller_manager.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_rwa_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_new_funding_page.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_pre_ipo_page.dart';
-import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_wallet_rwa_page.dart';
 
 import '../../../msx_apis/msx_config/msx_currency_config_repository.dart';
 
@@ -61,16 +59,11 @@ class MSXWalletMainPageState extends State<MSXWalletMainPage> {
     // 顶栏与总览行都用「资金账户」，和 JuPay 资金页分开。
     tabs.add(context.l10n().wallet_new_funding_account);
     bodyList.add(const MSXWalletNewFundingPage());
-    // RWA 账户不随 hideFutures 隐藏。
-    tabs.add(context.l10n().wallet_rwa_spot_tab);
-    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.spot));
-    tabs.add(context.l10n().wallet_rwa_contract_tab);
-    bodyList.add(const MSXWalletRwaPage(type: MSXWalletRwaAccountType.contract));
     // 顶栏与总览账户名一致，用新建键，不改 Lokalise 短标签。
-    tabs.add(context.l10n().wallet_crypto_spot_account);
+    tabs.add(context.l10n().spot_account);
     bodyList.add(const MSXWalletSpotPage());
     if (Global.channelConfigModel?.appConfig?.hideFutures == false) {
-      tabs.add(context.l10n().wallet_crypto_contract_account);
+      tabs.add(context.l10n().partner_console_futures_account);
       bodyList.add(const MSXWalletContractPage());
     }
 

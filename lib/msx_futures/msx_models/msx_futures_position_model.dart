@@ -135,14 +135,14 @@ class MSXFuturesPositionModel {
   String triggerPriceType = "";
 
   /// 止盈触发价
-  double triggerProfitPrice = 0;
+  Decimal triggerProfitPrice = Decimal.zero;
   String profitDelegateOrderType = "";
-  double profitDelegatePrice = 0;
+  Decimal profitDelegatePrice = Decimal.zero;
 
   ///止损触发价
-  double triggerStopPrice = 0;
+  Decimal triggerStopPrice = Decimal.zero;
   String stopDelegateOrderType = "";
-  double stopDelegatePrice = 0;
+  Decimal stopDelegatePrice = Decimal.zero;
 
   ///体验金券id
   String specId = "";
@@ -150,9 +150,9 @@ class MSXFuturesPositionModel {
   /// 是不是体验金账户
   bool welfareAccount = false;
 
-  double closeProfit = 0.0; //平仓盈亏
-  double totalFee = 0.0; //手续费 (开仓手续费+已平仓手续费)
-  double totalFundFee = 0.0; //资金费用
+  Decimal closeProfit = Decimal.zero; //平仓盈亏
+  Decimal totalFee = Decimal.zero; //手续费 (开仓手续费+已平仓手续费)
+  Decimal totalFundFee = Decimal.zero; //资金费用
 
   /// 跟单员子账户id
   int? accountId;
@@ -161,6 +161,7 @@ class MSXFuturesPositionModel {
   int? leaderAccountId;
   String instrumentId = "";
   MSXStockType? stockType;
+  int? assetType;
 
   MSXFuturesPositionModel({
     required this.contactMessage,
@@ -193,6 +194,7 @@ class MSXFuturesPositionModel {
     this.accountId,
     this.instrumentId = "",
     this.stockType,
+    this.assetType,
     this.updatedTime,
   });
 
@@ -218,17 +220,22 @@ class MSXFuturesPositionModel {
       'isEffective': isEffective,
       'profitId': profitId,
       'triggerPriceType': triggerPriceType,
-      'triggerProfitPrice': triggerProfitPrice,
-      'triggerStopPrice': triggerStopPrice,
+      'triggerProfitPrice': triggerProfitPrice.toString(),
+      'triggerStopPrice': triggerStopPrice.toString(),
+      'profitDelegateOrderType': profitDelegateOrderType,
+      'profitDelegatePrice': profitDelegatePrice.toString(),
+      'stopDelegateOrderType': stopDelegateOrderType,
+      'stopDelegatePrice': stopDelegatePrice.toString(),
       'specId': specId,
       'welfareAccount': welfareAccount,
-      'closeProfit': closeProfit,
-      'totalFee': totalFee,
-      'totalFundFee': totalFundFee,
+      'closeProfit': closeProfit.toString(),
+      'totalFee': totalFee.toString(),
+      'totalFundFee': totalFundFee.toString(),
       'leaderAccountId': leaderAccountId,
       'accountId': accountId,
       'instrumentId': instrumentId,
       'stockType': stockType?.apiValue,
+      'assetType': assetType,
     };
   }
 
@@ -254,18 +261,23 @@ class MSXFuturesPositionModel {
       isEffective: map['isEffective'] ?? false,
       profitId: map['profitId'].toString() ?? '',
       triggerPriceType: map['triggerPriceType'].toString() ?? '',
-      triggerProfitPrice: double.tryParse('${map['triggerProfitPrice']}') ?? 0.0,
-      triggerStopPrice: double.tryParse('${map['triggerStopPrice']}') ?? 0.0,
+      triggerProfitPrice: Decimal.tryParse(map['triggerProfitPrice']?.toString() ?? '') ?? Decimal.zero,
+      triggerStopPrice: Decimal.tryParse(map['triggerStopPrice']?.toString() ?? '') ?? Decimal.zero,
       specId: map['specId'].toString() ?? '',
       welfareAccount: map['welfareAccount'] ?? false,
-      closeProfit: double.tryParse((map['closeProfit'] ?? '0').toString()) ?? 0.0,
-      totalFee: double.tryParse((map['totalFee'] ?? '0').toString()) ?? 0.0,
-      totalFundFee: double.tryParse((map['totalFundFee'] ?? '0').toString()) ?? 0.0,
+      closeProfit: Decimal.tryParse(map['closeProfit']?.toString() ?? '') ?? Decimal.zero,
+      totalFee: Decimal.tryParse(map['totalFee']?.toString() ?? '') ?? Decimal.zero,
+      totalFundFee: Decimal.tryParse(map['totalFundFee']?.toString() ?? '') ?? Decimal.zero,
       leaderAccountId:
           map['leaderAccountId'] == null ? null : int.tryParse('${map['leaderAccountId']}'),
       accountId: map['accountId'] == null ? null : int.tryParse('${map['accountId']}'),
       instrumentId: map['instrumentId']?.toString() ?? '',
       stockType: MSXStockType.fromApiValue(map['stockType']),
-    );
+      assetType: int.tryParse(map['assetType']?.toString() ?? ''),
+    )
+      ..profitDelegateOrderType = map['profitDelegateOrderType']?.toString() ?? ''
+      ..profitDelegatePrice = Decimal.tryParse(map['profitDelegatePrice']?.toString() ?? '') ?? Decimal.zero
+      ..stopDelegateOrderType = map['stopDelegateOrderType']?.toString() ?? ''
+      ..stopDelegatePrice = Decimal.tryParse(map['stopDelegatePrice']?.toString() ?? '') ?? Decimal.zero;
   }
 }

@@ -10,6 +10,7 @@ class MSXJCTitleValueRowWidget extends ConsumerStatefulWidget {
     required this.title,
     this.value = "",
     this.titleStyle,
+    this.titleMaxLines,
     this.valueStyle,
     this.marginTop = 0,
     // this.height = 12,
@@ -23,6 +24,7 @@ class MSXJCTitleValueRowWidget extends ConsumerStatefulWidget {
   // final double height;
   final Function()? titleClickCallBack;
   final TextStyle? titleStyle;
+  final int? titleMaxLines;
   final TextStyle? valueStyle;
   final bool? isCheckLogin;
 
@@ -77,6 +79,10 @@ class MSXJCTitleValueRowWidgetState extends ConsumerState<MSXJCTitleValueRowWidg
                 widget.title,
                 style: titleTextStyle,
                 minFontSize: 8,
+                maxLines: widget.titleMaxLines,
+                overflow: widget.titleMaxLines == null
+                    ? null
+                    : TextOverflow.ellipsis,
               ),
             ),
           ),

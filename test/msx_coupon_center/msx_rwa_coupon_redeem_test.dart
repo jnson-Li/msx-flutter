@@ -141,7 +141,7 @@ void main() {
             },
           });
           break;
-        case '/ex/future-u/user/rwa/account/info':
+        case '/ex/future-u/user/account/info':
           accountQueries++;
           await pendingAccountResponse?.future;
           reply({
@@ -156,7 +156,7 @@ void main() {
           await pendingRegionResponse?.future;
           reply({'rc': 0, 'result': false});
           break;
-        case '/ex/future-u/user/rwa/account/open':
+        case '/ex/future-u/user/account/open':
           expectSync(options.method, 'POST');
           openingRequests++;
           accountOpened = true;

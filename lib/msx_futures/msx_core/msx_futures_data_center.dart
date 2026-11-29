@@ -1,3 +1,6 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_position_scope.dart';
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_scope.dart';
+import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:rational/rational.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
@@ -9,26 +12,23 @@ class MSXFuturesDataCenter {
   static final Map<MSXKlineMarketType, String> _availableRiskInputSignatures = {};
   static final Map<MSXKlineMarketType, String> _availableSkippedSymbols = {};
 
-  /// 可用余额是否可以跳过配置列表外的全仓仓位。
-  /// 只有本市场配置已从网络完整加载时，列表外才可认定为已下架；配置来自缓存、
-  /// 加载失败或为空时不能区分「未加载」和「已下架」，必须保持未知，避免漏算亏损。
-  static bool canSkipUnconfiguredPositions(MSXFuturesState state) =>
-      state.allSymbolListComplete && state.allSymbolList.isNotEmpty;
+  /// 目录完整后，才允许可用余额跳过可确认已下架的全仓币对。
+  static bool canSkipUnconfiguredPositions(MSXFuturesState state) {
+    if (!state.allSymbolListComplete || state.allSymbolList.isEmpty) return false;
+    final peer = state.coinType.unifiedFuturesPeer;
+    if (peer == null) return true;
+    return kGlobalRef.read(futuresStateProvider(type: peer)).allSymbolListComplete ||
+        MSXFuturesMarketDataRepository.instance.cachedSymbols(peer).isNotEmpty;
+  }
 
   /// 当前会被可用余额跳过的全仓持仓币对（仅币对名，供诊断使用）。
-  static List<String> unconfiguredCrossSymbols(MSXFuturesState state) {
-    final known = {
-      for (final item in state.allSymbolList) item.symbol.toLowerCase(),
-    };
-    return {
+  static List<String> unconfiguredCrossSymbols(MSXFuturesState state) => {
       for (final p in state.allPositionList)
         if (!p.isIsolated &&
             p.positionSize.decimal > Decimal.zero &&
-            !known.contains(p.symbol.toLowerCase()))
+            getSymbolModel(coinType: state.coinType, symbol: p.symbol).symbol.isEmpty)
           p.symbol.toLowerCase(),
-    }.toList()
-      ..sort();
-  }
+    }.toList()..sort();
   /// 获取显示数量的精度
   //U本位: 数量单位币时，数量精度取合约面值
   //币本位: 数量单位usd时，数量精度取合约面值，
@@ -60,14 +60,30 @@ class MSXFuturesDataCenter {
     required MSXKlineMarketType coinType,
     required String symbol,
   }) {
-    final list = kGlobalRef.read(futuresStateProvider(type: coinType)).allSymbolList;
-    final infoItem = list.firstWhereOrNull((e) => e.symbol.toLowerCase() == symbol.toLowerCase());
-    if (infoItem == null) {
-      return MSXFuturesSymbolModel.fromMap({});
-    }
-    final m = MSXFuturesSymbolModel.fromNativeModel(infoItem);
-    return m;
+    final config = findSymbolModel(coinType: coinType, symbol: symbol);
+    if (config != null) return config;
+    final peer = coinType.unifiedFuturesPeer;
+    return (peer == null ? null : findSymbolModel(coinType: peer, symbol: symbol)) ??
+        MSXFuturesSymbolModel.fromMap({});
   }
+
+  /// 从指定品种的目录查找，用于共享账户内的品种识别。
+  static MSXFuturesSymbolModel? findSymbolModel({
+    required MSXKlineMarketType coinType,
+    required String symbol,
+  }) {
+    final normalized = symbol.toLowerCase();
+    final list = kGlobalRef.read(futuresStateProvider(type: coinType)).allSymbolList;
+    final infoItem = list.firstWhereOrNull((e) => e.symbol.toLowerCase() == normalized);
+    if (infoItem != null) return MSXFuturesSymbolModel.fromNativeModel(infoItem);
+    return MSXFuturesMarketDataRepository.instance.cachedSymbols(coinType)
+        .firstWhereOrNull((e) => e.symbol.toLowerCase() == normalized);
+  }
+
+  static MSXKlineMarketType? positionQuoteMarket(
+      MSXKlineMarketType page, MSXFuturesPositionModel position) =>
+      futuresPositionMarket(position, tab: page,
+          contains: (market, symbol) => findSymbolModel(coinType: market, symbol: symbol) != null);
 
   /// 获取币种的余额model
   static MSXFuturesBalanceModel? getUserBalance({
@@ -265,12 +281,10 @@ class MSXFuturesDataCenter {
         if (price.isEmpty) price = "0";
         break;
       case MSXJCCoinSelectedPrice.INDEX:
-        final map = kGlobalRef.read(futuresStateProvider(type: coinType)).allIndexPriceMap;
-        price = map[symbol]?.p ?? "0";
+        price = kGlobalRef.read(futuresStateProvider(type: coinType)).indexPriceFor(symbol)?.p ?? "0";
         break;
       case MSXJCCoinSelectedPrice.MARK:
-        final markMap = kGlobalRef.read(futuresStateProvider(type: coinType)).allMarkPriceMap;
-        price = markMap[symbol]?.p ?? "0";
+        price = kGlobalRef.read(futuresStateProvider(type: coinType)).markPriceFor(symbol)?.p ?? "0";
         break;
     }
     return price;
@@ -294,7 +308,7 @@ class MSXFuturesDataCenter {
       unitType: unitType,
       sideType: longshortType ?? MSXLongShortDirection.LONG,
       isUBased: coinType.isUBased,
-      par: symbolM.contractSizeString,
+      par: symbolM.tradeContractSize,
       amounts: count,
       inputPrice: inputPrice ?? newestPrice,
       newestPrice: inputPrice ?? newestPrice,
@@ -314,7 +328,7 @@ class MSXFuturesDataCenter {
     int leverage = 1,
   }) {
     final unitType = kGlobalRef.read(futuresStateProvider(type: coinType)).unitType;
-    final par = symbolM.contractSize.toString();
+    final par = symbolM.tradeContractSize;
     price ??= MSXFuturesDataCenter.getMathPrice(coinType: coinType, symbol: symbolM.symbol);
     final res = MSXUnitConverter.getShowAmounts(
       unitType: unitType,
@@ -343,7 +357,7 @@ class MSXFuturesDataCenter {
       unitType: unitType,
       isUBased: symbolM.isUBased,
       zhang: zhang,
-      par: symbolM.contractSizeString,
+      par: symbolM.tradeContractSize,
       price: price,
       lever: leverage,
     );
@@ -388,11 +402,19 @@ class MSXFuturesDataCenter {
     if (symbol == null) {
       return list;
     }
-    final res = [
-      for (final m in list)
-        if (m.symbol.toLowerCase() == symbol.toLowerCase()) m
-    ];
-    return res;
+    return list.where((position) =>
+        position.symbol.toLowerCase() == symbol.toLowerCase() &&
+        _matchesPositionMarket(position, coinType)).toList();
+  }
+
+  static bool _matchesPositionMarket(
+      MSXFuturesPositionModel position, MSXKlineMarketType market) {
+    if (market.accountAssetType == null) return true;
+    final declared = futuresPositionAssetType(position);
+    if (declared != null) return declared == market.accountAssetType;
+    final peer = market.unifiedFuturesPeer!;
+    // 旧仓位缺品种时仅在对侧目录未出现同名合约时使用。
+    return findSymbolModel(coinType: peer, symbol: position.symbol) == null;
   }
 
   /// 获取交易对的对应方向的仓位
@@ -400,26 +422,46 @@ class MSXFuturesDataCenter {
     required MSXKlineMarketType coinType,
     required MSXLongShortDirection longshortType,
     required String symbol,
+    MSXKlineMarketType? snapshotMarket,
   }) {
-    final list = kGlobalRef.read(futuresStateProvider(type: coinType)).allPositionList;
+    final list = snapshotMarket == null
+        ? getPositionList(coinType: coinType, symbol: symbol)
+        : kGlobalRef.read(futuresStateProvider(type: snapshotMarket)).allPositionList
+            .where((position) => position.symbol.toLowerCase() == symbol.toLowerCase() &&
+                _matchesPositionMarket(position, coinType));
     final m = list.firstWhereOrNull(
-      (e) =>
-          e.symbol.toLowerCase() == symbol.toLowerCase() &&
-          e.welfareAccount == false &&
-          e.positionSide == longshortType.value,
+      (e) => !e.welfareAccount && e.positionSide == longshortType.value,
     );
     return m ?? MSXFuturesPositionModel.fromMap({});
   }
 
-  // 切换保证金模式或杠杆时，交易规则按当前合约账户检查所有交易对。
-  static bool isHaveAnyPositionOrEntrust({
+  /// 普通 U 本位与 RWA 共用快照，切换保证金模式时按目标合约筛选。
+  static bool hasMarginTypeBlockingActivity({
     required MSXKlineMarketType coinType,
+    required String symbol,
+    String positionSide = 'BOTH',
+    MSXKlineMarketType? snapshotMarket,
   }) {
-    final allPositions = kGlobalRef.read(futuresStateProvider(type: coinType)).allPositionList;
-    final allOrders = kGlobalRef.read(allEntrustProvider(coinType));
+    final source = snapshotMarket ?? coinType;
+    final allPositions = kGlobalRef.read(futuresStateProvider(type: source)).allPositionList;
+    final allOrders = kGlobalRef.read(allEntrustProvider(source));
+    if (coinType.unifiedFuturesPeer == null) {
+      return hasAnyPositionOrEntrust(positions: allPositions, orders: allOrders);
+    }
+
+    final targetSymbol = symbol.toLowerCase();
+    bool matchesTarget(String itemSymbol, String side) =>
+        itemSymbol.toLowerCase() == targetSymbol &&
+        (positionSide == 'BOTH' || side == 'BOTH' || side == positionSide);
+
     return hasAnyPositionOrEntrust(
-      positions: allPositions,
-      orders: allOrders,
+      positions: allPositions.where((position) =>
+          matchesTarget(position.symbol, position.positionSide) &&
+          positionQuoteMarket(coinType, position) == coinType),
+      orders: allOrders.where((order) =>
+          matchesTarget(order.symbol, order.positionSide) &&
+          futuresOrderMarket(order, coinType, (market, symbol) =>
+              findSymbolModel(coinType: market, symbol: symbol) != null) == coinType),
     );
   }
 

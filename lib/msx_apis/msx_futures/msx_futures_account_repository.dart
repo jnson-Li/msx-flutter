@@ -7,7 +7,7 @@ import 'package:msx/msx_apis/msx_futures/msx_futures_account_status.dart';
 typedef MSXFuturesAccountRequest = Future<dynamic> Function(
     String method, String path, String topDomain, Map<String, dynamic>? params);
 
-/// 普通实盘保留共用 U 账户、模拟盘保留模拟 U 账户，RWA 使用独立账户。
+/// 普通与 RWA 实盘共用 U 账户，模拟盘使用模拟 U 账户。
 MSXKlineMarketType futuresAccountMarket(MSXKlineMarketType market) {
   if (market == MSXKlineMarketType.rwaFutures) return market;
   return market.isDemoFutures()
@@ -43,12 +43,7 @@ class MSXFuturesAccountRepository {
   Future<dynamic> _call(String method, String suffix,
       [Map<String, dynamic>? params]) async {
     if (!isCurrentSession) throw StateError('Futures account session changed');
-    // Web 的地区判断和风险告知书复用普通合约；账户查询及开户保持 RWA 独立。
-    final shared = suffix == 'account/region' ||
-        suffix == 'notice/view-notice/INNOVATION_PLATE';
-    final userPath = shared
-        ? '/ex/${market.futuresTypeApi()}/user'
-        : market.futuresApiPath('user');
+    final userPath = '/ex/${market.futuresTypeApi()}/user';
     final result = await _request(method, '$userPath/$suffix',
         MSXFuturesRepository(type: market).getTopDomain(), params);
     if (!isCurrentSession) throw StateError('Futures account session changed');

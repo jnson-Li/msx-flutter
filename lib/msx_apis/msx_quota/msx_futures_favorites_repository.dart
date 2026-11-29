@@ -1,4 +1,6 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_futures_asset.dart';
 import 'package:msx/msx_apis/msx_config/msx_futures_market_data_repository.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_k_line/msx_enum/msx_k_line_market_type_enum.dart';
@@ -56,12 +58,16 @@ class MSXFuturesFavoritesRepository {
   static String collectionPath(MSXKlineMarketType market, String action) =>
       '/ex/${market.futuresTypeApi()}/user/user/collection/$action';
 
+  static Map<String, String>? _assetTypeQuery(MSXKlineMarketType market) {
+    final assetType = msxFuturesAssetTypeForMarketKey(market.futuresMarketKey());
+    return assetType == null ? null : {'assetType': assetType};
+  }
+
   static Future<List<String>> _readRemote(MSXKlineMarketType market) async {
     final result = await MSXRequest().get(
         path: collectionPath(market, 'list'),
-        queryParameters: market == MSXKlineMarketType.rwaFutures
-            ? const {'assetType': 'rwa'}
-            : null,
+        // 币合约传 0、RWA 传 1，避免收藏列表混入另一类品种。
+        queryParameters: _assetTypeQuery(market),
         apiErrorHandler: (_) => true);
     return result is List ? result.map((e) => e.toString()).toList() : [];
   }
@@ -70,15 +76,22 @@ class MSXFuturesFavoritesRepository {
       MSXKlineMarketType market, List<String> symbols) async {
     await MSXRequest().post(path: collectionPath(market, 'update'), data: {
       'symbols': symbols,
-      if (market == MSXKlineMarketType.rwaFutures) 'assetType': 'rwa',
+      ...?_assetTypeQuery(market),
     });
   }
+
+  /// 暴露默认远端收藏请求，供测试核对 add/cancel 请求体中的 assetType。
+  @visibleForTesting
+  static Future<void> debugMutateRemote(
+          MSXKlineMarketType market, String symbol, bool add) =>
+      _mutateRemote(market, symbol, add);
 
   static Future<void> _mutateRemote(
       MSXKlineMarketType market, String symbol, bool add) async {
     await MSXRequest().post(
         path: collectionPath(market, add ? 'add' : 'cancel'),
-        data: {'symbol': symbol});
+        // add/cancel 同样带 assetType：币合约 0、RWA 1。
+        data: {'symbol': symbol, ...?_assetTypeQuery(market)});
   }
 
   /// 配置不依赖用户身份；身份变化后的私有结果不得交给页面或写入匿名收藏。

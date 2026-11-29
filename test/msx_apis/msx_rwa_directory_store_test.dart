@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msx/msx_apis/msx_config/msx_rwa_directory_store.dart';
@@ -96,6 +97,38 @@ void main() {
   });
 
   group('RWA 现货目录落盘', () {
+    test('旧分类目录失效，即使服务端版本不变也重新获取两类交易对', () async {
+      final storage = _MemoryStore();
+      final store = _store(storage);
+      store.save(MSXSpotMarketConfigVersion(
+        version: 'v1',
+        symbols: [_market('aapl')],
+      ));
+      // 旧格式只有 assetType=1 的目录，其版本与完整目录可能完全相同。
+      storage.values.updateAll((_, raw) {
+        final snapshot = jsonDecode(raw) as Map<String, dynamic>;
+        snapshot['format'] = 2;
+        return jsonEncode(snapshot);
+      });
+      final versions = <String?>[];
+      final directory = _repository(store, (version) async {
+        versions.add(version);
+        return MSXSpotMarketConfigVersion(
+          version: 'v1',
+          symbols: [_market('btc'), _market('aapl')],
+        );
+      });
+
+      expect(directory.peekAllMarketConfig(), isEmpty);
+      await directory.loadRwaDirectory();
+
+      expect(versions, [null]);
+      expect(directory.peekAllMarketConfig().map((e) => e.symbol),
+          ['btc_usdt', 'aapl_usdt']);
+      expect(store.load()?.symbols?.map((e) => e.symbol),
+          ['btc_usdt', 'aapl_usdt']);
+    });
+
     test('冷启动先用落盘目录，首次请求带上已保存的版本', () async {
       final storage = _MemoryStore();
       _store(storage).save(MSXSpotMarketConfigVersion(

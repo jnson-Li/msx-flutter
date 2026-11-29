@@ -75,13 +75,12 @@ class MSXSpotRepository {
     return MSXSpotTickerCacheManager().get24HTickerFromCache();
   }
 
-  /// RWA 现货交易对配置和 ext_info。路径与现货交易对接口相同，只取当前 symbol。
+  /// RWA 现货交易对配置和 ext_info。只按 symbol 查询，不传 assetType。
   Future<MSXRwaSpotSymbolSnapshot?> rwaSpotSymbol({required String symbol}) async {
     final result = await MSXRequest().get(
       path: '$_spotV4Market/public/symbol',
       queryParameters: {
         'symbol': symbol,
-        'assetType': msxRwaSpotAssetType,
       },
     );
     return MSXRwaSpotSymbolSnapshot.parse(result, symbol);
@@ -148,7 +147,8 @@ class MSXSpotRepository {
     final query = {
       'symbol': symbol,
       'symbols': symbols,
-      if (assetType != null) 'assetType': assetType,
+      // 不传 assetType 会返回全部品种，币币默认传 0。
+      'assetType': assetType ?? msxCryptoSpotAssetType,
     };
     final path = '$_spotV4Market/public/ticker/24h';
     // 仅 RWA 首屏的全量行情开启 gzip（约 106KB 压缩到 11KB），其余调用保持原请求。
@@ -206,11 +206,12 @@ class MSXSpotRepository {
 
   // MARK: - ACCOUNT
 
-  /// 收藏列表。RWA 现货传 [assetType]=1，不传只返回币币收藏。
+  /// 收藏列表。RWA 现货传 [assetType]=1，不传时币币默认按 0 查询。
   Future<List<MSXSpotSymbolStar>?> getSymbolStar({int? assetType}) async {
     final result = await MSXRequest().get(
       path: '$_spotV4Account/symbol-star/list',
-      queryParameters: assetType == null ? null : {'assetType': assetType},
+      // 不传 assetType 会混入 RWA 收藏，币币默认传 0。
+      queryParameters: {'assetType': assetType ?? msxCryptoSpotAssetType},
     );
     if (result is List) {
       return result.map((e) => MSXSpotSymbolStar(symbol: e)).toList();
@@ -243,7 +244,8 @@ class MSXSpotRepository {
       path: '$_spotV4Account/symbol-star/edit',
       data: {
         'symbols': symbols,
-        if (assetType != null) 'assetType': assetType,
+        // 不传 assetType 整表覆盖可能影响 RWA 收藏，币币默认传 0。
+        'assetType': assetType ?? msxCryptoSpotAssetType,
       },
     );
   }
@@ -284,7 +286,8 @@ class MSXSpotRepository {
   Future<List<MSXPlateConfig>?> plate({int? assetType}) async {
     final result = await MSXRequest().get(
       path: '$_spotV4Market/public/plate',
-      queryParameters: assetType == null ? null : {'assetType': assetType},
+      // 不传 assetType 会返回全部品种，币币默认传 0。
+      queryParameters: {'assetType': assetType ?? msxCryptoSpotAssetType},
     );
     if (result is List) {
       return result.map((e) => MSXPlateConfig.fromJson(e)).toList();

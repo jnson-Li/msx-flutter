@@ -29,12 +29,12 @@ class _DelayedWithdrawCurrencyRepository extends MSXWalletRepository {
   }
 
   @override
-  Future<MSXWalletSpotViewModel?> getRwaSpotBalances() {
+  Future<MSXWalletSpotViewModel?> getWithdrawSpotBalances() {
     return rwaCompleter.future;
   }
 
   @override
-  Future<List<MSXCurrencyConfig>> getRwaCurrencies() {
+  Future<List<MSXCurrencyConfig>> getAllWithdrawCurrencies() {
     return rwaConfigCompleter.future;
   }
 }
@@ -97,5 +97,44 @@ void main() {
     expect(find.byType(MSXLogoLoadingIndicator), findsNothing);
     expect(find.text(l10n.wallet_select_coin_hot), findsOneWidget);
     expect(find.text(l10n.wallet_select_coin_list), findsOneWidget);
+  });
+
+  testWidgets('提现选币展示合并配置中的普通币和 RWA 币及现货余额', (tester) async {
+    final repository = _DelayedWithdrawCurrencyRepository();
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletWithdrawCurrencyList(
+          pop: true,
+          repository: repository,
+          convertUsdt: (_) => '10',
+          spotConfigsLoader: () => [
+            MSXCurrencyConfig(id: 3, currency: 'usdt', displayName: 'USDT'),
+          ],
+        ),
+      ),
+    ));
+    repository.fundCompleter.complete(MSXFundAccountBalances.tryParse({
+      'totalUsdtAmount': '0', 'assets': <Map<String, dynamic>>[],
+    }));
+    repository.rwaCompleter.complete(MSXWalletSpotViewModel.fromJson({
+      'totalUsdtAmount': '10',
+      'assets': [
+        {'currency': 'btc', 'availableAmount': '1', 'totalAmount': '1', 'convertUsdtAmount': '10'},
+      ],
+    }));
+    repository.rwaConfigCompleter.complete([
+      MSXCurrencyConfig(id: 1, currency: 'btc', displayName: 'BTC'),
+      MSXCurrencyConfig(id: 2, currency: 'aapl', displayName: 'AAPL.M'),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('BTC'), findsWidgets);
+    expect(find.text('AAPL.M'), findsWidgets);
+    expect(find.text('1'), findsWidgets);
   });
 }

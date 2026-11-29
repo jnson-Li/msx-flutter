@@ -1,3 +1,4 @@
+import 'package:msx/msx_home_futures/msx_commons/msx_futures_order_scope.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 
@@ -99,15 +100,10 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
   bool get isHideOther => ref.watch(hideOtherSymbolProvider);
 
   /// 过滤委托数量 是否勾选隐藏其他合约
-  int filterCount({required List list}) {
-    return list.where((value) {
-      if (isHideOther) {
-        return value.symbol.toLowerCase() ==
-            currentTradeSymbol.symbol.toLowerCase();
-      } else {
-        return true;
-      }
-    }).length;
+  int filterCount({required List<MSXFuturesOrderModel> list}) {
+    final symbol = isHideOther ? currentTradeSymbol.symbol : null;
+    return list.where((order) =>
+        futuresOrderMatchesSymbol(order, symbol, _coinType)).length;
   }
 
   Widget _sortView() {
@@ -141,12 +137,6 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
       filterCount(list: planList),
       filterCount(list: trackingList),
     ];
-    List<int> allCountList = [
-      limitList.length,
-      stopList.length,
-      planList.length,
-      trackingList.length,
-    ];
     // 标题
     List<String> titles = [
       currentLimit,
@@ -161,7 +151,10 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
       final title = "${titles[i]}(${countList[i]})";
       buttons.add(_sortButton(title, i, i == _tabType!.number));
       if (i == _tabType!.number) {
-        _isHideCancel = allCountList[i] == 0;
+        _isHideCancel = _coinType.accountAssetType == null
+            ? countList[i] == 0
+            : limitList.isEmpty && stopList.isEmpty &&
+                planList.isEmpty && trackingList.isEmpty;
       }
     }
     buttons.add(const SizedBox(width: 16,));
@@ -215,10 +208,7 @@ class MSX_JCOpenOrdersTitleViewState extends ConsumerState<MSXJCOpenOrdersTitleV
           shouldEnableCancelAllEntrust(
                   hasOrders: !_isHideCancel, hideOtherSymbols: isHide)
               ? InkWell(
-                  onTap: () {
-                    // 隐藏其他合约时，页面回调会将撤销范围限定为当前交易对。
-                    widget.cancelAllBlock();
-                  },
+                  onTap: widget.cancelAllBlock,
             child: listRightBtn(
                     context,
                     title: context.l10n().spot_cancel_all,

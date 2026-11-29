@@ -29,42 +29,23 @@ class MSX_JCPositionTitleViewState extends ConsumerState<MSXJCPositionTitleView>
     return widget.coinType;
   }
 
-  // 持仓列表数量
-  int _positionListCount = 0;
-  int _allPositionListCount = 0;
-  // 持仓列表
-  List<MSXFuturesPositionModel> _allPositionList = [];
-
-  //
-  MSXFuturesSymbolModel? _symbolM;
-
-  // 隐藏其他
-  bool _isHideOther = false;
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    _allPositionList = ref.read(
-        futuresStateProvider(type: _coinType).select((v) => v.allPositionList));
-    _updateDataCount();
-  }
-
   @override
   Widget build(BuildContext context) {
-    _addListen();
-    // 持仓区域先展示筛选和批量操作，盈亏汇总紧邻下方的持仓列表。
+    final positions = ref.watch(
+        futuresStateProvider(type: _coinType).select((v) => v.allPositionList));
+    final positionCount =
+        positions.where((position) => position.positionSize.decimal > 0.decimal).length;
     return Column(
       children: [
-        _hideCancelLayout(),
-        if (shouldShowTotalPnl(_allPositionListCount))
+        _hideCancelLayout(hasPositions: positionCount > 0),
+        if (shouldShowTotalPnl(positionCount))
           MSXPositionsTotalPnlWidget(coinType: _coinType),
       ],
     );
   }
 
-  Widget _hideCancelLayout() {
-    final isHideOther = ref.read(hideOtherSymbolProvider);
+  Widget _hideCancelLayout({required bool hasPositions}) {
+    final isHideOther = ref.watch(hideOtherSymbolProvider);
     return Container(
       height: 40,
       alignment: Alignment.centerLeft,
@@ -94,74 +75,18 @@ class MSX_JCPositionTitleViewState extends ConsumerState<MSXJCPositionTitleView>
           const SizedBox(
             width: 20,
           ),
-          _allPositionListCount > 0
+          hasPositions
               ? InkWell(
-                  onTap: () {
-                    if (!isHideOther) {
-                      // 全部平仓
-                      widget.closeAllBlock();
-                    } else {
-                      XCMToast.warning(
-                          context.l10n().futures_close_all_unavailable_tips);
-                    }
-                  },
+                  onTap: widget.closeAllBlock,
                   child: listRightBtn(
                     context,
                     title: context.l10n().futures_close_contract_all,
-                    textColor: isHideOther
-                        ? context.cvColors().textDisable
-                        : context.cvColors().textFirst,
+                    textColor: context.cvColors().textFirst,
                   ),
                 )
               : const SizedBox(),
         ],
       ),
     );
-  }
-
-  // 监听持仓列表变化
-  void _addListen() {
-    ref.listen(
-        futuresStateProvider(type: _coinType)
-            .select((value) => value.allPositionList), (previous, next) {
-      _allPositionList = next;
-      _updateDataCount();
-    });
-
-    ref.listen(
-        futuresStateProvider(type: _coinType).select((value) => value.symbolM),
-        (previous, next) {
-      _symbolM = next;
-      _updateDataCount();
-    });
-
-    ref.listen(hideOtherSymbolProvider, (previous, next) {
-      if (_isHideOther != next) {
-        _isHideOther = next;
-        _updateDataCount();
-      }
-    });
-  }
-
-  // 获取数量
-  void _updateDataCount() {
-    final allList = [];
-    final list = [];
-    for (final m in _allPositionList) {
-      if (m.positionSize.decimal > 0.decimal) {
-        allList.add(m);
-        if (_isHideOther == false) {
-          list.add(m);
-        } else if (_isHideOther &&
-            m.symbol.toLowerCase() == _symbolM!.symbol.toLowerCase()) {
-          list.add(m);
-        }
-      }
-    }
-
-    setState(() {
-      _positionListCount = list.length;
-      _allPositionListCount = allList.length;
-    });
   }
 }

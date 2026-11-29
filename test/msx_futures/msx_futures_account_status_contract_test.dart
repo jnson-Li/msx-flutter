@@ -30,9 +30,7 @@ void main() {
         expect(await account.isOpen(), opened);
         expect(await MSXFuturesRepository(type: market)
             .isOpenFutures(request: client), opened);
-        final expectedPath = market == MSXKlineMarketType.rwaFutures
-            ? '/ex/future-u/user/rwa/account/info'
-            : '/ex/future-u/user/account/info';
+        const expectedPath = '/ex/future-u/user/account/info';
         expect(routes, [expectedPath, expectedPath]);
         expect(domains, [MSXFuturesRepository(type: market).getTopDomain(),
           MSXFuturesRepository(type: market).getTopDomain()]);

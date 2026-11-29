@@ -31,11 +31,15 @@ class MSXWalletWithdrawCurrencyList extends StatefulWidget {
   /// 可选：注入本地现货币种配置，单测跳过 CurrencyConfigRepository 网络刷新。
   final List<MSXCurrencyConfig> Function()? spotConfigsLoader;
 
+  /// 可选：注入估值转换以隔离外部行情依赖。
+  final String? Function(String)? convertUsdt;
+
   const MSXWalletWithdrawCurrencyList({
     super.key,
     required this.pop,
     this.repository,
     this.spotConfigsLoader,
+    this.convertUsdt,
   });
 
   @override
@@ -54,7 +58,7 @@ class MSX_WalletWithdrawCurrencyList
 
   List<MSXWalletUserBalanceModel> balanceList = [];
 
-  /// RWA 币种配置（assetType=1），供 RWA 币判断暂停提现。
+  /// 合并后的币种配置，供非 USDT 币种判断暂停提现。
   List<MSXCurrencyConfig> rwaConfigs = [];
 
   int _balanceRequestId = 0;
@@ -304,9 +308,9 @@ class MSX_WalletWithdrawCurrencyList
     final repository = widget.repository ?? MSXWalletRepository();
     final fundFuture =
         _loadOrNull('fund balances', repository.getFundAccountBalances);
-    final rwaFuture = _loadOrNull('rwa balances', repository.getRwaSpotBalances);
+    final rwaFuture = _loadOrNull('spot balances', repository.getWithdrawSpotBalances);
     final rwaConfigFuture =
-        _loadOrNull('rwa currencies', repository.getRwaCurrencies);
+        _loadOrNull('currencies', repository.getAllWithdrawCurrencies);
     final fund = await fundFuture;
     final rwa = await rwaFuture;
     final latestRwaConfigs = await rwaConfigFuture;
@@ -322,7 +326,7 @@ class MSX_WalletWithdrawCurrencyList
       spotConfigs: coinList,
       rwaConfigs: configs,
       fiatUnit: unit,
-      convertUsdt: (usdtAmount) => MSXAssistPriceRepository()
+      convertUsdt: widget.convertUsdt ?? (usdtAmount) => MSXAssistPriceRepository()
           .calculateConvertPriceSting(
               coin: 'usdt',
               amount: usdtAmount,

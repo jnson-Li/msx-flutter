@@ -92,7 +92,7 @@ void main() {
       expect(
           fixture.adapter.wasGzip('/future-u/market/public/q/tickers'), isTrue);
       expect(
-          fixture.adapter.requests.single.queryParameters['assetType'], 'rwa');
+          fixture.adapter.requests.single.queryParameters['assetType'], '1');
     });
 
     test('普通合约行情快照保持原请求，不带 gzip 协商', () async {
@@ -141,12 +141,11 @@ void main() {
       );
       expect(
         futuresMarketSymbolListParams(MSXKlineMarketType.rwaFutures),
-        {'assetType': 'rwa'},
+        {'assetType': '1'},
       );
       expect(
-        futuresMarketSymbolListParams(MSXKlineMarketType.uType)
-            .containsKey('assetType'),
-        isFalse,
+        futuresMarketSymbolListParams(MSXKlineMarketType.uType)['assetType'],
+        '0',
       );
     });
   });

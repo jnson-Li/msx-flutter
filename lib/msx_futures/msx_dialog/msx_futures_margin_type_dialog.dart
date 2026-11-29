@@ -76,9 +76,10 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
   bool _isSubmitting = false;
 
   // 是否可以切换仓位类型
-  bool _isHaveAnyPositionOrEntrust() {
-    return MSXFuturesDataCenter.isHaveAnyPositionOrEntrust(
+  bool _hasBlockingActivity() {
+    return MSXFuturesDataCenter.hasMarginTypeBlockingActivity(
       coinType: widget.coinType,
+      symbol: widget.symbolM.symbol,
     );
   }
 
@@ -201,7 +202,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
     return InkWell(
       onTap: _isSubmitting ? null : () {
         if (!_canSelectPositionType(_isSelectedCross)) return;
-        if (_isHaveAnyPositionOrEntrust()) {
+        if (_hasBlockingActivity()) {
           XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
           return;
         }
@@ -330,7 +331,7 @@ class MSX_FuturesMarginTypeDialogState extends ConsumerState<MSXFuturesMarginTyp
       child: InkWell(
         onTap: _isSubmitting ? null : () {
           if (!_canSelectPositionType(isCross)) return;
-          if (_isHaveAnyPositionOrEntrust()) {
+          if (_hasBlockingActivity()) {
             XCMToast.warning(context.l10n().futures_cannot_modify_ptype);
             return;
           }

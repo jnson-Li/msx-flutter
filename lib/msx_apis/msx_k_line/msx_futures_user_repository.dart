@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:msx/msx_common/msx_request/msx_http_request.dart';
 import 'package:msx/msx_home_futures/msx_repositorys/msx_futures_refresh_diagnostics.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_info_update_event_bus.dart';
@@ -56,8 +55,6 @@ class MSXFuturesUserRepository with FuturesListener {
   void dispose() {
     stopUserFollow();
     _disposed = true;
-    _rwaAccountSubscription?.cancel();
-    _rwaLoginSubscription?.cancel();
     _instances.remove(this);
   }
 
@@ -68,158 +65,53 @@ class MSXFuturesUserRepository with FuturesListener {
   /// 私有成交补查入口，保持其他用户数据监听者的接口不变。
   final void Function(MSXFuturesTradeOrder)? onUserTrade;
 
-  /// 是否已启动订阅（用于连接恢复时自动重新订阅）
-  bool _isSubscribed = false;
   String? _subscribedToken;
-  String? _rwaListenKey;
   bool _disposed = false;
-  int _rwaGeneration = 0;
-  int? _rwaRequestGeneration;
-  int _rwaRetryCount = 0;
-  Timer? _rwaRetryTimer;
-  StreamSubscription<MSXUserInfoUpdateEvent>? _rwaAccountSubscription;
-  StreamSubscription<MSXUserLoginStatusEvent>? _rwaLoginSubscription;
+  StreamSubscription<MSXUserInfoUpdateEvent>? _accountSubscription;
+  StreamSubscription<MSXUserLoginStatusEvent>? _loginSubscription;
 
-  /// 开始订阅
+  /// 统一账户的普通和 RWA 监听者复用 /user 及同一个登录 Token 订阅。
   void startUserFollow() {
     if (_disposed) return;
-    if (type == MSXKlineMarketType.rwaFutures) {
-      _startRwaUserFollow();
-      return;
-    }
-    if (MSXUserInfoManager().isLogin()) {
-      final wsManager = type.wsManager(isUser: true);
-      final currentToken = MSXUserInfoManager().getUserInfo()?.token ?? '';
-      if (_subscribedToken != null && _subscribedToken != currentToken) {
-        wsManager.removeUserChannel(_subscribedToken!);
-      }
-      _isSubscribed = true;
-      _subscribedToken = currentToken;
-      wsManager.removeListener(this);
-      wsManager.addListener(this);
-      wsManager.addUserChannel(currentToken);
-    }
-  }
-
-  /// 停止订阅
-  void stopUserFollow() {
-    _isSubscribed = false;
-    _rwaAccountSubscription?.cancel();
-    _rwaAccountSubscription = null;
-    _rwaLoginSubscription?.cancel();
-    _rwaLoginSubscription = null;
-    _rwaGeneration++;
-    _rwaRetryTimer?.cancel();
-    _rwaRetryTimer = null;
-    _rwaRetryCount = 0;
-    final wsManager = type.wsManager(isUser: true);
-    final subscribedToken = type == MSXKlineMarketType.rwaFutures
-        ? _rwaListenKey : _subscribedToken;
-    if (subscribedToken != null) {
-      wsManager.removeUserChannel(subscribedToken);
-    }
-    _subscribedToken = null;
-    _rwaListenKey = null;
-    wsManager.removeListener(this);
-  }
-
-  bool get _isActiveForCurrentAccount {
-    return _wantsCurrentAccount &&
-        (type != MSXKlineMarketType.rwaFutures || _rwaListenKey != null);
-  }
-
-  bool get _wantsCurrentAccount {
-    return !_disposed && _isSubscribed &&
-        _subscribedToken != null &&
-        MSXUserInfoManager().isLogin() &&
-        _subscribedToken == MSXUserInfoManager().getUserInfo()?.token;
-  }
-
-  /// RWA 使用服务端签发的专属 key，登录 Token 仅用于 HTTP 鉴权及会话比较。
-  void _startRwaUserFollow() {
     final user = MSXUserInfoManager();
     final token = user.isLogin() ? user.getUserInfo()?.token : null;
     if (token == null || token.isEmpty) {
       stopUserFollow();
       return;
     }
-    if (!_isSubscribed || _subscribedToken != token) {
-      stopUserFollow();
-      _isSubscribed = true;
-      _subscribedToken = token;
-      final manager = type.wsManager(isUser: true);
-      manager.bindRwaUserSession(token);
-      manager.addListener(this);
-      _listenToRwaSession();
-    }
-    if (_rwaListenKey == null && _rwaRetryTimer == null) _ensureRwaListenKey();
-  }
+    if (_subscribedToken == token) return;
 
-  /// 只在私有订阅有效期间监听会话；K 线等入口隐藏时 stop 即释放，不等待 dispose。
-  void _listenToRwaSession() {
-    _rwaAccountSubscription ??= eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
-      if (_isSubscribed) startUserFollow();
+    stopUserFollow();
+    final manager = type.wsManager(isUser: true);
+    manager.bindUserSession(token);
+    _subscribedToken = token;
+    manager.addListener(this);
+    manager.addUserChannel(token);
+    _accountSubscription = eventBus.on<MSXUserInfoUpdateEvent>().listen((_) {
+      if (_subscribedToken != null) startUserFollow();
     });
-    _rwaLoginSubscription ??= eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
+    _loginSubscription = eventBus.on<MSXUserLoginStatusEvent>().listen((event) {
       if (!event.isLogin) stopUserFollow();
     });
   }
 
-  /// 同一会话合并 key 请求；页面退订、切账号或较新请求使旧返回失效。
-  Future<void> _ensureRwaListenKey() async {
-    if (!_wantsCurrentAccount || _rwaListenKey != null) return;
-    final generation = _rwaGeneration;
-    if (_rwaRequestGeneration == generation) return;
-    _rwaRequestGeneration = generation;
-    bool current() => _wantsCurrentAccount && generation == _rwaGeneration;
-    try {
-      final result = await MSXRequest().get(
-        path: '/ex/future-u/user/rwa/user/listen-key',
-        apiErrorHandler: (_) => true,
-      ).timeout(const Duration(seconds: 15));
-      if (!current()) return;
-      if (result is! String || result.trim().isEmpty || result.contains('@')) {
-        throw const FormatException('Invalid RWA user stream key');
-      }
-      final key = result.trim();
-      _rwaListenKey = key;
-      _rwaRetryCount = 0;
-      type.wsManager(isUser: true).addUserChannel(key);
-      onUserConnectionRestored?.call();
-    } catch (error) {
-      if (!current()) return;
-      // 不输出返回体或异常原文，其中可能含订阅凭据。
-      MSXFuturesRefreshDiagnostics.log('rwa.user-stream.key-error', {
-        'errorType': error.runtimeType,
-      });
-      _scheduleRwaRetry();
-    } finally {
-      if (_rwaRequestGeneration == generation) _rwaRequestGeneration = null;
-    }
+  void stopUserFollow() {
+    final token = _subscribedToken;
+    _subscribedToken = null;
+    _accountSubscription?.cancel();
+    _accountSubscription = null;
+    _loginSubscription?.cancel();
+    _loginSubscription = null;
+    if (token == null) return;
+
+    final manager = type.wsManager(isUser: true);
+    manager.removeListener(this);
+    manager.removeUserChannel(token);
   }
 
-  /// 网络故障或 key 过期时退避重试；取消订阅和 dispose 都会取消定时器。
-  void _scheduleRwaRetry() {
-    if (!_wantsCurrentAccount || _rwaRetryTimer != null) return;
-    const delays = [2, 4, 8, 16, 30];
-    final delay = delays[_rwaRetryCount.clamp(0, delays.length - 1)];
-    _rwaRetryCount++;
-    final generation = _rwaGeneration;
-    _rwaRetryTimer = Timer(Duration(seconds: delay), () {
-      _rwaRetryTimer = null;
-      if (_wantsCurrentAccount && generation == _rwaGeneration) _ensureRwaListenKey();
-    });
-  }
-
-  @override
-  void didInvalidateFuturesUserListenKey(FuturesWsManager manager) {
-    if (type != MSXKlineMarketType.rwaFutures || !_wantsCurrentAccount) return;
-    final key = _rwaListenKey;
-    _rwaListenKey = null;
-    _rwaGeneration++;
-    if (key != null) manager.removeUserChannel(key);
-    _scheduleRwaRetry();
-  }
+  bool get _isActiveForCurrentAccount =>
+      !_disposed && _subscribedToken != null && MSXUserInfoManager().isLogin() &&
+      _subscribedToken == MSXUserInfoManager().getUserInfo()?.token;
 
   // MARK: - FuturesListener
 
@@ -284,24 +176,9 @@ class MSXFuturesUserRepository with FuturesListener {
       FuturesWsManager manager, MSXJCLeverageMode data) {
   }
 
-  /// WebSocket 连接状态变化回调（连接恢复时自动重新订阅）
   @override
   void connectionDidChanged(WebSocketManagerV2 manager, bool isConnected) {
-    if (type == MSXKlineMarketType.rwaFutures) {
-      if (isConnected && _wantsCurrentAccount) {
-        // Manager 自动重放有效主题，不能再次增加引用计数。
-        if (_rwaListenKey == null) {
-          _startRwaUserFollow();
-        } else {
-          onUserConnectionRestored?.call();
-        }
-      }
-      return;
-    }
-    // 当连接恢复且之前已经启动过订阅时，自动重新订阅
-    if (isConnected && _isSubscribed) {
-      // 重新注册监听器并重新订阅频道
-      startUserFollow();
-    }
+    // Manager 重放有效频道，Repository 只通知页面补拉快照。
+    if (isConnected && _isActiveForCurrentAccount) onUserConnectionRestored?.call();
   }
 }

@@ -21,6 +21,7 @@ class MSXJCFuturesPositionHistoryCell extends ConsumerStatefulWidget {
     required this.coinType,
     required this.model,
     this.marketDataRepository,
+    this.marketResolved = true,
   });
 
   //
@@ -29,6 +30,7 @@ class MSXJCFuturesPositionHistoryCell extends ConsumerStatefulWidget {
   //
   final MSXJCPositionHistoryModel model;
   final MSXFuturesMarketDataRepository? marketDataRepository;
+  final bool marketResolved;
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -63,7 +65,33 @@ class MSX_JCFuturesHistoryTrackCellState
   }
 
   //
-  late MSXFuturesSymbolModel? _symbolModel;
+  MSXFuturesSymbolModel? _symbolModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _symbolModel = _findSymbol();
+  }
+
+  @override
+  void didUpdateWidget(covariant MSXJCFuturesPositionHistoryCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _symbolModel = _findSymbol();
+  }
+
+  MSXFuturesSymbolModel? _findSymbol() {
+    if (!widget.marketResolved) return null;
+    final symbol = _model.symbol;
+    if (symbol == null || symbol.isEmpty) return null;
+    final repository = widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance;
+    final configured =
+        ref.read(futuresStateProvider(type: _coinType)).allSymbolList;
+    final code = symbol.toLowerCase();
+    for (final item in configured) {
+      if (item.symbol.toLowerCase() == code) return item;
+    }
+    return repository.symbol(_coinType, symbol);
+  }
 
   //
   int get _pricePrecision {
@@ -79,20 +107,6 @@ class MSX_JCFuturesHistoryTrackCellState
 
   // 缓存
   // final _localDataStore = LocalDataStore();
-
-  @override
-  void initState() {
-    _initData();
-    super.initState();
-  }
-
-  void _initData() {
-    final repository = widget.marketDataRepository ?? MSXFuturesMarketDataRepository.instance;
-    final symbolModel = repository.symbol(_coinType, _model.symbol);
-    setState(() {
-      _symbolModel = symbolModel;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,8 +150,14 @@ class MSX_JCFuturesHistoryTrackCellState
 
   // 交易对相关信息
   Widget _firstSymbolHeaderView() {
-    final singleShowName = _symbolModel?.showName(context) ?? "--";
-    final futureType = _symbolModel?.futureType(context) ?? "--";
+    final config = _symbolModel;
+    final rawSymbol = _model.symbol?.trim().replaceAll('_', '').toUpperCase();
+    final singleShowName = config?.showName(context) ??
+        (rawSymbol?.isNotEmpty == true ? rawSymbol! : '--');
+    final futureType = config?.futureType(context) ??
+        (widget.marketResolved && _model.contractType?.toUpperCase() == 'PERPETUAL'
+            ? context.l10n().futures_perpetual
+            : '--');
 
     /// 全仓
     final positionTypeName = _model.positionTypeName(context);
@@ -202,9 +222,7 @@ class MSX_JCFuturesHistoryTrackCellState
                   color: context.cvColors().borderSubtle,
                 ),
                 InkWell(
-                  onTap: () {
-                    _shareBtnClick();
-                  },
+                  onTap: config == null ? null : _shareBtnClick,
                   child: SvgPicture.asset(
                     context.asset(MsximageAsset.assetSvgMsxFuturesShareIcon, noDark: true),
                     width: 16,
@@ -253,7 +271,8 @@ class MSX_JCFuturesHistoryTrackCellState
       price: _model.closeOpenPrice ?? "0.0",
       lever: _model.startLeverage ?? 0,
     );
-    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
+    final origQtyValue = _symbolModel == null && _unitType != MSXUnitType.cont
+        ? '--' : origQtyAmount.quantityFormat(digits: _maxF);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -263,9 +282,10 @@ class MSX_JCFuturesHistoryTrackCellState
           values: ["$closeProfit ", _realizedPnlUnit],
           valueColors: [valueColor, context.cvColors().textFirst],
           valueTextColor: valueColor,
-          valueClick: () {
+          valueClick: _symbolModel == null ? null : () {
             showFuturesCloseProfitDialog(
-                context: context, coinType: _coinType, historyModel: _model);
+                context: context, coinType: _coinType, historyModel: _model,
+                symbolModel: _symbolModel);
           },
           valueStyle: valueColor.s14W500,
         ),
@@ -294,7 +314,8 @@ class MSX_JCFuturesHistoryTrackCellState
       price: _model.closeOpenPrice ?? "0.0",
       lever: _model.startLeverage ?? 0,
     );
-    final origQtyValue = origQtyAmount.quantityFormat(digits: _maxF);
+    final origQtyValue = _symbolModel == null && _unitType != MSXUnitType.cont
+        ? '--' : origQtyAmount.quantityFormat(digits: _maxF);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -471,10 +492,7 @@ class MSX_JCFuturesHistoryTrackCellState
     if (_symbolModel == null) {
       return unit;
     }
-    if (_coinType == MSXKlineMarketType.uType ||
-        _coinType == MSXKlineMarketType.simUType ||
-        _coinType == MSXKlineMarketType.forceType ||
-        _coinType == MSXKlineMarketType.deUType) {
+    if (_coinType.isUBased) {
       unit = _symbolModel!.quoteCoin.toUpperCase();
     } else if (_coinType == MSXKlineMarketType.cType ||
         _coinType == MSXKlineMarketType.simCType ||
@@ -509,6 +527,7 @@ class MSX_JCFuturesHistoryTrackCellState
   }
 
   String get _amountsUnit {
+    if (_symbolModel == null && _unitType != MSXUnitType.cont) return '';
     final bool foreType =
         _symbolModel?.contractType != "PREDICT" ? false : true;
     final amountsUnit = foreType == true

@@ -49,7 +49,6 @@ class MSXFuturesRepository {
   final String _version = 'ex';
   final String _marketPath = 'market';
   final String _userPath = 'user';
-  final String _tradePath = 'trade';
 
   String getTopDomain() => _topDomain;
 
@@ -60,7 +59,7 @@ class MSXFuturesRepository {
       '/$_version/${msxFuturesPublicMarketApi(type)}/$_marketPath/public';
 
   /// 交易 api 路径
-  String get _futuresTrade => type.futuresApiPath(_tradePath);
+  String get _futuresTrade => '/$_version/$_api/trade';
 
   // MARK: - MARKET
 
@@ -221,6 +220,12 @@ class MSXFuturesRepository {
 
   // MARK: - USER
 
+  /// 收藏接口的 assetType 参数；币本位、模拟盘没有该需求，返回 null。
+  Map<String, String>? get _collectionAssetTypeQuery {
+    final assetType = msxFuturesAssetTypeForMarketKey(type.futuresMarketKey());
+    return assetType == null ? null : {'assetType': assetType};
+  }
+
   /// 自选复用普通合约接口，RWA 列表通过 assetType 区分。
   String get _collectionPath => '/ex/$_api/$_userPath/user/collection';
 
@@ -228,8 +233,8 @@ class MSXFuturesRepository {
   Future<List<String>?> collectionList() async {
     final result = await MSXRequest().get(
         path: '$_collectionPath/list', topDomain: _topDomain,
-        queryParameters: type == MSXKlineMarketType.rwaFutures
-            ? const {'assetType': 'rwa'} : null,
+        // 币合约传 0、RWA 传 1；币本位、模拟盘保持原请求。
+        queryParameters: _collectionAssetTypeQuery,
         apiErrorHandler: (error) => true);
     if (result is List) {
       return result.map((e) => e.toString()).toList();
@@ -239,7 +244,8 @@ class MSXFuturesRepository {
 
   /// 取消收藏交易对
   Future<bool?> collectionCancel({required String symbol}) async {
-    final result = await MSXRequest().post(path: '$_collectionPath/cancel', data: {'symbol': symbol});
+    final result = await MSXRequest().post(path: '$_collectionPath/cancel',
+        data: {'symbol': symbol, ...?_collectionAssetTypeQuery});
     if (result is bool) {
       return result;
     }
@@ -248,7 +254,8 @@ class MSXFuturesRepository {
 
   /// 收藏交易对
   Future<bool?> collectionAdd({required String symbol}) async {
-    final result = await MSXRequest().post(path: '$_collectionPath/add', data: {'symbol': symbol});
+    final result = await MSXRequest().post(path: '$_collectionPath/add',
+        data: {'symbol': symbol, ...?_collectionAssetTypeQuery});
     if (result is bool) {
       return result;
     }
@@ -273,7 +280,7 @@ class MSXFuturesRepository {
       bool welfareAccountVersion = false,
       bool isDelivery = true,
       bool isPredict = true}) async {
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
         path: '$_futuresTrade/position/list',
         apiErrorHandler: (error) => true,
         queryParameters: {
@@ -326,7 +333,7 @@ class MSXFuturesRepository {
     if (welfareAccount != null) {
       params['welfareAccount'] = welfareAccount;
     }
-    final result = await MSXRequest().get(
+    final result = await (positionOrderRequest ?? MSXRequest()).get(
       path: '$_futuresTrade/order-entrust/list',
       queryParameters: params,
       apiErrorHandler: (error) => true,
@@ -354,7 +361,7 @@ class MSXFuturesRepository {
     if (welfareAccount != null) {
       params['welfareAccount'] = welfareAccount;
     }
-    final result = await MSXRequest()
+    final result = await (positionOrderRequest ?? MSXRequest())
         .get(path: '$_futuresTrade/order/trade-list', queryParameters: params);
     return result != null ? MSXFuturesTradeInfoPaging.fromJson(result) : null;
   }

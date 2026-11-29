@@ -50,4 +50,39 @@ void main() {
     MSXDevToolConfig.setShowWebViewArea(true);
     expect(MSXDevToolConfig.showWebViewAreaListenable.value, isFalse);
   });
+
+  testWidgets('明文 JSON 开关默认关闭，关闭调试工具时复位', (tester) async {
+    Lokalise.initMock();
+    addTearDown(() {
+      MSXDevToolConfig.setInspectUncompressedJson(false);
+      MSXDevToolConfig.setDevOpenForCurrentRun(true);
+    });
+    expect(MSXDevToolConfig.inspectUncompressedJson, isFalse);
+    await tester.pumpWidget(const MaterialApp(
+      locale: Locale('en'),
+      localizationsDelegates: Lt.localizationsDelegates,
+      supportedLocales: Lt.supportedLocales,
+      home: Scaffold(body: MSXDevToolDebugSwitches()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Debug switches'));
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(
+        SwitchListTile, 'Show uncompressed JSON in network inspector');
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(MSXDevToolConfig.inspectUncompressedJson, isTrue);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(MSXDevToolConfig.inspectUncompressedJson, isFalse);
+    await tester.tap(tile);
+    MSXDevToolConfig.setDevOpenForCurrentRun(false);
+    MSXDevToolConfig.setInspectUncompressedJson(true);
+    expect(MSXDevToolConfig.inspectUncompressedJson, isFalse);
+    MSXDevToolConfig.setDevOpenForCurrentRun(true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+  });
 }

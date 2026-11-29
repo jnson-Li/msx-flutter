@@ -1,3 +1,4 @@
+import 'package:msx/msx_apis/msx_futures/msx_futures_home_repositiory.dart';
 import 'package:dartx/dartx_io.dart';
 import 'package:msx/msx_biz/msx_futures/msx_common/msx_futures_public_widget.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
@@ -18,6 +19,9 @@ class MSXJCOpenOrdersCell extends ConsumerStatefulWidget {
     super.key,
     required this.orderM,
     required this.coinType,
+    this.displayMarket,
+    this.isCurrentOrder,
+    this.repositoryFor,
     required this.tabType,
     required this.symbolChangeCallBack,
     required this.cancelEntrustBlock,
@@ -28,6 +32,9 @@ class MSXJCOpenOrdersCell extends ConsumerStatefulWidget {
   final MSXFuturesOrderModel orderM;
   // 币种
   final MSXKlineMarketType coinType;
+  final MSXKlineMarketType? displayMarket;
+  final bool Function()? isCurrentOrder;
+  final MSXFuturesRepository Function(MSXKlineMarketType)? repositoryFor;
 
   /// 点击了列表的交易对
   final Function(String) symbolChangeCallBack;
@@ -254,9 +261,9 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
   // 头部
   Widget _cellTopheaderView() {
     // BTCUSDT
-    final title = _symbolM?.symbol.toUpperCase().replaceAll("_", "") ?? "--";
+    final title = _orderM.symbol.toUpperCase().replaceAll("_", "");
     // 永续
-    String contractTypeDec = _symbolM?.contractType.toUpperCase() == "PERPETUAL"
+    final contractTypeDec = _symbolM?.contractType.toUpperCase() == "PERPETUAL"
         ? context.l10n().futures_perpetual
         : context.l10n().futures_delivery;
     return Column(
@@ -265,43 +272,36 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            InkWell(
-              onTap: () {
-                widget.symbolChangeCallBack(_symbol);
-              },
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.left,
-                    style: context.cvColors().textFirst.s16W600,
-                  ),
-                  Container(
-                    margin: const EdgeInsets.only(
-                      left: 4,
-                    ),
-                    // decoration: BoxDecoration(
-                    //   color: context.cvColors().bgSecond,
-                    //   borderRadius: BorderRadius.circular(4),
-                    // ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                    child: Text(
-                      contractTypeDec,
-                      textAlign: TextAlign.left,
+            Flexible(
+              child: InkWell(
+                onTap: () => widget.symbolChangeCallBack(_symbol),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
                       style: context.cvColors().textFirst.s16W600,
                     ),
-                  ),
-                  const SizedBox(
-                    width: 4,
-                  ),
-                  SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
-                    width: 16,
-                    height: 16,
-                    colorFilter: ColorFilter.mode(context.cvColors().textThird, BlendMode.srcIn),
-                  )
-                ],
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8, right: 4),
+                        child: Text(
+                          contractTypeDec,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.cvColors().textFirst.s16W600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    SvgPicture.asset(
+                      context.asset(MsximageAsset.assetSvgMsxIconsCommonArrowRight, noDark: true),
+                      width: 16,
+                      height: 16,
+                      colorFilter: ColorFilter.mode(context.cvColors().textThird, BlendMode.srcIn),
+                    ),
+                  ],
+                ),
               ),
             ),
             _executionProgress(),
@@ -688,6 +688,8 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
       context,
       coinType: _coinType,
       orderModel: _orderM,
+      isCurrentOrder: widget.isCurrentOrder,
+      repositoryFor: widget.repositoryFor,
     );
   }
 
@@ -697,7 +699,10 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
     final longshortType =
         _orderM.positionSide == "LONG" ? MSXLongShortDirection.LONG : MSXLongShortDirection.SHORT;
     final position = MSXFuturesDataCenter.getPositionModel(
-        coinType: _coinType, longshortType: longshortType, symbol: _orderM.symbol);
+        coinType: _coinType,
+        snapshotMarket: widget.displayMarket,
+        longshortType: longshortType,
+        symbol: _orderM.symbol);
     positionM.leverage = position.leverage;
 
     ref

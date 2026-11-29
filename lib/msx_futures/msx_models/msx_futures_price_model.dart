@@ -17,6 +17,11 @@ class MSXFuturesPriceModel {
   /// 时间
   double t = 0.0;
 
+  // 缺时间戳的有效价格可更新显示，同时保留已知时间用于拦截旧行情。
+  final double? previousTimestamp;
+
+  double get latestKnownTimestamp => t > 0 ? t : previousTimestamp ?? 0;
+
   MSXJCCoinSelectedPrice type = MSXJCCoinSelectedPrice.INDEX;
 
   MSXFuturesPriceModel({
@@ -24,6 +29,7 @@ class MSXFuturesPriceModel {
     required this.p,
     required this.t,
     required this.type,
+    this.previousTimestamp,
   });
 
   factory MSXFuturesPriceModel.fromMap(Map<String, dynamic> map) {
@@ -41,12 +47,14 @@ class MSXFuturesPriceModel {
     String? s,
     String? p,
     double? t,
+    double? previousTimestamp,
     MSXJCCoinSelectedPrice? type,
   }) {
     return MSXFuturesPriceModel(
       s: s ?? this.s,
       p: p ?? this.p,
       t: t ?? this.t,
+      previousTimestamp: previousTimestamp ?? this.previousTimestamp,
       type: type ?? this.type,
     );
   }
