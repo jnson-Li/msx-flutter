@@ -236,13 +236,6 @@ class _MSXNotificationDetailPageState extends State<MSXNotificationDetailPage> {
                         detail!.title!,
                         style: colors.textFirst.s18W600,
                       ),
-                    if ((detail?.subtitle ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        detail!.subtitle!,
-                        style: colors.textSecond.s14W400,
-                      ),
-                    ],
                     if ((detail?.createTime ?? 0) > 0) ...[
                       const SizedBox(height: 8),
                       Text(

@@ -112,7 +112,7 @@ void main() {
     expect(find.byType(MSXNotificationDetailPage), findsOneWidget);
     expect(repository.requestedDetailId, 'letter-100');
     expect(find.text('Full Notice Title'), findsOneWidget);
-    expect(find.text('Notice Subtitle'), findsOneWidget);
+    expect(find.text('Notice Subtitle'), findsNothing);
     expect(find.byType(HtmlWidget), findsOneWidget);
   });
 
