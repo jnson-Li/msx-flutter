@@ -94,6 +94,7 @@ class MSXCouponRedeemLoading {
 /// 所有卡券兑换入口都经过此处，因此在展示说明前统一校验实名认证：
 /// 未认证时由 [ensureKycBenefit] 引导认证，检查未通过、失败或页面已销毁时
 /// 均不展示说明，也不会发起兑换请求。
+/// [successTradeScope] 仅指定成功弹窗的交易目的地，兑换仍使用原卡券市场。
 Future<void> showRedemptionInstructionsDialog(
     {required BuildContext context,
     required String couponDistributeRecordId,
@@ -103,6 +104,7 @@ Future<void> showRedemptionInstructionsDialog(
     bool showToastOnSuccess = false,
     bool isDeduct = false,
     MSXCouponContractScope? contractScope,
+    MSXCouponContractScope? successTradeScope,
     bool Function()? canShow,
     VoidCallback? onBeforeDialog}) async {
   final session = MSXUserInfoCase().sessionGeneration;
@@ -132,7 +134,8 @@ Future<void> showRedemptionInstructionsDialog(
       );
     } else {
       _requestWelfareCenterExchange(context, couponDistributeRecordId,
-          balanceLowerLimit, currencyName, onRefresh, contractScope);
+          balanceLowerLimit, currencyName, onRefresh, contractScope,
+          successTradeScope: successTradeScope);
     }
   }
 
@@ -186,7 +189,9 @@ void _requestWelfareCenterExchange(
     Decimal? balanceLowerLimit,
     String? currencyName,
     Function onRefresh,
-    MSXCouponContractScope? contractScope) {
+    MSXCouponContractScope? contractScope, {
+    MSXCouponContractScope? successTradeScope,
+  }) {
   final session = MSXUserInfoCase().sessionGeneration;
   MSXCouponCenterRepository()
       .welfareCouponExchange(couponDistributeRecordId)
@@ -205,12 +210,14 @@ void _requestWelfareCenterExchange(
         balanceLowerLimit,
         currencyName,
         onRefresh,
-        contractScope);
+        contractScope,
+        successTradeScope);
   }, onError: (error) {
-    if (!context.mounted || session != MSXUserInfoCase().sessionGeneration)
+    if (!context.mounted || session != MSXUserInfoCase().sessionGeneration) {
       return;
+    }
     showError(error, context, couponDistributeRecordId, balanceLowerLimit,
-        currencyName, onRefresh, contractScope);
+        currencyName, onRefresh, contractScope, successTradeScope);
   });
 }
 
@@ -306,7 +313,8 @@ Future<void> showWelfareCouponExchangeResult(
     Decimal? balanceLowerLimit,
     String? currencyName,
     Function onRefresh,
-    [MSXCouponContractScope? contractScope]) {
+    [MSXCouponContractScope? contractScope,
+    MSXCouponContractScope? successTradeScope]) {
   // 结果弹窗独立防止重复确认，避免刚点过「立即兑换」时拦截「前往交易」。
   var actionHandled = false;
   final session = MSXUserInfoCase().sessionGeneration;
@@ -361,10 +369,11 @@ Future<void> showWelfareCouponExchangeResult(
       // 切换账号后只关闭旧结果，避免旧券触发新账号的划转或替换请求。
       if (session != MSXUserInfoCase().sessionGeneration) return;
       // 确认按钮执行流程
-      if (result == redemptionSuccess ||
-          result == inconsistentDeductionRatioAndExistencePositions ||
+      if (result == redemptionSuccess) {
+        goToFuturesTradeForCoupon(context, successTradeScope ?? contractScope);
+      } else if (result == inconsistentDeductionRatioAndExistencePositions ||
           result == inconsistentDeductionRatioAndExistenceOrders) {
-        //前往交易：按适用合约切到 U 本位合约或 RWA 合约。
+        // 处理现有持仓或委托时，前往卡券适用的市场。
         goToFuturesTradeForCoupon(context, contractScope);
       } else if (result == insufficientCapital) {
         // 自有资金不足时划转到卡券适用的合约账户。
@@ -397,14 +406,15 @@ Future<void> showWelfareCouponExchangeResult(
               balanceLowerLimit,
               currencyName,
               onRefresh,
-              contractScope);
+              contractScope,
+              successTradeScope);
         }, onError: (error) {
           if (!context.mounted ||
               session != MSXUserInfoCase().sessionGeneration) {
             return;
           }
           showError(error, context, couponDistributeRecordId, balanceLowerLimit,
-              currencyName, onRefresh, contractScope);
+              currencyName, onRefresh, contractScope, successTradeScope);
         });
       }
     },
@@ -419,7 +429,8 @@ void showError(
     Decimal? balanceLowerLimit,
     String? currencyName,
     Function onRefresh,
-    [MSXCouponContractScope? contractScope]) {
+    [MSXCouponContractScope? contractScope,
+    MSXCouponContractScope? successTradeScope]) {
   if (!context.mounted) return;
   if (error is MSXJCBizError) {
     switch (error.mc) {
@@ -450,7 +461,8 @@ void showError(
             balanceLowerLimit,
             currencyName,
             onRefresh,
-            contractScope);
+            contractScope,
+            successTradeScope);
         return;
       case inconsistentDeductionRatioAndExistencePositions:
       case inconsistentDeductionRatioAndExistenceOrders:

@@ -13,6 +13,7 @@ import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
 import 'package:msx/msx_common/msx_events/msx_rx_event_bus.dart';
 import 'package:msx/msx_common/msx_request/msx_http_request.dart';
+import 'package:msx/msx_coupon_center/msx_coupon_center_main_page.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_my_coupon_page.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_routers.dart';
 import 'package:msx/msx_coupon_center/msx_dialog/msx_coupon_center_dialog.dart';
@@ -34,6 +35,12 @@ class _Repository extends MSXCouponCenterRepository {
   final MSXCouponCenterCouponModel coupon;
 
   @override
+  Future<List<MSXCouponCenterCouponCountModel>?> welfareUserCouponCount({
+    MSXCouponContractScope? contractScope,
+  }) async =>
+      [];
+
+  @override
   Future<MSXCouponCenterCouponPaging?> welfareUserCoupon({
     MSXCouponCenterCouponStatus? status,
     MSXCouponContractScope? contractScope,
@@ -41,10 +48,13 @@ class _Repository extends MSXCouponCenterRepository {
     String direction = 'NEXT',
     int limit = 10,
   }) async =>
-      MSXCouponCenterCouponPaging(hasNext: false, items: [coupon]);
+      MSXCouponCenterCouponPaging(
+        hasNext: false,
+        items: status == MSXCouponCenterCouponStatus.using ? [coupon] : [],
+      );
 }
 
-/// 待使用列表的「去使用」：币币合约体验金去合约交易，RWA 合约体验金去 RWA 合约交易。
+/// 我的卡券中，两种适用市场的体验金都从「待使用」进入 RWA 合约交易。
 void main() {
   setUp(() async {
     await Lokalise.initMock();
@@ -67,16 +77,12 @@ void main() {
       eventBus = previousEventBus;
     });
     final router = GoRouter(
-      initialLocation: '/coupons',
+      initialLocation: MSXCouponCenterRouters.couponCenterPath,
       routes: [
         GoRoute(
-          path: '/coupons',
-          builder: (_, __) => Scaffold(
-            body: MSXCouponCenterMyCouponPage(
-              status: MSXCouponCenterCouponStatus.using,
-              repository: _Repository(coupon),
-            ),
-          ),
+          path: MSXCouponCenterRouters.couponCenterPath,
+          builder: (_, __) =>
+              MSXCouponCenterMainPage(repository: _Repository(coupon)),
         ),
         GoRoute(
           path: '/',
@@ -94,8 +100,12 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    final l10n =
-        Lt.of(tester.element(find.byType(MSXCouponCenterCouponWidget)));
+    final l10n = Lt.of(tester.element(find.byType(MSXCouponCenterMainPage)));
+    await tester.tap(
+      find.widgetWithText(Tab, l10n.coupon_center_coupon_status_active),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MSXCouponCenterCouponWidget), findsOneWidget);
     await tester.tap(find.text(l10n.coupon_center_to_use));
     await tester.pumpAndSettle();
     expect(find.text('home'), findsOneWidget);
@@ -109,10 +119,10 @@ void main() {
         userCouponStatus: MSXCouponCenterCouponStatus.using,
       );
 
-  testWidgets('币币合约体验金点击去使用，回到首页并切到 U 本位合约', (tester) async {
+  testWidgets('币币合约体验金点击去使用，回到首页并切到 RWA 合约', (tester) async {
     final markets =
         await useCoupon(tester, coupon(MSXCouponContractScope.crypto));
-    expect(markets, ['futures-u']);
+    expect(markets, ['rwa-futures']);
   });
 
   testWidgets('RWA 合约体验金点击去使用，回到首页并切到 RWA 合约', (tester) async {
@@ -122,16 +132,20 @@ void main() {
   });
 
   for (final replace in [false, true]) {
-    testWidgets('兑换后返回同一合约页面，刷新待兑换卡券（替换旧体验金=$replace）',
+    testWidgets('我的卡券兑换后去交易选中 RWA，并刷新原市场卡券（替换旧体验金=$replace）',
         (tester) async {
       final previousBus = eventBus;
       final bus = MSXEventBus();
       eventBus = bus;
+      final marketEvents = <MSXFuturesTabSelectEvent>[];
+      final subscription =
+          bus.onSticky<MSXFuturesTabSelectEvent>().listen(marketEvents.add);
       final previousOpen = futures_account.hasOpen;
       futures_account.hasOpen = true;
       final previousKycCheck = couponRedeemKycCheckOverride;
       couponRedeemKycCheckOverride = (_) async => true;
-      addTearDown(() {
+      addTearDown(() async {
+        await subscription.cancel();
         eventBus = previousBus;
         bus.destroy();
         futures_account.hasOpen = previousOpen;
@@ -156,7 +170,8 @@ void main() {
             reply([]);
             break;
           case '/ex/act/welfare/user-coupon':
-            if (options.queryParameters['contractScope'] == 'CRYPTO') {
+            expect(options.queryParameters, isNot(contains('contractScope')));
+            if (options.queryParameters['limit'] == 100) {
               expect(options.queryParameters['userCouponStatus'], 'ACTIVE');
               if (redeemed) tradeRequestsAfterRedeem++;
               if (holdTradeRequest) {
@@ -291,6 +306,7 @@ void main() {
       }
       expect(success, findsOneWidget);
       expect(redeemed, isTrue);
+      expect(marketEvents, isEmpty);
       expect(tradeRequestsAfterRedeem, 0);
       finishOldTradeRequest!();
       await tester.pump(const Duration(milliseconds: 16));
@@ -305,6 +321,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
 
+      expect(marketEvents.single.type, 'rwa-futures');
       expect(tradingList.currentState, same(originalState));
       expect(tradeRequestsAfterRedeem, 1);
       expect(card, findsNothing);
@@ -323,8 +340,7 @@ void main() {
       expect(options.uri.path, '/ex/act/welfare/user-coupon');
       expect(options.queryParameters['userCouponStatus'],
           MSXCouponCenterCouponStatus.active.value);
-      expect(options.queryParameters['contractScope'],
-          MSXCouponContractScope.crypto.value);
+      expect(options.queryParameters, isNot(contains('contractScope')));
       expect(options.queryParameters, isNot(contains('couponType')));
       handler.resolve(Response(
         requestOptions: options,

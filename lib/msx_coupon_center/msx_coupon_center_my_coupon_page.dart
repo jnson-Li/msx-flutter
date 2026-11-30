@@ -11,11 +11,8 @@ import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_routers_host.dart';
 import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
 import 'package:msx/msx_coupon_center/msx_model/msx_coupon_center_coupon_model.dart';
-import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_scope_filter.dart';
 import 'package:msx/msx_coupon_center/msx_service/msx_rwa_coupon_account_status.dart';
 import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_coupon_widget.dart';
-import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_filter_bar.dart';
-import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_filter_sheet.dart';
 import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_rule_sheet.dart';
 import 'package:msx/msx_transfer/msx_enum/msx_transfer_account_enum.dart';
 import 'package:msx/msx_widgets/msx_state_view.dart';
@@ -37,7 +34,7 @@ class MSXCouponCenterMyCouponPage extends StatefulWidget {
   final MSXCouponCenterCouponStatus status;
 
   /// 刷新数据
-  final ValueChanged<MSXCouponContractScope?>? onRefresh;
+  final VoidCallback? onRefresh;
   final MSXCouponCenterRepository? repository;
 
   const MSXCouponCenterMyCouponPage(
@@ -61,7 +58,6 @@ class MSX_CouponCenterMyCouponPageState
   /// 等待加载数据
   bool _isWaitingLoad = true;
 
-  MSXCouponContractScope? _selectedScope;
   late final _repository = widget.repository ?? MSXCouponCenterRepository();
   int _listRequest = 0;
   bool _requestPending = false;
@@ -70,7 +66,6 @@ class MSX_CouponCenterMyCouponPageState
   bool _loadFailed = false;
   String? _nextCursor;
   int? _listSession;
-  MSXCouponContractScope? _listScope;
   int _taskRequest = 0;
   final _redeemLoading = MSXCouponRedeemLoading();
 
@@ -84,34 +79,26 @@ class MSX_CouponCenterMyCouponPageState
 
   @override
   Widget build(BuildContext context) {
-    // 类型筛选固定在列表上方，加载时预留相同空间，避免卡片位置跳动。
+    // 状态页签下直接展示列表和加载占位，二者的顶部留白一致。
     return MSXKeepAliveWrapper(
       child: ColoredBox(
         color: context.cvColors().bgFirst,
-        child: Column(
-          children: [
-            MSXFilterWidget(
-              title: _selectedScope?.label(context) ??
-                  context.l10n().coupon_center_coupon_all_type,
-              tapAction: _isWaitingLoad ? null : _filterAction,
-            ),
-            Expanded(
-              child: _isWaitingLoad
-                  ? _shimmerWidget()
-                  : SmartRefresher(
-                      enablePullDown: true,
-                      enablePullUp: true,
-                      onRefresh: _onRefresh,
-                      onLoading: _onLoading,
-                      controller: _refreshController,
-                      child: ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: _list.isEmpty ? 1 : _list.length,
-                        itemBuilder: _itemBuilder,
-                      ),
-                    ),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _isWaitingLoad
+              ? _shimmerWidget()
+              : SmartRefresher(
+                  enablePullDown: true,
+                  enablePullUp: true,
+                  onRefresh: _onRefresh,
+                  onLoading: _onLoading,
+                  controller: _refreshController,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: _list.isEmpty ? 1 : _list.length,
+                    itemBuilder: _itemBuilder,
+                  ),
+                ),
         ),
       ),
     );
@@ -210,34 +197,6 @@ class MSX_CouponCenterMyCouponPageState
     }
   }
 
-  void _filterAction() {
-    const allKey = 'all';
-    final l10n = context.l10n();
-
-    // 适用合约的选项直接使用接口枚举值，全部对应无适用合约筛选。
-    showMSXCouponFilterSheet(
-      context: context,
-      title: l10n.coupon_center_filter_type_title,
-      options: [
-        MSXCouponFilterOption(
-          key: allKey,
-          label: l10n.coupon_center_coupon_all_type,
-        ),
-        for (final scope in MSXCouponContractScope.values)
-          MSXCouponFilterOption(
-            key: scope.value,
-            label: scope.label(context),
-          ),
-      ],
-      selectedKey: _selectedScope?.value ?? allKey,
-      onSelect: (key) {
-        if (!mounted) return;
-        setState(() => _selectedScope = MSXCouponContractScope.fromString(key));
-        _onRefresh();
-      },
-    );
-  }
-
   Future<void> _getCouponTask(
     MSXCouponCenterCouponModel coupon, {
     bool activate = false,
@@ -277,7 +236,6 @@ class MSX_CouponCenterMyCouponPageState
       _loadFailed = false;
       _nextCursor = null;
       _listSession = null;
-      _listScope = null;
     });
   }
 
@@ -293,8 +251,7 @@ class MSX_CouponCenterMyCouponPageState
     if (!isRefresh &&
         (_requestPending ||
             _nextCursor == null ||
-            _listSession != session ||
-            _listScope != _selectedScope)) {
+            _listSession != session)) {
       return;
     }
     if (isRefresh && _listSession != null && _listSession != session) {
@@ -303,11 +260,10 @@ class MSX_CouponCenterMyCouponPageState
         _nextCursor = null;
       });
     }
-    final requestedScope = _selectedScope;
     final request = ++_listRequest;
     _requestPending = true;
     try {
-      // 接口误返回其他市场或客户端不识别的券时，仍使用原始页游标翻页。
+      // 跳过客户端不识别的券时，仍使用接口原始页的游标继续翻页。
       var cursor = isRefresh ? null : _nextCursor;
       final seenCursors = {cursor};
       final items = <MSXCouponCenterCouponModel>[];
@@ -315,7 +271,6 @@ class MSX_CouponCenterMyCouponPageState
         final value = await _repository.welfareUserCoupon(
           id: cursor,
           status: widget.status,
-          contractScope: requestedScope,
         );
         if (!mounted || request != _listRequest) return;
         if (!_isCurrentSession(session)) {
@@ -324,14 +279,10 @@ class MSX_CouponCenterMyCouponPageState
         }
         if (value == null) throw StateError('Missing coupon page');
         final page = value.items?.whereType<MSXCouponCenterCouponModel>() ?? [];
-        items.addAll(page.where((coupon) {
-          if (requestedScope != null) {
-            return coupon.contractScope == requestedScope;
-          }
-          return coupon.contractScope != null ||
-              coupon.couponType == MSXCouponCenterType.futureExperience ||
-              coupon.couponType == MSXCouponCenterType.deduction;
-        }));
+        items.addAll(page.where((coupon) =>
+            coupon.contractScope != null ||
+            coupon.couponType == MSXCouponCenterType.futureExperience ||
+            coupon.couponType == MSXCouponCenterType.deduction));
         final nextId = page.lastOrNull?.couponDistributeRecordId;
         cursor = value.hasNext == true &&
                 nextId != null &&
@@ -344,7 +295,6 @@ class MSX_CouponCenterMyCouponPageState
         _isWaitingLoad = false;
         _loadFailed = false;
         _listSession = session;
-        _listScope = requestedScope;
         _list = isRefresh ? items : [..._list, ...items];
         _nextCursor = cursor;
       });
@@ -377,7 +327,6 @@ class MSX_CouponCenterMyCouponPageState
       });
       if (isRefresh) {
         _refreshController.refreshFailed();
-        if (_listScope != requestedScope) _refreshController.loadNoData();
       } else {
         _refreshController.loadFailed();
       }
@@ -414,7 +363,7 @@ class MSX_CouponCenterMyCouponPageState
     }
     final status = coupon.userCouponStatus;
     if (status == MSXCouponCenterCouponStatus.using) {
-      goToFuturesTradeForCoupon(context, scope);
+      goToFuturesTradeForCoupon(context, MSXCouponContractScope.rwa);
       return;
     }
     final id = coupon.couponDistributeRecordId;
@@ -465,6 +414,7 @@ class MSX_CouponCenterMyCouponPageState
         currencyName: coupon.currency,
         onRefresh: _onRefresh,
         contractScope: scope,
+        successTradeScope: MSXCouponContractScope.rwa,
         canShow: canShowRedemption,
         onBeforeDialog: _redeemLoading.dismiss,
       );
@@ -488,6 +438,7 @@ class MSX_CouponCenterMyCouponPageState
     if (value != null) {
       return MSXCouponCenterCouponWidget(
         model: value,
+        title: context.l10n().coupon_center_type_contract_trial,
         useAction: MSXEventFilter.throttle(
           _useThrottleKey,
           () => _onCouponAction(value),
@@ -517,7 +468,7 @@ class MSX_CouponCenterMyCouponPageState
 
   /// 刷新
   void _onRefresh() {
-    widget.onRefresh?.call(_selectedScope);
+    widget.onRefresh?.call();
     _getData();
   }
 

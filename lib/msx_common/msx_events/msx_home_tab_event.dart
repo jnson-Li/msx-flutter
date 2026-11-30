@@ -162,13 +162,19 @@ class MSXOnChainFavLoadEvent {
 class MSXFuturesCouponsRefreshEvent {
   final MSXKlineMarketType coinType;
   MSXFuturesCouponsRefreshEvent({required this.coinType});
+
+  bool appliesTo(MSXKlineMarketType market, int session) => coinType == market;
 }
 
-/// 卡券中心兑换成功后，通知同一账户和市场的合约页刷新。
+/// 兑换成功后，通知同一登录会话的合约页刷新共用卡券列表。
 class MSXFuturesCouponRedeemedEvent extends MSXFuturesCouponsRefreshEvent {
   MSXFuturesCouponRedeemedEvent({required super.coinType, required this.session});
 
   final int session;
+
+  @override
+  bool appliesTo(MSXKlineMarketType market, int session) =>
+      this.session == session;
 }
 
 /// 列表成功刷新后同步同市场的卡券页签数量。

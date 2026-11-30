@@ -9,7 +9,6 @@ import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_manager/msx_case/msx_user_info_case.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_widgets/msx_custom_indicator.dart';
-import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
 import 'package:msx/msx_apis/msx_coupon_center/msx_coupon_center_repository.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_user_login_event_bus.dart';
@@ -97,9 +96,8 @@ class MSXJCFuturesTradeTabWidgetState
     });
     _couponRefreshSubscription =
         eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
-      if (!mounted || event.coinType != _coinType) return;
-      if (event is MSXFuturesCouponRedeemedEvent &&
-          event.session != MSXUserInfoCase().sessionGeneration) {
+      if (!mounted ||
+          !event.appliesTo(_coinType, MSXUserInfoCase().sessionGeneration)) {
         return;
       }
       // 卡券列表在展示时用列表响应同步数量，否则由横栏发起查询。
@@ -131,22 +129,16 @@ class MSXJCFuturesTradeTabWidgetState
       _setCouponCount(0);
       return;
     }
-    // 页签数量使用与列表一致的适用合约，并丢弃旧请求或旧账号的结果。
+    // 页签数量与统一列表使用相同的查询范围，并丢弃旧请求或旧账号的结果。
+    bool isCurrent() => mounted &&
+        request == _couponCountRequest &&
+        session == MSXUserInfoCase().sessionGeneration;
     try {
-      final scope = MSXCouponContractScope.forMarket(_coinType);
-      final result = await MSXCouponCenterRepository().welfareUserCoupon(
-        status: MSXCouponCenterCouponStatus.active,
-        contractScope: scope,
-        limit: 100,
+      final coupons =
+          await MSXCouponCenterRepository().welfareActiveFuturesTrialCoupons(
+        isCurrent: isCurrent,
       );
-      if (!mounted ||
-          request != _couponCountRequest ||
-          session != MSXUserInfoCase().sessionGeneration) {
-        return;
-      }
-      _setCouponCount(
-        result?.items?.where((item) => item?.contractScope == scope).length ?? 0,
-      );
+      if (isCurrent()) _setCouponCount(coupons.length);
     } catch (error) {
       logger.w('查询合约卡券页签数量失败: ${error.runtimeType}');
     }

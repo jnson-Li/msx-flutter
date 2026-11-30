@@ -98,9 +98,8 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     _refreshSubscription =
         eventBus.on<MSXFuturesCouponsRefreshEvent>().listen((event) {
       final session = MSXUserInfoCase().sessionGeneration;
-      if (!mounted || event.coinType != widget.coinType) return;
+      if (!mounted || !event.appliesTo(widget.coinType, session)) return;
       if (event is MSXFuturesCouponRedeemedEvent) {
-        if (event.session != session) return;
         // 兑换前发出的请求可能仍带有已兑换的券，立即使其响应失效。
         _loadRequest++;
       }
@@ -159,22 +158,14 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       _hasError = false;
     });
     try {
-      final scope = MSXCouponContractScope.forMarket(widget.coinType);
-      final result = await _repository.welfareUserCoupon(
-        status: MSXCouponCenterCouponStatus.active,
-        contractScope: scope,
-        limit: 100,
+      final coupons = await _repository.welfareActiveFuturesTrialCoupons(
+        isCurrent: isCurrent,
       );
       logger.d('更新合约卡券列表');
       if (!isCurrent()) return;
 
-      // 兜底排除接口误返回的其他市场或券种，避免它们进入体验金兑换流程。
       setState(() {
-        _coupons = result?.items
-                ?.whereType<MSXCouponCenterCouponModel>()
-                .where((coupon) => coupon.contractScope == scope)
-                .toList() ??
-            [];
+        _coupons = coupons;
         _couponSession = session;
         _hasError = false;
       });
@@ -211,13 +202,14 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
   Future<bool> _checkRedemptionBalance(
     BuildContext sourceContext, {
     required MSXCouponCenterCouponModel coupon,
+    required MSXKlineMarketType market,
     required bool Function() canShow,
   }) async {
     final lowerLimit = coupon.balanceLowerLimit;
     if (lowerLimit == null || lowerLimit <= Decimal.zero) return true;
     final Decimal walletBalance;
     try {
-      final repository = MSXFuturesRepository(type: widget.coinType);
+      final repository = MSXFuturesRepository(type: market);
       final currency = coupon.currency?.toLowerCase() ?? 'usdt';
       final balance = await repository.coinBanlance(coin: currency);
       walletBalance = parseCouponDecimal(balance.walletBalance) ?? Decimal.zero;
@@ -242,9 +234,12 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     return false;
   }
 
-  Future<bool> _ensureCouponAccount(BuildContext source,
-          {VoidCallback? onBeforeOpenDialog}) =>
-      _isRwa
+  Future<bool> _ensureCouponAccount(
+    BuildContext source, {
+    required MSXKlineMarketType market,
+    VoidCallback? onBeforeOpenDialog,
+  }) =>
+      market == MSXKlineMarketType.rwaFutures
           ? ensureRwaFuturesAccount(source, onBeforeOpenDialog: onBeforeOpenDialog)
           : checkIsOpenFutures(
               context: source,
@@ -255,6 +250,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     BuildContext source,
     MSXCouponCenterCouponModel coupon,
     int session,
+    MSXKlineMarketType market,
   ) async {
     // 校验期间列表可因回前台或账号变化刷新，刷新会生成新的券对象，
     // 因此按券记录 ID 判断卡片是否仍在列表中；缺少记录 ID 时只认同一个对象，
@@ -271,6 +267,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     await _redeemLoading.run(() async {
       final isOpen = await _ensureCouponAccount(
         source,
+        market: market,
         onBeforeOpenDialog: _redeemLoading.dismiss,
       );
       if (!isOpen || !source.mounted || !canShow()) return;
@@ -279,6 +276,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       final hasEnoughBalance = await _checkRedemptionBalance(
         source,
         coupon: coupon,
+        market: market,
         canShow: canShow,
       );
       if (!hasEnoughBalance || !mounted || !canShow()) return;
@@ -288,7 +286,9 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
         balanceLowerLimit: coupon.balanceLowerLimit,
         currencyName: coupon.currency,
         contractScope: coupon.contractScope,
-        onRefresh: () => _refreshAllData(refreshBadge: true),
+        onRefresh: () => eventBus.fire(
+          MSXFuturesCouponRedeemedEvent(coinType: market, session: session),
+        ),
         showToastOnSuccess: true,
         canShow: canShow,
         onBeforeDialog: _redeemLoading.dismiss,
@@ -303,17 +303,23 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     MSXCouponCenterCouponTaskModel? task,
   }) async {
     if (!_canUseCoupon(cardContext, session)) return;
+    // 两个页面可以兑换同一张券，按券适用市场选择开户、余额和任务入口。
+    final scope = coupon.contractScope;
+    if (scope == null) return;
+    final market = scope == MSXCouponContractScope.rwa
+        ? MSXKlineMarketType.rwaFutures
+        : MSXKlineMarketType.uType;
     if (coupon.userCouponStatus == MSXCouponCenterCouponStatus.active) {
-      await _redeemCoupon(cardContext, coupon, session);
+      await _redeemCoupon(cardContext, coupon, session, market);
       return;
     }
     if (coupon.userCouponStatus != MSXCouponCenterCouponStatus.init) return;
-    final isOpen = await _ensureCouponAccount(cardContext);
+    final isOpen = await _ensureCouponAccount(cardContext, market: market);
     if (!isOpen || !cardContext.mounted || !_canUseCoupon(cardContext, session)) {
       return;
     }
     if (task != null) {
-      _handleActivateAction(task);
+      _handleActivateAction(task, market);
       return;
     }
     final recordId = coupon.couponDistributeRecordId;
@@ -323,7 +329,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
       if (activationTask != null &&
           cardContext.mounted &&
           _canUseCoupon(cardContext, session)) {
-        _handleActivateAction(activationTask);
+        _handleActivateAction(activationTask, market);
       }
     } catch (error) {
       logger.w('加载卡券激活任务失败: ${error.runtimeType}');
@@ -392,7 +398,8 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     }
   }
 
-  void _handleActivateAction(MSXCouponCenterCouponTaskModel task) {
+  void _handleActivateAction(
+      MSXCouponCenterCouponTaskModel task, MSXKlineMarketType market) {
     final conditions = task.taskItemTypeConditions;
     if (conditions == null) {
       return;
@@ -424,6 +431,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
     }
 
     final nextTask = normalTasks.firstOrNull;
+    final isRwa = market == MSXKlineMarketType.rwaFutures;
     if (nextTask != null) {
       switch (nextTask) {
         case MSXCouponCenterTaskItemType.depositTotalNetAssets:
@@ -431,7 +439,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
           break;
         case MSXCouponCenterTaskItemType.futuresFirstTradeVolume:
         case MSXCouponCenterTaskItemType.futuresNDayTradeVolume:
-          if (_isRwa) {
+          if (isRwa) {
             pushToRwaFuturesTrade();
           } else {
             pushToFuturesUsdMTrade(symbol: 'btc_usdt');
@@ -441,7 +449,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
         case MSXCouponCenterTaskItemType.futuresTransferInTotalAssets:
           pushToTransfer(
             from: MSXTransferAccountTag.Spot.value,
-            to: (_isRwa
+            to: (isRwa
                     ? MSXTransferAccountTag.RwaContract
                     : MSXTransferAccountTag.USDTFutures)
                 .value,
@@ -504,6 +512,7 @@ class MSX_FuturesCouponsTabSliverState extends State<MSXFuturesCouponsTabSliver>
             key: cardKey,
             builder: (cardContext) => MSXCouponCenterCouponWidget(
               model: coupon,
+              title: cardContext.l10n().coupon_center_type_contract_trial,
               useActionLabel: cardContext.l10n().go_redeem,
               taskAction: () => _onCouponRuleTap(cardContext, coupon),
               useAction: () => _onCouponUseTap(

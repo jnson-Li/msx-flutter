@@ -36,7 +36,7 @@ import 'package:msx/msx_untils/msx_mmkv_util.dart';
 
 void main() {
   Future<void> verifyReturn(
-      WidgetTester tester, MSXKlineMarketType market, String scope) async {
+      WidgetTester tester, MSXKlineMarketType market) async {
     await Lokalise.initMock();
     final previousStorage = MMKVPluginPlatform.instance;
     MMKVPluginPlatform.instance = _TradingPreferencesStorage();
@@ -231,7 +231,7 @@ void main() {
     await tester.tap(couponTab);
     await tester.pumpAndSettle();
     expect(couponQueries, hasLength(5));
-    expect(couponQueries, everyElement(containsPair('contractScope', scope)));
+    expect(couponQueries, everyElement(isNot(contains('contractScope'))));
     expect(couponQueries,
         everyElement(containsPair('userCouponStatus', 'ACTIVE')));
     await tester.tap(myCoupons);
@@ -244,11 +244,11 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }
 
-  testWidgets('返回币币合约时恢复本地设置，仅在我的卡券区重新查询 CRYPTO',
-      (tester) => verifyReturn(tester, MSXKlineMarketType.uType, 'CRYPTO'));
+  testWidgets('返回币币合约时恢复本地设置，仅在我的卡券区刷新统一列表',
+      (tester) => verifyReturn(tester, MSXKlineMarketType.uType));
 
-  testWidgets('返回 RWA 合约时恢复本地设置，仅在我的卡券区重新查询 RWA',
-      (tester) => verifyReturn(tester, MSXKlineMarketType.rwaFutures, 'RWA'));
+  testWidgets('返回 RWA 合约时恢复本地设置，仅在我的卡券区刷新统一列表',
+      (tester) => verifyReturn(tester, MSXKlineMarketType.rwaFutures));
 }
 
 class _TradingPage extends MSXJCHomeFuturesPageList {

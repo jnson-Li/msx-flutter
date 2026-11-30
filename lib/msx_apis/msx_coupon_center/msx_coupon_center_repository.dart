@@ -95,6 +95,40 @@ class MSXCouponCenterRepository {
     return result != null ? MSXCouponCenterCouponPaging.fromJson(result) : null;
   }
 
+  /// 两个合约交易页共用的待兑换体验金，用同一范围更新列表和页签数量。
+  Future<List<MSXCouponCenterCouponModel>> welfareActiveFuturesTrialCoupons({
+    required bool Function() isCurrent,
+  }) async {
+    final coupons = <MSXCouponCenterCouponModel>[];
+    final seenCursors = <String>{};
+    String? cursor;
+    while (isCurrent()) {
+      final result = await welfareUserCoupon(
+        status: MSXCouponCenterCouponStatus.active,
+        id: cursor,
+        limit: 100,
+      );
+      if (!isCurrent()) return [];
+      if (result == null && cursor != null) {
+        throw StateError('Missing futures trial coupon page');
+      }
+      final items = result?.items ?? [];
+      coupons.addAll(items
+          .whereType<MSXCouponCenterCouponModel>()
+          .where((coupon) => coupon.contractScope != null));
+      // 接口游标取原始页尾，赠金或抵扣金恰好排在末尾时也能继续读下一页。
+      final next = items.lastOrNull?.couponDistributeRecordId;
+      if (result?.hasNext != true ||
+          next == null ||
+          next.isEmpty ||
+          !seenCursors.add(next)) {
+        break;
+      }
+      cursor = next;
+    }
+    return coupons;
+  }
+
   /// 合约交易页卡券余额。兼容标量及不同版本的余额字段。
   Future<Decimal> welfareVoucherBalance({required bool isUsdMargined}) async {
     final pathSegment = isUsdMargined ? 'future-u' : 'future-b';

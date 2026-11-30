@@ -19,12 +19,14 @@ class MSXCouponCenterCouponWidget extends StatelessWidget {
   const MSXCouponCenterCouponWidget({
     super.key,
     required this.model,
+    this.title,
     this.useAction,
     this.taskAction,
     this.useActionLabel,
   });
 
   final MSXCouponCenterCouponModel model;
+  final String? title;
   final VoidCallback? useAction;
   final VoidCallback? taskAction;
 
@@ -97,7 +99,8 @@ class MSXCouponCenterCouponWidget extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      scope?.label(context) ??
+                      title ??
+                          scope?.label(context) ??
                           type?.name(context) ??
                           l10n.bonuses,
                       maxLines: 2,

@@ -157,7 +157,7 @@ void main() {
     MSXKlineMarketType market,
     String scope,
   ) async {
-    final isRwa = market == MSXKlineMarketType.rwaFutures;
+    final isRwa = scope == 'RWA';
     MSXLoading.config(false);
     const balancePath = '/ex/future-u/user/balance/detail';
     tester.view.devicePixelRatio = 1;
@@ -207,7 +207,7 @@ void main() {
       } else if (options.uri.path.endsWith('/user-coupon')) {
         listRequests++;
         expect(options.responseType, ResponseType.plain);
-        expect(options.queryParameters['contractScope'], scope);
+        expect(options.queryParameters, isNot(contains('contractScope')));
         expect(options.queryParameters, isNot(contains('couponType')));
         expect(options.queryParameters['userCouponStatus'], 'ACTIVE');
         replyRaw('''{"rc":0,"result":{"items":[
@@ -304,8 +304,7 @@ void main() {
             body: Consumer(builder: (_, ref, __) {
               kGlobalRef = ref;
               return Column(children: [
-                if (isRwa)
-                  MSXJCFuturesTradeTabWidget(coinType: market, tabController: tabs),
+                MSXJCFuturesTradeTabWidget(coinType: market, tabController: tabs),
                 Expanded(child: CustomScrollView(slivers: [
                   MSXFuturesCouponsTabSliver(coinType: market),
                 ])),
@@ -323,13 +322,16 @@ void main() {
         );
     Finder cardText(Finder card, String text) =>
         find.descendant(of: card, matching: find.text(text));
-    expect(find.byType(MSXCouponCenterCouponWidget), findsNWidgets(2));
-    expect(couponCard('other-market-bonus'), findsNothing);
+    expect(find.byType(MSXCouponCenterCouponWidget), findsNWidgets(3));
+    expect(couponCard('other-market-bonus'), findsOneWidget);
     expect(couponCard('unexpected-grant'), findsNothing);
     expect(couponCard('unexpected-deduction'), findsNothing);
     final card = couponCard('rule-fixture');
     final cardContext = tester.element(card);
     final l10n = Lt.of(cardContext);
+    for (final id in ['rule-fixture', 'bonus-fixture', 'other-market-bonus']) {
+      expect(cardText(couponCard(id), '合约体验金'), findsOneWidget);
+    }
     expect(MediaQuery.sizeOf(cardContext).width, 320);
     final cardSurface = find.descendant(of: card, matching: find.byType(Material));
     expect(tester.getTopLeft(cardSurface.first).dx, 16);
@@ -339,7 +341,7 @@ void main() {
     expect(find.text(l10n.futures_coupons_list_title), findsOneWidget);
     expect(find.byType(MSX_FuturesCouponsHeader), findsOneWidget);
     expect(find.text(l10n.futures_my_coupons), findsOneWidget);
-    if (isRwa) expect(find.text('${l10n.futures_my_coupons}(2)'), findsOneWidget);
+    expect(find.text('${l10n.futures_my_coupons}(3)'), findsOneWidget);
     expect(cardText(card, '2.67505'), findsOneWidget);
     expect(cardText(card, 'USDT'), findsOneWidget);
     expect(cardText(card, l10n.coupon_center_validity_label.trimRight()),
@@ -473,6 +475,8 @@ void main() {
     expect(find.text(l10n.redeem_trial_fund_confirm_title), findsOneWidget);
     await tester.tap(find.text(l10n.redeem_now));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(redeemed, ['bonus-fixture']);
     // 首次加载、校验期间的主动刷新、兑换成功后的刷新各一次。
     expect(listRequests, 3);
@@ -480,8 +484,9 @@ void main() {
     expect(bonus, findsNothing);
     if (isRwa) {
       expect(rwaAccountRequests, greaterThan(0));
-      expect(find.text('${l10n.futures_my_coupons}(1)'), findsOneWidget);
+      expect(futures_account.hasOpen, isFalse);
     }
+    expect(find.text('${l10n.futures_my_coupons}(2)'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
 
     completeRule = null;
@@ -521,12 +526,12 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }
 
-  testWidgets('普通合约只展示币币体验金并保留兑换流程', (tester) async {
-    await verifyCouponFlow(tester, MSXKlineMarketType.uType, 'CRYPTO');
+  testWidgets('普通合约展示两种体验金，按 RWA 券校验账户并兑换', (tester) async {
+    await verifyCouponFlow(tester, MSXKlineMarketType.uType, 'RWA');
   });
 
-  testWidgets('RWA 合约只展示 RWA 体验金并用独立账户兑换', (tester) async {
-    await verifyCouponFlow(tester, MSXKlineMarketType.rwaFutures, 'RWA');
+  testWidgets('RWA 合约展示两种体验金，按币币券校验账户并兑换', (tester) async {
+    await verifyCouponFlow(tester, MSXKlineMarketType.rwaFutures, 'CRYPTO');
   });
 
   testWidgets('合约卡券数量按需更新，交易对、持仓和委托更新不查卡券', (tester) async {
@@ -551,6 +556,8 @@ void main() {
             : '{"rc":0,"result":{"items":['
             '{"couponType":"FUTURE_BONUS","couponDistributeRecordId":"$recordId",'
             '"userCouponStatus":"ACTIVE","symbols":["eth_usdt"]},'
+            '{"contractScope":"RWA","couponDistributeRecordId":"rwa-trial",'
+            '"userCouponStatus":"ACTIVE"},'
             '{"couponType":"FUTURE_EXPERIENCE","symbols":["btc_usdt"]},'
             '{"couponType":"DEDUCTION"}]}}',
       ));
@@ -607,14 +614,14 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(queries.single, containsPair('contractScope', 'CRYPTO'));
+    expect(queries.single, isNot(contains('contractScope')));
     expect(queries.single, isNot(contains('couponType')));
     expect(queries.single, containsPair('userCouponStatus', 'ACTIVE'));
-    expect(find.text('我的卡券(1)'), findsOneWidget);
+    expect(find.text('我的卡券(2)'), findsOneWidget);
     state.updateSymbol(MSXFuturesSymbolModel.fromMap({'symbol': 'eth_usdt'}));
     await tester.pumpAndSettle();
     expect(queries, hasLength(1));
-    expect(find.text('我的卡券(1)'), findsOneWidget);
+    expect(find.text('我的卡券(2)'), findsOneWidget);
 
     // 模拟持仓和委托轮询写入 Provider，两个页签仍更新各自的数量。
     state.updateAllPositionList([
@@ -643,24 +650,23 @@ void main() {
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
     await tester.pumpAndSettle();
     expect(queries, hasLength(2));
-    expect(queries.last, containsPair('contractScope', 'CRYPTO'));
-    expect(find.text('我的卡券(1)'), findsOneWidget);
+    expect(queries.last, isNot(contains('contractScope')));
+    expect(find.text('我的卡券(2)'), findsOneWidget);
 
     // 当前是持仓页签，卡券列表未挂载，页签数独立刷新。
     eventBus.fire(MSXFuturesCouponRedeemedEvent(
         coinType: market, session: oldSession));
+    await tester.pumpAndSettle();
+    expect(queries, hasLength(2));
+
+    // 其他市场发生兑换后，当前市场的统一券数也要刷新。
+    redeemed = true;
     eventBus.fire(MSXFuturesCouponRedeemedEvent(
         coinType: MSXKlineMarketType.rwaFutures,
         session: session.sessionGeneration));
     await tester.pumpAndSettle();
-    expect(queries, hasLength(2));
-
-    redeemed = true;
-    eventBus.fire(MSXFuturesCouponRedeemedEvent(
-        coinType: market, session: session.sessionGeneration));
-    await tester.pumpAndSettle();
     expect(queries, hasLength(3));
-    expect(queries.last, containsPair('contractScope', 'CRYPTO'));
+    expect(queries.last, isNot(contains('contractScope')));
     expect(find.text('我的卡券'), findsOneWidget);
 
     final couponTab = find.descendant(
@@ -677,9 +683,10 @@ void main() {
     await tester.tap(couponTab);
     await tester.pumpAndSettle();
     expect(queries, hasLength(4));
-    expect(tester.widget<MSXCouponCenterCouponWidget>(cards).model
-        .couponDistributeRecordId, 'opened');
-    expect(find.widgetWithText(Tab, '我的卡券(1)'), findsOneWidget);
+    expect(tester.widgetList<MSXCouponCenterCouponWidget>(cards)
+        .map((card) => card.model.couponDistributeRecordId),
+        ['opened', 'rwa-trial']);
+    expect(find.widgetWithText(Tab, '我的卡券(2)'), findsOneWidget);
 
     redeemed = true;
     await tester.tap(couponTab);
@@ -698,8 +705,9 @@ void main() {
     await tester.tap(couponTab);
     await tester.pumpAndSettle();
     expect(queries, hasLength(6));
-    expect(tester.widget<MSXCouponCenterCouponWidget>(cards).model
-        .couponDistributeRecordId, 'reopened');
+    expect(tester.widgetList<MSXCouponCenterCouponWidget>(cards)
+        .map((card) => card.model.couponDistributeRecordId),
+        ['reopened', 'rwa-trial']);
 
     // 卡券页已打开时，登录只通过列表更新卡片和页签数。
     session.setUserInfoCase = null;
@@ -711,7 +719,7 @@ void main() {
     eventBus.fire(MSXUserLoginStatusEvent(isLogin: true));
     await tester.pumpAndSettle();
     expect(queries, hasLength(7));
-    expect(cards, findsOneWidget);
+    expect(cards, findsNWidgets(2));
 
     await tester.tap(positionTab);
     await tester.pumpAndSettle();
@@ -722,7 +730,7 @@ void main() {
     expect(find.widgetWithText(Tab, '我的卡券'), findsOneWidget);
 
     expect(paths, everyElement('/ex/act/welfare/user-coupon'));
-    expect(queries, everyElement(containsPair('contractScope', 'CRYPTO')));
+    expect(queries, everyElement(isNot(contains('contractScope'))));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

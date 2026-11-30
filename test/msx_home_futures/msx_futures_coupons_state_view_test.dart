@@ -34,6 +34,7 @@ void main() {
       '"userCouponStatus":"ACTIVE"}]}}';
   // 返回 null 表示该次列表请求失败。
   String? listBody;
+  var cursorBodies = <String, String>{};
   var deferNextReply = false;
   void Function(String)? replyToDeferredRequest;
 
@@ -46,6 +47,7 @@ void main() {
     previousHost = http.host ?? "";
     http.host = 'fixture.invalid';
     listRequests = 0;
+    cursorBodies = {};
     refreshVersion = ValueNotifier(0);
     addTearDown(refreshVersion.dispose);
     deferNextReply = false;
@@ -56,7 +58,7 @@ void main() {
       final path = options.uri.path;
       if (path.endsWith('/user-coupon')) {
         listRequests++;
-        expectSync(options.queryParameters['contractScope'], 'CRYPTO');
+        expectSync(options.queryParameters, isNot(contains('contractScope')));
         expectSync(options.queryParameters, isNot(contains('couponType')));
         expectSync(options.queryParameters['userCouponStatus'], 'ACTIVE');
         if (deferNextReply) {
@@ -64,7 +66,8 @@ void main() {
           replyToDeferredRequest = reply;
           return;
         }
-        final body = listBody;
+        final cursor = options.queryParameters['fromId'];
+        final body = cursor == null ? listBody : cursorBodies[cursor];
         if (body == null) {
           handler.reject(DioException(requestOptions: options));
         } else {
@@ -240,5 +243,37 @@ void main() {
     // 卸载后推进时间，释放卡片上的待执行定时器。
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('统一列表按原始游标跨页读取两种体验金，其他市场兑换后刷新',
+      (tester) async {
+    arrange(loggedIn: true);
+    listBody = '{"rc":0,"result":{"hasNext":true,"items":['
+        '{"couponDistributeRecordId":"crypto","contractScope":"CRYPTO"},'
+        '{"couponDistributeRecordId":"grant","couponType":"FUTURE_EXPERIENCE"}]}}';
+    cursorBodies['grant'] = '{"rc":0,"result":{"hasNext":false,"items":['
+        '{"couponDistributeRecordId":"rwa","contractScope":"RWA"}]}}';
+    await mount(tester);
+    final cards = find.byType(MSXCouponCenterCouponWidget);
+    expect(listRequests, 2);
+    expect(
+      tester.widgetList<MSXCouponCenterCouponWidget>(cards).map(
+            (card) => card.model.couponDistributeRecordId,
+          ),
+      ['crypto', 'rwa'],
+    );
+
+    listBody = '{"rc":0,"result":{"items":['
+        '{"couponDistributeRecordId":"crypto","contractScope":"CRYPTO"}]}}';
+    eventBus.fire(MSXFuturesCouponRedeemedEvent(
+      coinType: MSXKlineMarketType.rwaFutures,
+      session: MSXUserInfoCase().sessionGeneration,
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(listRequests, 3);
+    expect(tester.widget<MSXCouponCenterCouponWidget>(cards)
+        .model.couponDistributeRecordId, 'crypto');
   });
 }

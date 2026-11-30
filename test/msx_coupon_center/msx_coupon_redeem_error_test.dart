@@ -87,7 +87,7 @@ void main() {
             body: MSXCouponCenterMyCouponPage(
               status: MSXCouponCenterCouponStatus.active,
               repository: _PendingCouponRepository(),
-              onRefresh: (_) => refreshes++,
+              onRefresh: () => refreshes++,
             ),
           ),
         ),

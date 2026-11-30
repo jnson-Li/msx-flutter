@@ -20,7 +20,6 @@ import 'package:msx/msx_coupon_center/msx_enum/msx_coupon_center_enum.dart';
 import 'package:msx/msx_coupon_center/msx_model/msx_coupon_center_coupon_model.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_guide_page.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_main_page.dart';
-import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_scope_filter.dart';
 import 'package:msx/msx_coupon_center/msx_coupon_center_my_coupon_page.dart';
 import 'package:msx/msx_coupon_center/msx_utils/msx_coupon_decimal.dart';
 import 'package:msx/msx_coupon_center/msx_widget/msx_coupon_center_coupon_widget.dart';
@@ -123,7 +122,7 @@ void main() {
     expect(repository.requests, hasLength(1));
   });
 
-  testWidgets('我的卡券页签左对齐，默认待兑换并按状态切换请求', (tester) async {
+  testWidgets('我的卡券仅按状态筛选，默认待兑换，页签与卡片左对齐', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final repository = WelfareTestRepository();
@@ -147,13 +146,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(visibleIds(tester), ['active']);
 
-    // 使用 App 的 Material 2 主题核对页签和筛选按钮的可见左边缘。
-    final filterButton = find.descendant(
-      of: find.byType(MSXFilterWidget),
+    // 使用 App 的 Material 2 主题核对页签和卡片的可见左边缘。
+    final card = find.descendant(
+      of: find.byType(MSXCouponCenterCouponWidget),
       matching: find.byType(Material),
-    );
+    ).first;
     expect(tester.getTopLeft(find.byType(Tab).first).dx,
-        closeTo(tester.getTopLeft(filterButton).dx, 0.01));
+        closeTo(tester.getTopLeft(card).dx, 0.01));
+    expect(find.text('全部类型'), findsNothing);
     expect(tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text),
         ['待兑换', '待使用', '已使用', '已过期']);
     expect(find.widgetWithText(Tab, '待激活'), findsNothing);
@@ -166,6 +166,7 @@ void main() {
     repository.requests.last.complete('using');
     await tester.pumpAndSettle();
     expect(visibleIds(tester), contains('using'));
+    expect(find.text('全部类型'), findsNothing);
 
     await tester.tap(find.widgetWithText(Tab, '待兑换'));
     await tester.pumpAndSettle();
@@ -184,7 +185,10 @@ void main() {
       repository.requests.last.complete(status.value);
       await tester.pumpAndSettle();
       expect(visibleIds(tester), contains(status.value));
+      expect(find.text('全部类型'), findsNothing);
     }
+    expect(repository.requests.map((request) => request.scope),
+        everyElement(isNull));
     expect(tester.takeException(), isNull);
   });
 
@@ -378,7 +382,7 @@ void main() {
     final repository = await open(tester, completeFirstPage: false);
     repository.requests.single.response.completeError(StateError('offline'));
     await tester.pumpAndSettle();
-    final l10n = Lt.of(tester.element(find.byType(MSXFilterWidget)));
+    final l10n = Lt.of(tester.element(find.byType(SmartRefresher)));
 
     // 失败态：标题、说明和刷新入口，不能当作「暂无数据」。
     expect(find.text(l10n.quota_data_load_failed), findsOneWidget);
@@ -475,38 +479,23 @@ void main() {
       expect(tabTexts(tester), ['待兑换', '待使用(5)', '已使用', '已过期']);
     });
 
-    testWidgets('切换适用合约后，列表与当前页签数量按同一市场查询', (tester) async {
+    testWidgets('刷新用一次全量统计更新各状态的卡券数量', (tester) async {
       const active = MSXCouponCenterCouponStatus.active;
       const using = MSXCouponCenterCouponStatus.using;
-      const rwa = MSXCouponContractScope.rwa;
       final repository = await openMain(tester,
           counts: () async => [
                 count(active, 10),
                 count(using, 8),
               ]);
       repository.counts = () async => [count(active, 2), count(using, 1)];
-      final filter = find.byType(MSXFilterWidget);
-      final context = tester.element(filter);
-      await tester.tap(find.descendant(
-        of: filter,
-        matching: find.text(Lt.of(context).coupon_center_coupon_all_type),
-      ));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(rwa.label(context)));
-      await tester.pumpAndSettle();
-
-      expect(repository.countScopes, [null, rwa]);
-      expect(repository.requests.last.scope, rwa);
-      repository.requests.last.complete('rwa');
-      await tester.pumpAndSettle();
-      expect(visibleIds(tester), ['rwa']);
-      expect(tabTexts(tester), ['待兑换(2)', '待使用(8)', '已使用', '已过期']);
-
+      expect(tabTexts(tester), ['待兑换(10)', '待使用(8)', '已使用', '已过期']);
       list(tester).onRefresh!();
-      expect(repository.countScopes, [null, rwa, rwa, null]);
-      expect(repository.requests.last.scope, rwa);
-      repository.requests.last.complete('rwa');
+      expect(repository.countScopes, [null, null]);
+      expect(repository.requests.last.scope, isNull);
+      repository.requests.last.complete('refreshed');
       await tester.pumpAndSettle();
+      expect(visibleIds(tester), ['refreshed']);
+      expect(tabTexts(tester), ['待兑换(2)', '待使用(1)', '已使用', '已过期']);
     });
   });
 
@@ -562,8 +551,8 @@ void main() {
     expect(find.byKey(MSXStateView.buttonKey), findsNothing);
   });
 
-  testWidgets('待使用的全部类型展示赠金和抵扣金，并继续分页', (tester) async {
-    const status = MSXCouponCenterCouponStatus.active;
+  testWidgets('各类型卡券统一显示合约体验金，并继续分页', (tester) async {
+    const status = MSXCouponCenterCouponStatus.using;
     final repository =
         await open(tester, completeFirstPage: false, status: status);
     MSXCouponCenterCouponModel coupon(String id, MSXCouponCenterType type) =>
@@ -582,7 +571,7 @@ void main() {
       userCouponStatus: MSXCouponCenterCouponStatus.using,
     );
     final first = repository.requests.single;
-    expect(first.status?.value, 'ACTIVE');
+    expect(first.status?.value, 'USING');
     expect(first.scope, isNull);
     first.response.complete(MSXCouponCenterCouponPaging(
       hasNext: true,
@@ -610,6 +599,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(visibleIds(tester), ['grant', 'crypto', 'deduction', 'rwa']);
+    final context = tester.element(find.byType(SmartRefresher));
+    final l10n = Lt.of(context);
+    expect(find.text(l10n.coupon_center_type_contract_trial), findsNWidgets(4));
+    expect(find.text(l10n.coupon_center_to_use), findsNWidgets(2));
     expect(list(tester).controller.footerStatus, LoadStatus.noMore);
   });
 
@@ -742,111 +735,52 @@ void main() {
     });
   }
 
-  testWidgets('筛选只提供全部和两种合约，切换后忽略旧分页响应', (tester) async {
-    final repository = await open(tester);
+  testWidgets('刷新忽略旧分页响应，跳过未知类型后仍可查看 RWA 使用规则', (tester) async {
+    final repository =
+        await open(tester, status: MSXCouponCenterCouponStatus.using);
     list(tester).onLoading!();
     final stale = repository.requests.last;
+    expect(stale.cursor, 'first');
 
-    final filter = find.byType(MSXFilterWidget);
-    final context = tester.element(filter);
-    final l10n = Lt.of(context);
-    const scope = MSXCouponContractScope.crypto;
-    final sheet = find.byType(BottomSheet);
-    Finder option(String label) =>
-        find.descendant(of: sheet, matching: find.text(label));
-
-    // 通过真实筛选入口检查共用弹窗的标题和当前选中项。
-    Future<void> openFilter(String selectedLabel) async {
-      await tester.tap(find.descendant(
-        of: filter,
-        matching: find.text(selectedLabel),
-      ));
-      await tester.pumpAndSettle();
-      expect(option(l10n.coupon_center_filter_type_title), findsOneWidget);
-      final check =
-          find.descendant(of: sheet, matching: find.byType(SvgPicture));
-      expect(check, findsOneWidget);
-      expect(tester.getCenter(check).dy,
-          closeTo(tester.getCenter(option(selectedLabel)).dy, 0.01));
-    }
-
-    await openFilter(l10n.coupon_center_coupon_all_type);
-    const rwaScope = MSXCouponContractScope.rwa;
-    final sheetTexts = find.descendant(of: sheet, matching: find.byType(Text));
-    expect(tester.widgetList<Text>(sheetTexts).map((text) => text.data), [
-      l10n.coupon_center_filter_type_title,
-      l10n.coupon_center_coupon_all_type,
-      scope.label(context),
-      rwaScope.label(context),
-    ]);
-    await tester.tap(option(scope.label(context)));
-    await tester.pumpAndSettle();
-
+    list(tester).onRefresh!();
     final latest = repository.requests.last;
-    expect(latest.scope?.value, 'CRYPTO');
     expect(latest.cursor, isNull);
-    latest.complete('filtered');
+    expect(latest.scope, isNull);
+    latest.response.complete(MSXCouponCenterCouponPaging(hasNext: true, items: [
+      MSXCouponCenterCouponModel(couponDistributeRecordId: 'unknown'),
+    ]));
+    await tester.pump();
+
+    final next = repository.requests.last;
+    expect(next.cursor, 'unknown');
+    expect(next.scope, isNull);
+    next.response.complete(MSXCouponCenterCouponPaging(hasNext: false, items: [
+      MSXCouponCenterCouponModel(
+        couponDistributeRecordId: 'rwa',
+        userCouponStatus: MSXCouponCenterCouponStatus.using,
+        contractScope: MSXCouponContractScope.rwa,
+        deductionRatio: Decimal.parse('0.58'),
+      ),
+    ]));
     await tester.pumpAndSettle();
     stale.complete('stale');
     await tester.pumpAndSettle();
-
-    expect(visibleIds(tester), ['filtered']);
-
-    await openFilter(scope.label(context));
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    expect(repository.requests.last, same(latest));
-    expect(sheet, findsNothing);
-
-    await openFilter(scope.label(context));
-    await tester.tap(option(rwaScope.label(context)));
-    await tester.pumpAndSettle();
-    final rwa = repository.requests.last;
-    expect(rwa, isNot(same(latest)));
-    expect(rwa.scope?.value, 'RWA');
-    expect(rwa.cursor, isNull);
-    // 接口若返回其他券种或市场，按原始页游标继续查同一适用合约。
-    rwa.response.complete(MSXCouponCenterCouponPaging(hasNext: true, items: [
-      MSXCouponCenterCouponModel(
-        couponDistributeRecordId: 'crypto',
-        contractScope: scope,
-      ),
-      MSXCouponCenterCouponModel(
-        couponDistributeRecordId: 'deduction',
-        couponType: MSXCouponCenterType.deduction,
-      ),
-    ]));
-    await tester.pump();
-    final rwaNext = repository.requests.last;
-    expect(rwaNext.cursor, 'deduction');
-    expect(rwaNext.scope?.value, 'RWA');
-    rwaNext.complete('rwa', deductionRatio: Decimal.parse('0.58'));
-    await tester.pumpAndSettle();
     expect(visibleIds(tester), ['rwa']);
 
+    final l10n = Lt.of(tester.element(find.byType(MSXCouponCenterCouponWidget)));
     await tester.tap(find.text(l10n.coupon_center_coupon_usage_rules));
     expect(repository.taskIds, ['rwa']);
     repository.task.complete(MSXCouponCenterCouponTaskModel());
     await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
     expect(
         find.descendant(of: sheet, matching: find.text('58%')), findsOneWidget);
     expect(find.text(l10n.futures_balance_own_funds), findsNothing);
-    expect(find.descendant(of: sheet, matching: find.text(l10n.go_redeem)),
+    expect(find.descendant(of: sheet, matching: find.text(l10n.confirm)),
         findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
     expect(find.byType(Dialog), findsNothing);
-
-    await openFilter(rwaScope.label(context));
-    await tester.tap(option(l10n.coupon_center_coupon_all_type));
-    await tester.pumpAndSettle();
-    final reset = repository.requests.last;
-    expect(reset, isNot(same(rwa)));
-    expect(reset.scope, isNull);
-    expect(reset.cursor, isNull);
-    reset.complete('all');
-    await tester.pumpAndSettle();
-    expect(visibleIds(tester), ['all']);
   });
 }

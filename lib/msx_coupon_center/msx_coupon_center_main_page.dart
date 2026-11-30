@@ -33,11 +33,8 @@ class _MSXCouponCenterMainPageState extends State<MSXCouponCenterMainPage> {
 
   late final _repository = widget.repository ?? MSXCouponCenterRepository();
 
-  /// 按适用合约缓存数量，各状态页签读取自身筛选条件对应的结果。
-  final _counts =
-      <MSXCouponContractScope?, Map<MSXCouponCenterCouponStatus, int>>{};
-  final _tabScopes = <MSXCouponCenterCouponStatus, MSXCouponContractScope?>{};
-  final _countRequests = <MSXCouponContractScope?, int>{};
+  var _counts = <MSXCouponCenterCouponStatus, int>{};
+  int _countRequest = 0;
   int? _countSession;
 
   @override
@@ -49,35 +46,33 @@ class _MSXCouponCenterMainPageState extends State<MSXCouponCenterMainPage> {
 
   /// 页签标题：有券时追加数量，如「待使用(2)」；数量为 0 或未知时只显示名称。
   String _tabTitle(MSXCouponCenterCouponStatus status) {
-    final count = _counts[_tabScopes[status]]?[status] ?? 0;
+    final count = _counts[status] ?? 0;
     final name = status.name(context);
     return count > 0 ? '$name($count)' : name;
   }
 
   /// 刷新各页签的券数量。列表刷新、兑换成功后都会触发，旧请求和换账号后的响应会被丢弃。
-  Future<void> _loadCounts([MSXCouponContractScope? scope]) async {
+  Future<void> _loadCounts() async {
     final session = MSXUserInfoCase().sessionGeneration;
     final isLoggedIn = MSXUserInfoManager().isLogin();
     if (_countSession != session || !isLoggedIn) {
       _countSession = session;
       if (_counts.isNotEmpty) setState(_counts.clear);
     }
-    final request = (_countRequests[scope] ?? 0) + 1;
-    _countRequests[scope] = request;
+    final request = ++_countRequest;
     if (!isLoggedIn) {
       return;
     }
     try {
-      final result =
-          await _repository.welfareUserCouponCount(contractScope: scope);
+      final result = await _repository.welfareUserCouponCount();
       if (!mounted ||
-          request != _countRequests[scope] ||
+          request != _countRequest ||
           session != MSXUserInfoCase().sessionGeneration ||
           result == null) {
         return;
       }
       setState(() {
-        _counts[scope] = {
+        _counts = {
           for (final item in result)
             if (item.userCouponStatusEnum != null)
               item.userCouponStatusEnum!: item.couponCount ?? 0,
@@ -86,20 +81,6 @@ class _MSXCouponCenterMainPageState extends State<MSXCouponCenterMainPage> {
     } catch (error) {
       // 数量只是页签的辅助信息，失败时保留原有数量，不影响列表。
       debugPrint('[MyWelfare] count request failed: ${error.runtimeType}');
-    }
-  }
-
-  void _refreshTabCounts(
-      MSXCouponCenterCouponStatus status, MSXCouponContractScope? scope) {
-    if (_tabScopes[status] != scope) {
-      setState(() => _tabScopes[status] = scope);
-      _loadCounts(scope);
-      return;
-    }
-    // 兑换会同时变更两个状态，刷新所有页签正在使用的统计范围。
-    for (final scope
-        in _tabStatuses.map((status) => _tabScopes[status]).toSet()) {
-      _loadCounts(scope);
     }
   }
 
@@ -126,7 +107,7 @@ class _MSXCouponCenterMainPageState extends State<MSXCouponCenterMainPage> {
       body: DefaultTabController(
         length: _tabStatuses.length,
         initialIndex: _tabStatuses.indexOf(MSXCouponCenterCouponStatus.active),
-        // 给可滚动页签整行宽度，让首项与下方筛选按钮左对齐。
+        // 给可滚动页签整行宽度，让首项与下方卡片左对齐。
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -163,7 +144,7 @@ class _MSXCouponCenterMainPageState extends State<MSXCouponCenterMainPage> {
                       key: ValueKey(status),
                       status: status,
                       repository: widget.repository,
-                      onRefresh: (scope) => _refreshTabCounts(status, scope),
+                      onRefresh: _loadCounts,
                     ),
                 ],
               ),
