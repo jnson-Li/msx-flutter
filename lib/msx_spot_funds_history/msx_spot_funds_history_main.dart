@@ -25,7 +25,7 @@ List<MSXSpotFundsHistoryTag> spotFundsHistoryTabs(
       // MSXSpotFundsHistoryTag.NFT,
       MSXSpotFundsHistoryTag.Trade,
       // MSXSpotFundsHistoryTag.Distribute,
-      MSXSpotFundsHistoryTag.launchpad,
+      // MSXSpotFundsHistoryTag.launchpad,
     ];
 
 /// 路由带入未展示的 Tab 时回到第一个 Tab。
