@@ -11,6 +11,7 @@ import 'package:msx/msx_corporate_action/msx_corporate_action_detail_page.dart';
 import 'package:msx/msx_corporate_action/msx_model/msx_corporate_action_item.dart';
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import 'msx_corporate_action_fake_repository.dart';
 
@@ -135,6 +136,54 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.text('苹果 AAPL.M'), findsOneWidget);
+    });
+
+    testWidgets('接口返回前详情字段显示骨架而不是「-」，返回后换成真实值', (tester) async {
+      final gate = Completer<void>();
+      final repo = _GatedRepository(gate.future, _detailItem);
+      await mount(tester, repository: repo, settle: false);
+
+      final skeleton =
+          find.byKey(const ValueKey('corporate_action_detail_card_skeleton'));
+      expect(skeleton, findsOneWidget);
+      expect(find.byKey(const ValueKey('corporate_action_detail_card')),
+          findsNothing);
+      expect(find.text('-'), findsNothing);
+      final labels = tester.widgetList<Text>(
+        find.descendant(of: skeleton, matching: find.byType(Text)),
+      );
+      expect(labels, isNotEmpty);
+      for (final label in labels) {
+        expect(label.data, isNotEmpty);
+        var kept = false;
+        tester.element(find.byWidget(label)).visitAncestorElements((ancestor) {
+          final widget = ancestor.widget;
+          if (widget is Skeleton &&
+              widget.runtimeType.toString().contains('Keep')) {
+            kept = true;
+            return false;
+          }
+          return widget is! Skeletonizer;
+        });
+        expect(kept, isTrue, reason: label.data);
+      }
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('corporate_action_detail_card_skeleton')),
+          findsNothing);
+      expect(rows(tester).map((e) => e[1]), contains('1,000股'));
+    });
+
+    testWidgets('详情请求失败后结束骨架，回到列表数据的卡片', (tester) async {
+      final repo = MSXCorporateActionFakeRepository()..detailFailing = true;
+      await mount(tester, repository: repo);
+      expect(
+          find.byKey(const ValueKey('corporate_action_detail_card_skeleton')),
+          findsNothing);
+      expect(find.byKey(const ValueKey('corporate_action_detail_card')),
+          findsOneWidget);
     });
 
     testWidgets('详情请求失败时保留列表数据，页面不进入失败态', (tester) async {

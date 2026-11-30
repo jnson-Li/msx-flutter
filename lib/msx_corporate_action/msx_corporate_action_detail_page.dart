@@ -7,7 +7,7 @@ import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_rep
 import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_item_card.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
-import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// 公司行动详情页（Figma「详情」）：从进行中、已结束列表点击记录进入。
 ///
@@ -254,6 +254,8 @@ class _MSXCorporateActionDetailPageState
     final item = _controller.item;
     if (item != null) {
       final rows = MSXCorporateActionDetailPage.buildRows(context, item);
+      // 详情请求在途且还没有详情字段：卡片值位置显示骨架，不显示一排「-」
+      final skeleton = _controller.showDetailSkeleton;
       // 内容区：字段较多或多语言文案变长时可滚动
       return SingleChildScrollView(
         key: const ValueKey('corporate_action_detail_scroll'),
@@ -263,7 +265,9 @@ class _MSXCorporateActionDetailPageState
           children: [
             _DetailHeader(item: item),
             const SizedBox(height: 12),
-            _DetailCard(rows: rows),
+            skeleton
+                ? _DetailCardSkeleton(rows: rows)
+                : _DetailCard(rows: rows),
           ],
         ),
       );
@@ -299,10 +303,12 @@ class _MSXCorporateActionDetailPageState
         );
       case MSXCorporateActionDetailLoadKind.loading:
       case MSXCorporateActionDetailLoadKind.ready:
-        // 加载中：居中的 Logo loading（项目全局统一的加载动画）
-        return const Center(
+        // 加载中：没有任何记录可展示，头部和卡片都用骨架（样式同行情页列表骨架）
+        return const SingleChildScrollView(
           key: ValueKey('corporate_action_detail_loading'),
-          child: MSXLogoLoadingIndicator(),
+          physics: NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.all(16),
+          child: _DetailLoadingSkeleton(),
         );
     }
   }
@@ -443,6 +449,137 @@ class _DetailRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 骨架闪烁效果，与行情页列表骨架一致：分割线色 0.3 到 0.1 透明度，周期 1200ms。
+ShimmerEffect _skeletonEffect(BuildContext context) => ShimmerEffect(
+      baseColor: context.cvColors().divideSecondLine.withValues(alpha: 0.3),
+      highlightColor:
+          context.cvColors().divideSecondLine.withValues(alpha: 0.1),
+      duration: const Duration(milliseconds: 1200),
+    );
+
+/// 骨架占位块，颜色与行情页列表骨架一致。
+Widget _skeletonBlock(
+  BuildContext context, {
+  required double width,
+  required double height,
+  double radius = 4,
+}) =>
+    Skeleton.leaf(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: context.cvColors().divideSecondLine,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    );
+
+/// 详情字段骨架：保留真实的行标签，只把右侧的值替换成闪烁占位块。
+/// 字段个数和标签与加载完成后的卡片一致，避免加载完成时整体跳动。
+class _DetailCardSkeleton extends StatelessWidget {
+  const _DetailCardSkeleton({required this.rows});
+
+  final List<MSXCorporateActionDetailRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return Skeletonizer(
+      enabled: true,
+      effect: _skeletonEffect(context),
+      child: Container(
+        key: const ValueKey('corporate_action_detail_card_skeleton'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: colors.bgSecond,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    // 行标题保持真实文字，只有右侧数值走骨架。
+                    child: Skeleton.keep(
+                      child: Text(
+                        rows[i].label,
+                        style: colors.textSecond.s14W400.copyWith(height: 1.3),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  _skeletonBlock(context, width: 80, height: 16),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 没有任何记录可展示时的整页骨架：头部（图标、名称、状态）加 8 行字段。
+class _DetailLoadingSkeleton extends StatelessWidget {
+  const _DetailLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    return Skeletonizer(
+      enabled: true,
+      effect: _skeletonEffect(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 头部：24 图标 + 名称 + 状态标签
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                _skeletonBlock(context, width: 24, height: 24, radius: 12),
+                const SizedBox(width: 8),
+                _skeletonBlock(context, width: 140, height: 20),
+                const Spacer(),
+                _skeletonBlock(context, width: 48, height: 20),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // 字段卡片：标签和值都是占位块
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.bgSecond,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < 8; i++) ...[
+                  if (i > 0) const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _skeletonBlock(context, width: 96, height: 16),
+                      _skeletonBlock(context, width: 80, height: 16),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
