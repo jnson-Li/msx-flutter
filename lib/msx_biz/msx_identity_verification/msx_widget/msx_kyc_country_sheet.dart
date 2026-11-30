@@ -154,10 +154,11 @@ class _MSXKycCountrySheetState extends State<MSXKycCountrySheet> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
+        key: const ValueKey('kyc-country-search-bar'),
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: colors.bgSecond,
+          color: colors.bgInput,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(

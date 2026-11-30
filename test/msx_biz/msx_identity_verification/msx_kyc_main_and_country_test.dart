@@ -159,5 +159,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(picked?.id, 3);
     });
+
+    for (final isDark in [false, true]) {
+      testWidgets(
+        '国家选择搜索框背景色在 ${isDark ? "dark 为 #2B2E33" : "light 为 #F2F4F6"}',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(_wrapWidget(
+            Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      showKycCountryPickerSheet(
+                        context,
+                        countries: [
+                          MSXCountry(
+                            id: 1,
+                            code: '86',
+                            name: '中国',
+                            shortName: 'CN',
+                          ),
+                        ],
+                      );
+                    },
+                    child: const Text('选择国家'),
+                  ),
+                ),
+              ),
+            ),
+            dark: isDark,
+          ));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('选择国家'));
+          await tester.pumpAndSettle();
+
+          final searchBar = tester.widget<Container>(
+            find.byKey(const ValueKey('kyc-country-search-bar')),
+          );
+          expect(
+            (searchBar.decoration as BoxDecoration).color,
+            isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6),
+          );
+        },
+      );
+    }
   });
 }

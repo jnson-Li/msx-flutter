@@ -4,6 +4,8 @@ import 'package:lokalise_flutter_sdk/lokalise_flutter_sdk.dart';
 import 'package:msx/l10n/generated/l10n.dart';
 import 'package:msx/msx_biz/msx_2fa/msx_widget/msx_pinput_example.dart';
 import 'package:msx/msx_biz/msx_login/msx_widget/msx_auth_code_form.dart';
+import 'package:msx/msx_theme/msx_AppThemeData.dart';
+import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_common_button_widget.dart';
 import 'package:pinput/pinput.dart';
 
@@ -204,5 +206,46 @@ void main() {
       expect(pinputRight, closeTo(buttonRight, 0.01));
       expect(buttonBox.size.width, closeTo(containerWidth, 0.01));
     });
+
+    for (final isDark in [false, true]) {
+      testWidgets(
+        'MSXPinputExample 默认背景色在 ${isDark ? "dark 为 #2B2E33" : "light 为 #F2F4F6"}',
+        (tester) async {
+          await tester.pumpWidget(
+            MSXAppTheme(
+              theme: isDark ? MSXAppThemeData.dark() : MSXAppThemeData.light(),
+              child: MaterialApp(
+                locale: const Locale('en'),
+                localizationsDelegates: Lt.localizationsDelegates,
+                supportedLocales: Lt.supportedLocales,
+                home: const Scaffold(
+                  body: Center(
+                    child: SizedBox(
+                      width: 358,
+                      child: MSXPinputExample(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          final pinItem = tester.widget<AnimatedContainer>(
+            find
+                .descendant(
+                  of: find.byType(Pinput),
+                  matching: find.byType(AnimatedContainer),
+                )
+                .first,
+          );
+          final decoration = pinItem.decoration! as BoxDecoration;
+          expect(
+            decoration.color,
+            isDark ? const Color(0xFF2B2E33) : const Color(0xFFF2F4F6),
+          );
+        },
+      );
+    }
   });
 }

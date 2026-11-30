@@ -71,8 +71,8 @@ class MSXPinputExampleState extends State<MSXPinputExample> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-              color: widget.errorColor ?? context.cvColors().bgSecond),
-          color: widget.backgroundColor ?? context.cvColors().bgSecond,
+              color: widget.errorColor ?? context.cvColors().bgInput),
+          color: widget.backgroundColor ?? context.cvColors().bgInput,
         ),
       );
 
@@ -127,7 +127,7 @@ class MSXPinputExampleState extends State<MSXPinputExample> {
                           color: (widget.errorColor ??
                               (widget.highlightFilled
                                   ? context.cvColors().textFirst
-                                  : widget.backgroundColor ?? context.cvColors().bgSecond))),
+                                  : widget.backgroundColor ?? context.cvColors().bgInput))),
                     ),
                   )),
             ),
