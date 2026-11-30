@@ -7,6 +7,7 @@ void main() {
   group('iOS installed Debug environment', () {
     late Directory temporary;
     late String executable;
+    late Map debugBuildSettings;
 
     setUpAll(() async {
       temporary = await Directory.systemTemp.createTemp('msx-ios-environment-');
@@ -28,8 +29,9 @@ void main() {
       final debug = (configurationList['buildConfigurations'] as List)
           .map((dynamic id) => objects[id] as Map)
           .singleWhere((value) => value['name'] == 'Debug');
-      final conditions = debug['buildSettings']
-                  ['SWIFT_ACTIVE_COMPILATION_CONDITIONS']
+      debugBuildSettings = debug['buildSettings'] as Map;
+      final conditions =
+          debugBuildSettings['SWIFT_ACTIVE_COMPILATION_CONDITIONS']
               ?.toString()
               .split(RegExp(r'\s+')) ??
           <String>[];
@@ -69,6 +71,42 @@ defaults.removeObject(forKey: "msx_dev_env")
         executable,
       ]);
       expect(compiled.exitCode, 0, reason: '${compiled.stderr}');
+    });
+
+    test('Debug uses manual APNs signing on physical iOS devices', () async {
+      expect(debugBuildSettings['CODE_SIGN_STYLE[sdk=iphoneos*]'], 'Manual');
+      expect(
+        debugBuildSettings['PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'],
+        matches(RegExp(r'^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+            caseSensitive: false)),
+      );
+      expect(debugBuildSettings['CODE_SIGN_STYLE'], 'Automatic');
+      expect(debugBuildSettings['PROVISIONING_PROFILE_SPECIFIER'], isEmpty);
+      const setting = 'MSX_DEBUG_ENTITLEMENTS_FILE';
+      expect(debugBuildSettings['CODE_SIGN_ENTITLEMENTS'], '\$($setting)');
+      final debugConfig = await File('ios/Flutter/Debug.xcconfig').readAsString();
+      final debugEntitlementsPath = RegExp('^$setting = (.+)\$', multiLine: true)
+          .firstMatch(debugConfig)!
+          .group(1)!;
+
+      Future<Map<String, dynamic>> readEntitlements(String path) async {
+        final result = await Process.run('plutil', [
+          '-convert',
+          'json',
+          '-o',
+          '-',
+          'ios/$path',
+        ]);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        return jsonDecode(result.stdout as String) as Map<String, dynamic>;
+      }
+
+      final deviceEntitlementsPath =
+          debugBuildSettings['CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]'] as String;
+      final pushEntitlements = await readEntitlements(deviceEntitlementsPath);
+      expect(pushEntitlements.remove('aps-environment'), 'development');
+      final debugEntitlements = await readEntitlements(debugEntitlementsPath);
+      expect(debugEntitlements, pushEntitlements);
     });
 
     Future<List<String>> launch({

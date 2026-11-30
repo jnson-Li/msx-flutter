@@ -190,14 +190,25 @@ target = project.targets.find { |item| item.name == 'MSX' }
 release = target.build_configurations.find { |item| item.name == 'Release' }
 store = target.build_configurations.find { |item| item.name == 'Release-Store' }
 raise 'Default Release must use the internal app identity' unless release.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] == 'com.dac.msx'
-# Xcode 直接 Run 使用自动开发签名；分发打包由上面的脚本测试验证临时手动注入。
+# Debug 真机单独覆盖签名；默认签名仍用于模拟器，Release 沿用自动开发签名。
 %w[Debug Release].each do |name|
   settings = target.build_configurations.find { |item| item.name == name }.build_settings
-  raise 'Xcode development signing must be automatic' unless settings['CODE_SIGN_STYLE'] == 'Automatic'
+  raise 'Default Xcode development signing must be automatic' unless settings['CODE_SIGN_STYLE'] == 'Automatic'
   raise 'Automatic signing needs a team' unless settings['DEVELOPMENT_TEAM'] == '36QCPL8SQX'
   raise 'Conditional team must not override Xcode selection' if settings.keys.any? { |key| key.start_with?('DEVELOPMENT_TEAM[') }
-  raise 'Automatic signing must not pin a provisioning profile' if settings.keys.any? { |key| key.start_with?('PROVISIONING_PROFILE') }
   raise 'Development identity must override project distribution identity' unless settings['CODE_SIGN_IDENTITY'] == 'Apple Development' && settings['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] == 'Apple Development'
+  profile_keys = settings.keys.grep(/\APROVISIONING_PROFILE/)
+  conditional_styles = settings.keys.grep(/\ACODE_SIGN_STYLE\[/)
+  if name == 'Debug'
+    device_profile = 'PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]'
+    device_style = 'CODE_SIGN_STYLE[sdk=iphoneos*]'
+    raise 'Debug device signing must be manual only on iphoneos' unless conditional_styles == [device_style] && settings[device_style] == 'Manual'
+    raise 'Debug device signing must use a profile UUID' unless settings[device_profile].to_s.match?(/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i)
+    raise 'Debug may pin a profile only on iphoneos' unless (profile_keys - [device_profile, 'PROVISIONING_PROFILE_SPECIFIER']).empty? && settings['PROVISIONING_PROFILE_SPECIFIER'].to_s.empty?
+    raise 'Debug device signing must use APNs entitlements' unless settings['CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]'] == 'MSX/MSX.entitlements'
+  else
+    raise 'Release must keep automatic signing without a pinned profile' unless conditional_styles.empty? && profile_keys.empty?
+  end
 end
 export = Xcodeproj::Plist.read_from_path(File.join(ARGV[0], 'ios/ExportOptionsAppStore.plist'))
 raise 'Store export must use the independent store identity' unless export['provisioningProfiles'].keys == ['com.msxfintech.msxex'] && export['teamID'] == 'T976SHD946'

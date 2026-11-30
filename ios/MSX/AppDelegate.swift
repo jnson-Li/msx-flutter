@@ -360,6 +360,9 @@ extension AppDelegate {
         let selectedId = config["\(prefix)AppId"] ?? appId
         let selectedKey = config["\(prefix)IosApiKey"] ?? apiKey
         Intercom.setApiKey(selectedKey, forAppId: selectedId)
+        let workspace = productionWorkspace ? "production" : "test"
+        NSLog("[iOS Push] Intercom initialized workspace=%@ appId=%@ bundleId=%@",
+              workspace, selectedId, Bundle.main.bundleIdentifier ?? "unknown")
         Intercom.setLauncherVisible(false)
         Intercom.setInAppMessagesVisible(false)
         // Release / TestFlight 使用生产 APNs，Debug 使用开发 APNs；签名 profile 必须匹配。
@@ -372,22 +375,34 @@ extension AppDelegate {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-            if error != nil { NSLog("Push authorization request failed") }
-            guard granted else { return }
+            if let error = error {
+                NSLog("[iOS Push] Push authorization request failed code=%ld", (error as NSError).code)
+            }
+            guard granted else {
+                NSLog("[iOS Push] Notification authorization not granted")
+                return
+            }
+            NSLog("[iOS Push] Requesting APNs registration")
             DispatchQueue.main.async { application.registerForRemoteNotifications() }
         }
     }
 
     override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NSLog("[iOS Push] APNs token received bytes=%ld", deviceToken.count)
         MTPushService.registerDeviceToken(deviceToken)
         Intercom.setDeviceToken(deviceToken) { result in
-            if case .failure = result { NSLog("Intercom APNs token registration failed") }
+            switch result {
+            case .success:
+                NSLog("[iOS Push] Intercom APNs token registration succeeded")
+            case .failure(let error):
+                NSLog("[iOS Push] Intercom APNs token registration failed code=%ld", (error as NSError).code)
+            }
         }
         super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
     }
 
     override func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        NSLog("APNs registration failed")
+        NSLog("[iOS Push] APNs registration failed code=%ld", (error as NSError).code)
         super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
     }
 

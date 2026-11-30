@@ -1,2 +1,9 @@
 #include? "Pods/Target Support Files/Pods-MSX/Pods-MSX.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// MSX Target 的 Debug 真机（iphoneos）必须保留 project.pbxproj 中的手动签名、
+// 开发描述文件 UUID 和 MSX/MSX.entitlements。实测自动签名会选中缺少
+// aps-environment 的旧 Team Profile，导致 APNs 真机包签名失败。
+// 描述文件更新时，核对新文件包含 aps-environment=development，再替换真机配置的 UUID。
+// 修复签名或处理扫描告警时，保留 Manual。下方配置供模拟器使用。
+MSX_DEBUG_ENTITLEMENTS_FILE = MSX/MSX-Debug.entitlements
