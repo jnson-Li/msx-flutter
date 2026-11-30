@@ -104,7 +104,7 @@ class MSXFuturesOrderConfigUnavailable extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(symbol.toUpperCase().replaceAll('_', ''),
-                style: context.cvColors().textFirst.s14W600),
+                style: context.cvColors().textFirst.s16W500),
             const Text('--'),
             if (onCancel != null)
               TextButton(

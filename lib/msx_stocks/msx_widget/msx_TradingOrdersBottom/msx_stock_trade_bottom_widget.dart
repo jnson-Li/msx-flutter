@@ -68,23 +68,22 @@ class MSXStockTradeBottomWidgetState
       }
     }
 
+    final double labelPaddingSize = MSXAppInfoManager().languageIsEn() ? 8 : 10;
+    final double paddingSize = 16 - labelPaddingSize;
     List<Tab> tabs = [
-      Tab(  // 委托
-        text: '${context.l10n().current_ordering}($length)',
-        height: 40,
-      ),
-      Tab(
-        text: context.l10n().property, //资产
-        height: 40,
-      )
+      _buildTradeTab(context.l10n().current_ordering, count: length), // 委托
+      _buildTradeTab(context.l10n().property), // 资产
     ];
     return Container(
+      width: double.infinity,
+      height: 40,
       decoration: BoxDecoration(
           color: context.cvColors().bgFirst,
           border: Border(
               bottom: BorderSide(
-                  color: context.cvColors().borderGutter, width: 1))),
+                  color: context.cvColors().borderSubtle, width: 0.5))),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
               child: TabBar(
@@ -92,10 +91,14 @@ class MSXStockTradeBottomWidgetState
                   tabAlignment: TabAlignment.start,
                   controller: widget.tabController,
                   isScrollable: true,
-                  // indicatorWeight: 2,
-                  indicator: const MSXJCCustomIndicator(radius: 1),
-                  padding: const EdgeInsets.only(left: 16),
-                  labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
+                  indicatorWeight: 3,
+                  indicator: MSXJCCustomIndicator(
+                    radius: 1,
+                    color: context.cvColors().textFirst,
+                  ),
+                  padding: EdgeInsets.fromLTRB(paddingSize, 0, paddingSize, 0),
+                  labelPadding:
+                      EdgeInsets.fromLTRB(labelPaddingSize, 0, labelPaddingSize, 0),
                   labelStyle: context.cvColors().textFirst.s14W500,
                   labelColor: context.cvColors().textFirst,
                   unselectedLabelColor: context.cvColors().textThird,
@@ -114,17 +117,58 @@ class MSXStockTradeBottomWidgetState
                 //     FireBaseEnum.APP_Trade_History_click);
               },
               child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
                   child: SvgPicture.asset(
                     context.asset(MsximageAsset.assetSvgMsxSpotOrder,
                         noDark: true),
                     width: 20,
                     height: 20,
                     colorFilter: ColorFilter.mode(
-                        context.cvColors().textFirst, BlendMode.srcIn),
+                        context.cvColors().textThird, BlendMode.srcIn),
                   )))
         ],
+      ),
+    );
+  }
+
+  /// 统一 Tab 文案行高并贴底对齐（3px 指示条上沿上方留出 6px 间距），标题与数量括号间距固定为 2。
+  Tab _buildTradeTab(String title, {int? count}) {
+    const tabStrut = StrutStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      forceStrutHeight: true,
+    );
+    return Tab(
+      height: 37,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        widthFactor: 1.0,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: count != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      title,
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '($count)',
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                  ],
+                )
+              : Text(
+                  title,
+                  softWrap: false,
+                  strutStyle: tabStrut,
+                ),
+        ),
       ),
     );
   }

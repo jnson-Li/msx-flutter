@@ -181,7 +181,7 @@ class MSX_JCFuturesHistoryTrackCellState
                 MSXMaxWidthContainer(
                   text: singleShowName,
                   maxWidth: 200,
-                  style: context.cvColors().textFirst.s14W600,
+                  style: context.cvColors().textFirst.s16W500,
                 ),
                 Container(
                   margin: const EdgeInsets.only(

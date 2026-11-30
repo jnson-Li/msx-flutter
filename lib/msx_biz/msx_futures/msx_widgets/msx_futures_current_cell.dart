@@ -250,7 +250,7 @@ class MSX_JCFuturesCurrentCellState extends ConsumerState<MSXJCFuturesCurrentCel
                   child: Text(
                     title,
                     textAlign: TextAlign.left,
-                    style: context.cvColors().textFirst.s14W600,
+                    style: context.cvColors().textFirst.s16W500,
                   ),
                 ),
                 Container(

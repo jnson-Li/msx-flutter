@@ -55,14 +55,36 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Finder findTradeTab(String title, [int? count]) {
+      return find.byWidgetPredicate((widget) {
+        if (widget is! Tab) return false;
+        final tabFinder = find.byWidget(widget);
+        final hasTitle = find
+            .descendant(of: tabFinder, matching: find.text(title))
+            .evaluate()
+            .isNotEmpty;
+        if (!hasTitle) return false;
+        if (count == null) {
+          return find
+              .descendant(of: tabFinder, matching: find.textContaining('('))
+              .evaluate()
+              .isEmpty;
+        }
+        return find
+            .descendant(of: tabFinder, matching: find.text('($count)'))
+            .evaluate()
+            .isNotEmpty;
+      });
+    }
+
     await mount(hideOther: false);
     final strings = Lt.of(tester.element(find.byType(TabBar)));
-    expect(find.text('${strings.current_ordering}(5)'), findsOneWidget);
-    expect(find.text(strings.property), findsOneWidget);
+    expect(findTradeTab(strings.current_ordering, 5), findsOneWidget);
+    expect(findTradeTab(strings.property), findsOneWidget);
     await mount(hideOther: true);
-    expect(find.text('${strings.current_ordering}(2)'), findsOneWidget);
+    expect(findTradeTab(strings.current_ordering, 2), findsOneWidget);
     await mount(hideOther: true, withOrders: false);
-    expect(find.text('${strings.current_ordering}(0)'), findsOneWidget);
+    expect(findTradeTab(strings.current_ordering, 0), findsOneWidget);
   });
 
   testWidgets('港股盘口展示多档，美股仅展示首档，点击档位回传对应数据', (tester) async {

@@ -75,12 +75,16 @@ class MSXSpotTradeBottomWidgetState
       }
     }
 
+    final double labelPaddingSize = MSXAppInfoManager().languageIsEn() ? 8 : 10;
+    final double paddingSize = 16 - labelPaddingSize;
     List<Tab> tabs = [
-      _bottomAlignedTab('${context.l10n().current_ordering}($length)'),
+      _buildTradeTab(context.l10n().current_ordering, count: length),
+      _buildTradeTab(context.l10n().property), // 资产
     ];
-    tabs.add(_bottomAlignedTab(context.l10n().property)); //资产
 
     return Container(
+      width: double.infinity,
+      height: 40,
       decoration: BoxDecoration(
           color: context.cvColors().bgFirst,
           border: Border(
@@ -95,10 +99,14 @@ class MSXSpotTradeBottomWidgetState
                   tabAlignment: TabAlignment.start,
                   controller: widget.tabController,
                   isScrollable: true,
-                  // indicatorWeight: 2,
-                  indicator: const MSXJCCustomIndicator(radius: 1),
-                  padding: const EdgeInsets.only(left: 16),
-                  labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
+                  indicatorWeight: 3,
+                  indicator: MSXJCCustomIndicator(
+                    radius: 1,
+                    color: context.cvColors().textFirst,
+                  ),
+                  padding: EdgeInsets.fromLTRB(paddingSize, 0, paddingSize, 0),
+                  labelPadding:
+                      EdgeInsets.fromLTRB(labelPaddingSize, 0, labelPaddingSize, 0),
                   labelStyle: context.cvColors().textFirst.s14W500,
                   labelColor: context.cvColors().textFirst,
                   unselectedLabelColor: context.cvColors().textThird,
@@ -115,34 +123,56 @@ class MSXSpotTradeBottomWidgetState
                 }
               },
               child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
                   child: SvgPicture.asset(
                     context.asset(MsximageAsset.assetSvgMsxSpotOrder, noDark: true),
                     width: 20,
                     height: 20,
                     colorFilter:
-                        ColorFilter.mode(context.cvColors().textSecond, BlendMode.srcIn),
+                        ColorFilter.mode(context.cvColors().textThird, BlendMode.srcIn),
                   )))
         ],
       ),
     );
   }
 
-  /// Tab 文字贴底：默认 Tab 会垂直居中，这里撑满高度后底部对齐，并留出指示条高度。
-  Tab _bottomAlignedTab(String text) {
+  /// 统一 Tab 文案行高并贴底对齐（3px 指示条上沿上方留出 6px 间距），标题与数量括号间距固定为 2。
+  Tab _buildTradeTab(String title, {int? count}) {
+    const tabStrut = StrutStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      forceStrutHeight: true,
+    );
     return Tab(
-      height: 40,
+      height: 37,
       child: Align(
         alignment: Alignment.bottomCenter,
         widthFactor: 1.0,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 3),
-          child: Text(
-            text,
-            softWrap: false,
-            overflow: TextOverflow.fade,
-          ),
+          padding: const EdgeInsets.only(bottom: 6),
+          child: count != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      title,
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '($count)',
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                  ],
+                )
+              : Text(
+                  title,
+                  softWrap: false,
+                  strutStyle: tabStrut,
+                ),
         ),
       ),
     );

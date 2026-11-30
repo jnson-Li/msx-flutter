@@ -1,3 +1,4 @@
+import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_home_futures/msx_commons/msx_futures_trade_common.dart';
 import 'package:msx/msx_home_futures/msx_tools/msx_screen_util.dart';
@@ -100,7 +101,7 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
   Widget build(BuildContext context) {
     double tabHeight = 30;
     double overBottomHeight = 38;
-    double indicatorWeight = 2;
+    double indicatorWeight = 3;
     double contentHeight = kJCScreenUtil.screenHeight -
         overBottomHeight -
         kJCScreenUtil.navBarHeight -
@@ -112,7 +113,7 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
         appBar: MSXJCAppBar(
           title: context.l10n().recent_deal_record,
           bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(32 + 1), // 1为border底部的高度
+              preferredSize: const Size.fromHeight(33 + 1), // 1为border底部的高度
               child: Container(
                 alignment: Alignment.centerLeft,
                 decoration: BoxDecoration(
@@ -122,39 +123,38 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
                 ),
                 child: Consumer(builder: (context, ref, child) {
                   final total = ref.watch(currentTotalProvider);
-                  final totalText = total >= 0 ? "($total)" : "";
                   return TabBar(
+                      dividerHeight: 0,
+                      tabAlignment: TabAlignment.start,
                       controller: _tabController,
                       isScrollable: true,
+                      indicatorWeight: indicatorWeight,
                       indicator: const MSXJCCustomIndicator(),
                       padding: const EdgeInsets.fromLTRB(16, 0, 0, 0),
                       // this.left, this.top, this.right, this.bottom
                       labelPadding: const EdgeInsets.fromLTRB(0, 0, 16, 0),
                       labelColor: context.cvColors().textFirst,
                       unselectedLabelColor: context.cvColors().textSecond,
-                      labelStyle: context.font14().copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                      unselectedLabelStyle: context.font14().copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
+                      labelStyle: context.cvColors().textFirst.s14W500,
+                      unselectedLabelStyle: context.cvColors().textSecond.s14W500,
                       tabs: [
-                        Tab(
-                          text: "${context.l10n().current_ordering}$totalText", // "当前委托",
+                        _buildHistoryTab(
+                          context.l10n().current_ordering, // "当前委托",
+                          count: total >= 0 ? total : null,
                           height: tabHeight,
                         ),
-                        Tab(
-                          text: MSXJCHistoryPageType.history.title(context), // "历史委托",
+                        _buildHistoryTab(
+                          MSXJCHistoryPageType.history.title(context), // "历史委托",
                           height: tabHeight,
                         ),
-                        Tab(
-                          text: MSXJCHistoryPageType.position.title(context), // "仓位历史",
+                        _buildHistoryTab(
+                          MSXJCHistoryPageType.position.title(context), // "仓位历史",
                           height: tabHeight,
                         ),
-                        Tab(
-                          text: MSXJCHistoryPageType.capital.title(context), // "资金流水",
+                        _buildHistoryTab(
+                          MSXJCHistoryPageType.capital.title(context), // "资金流水",
                           height: tabHeight,
-                        )
+                        ),
                       ]);
                 }),
               )),
@@ -195,6 +195,48 @@ class MSX_JCFuturesHistoryPageState extends ConsumerState<MSXJCFuturesHistoryPag
             ),
           ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// 统一 Tab 文案行高并贴底对齐（3px 指示条上沿上方留出 6px 间距），标题与数量括号间距固定为 2。
+  Widget _buildHistoryTab(String title, {int? count, required double height}) {
+    const tabStrut = StrutStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      forceStrutHeight: true,
+    );
+    return Tab(
+      height: height,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        widthFactor: 1.0,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: count != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      title,
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '($count)',
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                  ],
+                )
+              : Text(
+                  title,
+                  softWrap: false,
+                  strutStyle: tabStrut,
+                ),
         ),
       ),
     );
