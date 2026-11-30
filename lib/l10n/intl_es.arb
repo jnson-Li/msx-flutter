@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "Perpetuo RWA",
     "futures_close_all_result_unknown": "No se pudo confirmar el cierre de todas las posiciones. Comprueba tus posiciones antes de volver a intentarlo.",
     "futures_order_write_target_changed": "La orden ha cambiado o no se puede verificar. Actualiza tus órdenes y vuelve a intentarlo.",
-    "futures_order_write_result_unknown": "No se pudo confirmar el resultado. Comprueba tus órdenes abiertas antes de volver a intentarlo."
+    "futures_order_write_result_unknown": "No se pudo confirmar el resultado. Comprueba tus órdenes abiertas antes de volver a intentarlo.",
+    "kyc_video_read_above_numbers": "Grabe un video y diga en voz alta los números de arriba",
+    "kyc_status_in_review": "En revisión",
+    "kyc_status_in_review_desc": "Por favor espere pacientemente, la revisión toma aprox. {days} días",
+    "kyc_status_failed": "Verificación fallida",
+    "kyc_status_failed_reason": "Motivo del rechazo: {reason}",
+    "kyc_benefits_after_auth": "Beneficios tras la verificación",
+    "kyc_country_label": "País"
 }

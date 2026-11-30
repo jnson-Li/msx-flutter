@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "Perpetual RWA",
     "futures_close_all_result_unknown": "Hasil tutup semua posisi belum dapat dikonfirmasi. Periksa posisi sebelum mencoba lagi.",
     "futures_order_write_target_changed": "Order telah berubah atau tidak dapat diverifikasi. Muat ulang order dan coba lagi.",
-    "futures_order_write_result_unknown": "Hasil belum dapat dikonfirmasi. Periksa order terbuka sebelum mencoba lagi."
+    "futures_order_write_result_unknown": "Hasil belum dapat dikonfirmasi. Periksa order terbuka sebelum mencoba lagi.",
+    "kyc_video_read_above_numbers": "Rekam video dan ucapkan angka di atas",
+    "kyc_status_in_review": "Sedang Ditinjau",
+    "kyc_status_in_review_desc": "Harap menunggu, peninjauan diperkirakan selesai dalam {days} hari",
+    "kyc_status_failed": "Verifikasi Gagal",
+    "kyc_status_failed_reason": "Alasan tidak lolos peninjauan: {reason}",
+    "kyc_benefits_after_auth": "Manfaat Setelah Verifikasi",
+    "kyc_country_label": "Negara"
 }

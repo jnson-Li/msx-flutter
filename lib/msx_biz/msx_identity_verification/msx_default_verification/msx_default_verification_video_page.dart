@@ -2,18 +2,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_progress_widget.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_untils/msx_permission_utils.dart';
 import 'package:msx/msx_widgets/msx_loading.dart';
-import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lifecycle/lifecycle.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:msx/msx_apis/msx_identity_verification/msx_identity_verification_repository.dart';
-import 'package:msx/generated/jc_assets.dart';
 
 enum MSX_VideoStatus {
   /// 初识准备状态
@@ -40,12 +40,32 @@ class MSXDefaultVerificationVideoPage extends StatefulWidget {
     super.key,
     required this.verifyCode,
     this.returnLocalFile = false,
+    this.autoInitCamera = true,
+    this.initialStatus,
+    this.initialSeconds = 0,
+    this.initialVideoPath,
+    this.previewPlaceholder,
   });
 
   final String verifyCode;
 
   /// 是否在录制确认后直接回传本地视频路径（由照片/证件页统一发起上传）
   final bool returnLocalFile;
+
+  /// 是否在进入页面后自动申请权限并初始化相机（单测可关闭）
+  final bool autoInitCamera;
+
+  /// 单测注入初始状态
+  final MSX_VideoStatus? initialStatus;
+
+  /// 单测注入初始录制秒数
+  final int initialSeconds;
+
+  /// 单测注入初始本地视频路径
+  final String? initialVideoPath;
+
+  /// 单测注入相机/视频底图占位组件
+  final Widget? previewPlaceholder;
 
   @override
   State<MSXDefaultVerificationVideoPage> createState() =>
@@ -83,12 +103,19 @@ class MSX_DefaultVerificationVideoPageState
 
   @override
   void initState() {
+    // 必须在 super.initState() 之前完成字段赋值，因为 LifecycleMixin.initState 会同步触发 LifecycleEvent.push
+    _status = widget.initialStatus ?? MSX_VideoStatus.ready;
+    _seconds = widget.initialSeconds;
+    if (widget.initialVideoPath != null) {
+      _videoFile = XFile(widget.initialVideoPath!);
+    }
     super.initState();
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    _stopRecordTimer();
     _controller?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -98,14 +125,12 @@ class MSX_DefaultVerificationVideoPageState
   void onLifecycleEvent(LifecycleEvent event) {
     switch (event) {
       case LifecycleEvent.push:
-        WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-          _showVideoTipDialog(
-            context,
-            onConfirm: () {
-              _initCamera();
-            },
-          );
-        });
+        if (widget.autoInitCamera && _status == MSX_VideoStatus.ready) {
+          WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+            if (!mounted) return;
+            _initCamera();
+          });
+        }
         break;
       case LifecycleEvent.visible:
         break;
@@ -122,186 +147,288 @@ class MSX_DefaultVerificationVideoPageState
 
   @override
   Widget build(BuildContext context) {
+    final showVerifyCode =
+        _status == MSX_VideoStatus.ready || _status == MSX_VideoStatus.recording;
     return PopScope(
-      canPop: _status == MSX_VideoStatus.ready,
-      onPopInvoked: (didPop) {
-        _giveUpVideoAndPop();
+      canPop:
+          _status == MSX_VideoStatus.ready || _status == MSX_VideoStatus.success,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _giveUpVideoAndPop();
+        }
       },
-      child: Scaffold(
-        appBar: MSXJCAppBar(
-          title: context.l10n().upload_auth_video,
-          onWillPop: _giveUpVideoAndPop,
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _topWidget(context),
-            Expanded(
-              child: Container(
-                color: Colors.black,
-                child: _mainWidget(context),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _mainWidget(context),
+              // 上下渐变暗化遮罩，确保白色数字与操作图标在亮色背景下保持可读性
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 220,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.65),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            _bottomWidget(context),
-            SizedBox(height: MediaQuery.of(context).padding.bottom),
-          ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 180,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.65),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _topBar(context, showFlipCamera: showVerifyCode),
+                    if (showVerifyCode) _verifyCodeOverlay(context),
+                    const Spacer(),
+                    _bottomControls(context),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// 头部
-  Widget _topWidget(BuildContext context) {
-    return Container(
-      height: 80,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+  /// 顶部操作栏：左侧关闭，录制/准备态右侧翻转摄像头
+  Widget _topBar(BuildContext context, {required bool showFlipCamera}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          InkWell(
+            key: const Key('kyc_video_close_button'),
+            onTap: () {
+              if (_giveUpVideoAndPop()) {
+                context.popHybrid();
+              }
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: const SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(Icons.close, color: Colors.white, size: 26),
+            ),
+          ),
+          const Spacer(),
+          if (showFlipCamera)
+            InkWell(
+              key: const Key('kyc_video_flip_camera_button'),
+              onTap: _status == MSX_VideoStatus.ready ? _changeDirection : null,
+              borderRadius: BorderRadius.circular(20),
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.autorenew_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 上方数字验证码与念出数字提示
+  Widget _verifyCodeOverlay(BuildContext context) {
+    final spacedDigits = widget.verifyCode.split('').join('  ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            context.l10n().advanced_hint_number,
-            textAlign: TextAlign.center,
-            style: context
-                .h8()
-                .copyWith(color: context.cvColors().textFirst),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              spacedDigits,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 4,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           Text(
-            widget.verifyCode,
-            style: context.display3().copyWith(color: context.cvColors().main),
+            context.l10n().kyc_video_read_above_numbers,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.78),
+              fontSize: 13,
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// 主视图
+  /// 主视图（全屏相机预览 / 全屏视频回放）
   Widget _mainWidget(BuildContext context) {
     switch (_status) {
       case MSX_VideoStatus.ready:
       case MSX_VideoStatus.recording:
+        if (widget.previewPlaceholder != null) {
+          return SizedBox.expand(child: widget.previewPlaceholder);
+        }
         final controller = _controller;
         if (controller != null && controller.value.isInitialized) {
-          return Stack(
-            children: [
-              Center(
-                child: CameraPreview(controller),
-              ),
-              Positioned(
-                left: 0,
-                bottom: 0,
-                right: 0,
-                child: Visibility(
-                  visible: _status == MSX_VideoStatus.recording,
-                  child: LinearProgressIndicator(
-                    value: _seconds / 15,
-                    backgroundColor: context.cvColors().inputBackground,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(context.cvColors().main),
-                  ),
+          final previewSize = controller.value.previewSize;
+          if (previewSize != null &&
+              previewSize.width > 0 &&
+              previewSize.height > 0) {
+            return SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox(
+                  // 相机原始尺寸为横屏宽高，竖屏预览时对调宽高以保持正确比例
+                  width: previewSize.height,
+                  height: previewSize.width,
+                  child: CameraPreview(controller),
                 ),
               ),
-            ],
-          );
-        } else {
-          return Center(
-            child: CircularProgressIndicator(
-              color: context.cvColors().main,
-            ),
-          );
+            );
+          }
+          return Center(child: CameraPreview(controller));
         }
+        return const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        );
       case MSX_VideoStatus.recorded:
       case MSX_VideoStatus.uploading:
       case MSX_VideoStatus.failure:
       case MSX_VideoStatus.success:
         final filePath = _videoFile?.path;
-        if (filePath != null) {
+        if (filePath != null || widget.previewPlaceholder != null) {
           return MSX_VideoPlayerWidget(
-            filePath: filePath,
-            onPlaySeconds: (seconds) {
-              setState(() {
-                _seconds = seconds;
-              });
-            },
-          );
-        } else {
-          return Center(
-            child: CircularProgressIndicator(
-              color: context.cvColors().main,
-            ),
+            filePath: filePath ?? '',
+            previewPlaceholder: widget.previewPlaceholder,
           );
         }
-        break;
+        return const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        );
     }
   }
 
-  /// 底部
-  Widget _bottomWidget(BuildContext context) {
-    Widget actionWidget;
+  /// 底部控制区（准备态 / 录制中 / 录制完成 / 上传中）
+  Widget _bottomControls(BuildContext context) {
     switch (_status) {
       case MSX_VideoStatus.ready:
-        actionWidget = Row(
-          children: [
-            const Expanded(child: SizedBox()),
-            Expanded(
+        return Center(
+          child: InkWell(
+            key: const Key('kyc_video_record_button'),
+            onTap: _startOrStopRecording,
+            borderRadius: BorderRadius.circular(36),
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 4),
+              ),
+              alignment: Alignment.center,
               child: Container(
-                alignment: Alignment.center,
-                child: InkWell(
-                  onTap: _startOrStopRecording,
-                  child: SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxIdentityVideoIco,
-                        noDark: true),
-                    width: 60,
-                    height: 60,
-                  ),
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: MSXJCBaseColor.red4,
                 ),
               ),
             ),
-            Expanded(
+          ),
+        );
+      case MSX_VideoStatus.recording:
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _formattedSeconds(),
+              key: const Key('kyc_video_timer_text'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              key: const Key('kyc_video_stop_button'),
+              onTap: _startOrStopRecording,
+              borderRadius: BorderRadius.circular(36),
               child: Container(
-                alignment: Alignment.centerRight,
-                child: InkWell(
-                  onTap: _changeDirection,
-                  child: SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxIdentityCamera),
-                    width: 34,
-                    height: 34,
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: MSXJCBaseColor.red4,
+                    borderRadius: BorderRadius.circular(6),
                   ),
                 ),
               ),
             ),
           ],
         );
-        break;
-      case MSX_VideoStatus.recording:
-        actionWidget = Container(
-          alignment: Alignment.center,
-          child: InkWell(
-            onTap: _startOrStopRecording,
-            child: SvgPicture.asset(
-              context.asset(MsximageAsset.assetSvgMsxIdentityVideoStop,
-                  noDark: true),
-              width: 60,
-              height: 60,
-            ),
-          ),
-        );
-        break;
       case MSX_VideoStatus.recorded:
       case MSX_VideoStatus.failure:
-        // 录制完成/上传失败底部操作栏：重新录制与上传视频按钮统一使用全圆角胶囊与明暗反色样式（浅色黑底白字、深色白底黑字）
-        actionWidget = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 30),
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(
             children: [
               Expanded(
                 child: MSXRoundedButton(
                   context.l10n().advanced_anew_video,
-                  height: 50,
-                  borderRadius: 25,
-                  backgroundColor: context.cvColors().bgInversePrimary,
-                  textColor: context.cvColors().textInverseMain,
+                  height: 48,
+                  borderRadius: 24,
+                  backgroundColor: Colors.white,
+                  textColor: const Color(0xFF111214),
                   onPressed: () {
                     _seconds = 0;
                     _uploadProgress = null;
@@ -311,82 +438,72 @@ class MSX_DefaultVerificationVideoPageState
                   },
                 ),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 16),
               Expanded(
                 child: MSXRoundedButton(
                   context.l10n().upload_video,
-                  height: 50,
-                  borderRadius: 25,
-                  backgroundColor: context.cvColors().bgInversePrimary,
-                  textColor: context.cvColors().textInverseMain,
-                  onPressed: () {
-                    final filePath = _videoFile?.path;
-                    if (filePath == null) return;
-                    if (widget.returnLocalFile) {
-                      context.pop(filePath);
-                      return;
-                    }
-                    setState(() {
-                      _status = MSX_VideoStatus.uploading;
-                    });
-                    _repository
-                        .upLoadFile(
-                      filePath: filePath,
-                      onSendProgress: (count, total) {
-                        setState(() {
-                          _uploadProgress = count / total;
-                        });
-                      },
-                    )
-                        .then((value) {
-                      final url = value;
-                      if (url != null) {
-                        XCMToast.success(context.l10n().uploaded);
-                        _status = MSX_VideoStatus.success;
-                        // 通过pop的方式把值传给上一界面
-                        context.pop(url);
-                      }
-                    }).onError((error, stackTrace) {
-                      XCMToast.warning(context.l10n().network_error_and_retry);
-                      setState(() {
-                        _status = MSX_VideoStatus.failure;
-                      });
-                      logger.e(error.toString());
-                    });
-                  },
+                  height: 48,
+                  borderRadius: 24,
+                  backgroundColor: MSXJCBaseColor.green4,
+                  textColor: Colors.white,
+                  onPressed: _onUploadPressed,
                 ),
               ),
             ],
           ),
         );
-        break;
       case MSX_VideoStatus.uploading:
       case MSX_VideoStatus.success:
-        actionWidget = Container(
-          alignment: Alignment.center,
+        return Center(
           child: MSXProgressWidget(
             size: 60,
             progress: _uploadProgress,
           ),
         );
-        break;
     }
+  }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      height: 150,
-      child: Column(
-        children: [
-          const SizedBox(height: 15),
-          Text(
-            '00:${_seconds < 10 ? '0$_seconds' : _seconds.toString()}',
-            style: context.h3(),
-          ),
-          const SizedBox(height: 20),
-          actionWidget,
-        ],
-      ),
-    );
+  String _formattedSeconds() {
+    return '00:${_seconds < 10 ? '0$_seconds' : _seconds.toString()}';
+  }
+
+  void _onUploadPressed() {
+    final filePath = _videoFile?.path;
+    if (filePath == null || filePath.isEmpty) return;
+    if (widget.returnLocalFile) {
+      context.pop(filePath);
+      return;
+    }
+    setState(() {
+      _status = MSX_VideoStatus.uploading;
+    });
+    _repository
+        .upLoadFile(
+      filePath: filePath,
+      onSendProgress: (count, total) {
+        if (!mounted || total <= 0) return;
+        setState(() {
+          _uploadProgress = count / total;
+        });
+      },
+    )
+        .then((value) {
+      if (!mounted) return;
+      final url = value;
+      if (url != null) {
+        XCMToast.success(context.l10n().uploaded);
+        _status = MSX_VideoStatus.success;
+        // 通过pop的方式把值传给上一界面
+        context.pop(url);
+      }
+    }).onError((error, stackTrace) {
+      if (!mounted) return;
+      XCMToast.warning(context.l10n().network_error_and_retry);
+      setState(() {
+        _status = MSX_VideoStatus.failure;
+      });
+      logger.e(error.toString());
+    });
   }
 
   /// 放弃视频
@@ -400,7 +517,16 @@ class MSX_DefaultVerificationVideoPageState
         positiveText: context.l10n().jc_sure,
         positiveOnPressed: () {
           final path = _videoFile?.path;
-          if (path != null) Directory(path).delete();
+          if (path != null && path.isNotEmpty) {
+            try {
+              final file = File(path);
+              if (file.existsSync()) {
+                file.deleteSync();
+              }
+            } catch (e) {
+              logger.e(e.toString());
+            }
+          }
           // 关闭弹窗
           context.pop();
           // 退出界面
@@ -434,6 +560,7 @@ class MSX_DefaultVerificationVideoPageState
   void _initCamera() {
     _checkPermission(() async {
       final cameras = await availableCameras();
+      if (!mounted) return;
       // 优先使用前置摄像头
       _lensDirection = CameraLensDirection.front;
       var targetCamera = cameras.firstWhereOrNull(
@@ -454,6 +581,7 @@ class MSX_DefaultVerificationVideoPageState
       );
       setState(() {});
       await _controller?.initialize();
+      if (!mounted) return;
       setState(() {});
     });
   }
@@ -488,8 +616,10 @@ class MSX_DefaultVerificationVideoPageState
       targetCamera,
       ResolutionPreset.high,
     );
+    if (!mounted) return;
     setState(() {});
     await _controller?.initialize();
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -513,6 +643,7 @@ class MSX_DefaultVerificationVideoPageState
       _status = MSX_VideoStatus.recorded;
       _stopRecordTimer();
     }
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -543,176 +674,135 @@ class MSX_DefaultVerificationVideoPageState
   }
 }
 
-/// 视频录制提示
-Future<dynamic> _showVideoTipDialog(BuildContext context,
-    {VoidCallback? onConfirm}) {
-  return showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 47),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: context.cvColors().bgFirst,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SvgPicture.asset(
-                      context.asset(
-                          MsximageAsset.assetSvgMsxIdentityVerificationVideoTip),
-                    ),
-                    const SizedBox(height: 25),
-                    Text(
-                      context.l10n().advanced_hint,
-                      style: context.h3().copyWith(
-                          color: context.cvColors().textDisable),
-                    ),
-                    const SizedBox(height: 30),
-                    // 开始录制按钮：遵循明暗反色主按钮样式（浅色黑底白字、深色白底黑字）
-                    MSXRoundedButton(
-                      context.l10n().start_recording,
-                      height: 48,
-                      borderRadius: 24,
-                      backgroundColor: context.cvColors().bgInversePrimary,
-                      textColor: context.cvColors().textInverseMain,
-                      onPressed: () {
-                        context.popHybrid();
-                        onConfirm?.call();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 45),
-              InkWell(
-                onTap: () {
-                  context.popHybrid();
-                  onConfirm?.call();
-                },
-                child: Image.asset(
-                  context.asset(MsximageAsset.assetPngMsxHomeClose, noDark: true),
-                  width: 40,
-                  height: 40,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
 class MSX_VideoPlayerWidget extends StatefulWidget {
-  const MSX_VideoPlayerWidget({required this.filePath, this.onPlaySeconds});
+  const MSX_VideoPlayerWidget({
+    super.key,
+    required this.filePath,
+    this.previewPlaceholder,
+  });
 
   final String filePath;
 
-  final ValueChanged<int>? onPlaySeconds;
+  /// 单测占位视图：不初始化原生视频播放器，直接展示全屏占位与播放按钮
+  final Widget? previewPlaceholder;
 
   @override
   State<MSX_VideoPlayerWidget> createState() => MSX_VideoPlayerWidgetState();
 }
 
 class MSX_VideoPlayerWidgetState extends State<MSX_VideoPlayerWidget> {
-  late VideoPlayerController _controller;
-
+  VideoPlayerController? _controller;
+  VoidCallback? _controllerListener;
   bool _isPlaying = false;
-
-  double _progress = 0;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.file(File(widget.filePath))
-      ..addListener(() {
-        final bool isPlaying = _controller.value.isPlaying;
-        if (isPlaying != _isPlaying) {
-          setState(() {
-            _isPlaying = isPlaying;
-          });
-        }
+    if (widget.previewPlaceholder != null || widget.filePath.isEmpty) {
+      return;
+    }
+    final controller = VideoPlayerController.file(File(widget.filePath));
+    _controllerListener = () {
+      if (!mounted) return;
+      final bool isPlaying = controller.value.isPlaying;
+      if (isPlaying != _isPlaying) {
         setState(() {
-          _progress = _controller.value.position.inSeconds /
-              _controller.value.duration.inSeconds;
+          _isPlaying = isPlaying;
         });
-        widget.onPlaySeconds?.call(_controller.value.position.inSeconds);
-      })
-      ..initialize().then((value) {
-        setState(() {});
-      });
+      }
+    };
+    controller.addListener(_controllerListener!);
+    _controller = controller;
+    controller.initialize().then((value) {
+      if (!mounted) return;
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    if (_controllerListener != null) {
+      _controller?.removeListener(_controllerListener!);
+    }
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Center(
-          child: _controller.value.isInitialized
-              ? Stack(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: _controller.value.aspectRatio,
-                      child: VideoPlayer(_controller),
-                    ),
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      bottom: 0,
-                      right: 0,
-                      child: Center(
-                        child: Visibility(
-                          visible: _isPlaying == false,
-                          child: InkWell(
-                            onTap: _onPlay,
-                            child: Image.asset(
-                              context.asset(
-                                  MsximageAsset.assetPngMsxIdentityVideoPlay,
-                                  noDark: true),
-                              width: 60,
-                              height: 60,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : CircularProgressIndicator(
-                  color: context.cvColors().main,
-                ),
-        ),
-        Positioned(
-          left: 0,
-          bottom: 0,
-          right: 0,
-          child: LinearProgressIndicator(
-            value: _progress,
-            backgroundColor: context.cvColors().inputBackground,
-            valueColor: AlwaysStoppedAnimation<Color>(context.cvColors().main),
-          ),
-        ),
-      ],
+    if (widget.previewPlaceholder != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.previewPlaceholder!,
+          Center(child: _playButton()),
+        ],
+      );
+    }
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
+    }
+    final size = controller.value.size;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _togglePlayPause,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (size.width > 0 && size.height > 0)
+            FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: VideoPlayer(controller),
+              ),
+            )
+          else
+            Center(
+              child: AspectRatio(
+                aspectRatio: controller.value.aspectRatio,
+                child: VideoPlayer(controller),
+              ),
+            ),
+          if (!_isPlaying) Center(child: _playButton()),
+        ],
+      ),
     );
   }
 
-  _onPlay() async {
-    if (_controller.value.isPlaying == false) {
-      await _controller.play();
+  Widget _playButton() {
+    return GestureDetector(
+      key: const Key('kyc_video_play_button'),
+      onTap: _togglePlayPause,
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: 0.45),
+        ),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.play_arrow_rounded,
+          color: Colors.white,
+          size: 36,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _togglePlayPause() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    if (controller.value.isPlaying) {
+      await controller.pause();
+    } else {
+      await controller.play();
     }
   }
 }

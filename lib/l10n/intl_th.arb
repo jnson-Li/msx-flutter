@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "RWA Perpetual",
     "futures_close_all_result_unknown": "ไม่สามารถยืนยันผลการปิดสถานะทั้งหมดได้ โปรดตรวจสอบสถานะก่อนลองอีกครั้ง",
     "futures_order_write_target_changed": "คำสั่งซื้อขายมีการเปลี่ยนแปลงหรือไม่สามารถตรวจสอบได้ โปรดรีเฟรชคำสั่งแล้วลองอีกครั้ง",
-    "futures_order_write_result_unknown": "ไม่สามารถยืนยันผลได้ โปรดตรวจสอบคำสั่งที่เปิดอยู่ก่อนลองอีกครั้ง"
+    "futures_order_write_result_unknown": "ไม่สามารถยืนยันผลได้ โปรดตรวจสอบคำสั่งที่เปิดอยู่ก่อนลองอีกครั้ง",
+    "kyc_video_read_above_numbers": "กรุณาบันทึกวิดีโอและอ่านตัวเลขด้านบนให้ชัดเจน",
+    "kyc_status_in_review": "อยู่ระหว่างการตรวจสอบ",
+    "kyc_status_in_review_desc": "โปรดรอสักครู่ การตรวจสอบใช้เวลาประมาณ {days} วัน",
+    "kyc_status_failed": "การยืนยันล้มเหลว",
+    "kyc_status_failed_reason": "สาเหตุที่ไม่ผ่านการตรวจสอบ: {reason}",
+    "kyc_benefits_after_auth": "สิทธิประโยชน์หลังการยืนยันตัวตน",
+    "kyc_country_label": "ประเทศ"
 }

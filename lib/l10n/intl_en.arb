@@ -10724,5 +10724,12 @@
   "futures_rwa_perpetual": "RWA Perpetual",
   "futures_close_all_result_unknown": "Close-all result could not be confirmed. Check your positions before trying again.",
   "futures_order_write_target_changed": "The order has changed or cannot be verified. Refresh your orders and try again.",
-  "futures_order_write_result_unknown": "The result could not be confirmed. Check your current orders before trying again."
+  "futures_order_write_result_unknown": "The result could not be confirmed. Check your current orders before trying again.",
+  "kyc_video_read_above_numbers": "Please record a video and say the numbers above",
+  "kyc_status_in_review": "Under Review",
+  "kyc_status_in_review_desc": "Please wait patiently, review takes approx. {days} days",
+  "kyc_status_failed": "Verification Failed",
+  "kyc_status_failed_reason": "Reason for failure: {reason}",
+  "kyc_benefits_after_auth": "Verification Benefits",
+  "kyc_country_label": "Country"
 }

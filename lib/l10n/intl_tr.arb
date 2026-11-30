@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "RWA Sürekli Vadeli",
     "futures_close_all_result_unknown": "Tüm pozisyonları kapatma işleminin sonucu doğrulanamadı. Tekrar denemeden önce pozisyonlarınızı kontrol edin.",
     "futures_order_write_target_changed": "Emir değişti veya doğrulanamadı. Emirleri yenileyip tekrar deneyin.",
-    "futures_order_write_result_unknown": "İşlem sonucu doğrulanamadı. Tekrar denemeden önce açık emirlerinizi kontrol edin."
+    "futures_order_write_result_unknown": "İşlem sonucu doğrulanamadı. Tekrar denemeden önce açık emirlerinizi kontrol edin.",
+    "kyc_video_read_above_numbers": "Lütfen bir video kaydedin ve yukarıdaki rakamları okuyun",
+    "kyc_status_in_review": "İnceleniyor",
+    "kyc_status_in_review_desc": "Lütfen sabırla bekleyin, inceleme yaklaşık {days} gün sürer",
+    "kyc_status_failed": "Doğrulama Başarısız",
+    "kyc_status_failed_reason": "Onaylanmama nedeni: {reason}",
+    "kyc_benefits_after_auth": "Doğrulama Sonrası Ayrıcalıklar",
+    "kyc_country_label": "Ülke"
 }

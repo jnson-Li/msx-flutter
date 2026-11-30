@@ -10715,5 +10715,12 @@
     "futures_rwa_perpetual": "RWA 무기한",
     "futures_close_all_result_unknown": "전체 포지션 종료 결과를 확인하지 못했습니다. 다시 시도하기 전에 포지션을 확인하세요.",
     "futures_order_write_target_changed": "주문이 변경되었거나 확인할 수 없습니다. 주문을 새로고침한 후 다시 시도하세요.",
-    "futures_order_write_result_unknown": "처리 결과를 확인하지 못했습니다. 다시 시도하기 전에 미체결 주문을 확인하세요."
+    "futures_order_write_result_unknown": "처리 결과를 확인하지 못했습니다. 다시 시도하기 전에 미체결 주문을 확인하세요.",
+    "kyc_video_read_above_numbers": "동영상을 촬영하고 위의 숫자를 소리 내어 읽어주세요",
+    "kyc_status_in_review": "심사 중",
+    "kyc_status_in_review_desc": "심사 완료까지 약 {days}일 정도 소요되니 잠시만 기다려 주세요",
+    "kyc_status_failed": "인증 실패",
+    "kyc_status_failed_reason": "심사 반려 사유: {reason}",
+    "kyc_benefits_after_auth": "인증 후 혜택",
+    "kyc_country_label": "국가"
 }

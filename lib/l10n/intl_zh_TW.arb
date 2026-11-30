@@ -10715,5 +10715,12 @@
     "futures_rwa_perpetual": "RWA 永續",
     "futures_close_all_result_unknown": "暫時無法確認全部平倉結果，請查看持倉後再重試。",
     "futures_order_write_target_changed": "委託已變更或無法確認，請重新整理委託後再試。",
-    "futures_order_write_result_unknown": "暫時無法確認操作結果，請查看目前委託後再試。"
+    "futures_order_write_result_unknown": "暫時無法確認操作結果，請查看目前委託後再試。",
+    "kyc_video_read_above_numbers": "請錄製一段影片，並在影片中唸出以上數字",
+    "kyc_status_in_review": "審核中",
+    "kyc_status_in_review_desc": "請耐心等待預計 {days} 天完成審核",
+    "kyc_status_failed": "認證失敗",
+    "kyc_status_failed_reason": "未通過審核的原因：{reason}",
+    "kyc_benefits_after_auth": "認證後權益",
+    "kyc_country_label": "國家"
 }

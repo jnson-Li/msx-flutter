@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "Hợp đồng vĩnh cửu RWA",
     "futures_close_all_result_unknown": "Chưa thể xác nhận kết quả đóng tất cả vị thế. Hãy kiểm tra vị thế trước khi thử lại.",
     "futures_order_write_target_changed": "Lệnh đã thay đổi hoặc không thể xác minh. Hãy làm mới danh sách lệnh rồi thử lại.",
-    "futures_order_write_result_unknown": "Chưa thể xác nhận kết quả. Hãy kiểm tra lệnh đang mở trước khi thử lại."
+    "futures_order_write_result_unknown": "Chưa thể xác nhận kết quả. Hãy kiểm tra lệnh đang mở trước khi thử lại.",
+    "kyc_video_read_above_numbers": "Vui lòng quay video và đọc to các chữ số ở trên",
+    "kyc_status_in_review": "Đang xét duyệt",
+    "kyc_status_in_review_desc": "Vui lòng kiên nhẫn chờ đợi, dự kiến hoàn tất xét duyệt trong {days} ngày",
+    "kyc_status_failed": "Xác minh thất bại",
+    "kyc_status_failed_reason": "Lý do không đạt xét duyệt: {reason}",
+    "kyc_benefits_after_auth": "Quyền lợi sau xác minh",
+    "kyc_country_label": "Quốc gia"
 }

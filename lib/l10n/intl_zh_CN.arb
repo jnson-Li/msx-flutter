@@ -10715,5 +10715,12 @@
     "futures_rwa_perpetual": "RWA 永续",
     "futures_close_all_result_unknown": "暂无法确认全部平仓结果，请查看持仓后再重试。",
     "futures_order_write_target_changed": "委托已变化或无法确认，请刷新委托后再试。",
-    "futures_order_write_result_unknown": "暂无法确认操作结果，请查看当前委托后再重试。"
+    "futures_order_write_result_unknown": "暂无法确认操作结果，请查看当前委托后再重试。",
+    "kyc_video_read_above_numbers": "请录制一段视频，并在视频中念出以上数字",
+    "kyc_status_in_review": "审核中",
+    "kyc_status_in_review_desc": "请耐心等待预计 {days} 天完成审核",
+    "kyc_status_failed": "认证失败",
+    "kyc_status_failed_reason": "未通过审核的原因：{reason}",
+    "kyc_benefits_after_auth": "认证后权益",
+    "kyc_country_label": "国家"
 }

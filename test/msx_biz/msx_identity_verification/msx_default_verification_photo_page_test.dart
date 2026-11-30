@@ -311,28 +311,30 @@ void main() {
     });
 
     testWidgets(
-        '视频认证页提示弹窗开始录制按钮颜色与胶囊圆角：${dark ? "深色模式白底黑字" : "浅色模式黑底白字"}',
+        '视频认证页去除前置提示弹窗，直接展示间隔验证码与底部红色录制按钮（${dark ? "深色" : "浅色"}）',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final colors = dark ? MSXColors.dark() : MSXColors.light();
-
       await tester.pumpWidget(_wrapWidget(
-        const MSXDefaultVerificationVideoPage(verifyCode: '6789'),
+        const MSXDefaultVerificationVideoPage(
+          verifyCode: '6789',
+          autoInitCamera: false,
+          previewPlaceholder: ColoredBox(color: Colors.black),
+        ),
         dark: dark,
       ));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
 
-      final startButtonFinder = find.widgetWithText(MSXRoundedButton, '开始录制');
-      expect(startButtonFinder, findsOneWidget);
-      final startButton = tester.widget<MSXRoundedButton>(startButtonFinder);
-      expect(startButton.backgroundColor, colors.bgInversePrimary);
-      expect(startButton.textColor, colors.textInverseMain);
-      expect(startButton.borderRadius, 24);
+      expect(find.text('开始录制'), findsNothing);
+      expect(find.text('6  7  8  9'), findsOneWidget);
+      expect(find.byKey(const Key('kyc_video_record_button')), findsOneWidget);
+      expect(
+        find.byKey(const Key('kyc_video_flip_camera_button')),
+        findsOneWidget,
+      );
     });
   }
 }

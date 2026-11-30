@@ -10715,5 +10715,12 @@
     "futures_rwa_perpetual": "RWA 無期限",
     "futures_close_all_result_unknown": "一括決済の結果を確認できませんでした。再試行する前にポジションをご確認ください。",
     "futures_order_write_target_changed": "注文が変更されたか、確認できませんでした。注文一覧を更新してから再試行してください。",
-    "futures_order_write_result_unknown": "処理結果を確認できませんでした。再試行する前に現在の注文をご確認ください。"
+    "futures_order_write_result_unknown": "処理結果を確認できませんでした。再試行する前に現在の注文をご確認ください。",
+    "kyc_video_read_above_numbers": "動画を撮影し、上記の数字を読み上げてください",
+    "kyc_status_in_review": "審査中",
+    "kyc_status_in_review_desc": "審査完了まで約 {days} 日ほどお待ちください",
+    "kyc_status_failed": "認証失敗",
+    "kyc_status_failed_reason": "審査に通過しなかった理由：{reason}",
+    "kyc_benefits_after_auth": "認証後の特典",
+    "kyc_country_label": "国・地域"
 }

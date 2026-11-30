@@ -10729,5 +10729,12 @@
     "futures_rwa_perpetual": "Perpetual RWA",
     "futures_close_all_result_unknown": "Keputusan tutup semua posisi tidak dapat disahkan. Semak posisi sebelum mencuba lagi.",
     "futures_order_write_target_changed": "Pesanan telah berubah atau tidak dapat disahkan. Muat semula pesanan dan cuba lagi.",
-    "futures_order_write_result_unknown": "Keputusan belum dapat disahkan. Semak pesanan terbuka sebelum mencuba lagi."
+    "futures_order_write_result_unknown": "Keputusan belum dapat disahkan. Semak pesanan terbuka sebelum mencuba lagi.",
+    "kyc_video_read_above_numbers": "Sila rakam video dan sebutkan nombor di atas",
+    "kyc_status_in_review": "Dalam Semakan",
+    "kyc_status_in_review_desc": "Sila tunggu dengan sabar, semakan dijangka selesai dalam {days} hari",
+    "kyc_status_failed": "Pengesahan Gagal",
+    "kyc_status_failed_reason": "Sebab semakan tidak diluluskan: {reason}",
+    "kyc_benefits_after_auth": "Faedah Selepas Pengesahan",
+    "kyc_country_label": "Negara"
 }
