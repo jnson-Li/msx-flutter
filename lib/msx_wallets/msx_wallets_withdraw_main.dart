@@ -295,7 +295,9 @@ class MSX_WalletsWithdrawMain extends ConsumerState<MSXWalletsWithdrawMain>
         });
       });
     }
-    _checkRiskLimitAndOffline(config?.isListing == 0);
+    // 暂不展示下架资产提示，仅保留 withdrawStatus 暂停拦截；恢复时改回 isListing == 0。
+    // _checkRiskLimitAndOffline(config?.isListing == 0);
+    _checkRiskLimitAndOffline(false);
   }
 
   /// 有风控限制时弹限制说明；否则下线资产弹下线提示。

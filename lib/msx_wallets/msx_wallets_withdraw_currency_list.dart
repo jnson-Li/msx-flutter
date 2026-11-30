@@ -149,6 +149,9 @@ class MSX_WalletWithdrawCurrencyList
     ));
   }
 
+  /// 已下架分区（暂不调用）：配置 isListing == 0 且有可用余额时单独展示。
+  /// 现改为并入主列表，仅保留 withdrawStatus == 0 的「暂停」态；恢复分区时取消 _bulidList 中的注释即可。
+  // ignore: unused_element
   Widget _buildOfflineAssets() {
     // 下线资产：配置 isListing == 0 且有可用余额，balanceList 已只含可用额大于 0 的币。
     List<MSXWalletUserBalanceModel> offLineBalanceAsset =
@@ -244,13 +247,14 @@ class MSX_WalletWithdrawCurrencyList
   List<Widget> _bulidList() {
     List<Widget> list = [];
     if (seachText == null || seachText == '') {
-      // 配置缺失的币按上架展示（默认图标和大写符号），只有明确下线的进入下线区。
+      // 暂不按下架分区：有余额的下架币并入主列表，仅保留 withdrawStatus 暂停态。
+      // 原逻辑：配置缺失按上架展示；isOffLine 进入下线区。
       for (final item in balanceList) {
-        if (item.isOffLine != true) {
-          list.add(_itemBuilder(context, item));
-        }
+        // if (item.isOffLine != true) {
+        list.add(_itemBuilder(context, item));
+        // }
       }
-      list.add(_buildOfflineAssets());
+      // list.add(_buildOfflineAssets());
     } else {
       for (int i = 0; i < searchBalanceList.length; i++) {
         list.add(_itemBuilder(context, searchBalanceList[i]));

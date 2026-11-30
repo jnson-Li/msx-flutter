@@ -1,6 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:msx/main.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_api/msx_wallet_repository.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_spot_controller.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_spot_coin_model.dart';
+import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 
 MSXWalletSpotCoinModel _coin(String name, {int? weight, String? convert}) =>
@@ -18,7 +23,36 @@ List<MSXWalletSpotCoinModel> _sort(
 ) =>
     MSXWalletSpotController.spotAssetSortList(amount, noAmount);
 
+class _WalletRepository extends MSXWalletRepository {
+  @override
+  String? calculatePricingCurrency(String coinName, String coinAmount) => '0';
+}
+
 void main() {
+  testWidgets('下架币种按名称匹配余额并可搜索，即使余额币种 ID 不同', (tester) async {
+    await tester.pumpWidget(ProviderScope(child: MaterialApp(
+      home: Consumer(builder: (context, ref, child) {
+        kGlobalRef = ref;
+        return const SizedBox();
+      }),
+    )));
+    final controller = MSXWalletSpotController(repository: _WalletRepository());
+    controller.coinConfigList.value = [
+      MSXCurrencyConfig(currency: 'msft', id: 217, isListing: 0,
+          displayName: 'MSFT.M'),
+      MSXCurrencyConfig(currency: 'btc', id: 1, isListing: 1),
+    ];
+    controller.coinAmountList.value = [
+      MSXAsset(currency: 'msft', currencyId: 999, totalAmount: '0.80636404'),
+    ];
+    await controller.sortList();
+    controller.searchCoin('msf');
+    expect(controller.list.map((item) => item?.coinName), ['msft']);
+    expect(controller.list.single?.coinTotalAmount, '0.80636404');
+    expect(controller.list.single?.displayName, 'MSFT.M');
+    expect(controller.offLineAsset, isEmpty);
+  });
+
   test('统一现货配置保留 RWA 币种并按币种去重', () {
     final spot = MSXCurrencyConfig(currency: 'USDT', id: 1);
     final rwa = MSXCurrencyConfig(currency: 'aapl', id: 2);

@@ -16,6 +16,8 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
 
 class MSXWalletSpotController extends MSXBaseGetxController {
+  MSXWalletSpotController({MSXWalletRepository? repository})
+      : _repository = repository ?? MSXWalletRepository();
   late BuildContext context;
   RxList<MSXWalletSpotCoinModel?> _oldList = <MSXWalletSpotCoinModel?>[].obs;
   RxList<MSXWalletSpotCoinModel?> list = <MSXWalletSpotCoinModel?>[].obs;
@@ -48,7 +50,7 @@ class MSXWalletSpotController extends MSXBaseGetxController {
       RefreshController(initialRefresh: false);
   final controller = ScrollController(keepScrollOffset: false);
 
-  MSXWalletRepository _repository = MSXWalletRepository();
+  final MSXWalletRepository _repository;
   List<MSXCurrencyConfig> _lastRwaCurrencies = const [];
   int _currencyRequestId = 0;
 
@@ -140,64 +142,35 @@ class MSXWalletSpotController extends MSXBaseGetxController {
         heldCurrencies: held);
   }
 
-  void _getOflineAssets() {
-    offLineList.value = List<MSXCurrencyConfig?>.of(
-        displayConfigsFor(coinConfigList, coinAmountList)
-            .where((element) => element.isListing == 0));
-    offLineList.sort(((a, b) => (b?.weight ?? 0).compareTo((a?.weight ?? 0))));
-    if (searchStr.value.isNotEmpty) {
-      offLineList.value = offLineList
-          .filter((element) =>
-              element?.currency
-                  ?.toLowerCase()
-                  .contains(searchStr.toLowerCase()) ??
-              false)
-          .toList();
-    }
-
-    offLineAsset.value = [];
-
-    for (var element in offLineList) {
-      for (var balance in coinAmountList) {
-        if (balance?.currencyId == element?.id) {
-          offLineAsset.add(balance);
-          break;
-        }
-      }
-    }
-  }
-
   /// 法币切换弹框
   void showCurrencyChose() {
     showJCModalBottomSheet(context, context.l10n().change_coin_perform_setting,
         const MSXWalletSelectFiatCurrency(), 620);
   }
 
-  void _sortList() async {
+  Future<void> sortList() async {
     _oldList.clear();
     //设置币种列表
     for (MSXCurrencyConfig? element
         in displayConfigsFor(coinConfigList, coinAmountList)) {
-      if (element?.isListing == 1) {
-        late MSXWalletSpotCoinModel bean = MSXWalletSpotCoinModel();
-        bean.coinId = element?.id?.toString() ?? "0";
-        bean.coinLogo = element?.logo ?? "";
-        bean.coinName = element?.currency ?? "";
-        bean.coinFullName = element?.fullName ?? "";
-        bean.coinAvailableQuota = "0";
-        bean.coinFreezeQuota = "0";
-        bean.coinConvertAmount = "0";
-        bean.depositStatus = element?.depositStatus ?? 1;
-        bean.withdrawStatus = element?.withdrawStatus ?? 1;
-        bean.transferEnabled = element?.transferEnabled ?? 1;
-        bean.convertEnabled = element?.convertEnabled ?? 1;
-        bean.coinPrecision = element?.maxPrecision ?? 8;
-        bean.coinWeight = element?.weight ?? 8;
-        bean.coinTotalAmount = "0";
-        bean.displayName = element?.displayName;
-        bean.isListing = element?.isListing;
-        _oldList.add(bean);
-      }
+      late MSXWalletSpotCoinModel bean = MSXWalletSpotCoinModel();
+      bean.coinId = element?.id?.toString() ?? "0";
+      bean.coinLogo = element?.logo ?? "";
+      bean.coinName = element?.currency ?? "";
+      bean.coinFullName = element?.fullName ?? "";
+      bean.coinAvailableQuota = "0";
+      bean.coinFreezeQuota = "0";
+      bean.coinConvertAmount = "0";
+      bean.depositStatus = element?.depositStatus ?? 1;
+      bean.withdrawStatus = element?.withdrawStatus ?? 1;
+      bean.transferEnabled = element?.transferEnabled ?? 1;
+      bean.convertEnabled = element?.convertEnabled ?? 1;
+      bean.coinPrecision = element?.maxPrecision ?? 8;
+      bean.coinWeight = element?.weight ?? 8;
+      bean.coinTotalAmount = "0";
+      bean.displayName = element?.displayName;
+      bean.isListing = element?.isListing;
+      _oldList.add(bean);
     }
     //0资产列表
     late List<MSXWalletSpotCoinModel?> zeroList = [];
@@ -253,8 +226,7 @@ class MSXWalletSpotController extends MSXBaseGetxController {
           coinAmountList.value = [];
         }
         //处理币种排序
-        _sortList();
-        _getOflineAssets();
+        sortList();
         update();
       }
     }).onError((error, stackTrace) {
@@ -343,7 +315,6 @@ class MSXWalletSpotController extends MSXBaseGetxController {
   void _searchSelectCoin(String searchContent) {
     searchStr.value = searchContent;
     filtrationList();
-    _getOflineAssets();
     update();
   }
 

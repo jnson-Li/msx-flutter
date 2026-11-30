@@ -119,12 +119,18 @@ void main() {
       ),
     ));
     repository.fundCompleter.complete(MSXFundAccountBalances.tryParse({
-      'totalUsdtAmount': '0', 'assets': <Map<String, dynamic>>[],
+      'totalUsdtAmount': '0',
+      'assets': <Map<String, dynamic>>[],
     }));
     repository.rwaCompleter.complete(MSXWalletSpotViewModel.fromJson({
       'totalUsdtAmount': '10',
       'assets': [
-        {'currency': 'btc', 'availableAmount': '1', 'totalAmount': '1', 'convertUsdtAmount': '10'},
+        {
+          'currency': 'btc',
+          'availableAmount': '1',
+          'totalAmount': '1',
+          'convertUsdtAmount': '10'
+        },
       ],
     }));
     repository.rwaConfigCompleter.complete([
@@ -136,5 +142,62 @@ void main() {
     expect(find.text('BTC'), findsWidgets);
     expect(find.text('AAPL.M'), findsWidgets);
     expect(find.text('1'), findsWidgets);
+  });
+
+  testWidgets('下架币并入主列表且不展示已下架分区，暂停仍按 withdrawStatus', (tester) async {
+    final repository = _DelayedWithdrawCurrencyRepository();
+    await tester.pumpWidget(MSXAppTheme(
+      theme: MSXAppThemeData.light(),
+      child: MaterialApp(
+        navigatorObservers: [defaultLifecycleObserver],
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: Lt.localizationsDelegates,
+        supportedLocales: Lt.supportedLocales,
+        home: MSXWalletWithdrawCurrencyList(
+          pop: true,
+          repository: repository,
+          convertUsdt: (_) => '10',
+          spotConfigsLoader: () => [
+            MSXCurrencyConfig(id: 3, currency: 'usdt', displayName: 'USDT'),
+          ],
+        ),
+      ),
+    ));
+    repository.fundCompleter.complete(MSXFundAccountBalances.tryParse({
+      'totalUsdtAmount': '0',
+      'assets': <Map<String, dynamic>>[],
+    }));
+    repository.rwaCompleter.complete(MSXWalletSpotViewModel.fromJson({
+      'totalUsdtAmount': '10',
+      'assets': [
+        {
+          'currency': 'msft',
+          'availableAmount': '0.80636404',
+          'totalAmount': '0.80636404',
+          'convertUsdtAmount': '10',
+        },
+      ],
+    }));
+    repository.rwaConfigCompleter.complete([
+      MSXCurrencyConfig(
+        id: 217,
+        currency: 'msft',
+        displayName: 'MSFT.M',
+        fullName: 'Microsoft',
+        isListing: 0,
+        withdrawStatus: 0,
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump();
+
+    final pageContext =
+        tester.element(find.byType(MSXWalletWithdrawCurrencyList));
+    final l10n = Lt.of(pageContext);
+
+    expect(find.text('MSFT.M'), findsWidgets);
+    expect(find.text('0.80636404'), findsWidgets);
+    expect(find.text(l10n.wallet_offline), findsNothing);
+    expect(find.text(l10n.wallet_pause), findsOneWidget);
   });
 }
