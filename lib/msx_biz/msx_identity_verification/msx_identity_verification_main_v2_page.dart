@@ -2,15 +2,20 @@ import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_kyc_benefit
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_idensic_mobile_sdk_plugin/flutter_idensic_mobile_sdk_plugin.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_country_cache_manager.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_enum/msx_country_code_enum.dart';
 import 'package:msx/msx_biz/msx_country_code/msx_model/msx_country_code_model.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_widget/msx_kyc_country_sheet.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_model/msx_identity_verification_model.dart';
+import 'package:msx/msx_biz/msx_user_center/msx_widget/msx_user_head_widget.dart';
 import 'package:msx/msx_extension/msx_color_extensions.dart';
 import 'package:msx/msx_futures/msx_core/msx_futures_core.dart';
 import 'package:msx/msx_extension/msx_widget_ext.dart';
+import 'package:msx/msx_manager/msx_model/msx_user_model.dart';
+import 'package:msx/msx_manager/msx_user_info_manager.dart';
+import 'package:msx/msx_theme/msx_Colors.dart';
 import 'package:msx/msx_widgets/msx_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,6 +30,31 @@ import 'package:msx/msx_biz/msx_security_center/msx_enum/msx_fa_biz_type_enum.da
 import 'package:msx/msx_biz/msx_identity_verification/msx_enum/msx_identity_verification_enum.dart';
 import 'package:msx/msx_biz/msx_identity_verification/msx_router/msx_identity_verification_routers.dart';
 import 'package:msx/generated/jc_assets.dart';
+
+/// 证件号脱敏：长度 > 7 保留前 3 后 4，其余用 * 填充；空值返回 '-'
+String maskKycCardId(String? raw) {
+  final str = raw?.trim() ?? '';
+  if (str.isEmpty) return '-';
+  final length = str.length;
+  if (length > 7) {
+    return '${str.substring(0, 3)}${'*' * (length - 7)}${str.substring(length - 4)}';
+  }
+  if (length > 3) {
+    return '${str.substring(0, 1)}${'*' * (length - 2)}${str.substring(length - 1)}';
+  }
+  return '*' * length;
+}
+
+/// 出生日期时间戳格式化为 YYYY-MM-DD（兼容秒/毫秒），空值或无效值返回 '-'
+String formatKycBirthday(int? timestamp) {
+  if (timestamp == null || timestamp <= 0) return '-';
+  final ms = timestamp < 100000000000 ? timestamp * 1000 : timestamp;
+  final date = DateTime.fromMillisecondsSinceEpoch(ms);
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
+}
 
 /// 新版-KYC认证主页
 class MSXIdentityVerificationMainV2Page extends StatefulWidget {
@@ -104,37 +134,16 @@ class MSX_IdentityVerificationMainV2PageState
 
   @override
   Widget build(BuildContext context) {
-    // return MSXIdentityVerificationAddressPage();
+    final status = _userAuthInfo?.advanceAuthStatus;
+    final isResultState = status == MSXUserAuthStatus.inReview ||
+        status == MSXUserAuthStatus.approved ||
+        status == MSXUserAuthStatus.unapprovedAndRetry ||
+        status == MSXUserAuthStatus.unapprovedAndEnd;
     return Scaffold(
       appBar: MSXJCAppBar(
-        title: context
-            .l10n()
-            .identity_verification_authentication,
-        actions: [
-          Visibility(
-            visible: _userAuthInfo?.advanceAuthStatus ==
-                MSXUserAuthStatus.approved,
-            child: InkWell(
-              onTap: () {
-                if (_userAuthInfo != null) {
-                  context.push(MSXIdentityVerificationRouters
-                      .identityVerificationPersonInfo, extra: _userAuthInfo);
-                }
-              },
-              child: SvgPicture.asset(
-                context.asset(
-                    MsximageAsset.assetSvgMsxIdentityAuthenticationPerson,
-                    noDark: true),
-                width: 24,
-                height: 24,
-                colorFilter: ColorFilter.mode(
-                    context
-                        .cvColors()
-                        .textFirst, BlendMode.srcATop),
-              ),
-            ),
-          ),
-        ],
+        title: isResultState
+            ? ''
+            : context.l10n().identity_verification_authentication,
       ),
       body: _bodyWidget(),
     );
@@ -142,18 +151,24 @@ class MSX_IdentityVerificationMainV2PageState
 
   Widget _bodyWidget() {
     switch (_userAuthInfo?.advanceAuthStatus) {
-      case MSXUserAuthStatus.notSubmit :
+      case MSXUserAuthStatus.notSubmit:
         return MSXNotSubmitWidget(() => _onVerification());
-      case MSXUserAuthStatus.inReview :
+      case MSXUserAuthStatus.inReview:
         return const MSXInReviewWidget();
-      case MSXUserAuthStatus.approved :
-        return MSXApprovedWidget(stockAuthModel: _stockAuthModel,);
-      case MSXUserAuthStatus.unapprovedAndRetry :
-        return MSXUnApprovedWidget(_userAuthInfo?.advanceAuthStatus,
-            _userAuthInfo?.failReason ?? '', () => _onVerification());
-      case MSXUserAuthStatus.unapprovedAndEnd :
+      case MSXUserAuthStatus.approved:
+        return MSXApprovedWidget(
+          stockAuthModel: _stockAuthModel,
+          userAuthInfo: _userAuthInfo,
+        );
+      case MSXUserAuthStatus.unapprovedAndRetry:
         return MSXUnApprovedWidget(
-            _userAuthInfo?.advanceAuthStatus, _userAuthInfo?.failReason ?? '',
+            _userAuthInfo?.advanceAuthStatus,
+            _userAuthInfo?.failReason ?? '',
+            () => _onVerification());
+      case MSXUserAuthStatus.unapprovedAndEnd:
+        return MSXUnApprovedWidget(
+            _userAuthInfo?.advanceAuthStatus,
+            _userAuthInfo?.failReason ?? '',
             null);
       default:
         return const SizedBox();
@@ -596,40 +611,141 @@ class MSXNotSubmitWidget extends StatelessWidget {
   }
 }
 
+/// 审核中/认证失败状态环形矢量图标（自适应明暗色外光环）
+class _KycStatusBadgeIcon extends StatelessWidget {
+  const _KycStatusBadgeIcon.inReview() : _isFailed = false;
+
+  const _KycStatusBadgeIcon.failed() : _isFailed = true;
+
+  final bool _isFailed;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark ||
+        context.cvColors().bgFirst == MSXJCBaseColor.gray16;
+    final outerColor = _isFailed
+        ? (isDark ? MSXJCBaseColor.red7 : MSXJCBaseColor.red2)
+        : (isDark
+            ? MSXJCBaseColor.primary7
+            : MSXJCBaseColor.primary6.withValues(alpha: 0.18));
+    final innerColor =
+        _isFailed ? MSXJCBaseColor.red4 : MSXJCBaseColor.primary6;
+
+    return Container(
+      width: 76,
+      height: 76,
+      decoration: BoxDecoration(
+        color: outerColor,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: innerColor,
+          shape: BoxShape.circle,
+        ),
+        child: CustomPaint(
+          painter: _isFailed
+              ? const _KycCrossPainter()
+              : const _KycClockHandsPainter(),
+        ),
+      ),
+    );
+  }
+}
+
+class _KycClockHandsPainter extends CustomPainter {
+  const _KycClockHandsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final path = Path()
+      ..moveTo(cx, cy - 11)
+      ..lineTo(cx, cy)
+      ..lineTo(cx + 8, cy + 5);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _KycCrossPainter extends CustomPainter {
+  const _KycCrossPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 3.8
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    const offset = 8.5;
+    canvas.drawLine(
+        Offset(cx - offset, cy - offset), Offset(cx + offset, cy + offset), paint);
+    canvas.drawLine(
+        Offset(cx + offset, cy - offset), Offset(cx - offset, cy + offset), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 /// 审核中控件
 class MSXInReviewWidget extends StatelessWidget {
   const MSXInReviewWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsetsGeometry.only(top: 254),
+    const daysText = '1-2';
+    final descTemplate = context.l10n().kyc_status_in_review_desc(daysText);
+    final colors = context.cvColors();
+    final parts = descTemplate.split(daysText);
+    final spans = <TextSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].isNotEmpty) {
+        spans.add(TextSpan(text: parts[i], style: colors.textSecond.s14W400));
+      }
+      if (i < parts.length - 1) {
+        spans.add(TextSpan(text: daysText, style: colors.textFirst.s14W500));
+      }
+    }
+
+    return Align(
       alignment: Alignment.topCenter,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SvgPicture.asset(
-              context.asset(
-                  MsximageAsset.assetSvgMsxIdentityAuthenticationInReview),
-              width: 64,
-              height: 64),
-          const SizedBox(height: 10),
-          Text(context
-              .l10n()
-              .identity_verification_under_reivew,
-              style: context
-                  .cvColors()
-                  .textFirst
-                  .s20W600),
-          const SizedBox(height: 4),
-          Text(context
-              .l10n()
-              .identity_verification_under_reivew_tip,
-              style: context
-                  .cvColors()
-                  .textFirst
-                  .s12W400),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.only(top: 120, left: 24, right: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _KycStatusBadgeIcon.inReview(),
+            const SizedBox(height: 16),
+            Text(
+              context.l10n().kyc_status_in_review,
+              style: colors.textFirst.s20W600,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            RichText(
+              textAlign: TextAlign.center,
+              text: TextSpan(children: spans),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -645,33 +761,35 @@ class MSXUnApprovedWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final trimmedReason = errReason.trim();
     return SafeArea(
       child: Column(
         children: [
-          Container(
+          Align(
             alignment: Alignment.topCenter,
-            margin: const EdgeInsetsGeometry.only(top: 254),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset(
-                    context.asset(MsximageAsset.assetSvgMsxIdentityAuthenticationUnapproved),
-                    width: 64,
-                    height: 64),
-                const SizedBox(height: 10),
-                Text(context
-                    .l10n()
-                    .identity_verification_error_reivew,
-                    style: context
-                        .cvColors()
-                        .textFirst
-                        .s20W600),
-                const SizedBox(height: 4),
-                Text(errReason, style: context
-                    .cvColors()
-                    .textFirst
-                    .s12W400),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.only(top: 120, left: 24, right: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _KycStatusBadgeIcon.failed(),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n().kyc_status_failed,
+                    style: colors.textFirst.s20W600,
+                    textAlign: TextAlign.center,
+                  ),
+                  if (trimmedReason.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n().kyc_status_failed_reason(trimmedReason),
+                      style: colors.textSecond.s14W400,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
           const Spacer(),
@@ -679,23 +797,28 @@ class MSXUnApprovedWidget extends StatelessWidget {
             visible: userAuthStatus == MSXUserAuthStatus.unapprovedAndRetry,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: MSXCommonButton(
-                onTap: onTap,
-                height: 40,
-                context
-                    .l10n()
-                    .identity_verification_recertification,
-                borderRadius: 999,
-                enableBackgroundColor: context
-                    .cvColors()
-                    .bgInversePrimary,
-                textSize: 16,
-                enableTextColor: context
-                    .cvColors()
-                    .textInverseMain,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MSXCommonButton(
+                    onTap: onTap,
+                    height: 44,
+                    context.l10n().identity_verification_recertification,
+                    borderRadius: 999,
+                    enableBackgroundColor: colors.bgInversePrimary,
+                    textSize: 16,
+                    enableTextColor: colors.textInverseMain,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.l10n().kyc_review_time_within_two_days,
+                    textAlign: TextAlign.center,
+                    style: colors.textFirst.s14W400,
+                  ),
+                ],
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -703,56 +826,313 @@ class MSXUnApprovedWidget extends StatelessWidget {
 }
 
 /// 审核成功
-class MSXApprovedWidget extends StatelessWidget {
+class MSXApprovedWidget extends StatefulWidget {
   const MSXApprovedWidget({
     super.key,
-    this.stockAuthModel});
+    this.stockAuthModel,
+    this.userAuthInfo,
+    this.userInfo,
+  });
 
   final MSXStockAuthModel? stockAuthModel;
+  final MSXUserAuthInfoVo? userAuthInfo;
+  final MSXUserInfoModel? userInfo;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+  State<MSXApprovedWidget> createState() => _MSXApprovedWidgetState();
+}
+
+class _MSXApprovedWidgetState extends State<MSXApprovedWidget> {
+  bool _showFullCardId = false;
+
+  String _resolveDisplayName(MSXUserInfoModel? info) {
+    final nick = info?.nickName?.trim() ?? '';
+    if (nick.isNotEmpty) return nick;
+    return info?.email?.trim() ?? '';
+  }
+
+  String _resolveUid(MSXUserInfoModel? info) {
+    final uid = info?.getUID();
+    if (uid != null && uid.isNotEmpty && uid != 'null') return uid;
+    final str = info?.userIdStr?.trim() ?? '';
+    return str;
+  }
+
+  Widget _buildAvatar(BuildContext context, MSXUserInfoModel? info) {
+    final headImgUrl = info?.headImgUrl;
+    if (headImgUrl != null && headImgUrl.isNotEmpty) {
+      return MSXUserHeadWidget(imageUrl: headImgUrl, size: 56);
+    }
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: SvgPicture.asset(
+        context.asset(MsximageAsset.assetSvgMsxUserHeadDefault),
+      ),
+    );
+  }
+
+  Widget _buildUserHeader(BuildContext context) {
+    final colors = context.cvColors();
+    final info = widget.userInfo ?? MSXUserInfoManager().getUserInfo();
+    final displayName = _resolveDisplayName(info);
+    final uid = _resolveUid(info);
+    final greeting = displayName.isNotEmpty
+        ? '${context.l10n().user_center_hi}, $displayName'
+        : context.l10n().user_center_hi;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-              border: Border.all(color: context
-                  .cvColors()
-                  .borderSubtle, width: 1),
-              borderRadius: BorderRadius.circular(12)),
+        _buildAvatar(context, info),
+        const SizedBox(width: 14),
+        Expanded(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(context
-                  .l10n()
-                  .identity_verification_your_current_permission,
-                  style: context
-                      .cvColors()
-                      .textFirst
-                      .s18W600),
-              // 与未认证页共用六类权益；认证通过后每项权限均显示“不限”。
-              // 长翻译允许左侧换行，右侧权限保持完整，避免窄屏多语言溢出。
-              for (final label in msxKycBenefitLabels(context)) ...[
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Text(
+                greeting,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: colors.textFirst.s18W600,
+              ),
+              const SizedBox(height: 4),
+              InkWell(
+                key: const Key('kyc_approved_copy_uid'),
+                onTap: uid.isEmpty
+                    ? null
+                    : () {
+                        Clipboard.setData(ClipboardData(text: uid));
+                        XCMToast.success(context.l10n().copy_success);
+                      },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(child: Text(label,
-                        style: context.cvColors().textFirst.s12W400)),
-                    const SizedBox(width: 16),
-                    Text(context.l10n().unlimit,
-                        style: context.cvColors().textFirst.s12W400),
+                    Text(
+                      'UID: ${uid.isEmpty ? '-' : uid}',
+                      style: colors.textSecond.s14W400,
+                    ),
+                    if (uid.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      SvgPicture.asset(
+                        context.assetNoDark(
+                            MsximageAsset.assetSvgMsxUserCopyIcon),
+                        width: 14,
+                        height: 14,
+                        colorFilter: ColorFilter.mode(
+                          colors.textSecond,
+                          BlendMode.srcATop,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-              ],
+              ),
+              const SizedBox(height: 8),
+              IntrinsicWidth(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: colors.greenA10,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        context.assetNoDark(MsximageAsset
+                            .assetSvgMsxIdentityAuthenticationBadgeVerified),
+                        width: 14,
+                        height: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        context.l10n().center_certified,
+                        style: colors.textSuccess.s12W500,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCard(BuildContext context,
+      {required String title, required List<Widget> children}) {
+    final colors = context.cvColors();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.borderSubtle, width: 1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: colors.textFirst.s18W600),
+          const SizedBox(height: 12),
+          Container(height: 1, color: colors.borderSubtle),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(
+    BuildContext context, {
+    required String label,
+    required String value,
+    Widget? trailing,
+  }) {
+    final colors = context.cvColors();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            flex: 2,
+            child: Text(label, style: colors.textFirst.s14W400),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: colors.textFirst.s14W400,
+                  ),
+                ),
+                if (trailing != null) trailing,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.cvColors();
+    final l10n = context.l10n();
+    final authInfo = widget.userAuthInfo;
+    final realName = (authInfo?.realName?.trim().isNotEmpty ?? false)
+        ? authInfo!.realName!.trim()
+        : '-';
+    final countryName = (authInfo?.countryName?.trim().isNotEmpty ?? false)
+        ? authInfo!.countryName!.trim()
+        : '-';
+    final rawCardId = authInfo?.cardId?.trim() ?? '';
+    final displayCardId = rawCardId.isEmpty
+        ? '-'
+        : (_showFullCardId ? rawCardId : maskKycCardId(rawCardId));
+    final birthdayText = formatKycBirthday(authInfo?.birthday);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildUserHeader(context),
+            const SizedBox(height: 20),
+            _buildCard(
+              context,
+              title: l10n.kyc_benefits_after_auth,
+              children: [
+                // 保持当前 6 项权益类别，右侧展示绿色打勾状态图标
+                for (final label in msxKycBenefitLabels(context))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(label, style: colors.textFirst.s14W400),
+                        ),
+                        const SizedBox(width: 16),
+                        SvgPicture.asset(
+                          'assets/images/icon/kyc_benefit_allowed.svg',
+                          width: 18,
+                          height: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildCard(
+              context,
+              title: l10n.identity_verification_person_info,
+              children: [
+                _buildInfoRow(
+                  context,
+                  label: l10n.identity_verification_name,
+                  value: realName,
+                ),
+                _buildInfoRow(
+                  context,
+                  label: l10n.kyc_country_label,
+                  value: countryName,
+                ),
+                _buildInfoRow(
+                  context,
+                  label: l10n.primary_card_number,
+                  value: displayCardId,
+                  trailing: rawCardId.isEmpty
+                      ? null
+                      : GestureDetector(
+                          key: const Key('kyc_card_id_eye_toggle'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            setState(() {
+                              _showFullCardId = !_showFullCardId;
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: SvgPicture.asset(
+                              context.asset(
+                                _showFullCardId
+                                    ? MsximageAsset.assetSvgMsxSecurityEyeOpen
+                                    : MsximageAsset.assetSvgMsxSecurityEyeClose,
+                                noDark: true,
+                              ),
+                              width: 18,
+                              height: 18,
+                              colorFilter: ColorFilter.mode(
+                                colors.textFirst,
+                                BlendMode.srcATop,
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+                _buildInfoRow(
+                  context,
+                  label: l10n.msx_card_apply_birthday,
+                  value: birthdayText,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

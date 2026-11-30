@@ -260,7 +260,15 @@ void main() {
           .where(expected.contains)
           .toList();
       expect(approvedLabels, expected);
-      expect(find.text(l10n.unlimit), findsNWidgets(6));
+      expect(find.text(l10n.kyc_benefits_after_auth), findsOneWidget);
+      final allowedIcons = tester
+          .widgetList<SvgPicture>(find.byType(SvgPicture))
+          .where((widget) =>
+              widget.bytesLoader is SvgAssetLoader &&
+              (widget.bytesLoader as SvgAssetLoader).assetName ==
+                  'assets/images/icon/kyc_benefit_allowed.svg')
+          .toList();
+      expect(allowedIcons.length, 6);
       expect(find.text(l10n.identity_verification_tip4), findsNothing);
       expect(find.text(l10n.identity_verification_tip8), findsNothing);
       expect(find.text(l10n.c2c_trade), findsNothing);
