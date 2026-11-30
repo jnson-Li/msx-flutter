@@ -64,29 +64,43 @@ class MSX_PositionsTotalPnlWidgetState extends ConsumerState<MSXPositionsTotalPn
           width: 0.5, // 边框宽度
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SvgPicture.asset(
-            'assets/images/icon/futures_total_pnl.svg',
-            width: 16,
-            height: 16,
-            colorFilter: ColorFilter.mode(context.cvColors().textFirst, BlendMode.srcIn),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-              flex: 3,
-              child: Text(context.l10n().futures_total_profit_loss,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 14,
-                      color: context.cvColors().textFirst,
-                      fontWeight: MSXFontWeightXT.medium))),
-          const SizedBox(width: 8),
-          Flexible(flex: 2, child: _totalPnlValueText()),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                    'assets/images/icon/futures_total_pnl.svg',
+                    width: 16,
+                    height: 16,
+                    colorFilter: ColorFilter.mode(
+                        context.cvColors().textFirst, BlendMode.srcIn),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      context.l10n().futures_total_profit_loss,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 14,
+                          color: context.cvColors().textFirst,
+                          fontWeight: MSXFontWeightXT.medium),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxWidth: constraints.maxWidth * 0.45),
+              child: _totalPnlValueText(),
+            ),
+          ],
+        ),
       ),
     );
   }

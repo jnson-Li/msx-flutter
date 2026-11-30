@@ -282,15 +282,13 @@ class MSX_JCOpenOrdersCellState extends ConsumerState<MSXJCOpenOrdersCell> {
                       title,
                       style: context.cvColors().textFirst.s16W600,
                     ),
+                    const SizedBox(width: 4),
                     Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 8, right: 4),
-                        child: Text(
-                          contractTypeDec,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.cvColors().textFirst.s16W600,
-                        ),
+                      child: Text(
+                        contractTypeDec,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.cvColors().textFirst.s16W600,
                       ),
                     ),
                     const SizedBox(width: 4),

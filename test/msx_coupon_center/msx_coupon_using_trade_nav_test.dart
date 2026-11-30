@@ -276,9 +276,23 @@ void main() {
       final card = find.byType(MSXCouponCenterCouponWidget);
       final header = find.byType(MSX_FuturesCouponsHeader);
       final l10n = Lt.of(tester.element(header));
+      Finder couponCountTab(int count) => find.byWidgetPredicate((widget) {
+            if (widget is! Tab) return false;
+            final tabFinder = find.byWidget(widget);
+            return find
+                    .descendant(
+                        of: tabFinder,
+                        matching: find.text(l10n.futures_my_coupons))
+                    .evaluate()
+                    .isNotEmpty &&
+                find
+                    .descendant(of: tabFinder, matching: find.text('($count)'))
+                    .evaluate()
+                    .isNotEmpty;
+          });
       expect(originalState, isNotNull);
       expect(card, findsOneWidget);
-      expect(find.text('${l10n.futures_my_coupons}(1)'), findsOneWidget);
+      expect(couponCountTab(1), findsOneWidget);
       await tester.tap(find.descendant(
         of: header,
         matching: find.text(l10n.futures_my_coupons),
@@ -325,7 +339,14 @@ void main() {
       expect(tradingList.currentState, same(originalState));
       expect(tradeRequestsAfterRedeem, 1);
       expect(card, findsNothing);
-      expect(find.text('${l10n.futures_my_coupons}(1)'), findsNothing);
+      expect(find.widgetWithText(Tab, l10n.futures_my_coupons), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(Tab, l10n.futures_my_coupons),
+          matching: find.text('(1)'),
+        ),
+        findsNothing,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

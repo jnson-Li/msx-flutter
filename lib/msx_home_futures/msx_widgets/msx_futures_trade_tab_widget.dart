@@ -171,13 +171,12 @@ class MSXJCFuturesTradeTabWidgetState
     for (var element in futuresPageTypes) {
       final title = element.title(context);
       if (element == MSXJCFuturesPageType.position) {
-        tabs.add(_buildTradeTab('$title($positionCount)'));
+        tabs.add(_buildTradeTab(title, count: positionCount));
       } else if (element == MSXJCFuturesPageType.orders) {
-        tabs.add(_buildTradeTab('$title($entrustCount)'));
+        tabs.add(_buildTradeTab(title, count: entrustCount));
       } else if (element == MSXJCFuturesPageType.coupons) {
-        final couponTitle =
-            _couponsCount > 0 ? '$title($_couponsCount)' : title;
-        tabs.add(_buildTradeTab(couponTitle));
+        tabs.add(
+            _buildTradeTab(title, count: _couponsCount > 0 ? _couponsCount : null));
       }
     }
 
@@ -191,6 +190,7 @@ class MSXJCFuturesTradeTabWidgetState
               bottom: BorderSide(
                   color: context.cvColors().borderSubtle, width: 0.5))),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
               child: TabBar(
@@ -203,6 +203,7 @@ class MSXJCFuturesTradeTabWidgetState
               }
             },
             isScrollable: true,
+            indicatorWeight: 3,
             indicator: MSXJCCustomIndicator(
               radius: 1,
               color: context.cvColors().textFirst,
@@ -225,9 +226,11 @@ class MSXJCFuturesTradeTabWidgetState
                   widget.tabController.index,
             ),
             child: Padding(
-              padding: const EdgeInsets.only(
-                left: 16,
-                right: 16,
+              padding: const EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                9,
               ),
               child: SvgPicture.asset(
                 context.asset(MsximageAsset.assetSvgMsxSpotOrder,
@@ -244,22 +247,43 @@ class MSXJCFuturesTradeTabWidgetState
     );
   }
 
-  /// 统一 Tab 文案行高并靠近底部对齐，避免中英文数字混排时视觉基线偏移。
-  Widget _buildTradeTab(String title) {
+  /// 统一 Tab 文案行高并贴底对齐（3px 指示条上沿上方留出 6px 间距），标题与数量括号间距固定为 2。
+  Widget _buildTradeTab(String title, {int? count}) {
+    const tabStrut = StrutStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      forceStrutHeight: true,
+    );
     return Tab(
-      height: 40,
+      height: 37,
       child: Align(
         alignment: Alignment.bottomCenter,
+        widthFactor: 1.0,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: Text(
-            title,
-            strutStyle: const StrutStyle(
-              fontSize: 14,
-              height: 20 / 14,
-              forceStrutHeight: true,
-            ),
-          ),
+          padding: const EdgeInsets.only(bottom: 6),
+          child: count != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      title,
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '($count)',
+                      softWrap: false,
+                      strutStyle: tabStrut,
+                    ),
+                  ],
+                )
+              : Text(
+                  title,
+                  softWrap: false,
+                  strutStyle: tabStrut,
+                ),
         ),
       ),
     );

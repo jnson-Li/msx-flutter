@@ -39,6 +39,28 @@ import 'package:msx/msx_widgets/msx_loading.dart';
 import 'package:msx/msx_widgets/msx_logo_loading_indicator.dart';
 
 void main() {
+  Finder findTradeTab(String title, [int? count]) {
+    return find.byWidgetPredicate((widget) {
+      if (widget is! Tab) return false;
+      final tabFinder = find.byWidget(widget);
+      final hasTitle = find
+          .descendant(of: tabFinder, matching: find.text(title))
+          .evaluate()
+          .isNotEmpty;
+      if (!hasTitle) return false;
+      if (count == null) {
+        return find
+            .descendant(of: tabFinder, matching: find.textContaining('('))
+            .evaluate()
+            .isEmpty;
+      }
+      return find
+          .descendant(of: tabFinder, matching: find.text('($count)'))
+          .evaluate()
+          .isNotEmpty;
+    });
+  }
+
   setUp(() async {
     await Lokalise.initMock();
     couponRedeemKycCheckOverride = (_) async => true;
@@ -340,8 +362,12 @@ void main() {
     expect(find.text('9007199254740993.01 USDT'), findsNothing);
     expect(find.text(l10n.futures_coupons_list_title), findsOneWidget);
     expect(find.byType(MSX_FuturesCouponsHeader), findsOneWidget);
-    expect(find.text(l10n.futures_my_coupons), findsOneWidget);
-    expect(find.text('${l10n.futures_my_coupons}(3)'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(MSX_FuturesCouponsHeader),
+            matching: find.text(l10n.futures_my_coupons)),
+        findsOneWidget);
+    expect(findTradeTab(l10n.futures_my_coupons, 3), findsOneWidget);
     expect(cardText(card, '2.67505'), findsOneWidget);
     expect(cardText(card, 'USDT'), findsOneWidget);
     expect(cardText(card, l10n.coupon_center_validity_label.trimRight()),
@@ -486,7 +512,7 @@ void main() {
       expect(rwaAccountRequests, greaterThan(0));
       expect(futures_account.hasOpen, isFalse);
     }
-    expect(find.text('${l10n.futures_my_coupons}(2)'), findsOneWidget);
+    expect(findTradeTab(l10n.futures_my_coupons, 2), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
 
     completeRule = null;
@@ -617,11 +643,11 @@ void main() {
     expect(queries.single, isNot(contains('contractScope')));
     expect(queries.single, isNot(contains('couponType')));
     expect(queries.single, containsPair('userCouponStatus', 'ACTIVE'));
-    expect(find.text('我的卡券(2)'), findsOneWidget);
+    expect(findTradeTab('我的卡券', 2), findsOneWidget);
     state.updateSymbol(MSXFuturesSymbolModel.fromMap({'symbol': 'eth_usdt'}));
     await tester.pumpAndSettle();
     expect(queries, hasLength(1));
-    expect(find.text('我的卡券(2)'), findsOneWidget);
+    expect(findTradeTab('我的卡券', 2), findsOneWidget);
 
     // 模拟持仓和委托轮询写入 Provider，两个页签仍更新各自的数量。
     state.updateAllPositionList([
@@ -633,8 +659,8 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(MSXJCFuturesTradeTabWidget));
     final l10n = Lt.of(context);
-    expect(find.text('${l10n.futures_position_name}(1)'), findsOneWidget);
-    expect(find.text('${l10n.current_ordering}(1)'), findsOneWidget);
+    expect(findTradeTab(l10n.futures_position_name, 1), findsOneWidget);
+    expect(findTradeTab(l10n.current_ordering, 1), findsOneWidget);
     badge.availableCoupons.refresh();
     await tester.pumpAndSettle();
     expect(queries, hasLength(1));
@@ -651,7 +677,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(queries, hasLength(2));
     expect(queries.last, isNot(contains('contractScope')));
-    expect(find.text('我的卡券(2)'), findsOneWidget);
+    expect(findTradeTab('我的卡券', 2), findsOneWidget);
 
     // 当前是持仓页签，卡券列表未挂载，页签数独立刷新。
     eventBus.fire(MSXFuturesCouponRedeemedEvent(
@@ -686,7 +712,7 @@ void main() {
     expect(tester.widgetList<MSXCouponCenterCouponWidget>(cards)
         .map((card) => card.model.couponDistributeRecordId),
         ['opened', 'rwa-trial']);
-    expect(find.widgetWithText(Tab, '我的卡券(2)'), findsOneWidget);
+    expect(findTradeTab('我的卡券', 2), findsOneWidget);
 
     redeemed = true;
     await tester.tap(couponTab);
@@ -768,4 +794,76 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('底部页签标题文字底部对齐、14px 字号 W500 字重，且与括号间距为 2',
+      (tester) async {
+    const market = MSXKlineMarketType.uType;
+    final container = ProviderContainer();
+    final controller = TabController(length: 3, vsync: tester);
+    addTearDown(container.dispose);
+    addTearDown(controller.dispose);
+    container
+        .read(futuresStateProvider(type: market).notifier)
+        .updateAllPositionList([
+      MSXFuturesPositionModel.fromMap({'positionSize': '2'}),
+    ]);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MSXAppTheme(
+        theme: MSXAppThemeData.light(),
+        child: MaterialApp(
+          theme: MSXJCThemeData.light,
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: Lt.localizationsDelegates,
+          supportedLocales: Lt.supportedLocales,
+          home: Scaffold(
+            body: MSXJCFuturesTradeTabWidget(
+              coinType: market,
+              tabController: controller,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final l10n =
+        Lt.of(tester.element(find.byType(MSXJCFuturesTradeTabWidget)));
+    final positionTab = findTradeTab(l10n.futures_position_name, 1);
+    expect(positionTab, findsOneWidget);
+
+    final titleFinder = find.descendant(
+      of: positionTab,
+      matching: find.text(l10n.futures_position_name),
+    );
+    final countFinder = find.descendant(
+      of: positionTab,
+      matching: find.text('(1)'),
+    );
+    final titleRect = tester.getRect(titleFinder);
+    final countRect = tester.getRect(countFinder);
+    final tabRect = tester.getRect(positionTab);
+    final tabBarRect = tester.getRect(find.byType(TabBar));
+
+    // 标题与括号间距为 2，且在 3px 下划线指示条上方保留 6px 间距
+    expect(countRect.left - titleRect.right, closeTo(2.0, 0.1));
+    expect(tabRect.bottom - titleRect.bottom, closeTo(6.0, 0.5));
+    expect(tabBarRect.bottom - titleRect.bottom, closeTo(9.0, 0.5));
+    expect(titleRect.bottom, closeTo(countRect.bottom, 0.1));
+
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(tabBar.labelStyle?.fontSize, 14);
+    expect(tabBar.labelStyle?.fontWeight, FontWeight.w500);
+    expect(tabBar.unselectedLabelStyle?.fontSize, 14);
+    expect(tabBar.unselectedLabelStyle?.fontWeight, FontWeight.w500);
+    expect(
+      DefaultTextStyle.of(tester.element(titleFinder)).style.fontSize,
+      14,
+    );
+    expect(
+      DefaultTextStyle.of(tester.element(titleFinder)).style.fontWeight,
+      FontWeight.w500,
+    );
+  });
 }

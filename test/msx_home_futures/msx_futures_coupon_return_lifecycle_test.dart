@@ -174,8 +174,20 @@ void main() {
     final tabs = find.byType(TabBar);
     final l10n = Lt.of(tester.element(tabs));
     final couponTab = find.widgetWithText(Tab, l10n.futures_my_coupons);
-    final positionTab =
-        find.widgetWithText(Tab, '${l10n.futures_position_name}(0)');
+    final positionTab = find.byWidgetPredicate((widget) {
+      if (widget is! Tab) return false;
+      final tabFinder = find.byWidget(widget);
+      return find
+              .descendant(
+                  of: tabFinder,
+                  matching: find.text(l10n.futures_position_name))
+              .evaluate()
+              .isNotEmpty &&
+          find
+              .descendant(of: tabFinder, matching: find.text('(0)'))
+              .evaluate()
+              .isNotEmpty;
+    });
     final myCoupons = find.descendant(
       of: find.byType(MSX_FuturesCouponsHeader),
       matching: find.text(l10n.futures_my_coupons),

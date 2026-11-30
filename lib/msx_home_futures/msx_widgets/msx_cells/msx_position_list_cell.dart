@@ -198,18 +198,11 @@ class MSX_JCPositionListCellState extends ConsumerState<MSXJCPositionListCell> {
                       textAlign: TextAlign.left,
                       style: context.cvColors().textFirst.s16W600,
                     ),
-                    Container(
-                      // decoration: BoxDecoration(
-                      //   color: context.cvColors().bgSecond,
-                      //   borderRadius: BorderRadius.circular(4),
-                      // ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 2),
-                      child: Text(
-                        contractTypeDec,
-                        textAlign: TextAlign.left,
-                        style: context.cvColors().textFirst.s16W600,
-                      ),
+                    const SizedBox(width: 4),
+                    Text(
+                      contractTypeDec,
+                      textAlign: TextAlign.left,
+                      style: context.cvColors().textFirst.s16W600,
                     ),
                     const SizedBox(
                       width: 4,
