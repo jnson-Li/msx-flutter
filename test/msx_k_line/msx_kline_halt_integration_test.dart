@@ -15,6 +15,7 @@ import 'package:msx/msx_k_line/msx_widget/msx_kline_corporate_action_banner.dart
 import 'package:msx/msx_theme/msx_AppThemeData.dart';
 import 'package:msx/msx_theme/msx_InheritedAppTheme.dart';
 import 'package:msx/msx_widgets/msx_button.dart';
+import 'package:msx/msx_widgets/msx_market_session_tag.dart';
 
 const _bannerText = '公司行动停牌中';
 
@@ -212,39 +213,48 @@ void main() {
     });
   });
 
-  group('底部交易按钮由行情 ss 判断，不依赖公司行动接口', () {
-    test('RWA 现货：ss 为 HALTED 才停牌', () {
-      const stock = MSXKlineMarketType.stock;
-      expect(msxKlineTradeHalted(marketType: stock, marketSession: 'HALTED'),
-          isTrue);
-      expect(msxKlineTradeHalted(marketType: stock, marketSession: 'halted'),
-          isTrue);
-      for (final ss in [
-        null,
-        '',
-        'REGULAR',
-        'PRE_MARKET',
-        'POST_MARKET',
-        'CLOSED',
-        'UNKNOWN'
-      ]) {
-        expect(
-            msxKlineTradeHalted(marketType: stock, marketSession: ss), isFalse,
-            reason: '$ss');
-      }
-    });
+  group('底部交易按钮由 session 接口判断，不依赖公司行动接口和行情 ss', () {
+    const sessions = [
+      null,
+      MSXMarketSession.regular,
+      MSXMarketSession.preMarket,
+      MSXMarketSession.afterHours,
+      MSXMarketSession.closed,
+      MSXMarketSession.nonTrading,
+    ];
 
-    test('其他市场即使 ss 是 HALTED 也不受影响，保持原行为', () {
+    for (final market in [
+      MSXKlineMarketType.stock,
+      MSXKlineMarketType.rwaFutures
+    ]) {
+      test('${market.name}：session 为 halted 才停牌', () {
+        expect(
+            msxKlineTradeHalted(
+                marketType: market, session: MSXMarketSession.halted),
+            isTrue);
+        for (final s in sessions) {
+          expect(msxKlineTradeHalted(marketType: market, session: s), isFalse,
+              reason: '$s');
+        }
+      });
+    }
+
+    test('其他市场即使 session 是 halted 也不受影响，保持原行为', () {
       for (final market in MSXKlineMarketType.values) {
-        if (market == MSXKlineMarketType.stock) continue;
-        expect(msxKlineTradeHalted(marketType: market, marketSession: 'HALTED'),
+        if (market == MSXKlineMarketType.stock ||
+            market == MSXKlineMarketType.rwaFutures) {
+          continue;
+        }
+        expect(
+            msxKlineTradeHalted(
+                marketType: market, session: MSXMarketSession.halted),
             isFalse,
             reason: market.name);
       }
     });
 
-    testWidgets('C-4 返回停牌但行情 ss 不是 HALTED：按钮保持可点，只展示横幅', (tester) async {
-      // 横幅来自 C-4，按钮来自行情 ss，两者互相独立
+    testWidgets('C-4 返回停牌但 session 不是 HALTED：按钮保持可点，只展示横幅', (tester) async {
+      // 横幅来自 C-4，按钮来自 session，两者互相独立
       final controller = MSXCorporateActionHaltController(
           repository: _FakeHaltRepository(statuses: {'aapl_usdt': _halted}));
       addTearDown(controller.dispose);
@@ -252,7 +262,8 @@ void main() {
       expect(controller.isHalted(['aapl_usdt']), isTrue);
 
       final halted = msxKlineTradeHalted(
-          marketType: MSXKlineMarketType.stock, marketSession: 'REGULAR');
+          marketType: MSXKlineMarketType.stock,
+          session: MSXMarketSession.regular);
       final taps = <int>[];
       await tester.pumpWidget(MSXAppTheme(
         theme: MSXAppThemeData.light(),
@@ -281,7 +292,7 @@ void main() {
       expect(taps, hasLength(1));
     });
 
-    testWidgets('行情 ss=HALTED 即使 C-4 没返回停牌：按钮置灰为「暂停交易」且点击无效', (tester) async {
+    testWidgets('session=HALTED 即使 C-4 没返回停牌：按钮置灰为「暂停交易」且点击无效', (tester) async {
       final taps = <int>[];
       await tester.pumpWidget(MSXAppTheme(
         theme: MSXAppThemeData.light(),
@@ -296,7 +307,7 @@ void main() {
               isEnableWarning: false,
               tradeHalted: msxKlineTradeHalted(
                   marketType: MSXKlineMarketType.stock,
-                  marketSession: 'HALTED'),
+                  session: MSXMarketSession.halted),
               onBuy: () => taps.add(1),
             ),
           ),

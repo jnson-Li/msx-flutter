@@ -71,12 +71,22 @@ class MSXCorporateActionHaltStatus {
   }
 
   /// 解析 C-4 的 `data`：以交易对名为 key 的 map。响应不是对象时返回空 map。
+  ///
+  /// 接口现在每个标的返回数组（可能有多条公司行动，已按日期升序）；产品要求
+  /// App 只展示第一条的横幅，因此只取数组首个元素，空数组按没有公司行动处理。
+  /// 仍兼容旧的单条对象结构。
   static Map<String, MSXCorporateActionHaltStatus> parseMap(Object? data) {
     if (data is! Map) return const {};
     return {
       for (final entry in data.entries)
         entry.key.toString().toLowerCase():
-            MSXCorporateActionHaltStatus.fromJson(entry.value),
+            MSXCorporateActionHaltStatus.fromJson(
+          entry.value is List
+              ? ((entry.value as List).isEmpty
+                  ? null
+                  : (entry.value as List).first)
+              : entry.value,
+        ),
     };
   }
 }

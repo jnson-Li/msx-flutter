@@ -178,14 +178,16 @@ MSXRwaSpotQuoteView buildRwaSpotQuote({
 bool msxRwaTickerIsHalted(String? marketSession) =>
     marketSession?.trim().toUpperCase() == 'HALTED';
 
-/// K 线底部交易按钮是否因停牌置灰。目前只有 RWA 现货（stock）按行情 `ss` 判断，
-/// 其他市场（币币、合约、杠杆）保持原行为，不受 `ss` 影响。
+/// K 线底部交易按钮是否因停牌置灰。RWA 现货（stock）和 RWA 合约（rwaFutures）
+/// 都按各自 session 接口 `state` 解析出的时段判断（`HALTED` 即停牌），
+/// 其他市场（币币、普通合约、杠杆）保持原行为，不受 session 影响。
 bool msxKlineTradeHalted({
   required MSXKlineMarketType marketType,
-  required String? marketSession,
+  required MSXMarketSession? session,
 }) =>
-    marketType == MSXKlineMarketType.stock &&
-    msxRwaTickerIsHalted(marketSession);
+    (marketType == MSXKlineMarketType.stock ||
+        marketType == MSXKlineMarketType.rwaFutures) &&
+    session == MSXMarketSession.halted;
 
 /// 详情 `state` 使用 PRE_MARKET / POST_MARKET，时间表使用 PRE / POST。
 /// HALTED 单独显示停牌；UNKNOWN 仍是非交易时段。两者都不展示图标。

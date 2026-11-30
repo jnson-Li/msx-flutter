@@ -12,6 +12,11 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_widgets/msx_bill_shimme
 import 'package:msx/msx_biz/msx_security_center/msx_fa_item_management/msx_security_check_fa_manager.dart';
 import 'package:msx/msx_biz/msx_security_center/msx_router/msx_security_center_routers.dart';
 import 'package:msx/msx_common/msx_basic_extension.dart';
+import 'package:msx/msx_corporate_action/msx_controller/msx_corporate_action_halt_controller.dart';
+import 'package:msx/msx_corporate_action/msx_repository/msx_corporate_action_repository.dart';
+import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_halt_banner_text.dart';
+import 'package:msx/msx_corporate_action/msx_widget/msx_corporate_action_notice_banner.dart';
+import 'package:msx/msx_k_line/msx_rwa/msx_rwa_company_name.dart';
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_common/msx_events/msx_flutter_event_bus.dart';
 import 'package:msx/msx_common/msx_events/msx_home_tab_event.dart';
@@ -43,7 +48,18 @@ import '../../../msx_apis/msx_config/msx_spot_user_balance_repository.dart';
 class MSXWalletSpotBill extends ConsumerStatefulWidget {
   final String currency;
 
-  const MSXWalletSpotBill({super.key, required this.currency});
+  /// 以下参数仅供测试注入；为空时使用真实 Controller、公司行动仓库和市场配置缓存。
+  final MSXWalletSpotBillController? controller;
+  final MSXCorporateActionRepository? corporateActionRepository;
+  final MSXSpotMarketConfig? Function(String symbol)? marketConfigResolver;
+
+  const MSXWalletSpotBill({
+    super.key,
+    required this.currency,
+    this.controller,
+    this.corporateActionRepository,
+    this.marketConfigResolver,
+  });
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() {
@@ -52,20 +68,77 @@ class MSXWalletSpotBill extends ConsumerStatefulWidget {
 }
 
 class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
-  MSXWalletSpotBillController _mController =
-      Get.put(MSXWalletSpotBillController());
+  late final MSXWalletSpotBillController _mController =
+      widget.controller ?? Get.put(MSXWalletSpotBillController());
+
+  /// 公司行动提醒（C-4 公开接口）：只对 RWA 标的请求，只在 [_loadHaltStatus] 中触发，
+  /// 不在 build 中请求；页面销毁时释放。
+  late final MSXCorporateActionHaltController _haltController =
+      MSXCorporateActionHaltController(
+          repository: widget.corporateActionRepository);
+  Worker? _tickersWorker;
 
   @override
   void initState() {
     _mController.setCurrencyStr(widget.currency);
     _mController.init();
+    // 币种的交易对列表加载完成（含每次页面重新可见后的刷新）后，再查公司行动状态
+    _tickersWorker = ever(_mController.tickers, (_) => _loadHaltStatus());
     super.initState();
+  }
+
+  /// 当前页展示的 RWA 交易对：取第一个交易对（与「去交易」列表第一项一致），
+  /// 且该交易对配置带公司名才视为 RWA 标的，普通币种不请求 C-4。
+  MSXSpotMarketConfig? get _rwaMarketConfig {
+    final symbol = _mController.tickers.firstOrNull?.symbol;
+    if (symbol == null || symbol.isEmpty) return null;
+    // build 中调用，只读已加载的配置缓存，不触发网络刷新
+    final config = widget.marketConfigResolver?.call(symbol) ??
+        MSXSpotMarketConfigRepository().peekSpotMarketConfig(symbol: symbol);
+    final hasCompany = (config?.companyNameZh?.trim().isNotEmpty ?? false) ||
+        (config?.companyNameEn?.trim().isNotEmpty ?? false);
+    return hasCompany ? config : null;
+  }
+
+  void _loadHaltStatus() {
+    // 非 RWA 标的传 null：清空状态且不发请求
+    _haltController.load(_rwaMarketConfig?.symbol);
+  }
+
+  /// 公司行动横幅：停牌或有预告时展示，其余情况不占位。
+  Widget _buildHaltBanner() {
+    return ListenableBuilder(
+      listenable: _haltController,
+      builder: (context, _) {
+        final config = _rwaMarketConfig;
+        if (config == null) return const SizedBox.shrink();
+        final text = msxCorporateActionHaltBannerText(
+          context,
+          _haltController.statusOf(config.symbol),
+          companyName: msxRwaLocalizedCompanyName(
+            chinese: MSXAppInfoManager().languageIsChinese(),
+            companyNameZh: config.companyNameZh,
+            companyNameEn: config.companyNameEn,
+          ),
+          symbolCode: widget.currency.toUpperCase(),
+        );
+        if (text == null) return const SizedBox.shrink();
+        return MSXCorporateActionNoticeBanner.text(
+          key: const ValueKey('wallet_spot_bill_halt_banner'),
+          text: text,
+        );
+      },
+    );
   }
 
   @override
   void dispose() {
+    _tickersWorker?.dispose();
+    _haltController.dispose();
     super.dispose();
-    Get.delete<MSXWalletSpotBillController>();
+    if (widget.controller == null) {
+      Get.delete<MSXWalletSpotBillController>();
+    }
   }
 
   void _lifecycleEvent(LifecycleEvent event) {
@@ -123,6 +196,8 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
               () => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 公司行动提醒：紧贴标题栏下方
+                  _buildHaltBanner(),
                   Expanded(
                     child: SmartRefresher(
                       controller: _mController.refreshController,

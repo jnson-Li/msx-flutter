@@ -1083,10 +1083,10 @@ class MSX_KLineMainPageState extends ConsumerState<MSXKLineMainPage>
         ///杠杆本期暂不支持
         isLever: false,
         isSpot: _isSpot,
-        // RWA 现货停牌以行情 ss=HALTED 为准：按钮置灰为「暂停交易」且禁用点击
+        // RWA 现货和 RWA 合约停牌以各自 session 接口的 state=HALTED 为准：按钮置灰为「暂停交易」且禁用点击
         tradeHalted: msxKlineTradeHalted(
           marketType: _marketType,
-          marketSession: _ticker?.marketSession,
+          session: _rwaDisplayedSession,
         ),
         onBuy: () {
           _trade(side: 'BUY');

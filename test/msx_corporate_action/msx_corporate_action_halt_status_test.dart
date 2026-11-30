@@ -187,6 +187,47 @@ void main() {
       }
     });
 
+    test('数组响应：只取第一条公司行动，后面的条目不影响横幅和停牌', () async {
+      adapter.data = {
+        'aapl_usdt': [
+          {
+            'halted': false,
+            'next': {
+              'type': 'DIVIDEND',
+              'exDate': '2026-11-06',
+              'dividendPerShare': '0.175',
+            },
+          },
+          _halted(),
+        ],
+      };
+      final status = (await repository.getHaltStatus('aapl_usdt'))['aapl_usdt']!;
+      expect(status.halted, isFalse);
+      expect(status.next?.type, 'DIVIDEND');
+      expect(status.next?.dividendPerShare, '0.175');
+    });
+
+    test('数组响应：第一条停牌时按停牌处理', () async {
+      adapter.data = {
+        'aapl_usdt': [_halted()],
+      };
+      final status = (await repository.getHaltStatus('aapl_usdt'))['aapl_usdt']!;
+      expect(status.halted, isTrue);
+      expect(status.next?.type, 'SPLIT');
+    });
+
+    test('数组响应：空数组或首个元素异常时按没有公司行动处理', () async {
+      adapter.data = {
+        'a_usdt': <dynamic>[],
+        'b_usdt': ['oops'],
+      };
+      final result = await repository.getHaltStatus('a_usdt');
+      expect(result['a_usdt']!.halted, isFalse);
+      expect(result['a_usdt']!.next, isNull);
+      expect(result['b_usdt']!.halted, isFalse);
+      expect(result['b_usdt']!.next, isNull);
+    });
+
     test('返回的 key 统一小写，大小写不同的交易对也能匹配', () async {
       adapter.data = {'AAPL_USDT': _halted()};
       final result = await repository.getHaltStatus('aapl_usdt');
