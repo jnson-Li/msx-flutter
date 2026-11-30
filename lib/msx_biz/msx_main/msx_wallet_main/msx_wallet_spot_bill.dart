@@ -27,6 +27,7 @@ import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
 import 'package:msx/msx_manager/msx_user_info_manager.dart';
 import 'package:msx/msx_shared/msx_utils/msx_image_extension.dart';
 import 'package:msx/msx_spot_funds_history/msx_enum/msx_spot_funds_history_enum.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:msx/msx_wallets/msx_index.dart';
 import 'package:msx/msx_wallets/msx_widget/msx_wallets_select_withdraw_type.dart';
 import 'package:msx/msx_extension/msx_iterable_ext.dart';
@@ -163,30 +164,38 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
   Widget build(BuildContext context) {
     _mController.isSubAccount.value = MSXUserInfoManager().isSubAccount();
     final fiatConvert = ref.watch(fiatConvertProvider);
-    String logo = _mController.currency.value?.logo ?? '';
     return Scaffold(
+      // 标题监听 currency：RWA 配置异步回落后需刷新 logo / 符号。
       appBar: MSXJCAppBar(
-        titleWidget: Row(
-          mainAxisSize: MainAxisSize.max,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: MSXUIConstants.px_20,
-              height: MSXUIConstants.px_20,
-              child: MSXJCNetWorkImage(
-                logo,
-                isCircle: true,
-                fit: BoxFit.fill,
-                placeholderWidget:
-                SvgPicture.asset(MsximageAsset.assetSvgMsxIconsCoinDefault),
+        titleWidget: Obx(() {
+          final config = _mController.currency.value;
+          final logo = config?.logo ?? '';
+          final title = (config?.displayName?.trim().isNotEmpty ?? false)
+              ? config!.displayName!.toUpperCase()
+              : (config?.currency?.toUpperCase() ?? '');
+          return Row(
+            mainAxisSize: MainAxisSize.max,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: MSXUIConstants.px_20,
+                height: MSXUIConstants.px_20,
+                child: MSXJCNetWorkImage(
+                  logo,
+                  isCircle: true,
+                  fit: BoxFit.fill,
+                  placeholderWidget: SvgPicture.asset(
+                      MsximageAsset.assetSvgMsxIconsCoinDefault),
+                ),
               ),
-            ),
-            const SizedBox(width: MSXUIConstants.px_12),
-            Text(_mController.currency.value?.displayName?.toUpperCase() ?? '',
-                style:
-                    context.h2().copyWith(fontWeight: MSXFontWeightXT.medium2)),
-          ],
-        ),
+              const SizedBox(width: MSXUIConstants.px_12),
+              Text(title,
+                  style: context
+                      .h2()
+                      .copyWith(fontWeight: MSXFontWeightXT.medium2)),
+            ],
+          );
+        }),
       ),
       body: SafeArea(
         bottom: true,
@@ -405,8 +414,10 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
   }
 
   Widget getTickerWidget(MSXSpotTicker24h ticker) {
-    MSXSpotMarketConfig? config = MSXSpotMarketConfigRepository()
-        .getSpotMarketConfig(symbol: ticker.symbol ?? '');
+    // 去交易卡片的展示名按当前产品目录读取，RWA 不回落到币币市场缓存。
+    MSXSpotMarketConfig? config =
+        MSXSpotMarketConfigRepository.forProduct(_mController.product.value)
+            .getSpotMarketConfig(symbol: ticker.symbol ?? '');
     String? displayName = config?.displayName;
 
     String base = displayName?.split('/').first ?? '';
@@ -420,7 +431,10 @@ class MSXWalletSpotBillState extends ConsumerState<MSXWalletSpotBill> {
 
     return InkWell(
       onTap: () {
-        pushToSpotTrade(symbol: ticker.symbol ?? '');
+        pushToSpotTrade(
+          symbol: ticker.symbol ?? '',
+          rwa: _mController.product.value == MSXSpotProduct.rwa,
+        );
       },
       child: Container(
         padding: const EdgeInsets.only(

@@ -7,6 +7,9 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_controller/msx_wallet_s
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_mxc_wallet_bill_type.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_bill_list_total.dart';
 import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_model.dart';
+import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
+import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 /// 账单请求的一次调用记录：参数和可由测试控制返回时机的 Completer。
@@ -22,6 +25,8 @@ class _BillCall {
 /// 替身仓库：每次 getSpotBills 都挂起，由测试决定谁先返回。
 class _FakeBillRepository extends MSXWalletRepository {
   final calls = <_BillCall>[];
+  List<MSXCurrencyConfig> rwaCurrencies = const [];
+  final marketCalls = <MSXSpotProduct>[];
 
   @override
   Future<MSXWalletBillListTotal?> getSpotBills(
@@ -29,6 +34,16 @@ class _FakeBillRepository extends MSXWalletRepository {
     final call = _BillCall(currency, types, fromId);
     calls.add(call);
     return call.completer.future;
+  }
+
+  @override
+  Future<List<MSXCurrencyConfig>> getRwaCurrencies() async => rwaCurrencies;
+
+  @override
+  Future<List<MSXSpotTicker24h>> getSpotCoinMarketConfig(String coin,
+      {MSXSpotProduct product = MSXSpotProduct.spot}) async {
+    marketCalls.add(product);
+    return const [];
   }
 }
 
@@ -225,6 +240,39 @@ void main() {
       await tester.pump();
 
       expect(controller.refreshController.footerStatus, LoadStatus.idle);
+    });
+  });
+
+  group('RWA 币种配置回退', () {
+    test('按符号忽略大小写匹配 RWA 配置', () {
+      final match = MSXWalletSpotBillController.matchCurrencyConfig('tsm.m', [
+        MSXCurrencyConfig(
+            currency: 'TSM.M',
+            displayName: 'TSM.M',
+            logo: 'https://example.com/tsm.png'),
+      ]);
+      expect(match?.displayName, 'TSM.M');
+      expect(match?.logo, 'https://example.com/tsm.png');
+      expect(
+          MSXWalletSpotBillController.matchCurrencyConfig('btc', const []),
+          isNull);
+    });
+
+    test('现货缓存缺失时回退 RWA 配置并按 RWA 拉取行情', () async {
+      repository.rwaCurrencies = [
+        MSXCurrencyConfig(
+            currency: 'TSM.M',
+            displayName: 'TSM.M',
+            logo: 'https://example.com/tsm.png'),
+      ];
+      controller.currencyStr.value = 'TSM.M';
+
+      await controller.resolveCurrencyConfig();
+
+      expect(controller.currency.value?.logo, 'https://example.com/tsm.png');
+      expect(controller.currency.value?.displayName, 'TSM.M');
+      expect(controller.product.value, MSXSpotProduct.rwa);
+      expect(repository.marketCalls, [MSXSpotProduct.rwa]);
     });
   });
 }

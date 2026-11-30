@@ -9,6 +9,7 @@ import 'package:msx/msx_biz/msx_main/msx_wallet_main/msx_model/msx_wallet_spot_m
 import 'package:msx/msx_common/msx_common_export.dart';
 import 'package:msx/msx_home/msx_model/msx_currency_config.dart';
 import 'package:msx/msx_k_line/msx_model/msx_spot_model.dart';
+import 'package:msx/msx_spot_trade/msx_rwa/msx_spot_product.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 class MSXWalletSpotBillController extends GetxController
@@ -23,6 +24,9 @@ class MSXWalletSpotBillController extends GetxController
   /// 避免旧 Tab 的账单晚返回时覆盖当前 Tab 的列表。
   int _billRequestId = 0;
 
+  /// 币种配置解析序号：避免旧的 RWA 回退结果覆盖新币种。
+  int _currencyResolveId = 0;
+
   //是不是子账户
   RxBool isSubAccount = false.obs;
   final balance = Rxn<MSXWalletSpotViewModel>(MSXWalletSpotViewModel());
@@ -32,6 +36,9 @@ class MSXWalletSpotBillController extends GetxController
   RxString convertAmount = ''.obs;
   // 缓存未收录新币或接口返回空数据时允许置空；不能把非空 .obs 赋给可空 Rx。
   final currency = Rxn<MSXCurrencyConfig>(MSXCurrencyConfig());
+
+  /// 标题/行情产品身份：现货缓存命中为 spot；仅 RWA 配置命中为 rwa。
+  final product = MSXSpotProduct.spot.obs;
   RxBool isLoadBalance = true.obs;
 
   Rx<MSXWalletsBillType> selectType = MSXWalletsBillType.all.obs;
@@ -72,8 +79,8 @@ class MSXWalletSpotBillController extends GetxController
   }
 
   void init() {
-    currency.value = MSXCurrencyConfigRepository()
-        .getCurrencyConfig(currency: currencyStr.value);
+    // 先同步读现货缓存；缺失时再异步回退 RWA，保持币币详情页 UI。
+    resolveCurrencyConfig();
     _gettingStatus();
     tabController.addListener(() {
       mTabSelect.value = tabController.index;
@@ -84,10 +91,54 @@ class MSXWalletSpotBillController extends GetxController
     });
   }
 
+  /// 现货缓存优先；查不到再读 RWA 配置填 logo/名称，并标记 product=rwa。
+  Future<void> resolveCurrencyConfig() async {
+    final requestId = ++_currencyResolveId;
+    final key = currencyStr.value;
+    final spot = MSXCurrencyConfigRepository().getCurrencyConfig(currency: key);
+    if (spot != null) {
+      currency.value = spot;
+      product.value = MSXSpotProduct.spot;
+      update();
+      return;
+    }
+    try {
+      final rwaConfigs = await _walletRepository.getRwaCurrencies();
+      if (requestId != _currencyResolveId) return;
+      final match = matchCurrencyConfig(key, rwaConfigs);
+      currency.value = match;
+      product.value =
+          match != null ? MSXSpotProduct.rwa : MSXSpotProduct.spot;
+      update();
+      // RWA 行情目录与币币隔离，配置回落后补刷「去交易」列表。
+      if (match != null) {
+        await getCurrencyMarket(key);
+      }
+    } catch (error, stackTrace) {
+      if (requestId != _currencyResolveId) return;
+      debugPrint(
+          'Spot bill RWA currency resolve failed: ${error.runtimeType}\n$stackTrace');
+      currency.value = null;
+      product.value = MSXSpotProduct.spot;
+      update();
+    }
+  }
+
+  /// 在配置列表中按币种符号（忽略大小写）匹配。
+  @visibleForTesting
+  static MSXCurrencyConfig? matchCurrencyConfig(
+      String currency, Iterable<MSXCurrencyConfig> configs) {
+    final key = currency.trim().toLowerCase();
+    if (key.isEmpty) return null;
+    return configs.firstOrNullWhere(
+        (item) => item.currency?.trim().toLowerCase() == key);
+  }
+
   @override
   void onClose() {
     // 先让在途账单请求失效，避免页面销毁后回调再操作已释放的刷新控制器。
     _billRequestId++;
+    _currencyResolveId++;
     tabController.dispose();
     refreshController.dispose();
     super.onClose();
@@ -114,11 +165,13 @@ class MSXWalletSpotBillController extends GetxController
   }
 
   Future<void> getCurrencyMarket(String currency) async {
-    _walletRepository.getSpotCoinMarketConfig(currency).then((value) {
-      tabTickerController = TabController(length: value.length, vsync: this);
-      tickers.value = value;
-      update();
-    });
+    final value = await _walletRepository.getSpotCoinMarketConfig(
+      currency,
+      product: product.value,
+    );
+    tabTickerController = TabController(length: value.length, vsync: this);
+    tickers.value = value;
+    update();
   }
 
   //设置金额显示状态
